@@ -3,7 +3,13 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { contraste, contrasteLegible, leerHsl, type ColorHsl } from './color.ts';
+import {
+  contrasteEn8Bits,
+  contrasteLegible,
+  distanciaPerceptual,
+  leerHsl,
+  type ColorHsl,
+} from './color.ts';
 import { CLAVES_ESTILO } from './estilos.ts';
 import { leerArchivo, resolverTokens } from './leerCss.ts';
 
@@ -92,17 +98,51 @@ describe('la paleta de las categorías', () => {
     }
   }
 
-  // PAR-2 · H-015: sin redondeo. Redondear a un decimal deja pasar 2.96:1 como 3.0:1. La razón es
-  // simétrica: es también la de la palomita del selector (la superficie encima de la franja).
+  // PAR-2 · H-015 / L6A-01 / L6A-04: la franja se mide COMO LA PINTA EL NAVEGADOR (canales a 8
+  // bits) y con margen: 3.05:1 contra la superficie de la tarjeta Y contra el fondo de la página
+  // (la fila de OrdenDelMenu no lleva fondo propio: su franja se pinta sobre `--fondo`). Con
+  // canales en float, noche/claro/cat-15 daba 3.001:1 y ya pintado 2.988:1. La razón es simétrica:
+  // es también la de la palomita del selector.
+  const MARGEN_DE_LA_FRANJA = 3.05;
   for (const modo of ['claro', 'oscuro'] as const) {
     for (const estilo of CLAVES_ESTILO) {
-      it(`en ${modo} y estilo ${estilo}, la franja llega a 3:1 reales, sin redondear`, () => {
+      it(`en ${modo} y estilo ${estilo}, la franja llega a ${String(MARGEN_DE_LA_FRANJA)}:1 a 8 bits sobre la superficie y sobre el fondo`, () => {
         const t = tokens(estilo, modo);
-        const superficie = color(t, 'superficie');
         const fallas = COLORES_DE_CATEGORIA.flatMap(({ clave }) => {
-          const razon = contraste(color(t, `${clave}-franja`), superficie);
-          return razon >= 3 ? [] : [`${clave}: ${razon.toFixed(3)}:1`];
+          const franja = color(t, `${clave}-franja`);
+          return (['superficie', 'fondo'] as const).flatMap((sobre) => {
+            const razon = contrasteEn8Bits(franja, color(t, sobre));
+            return razon >= MARGEN_DE_LA_FRANJA ? [] : [`${clave} sobre ${sobre}: ${razon.toFixed(4)}:1`];
+          });
         });
+        expect(fallas).toEqual([]);
+      });
+    }
+  }
+
+  // PAR-2 · L6A-02: el ajuste por estilo NO vuelve parecidos a vecinos que se distinguían. La
+  // referencia es la paleta base (`:root` y modo oscuro, SIN los ajustes por estilo): así estaban
+  // antes del lote. Cada par de vecinos (cat-N, cat-N+1) queda a una distancia OKLab de al menos
+  // min(la de antes, 0.08). Los pares que ya venían parecidos no empeoran (L6A-03 va aparte).
+  const DISTANCIA_QUE_SE_DISTINGUE = 0.08;
+  const paletaBase = (modo: 'claro' | 'oscuro'): Map<string, string> =>
+    resolverTokens(paleta, modo === 'claro' ? [':root'] : [':root', "[data-modo='oscuro']"]);
+  for (const modo of ['claro', 'oscuro'] as const) {
+    for (const estilo of CLAVES_ESTILO) {
+      it(`en ${modo} y estilo ${estilo}, ningún par de vecinos se parece más que antes del ajuste`, () => {
+        const t = tokens(estilo, modo);
+        const antes = paletaBase(modo);
+        const fallas: string[] = [];
+        for (let i = 1; i < COLORES_DE_CATEGORIA.length; i += 1) {
+          const a = `cat-${String(i)}-franja`;
+          const b = `cat-${String(i + 1)}-franja`;
+          const distanciaAntes = distanciaPerceptual(color(antes, a), color(antes, b));
+          const minima = Math.min(distanciaAntes, DISTANCIA_QUE_SE_DISTINGUE);
+          const ahora = distanciaPerceptual(color(t, a), color(t, b));
+          if (ahora < minima - 1e-6) {
+            fallas.push(`${a}/${b}: antes ${distanciaAntes.toFixed(3)}, ahora ${ahora.toFixed(3)}`);
+          }
+        }
         expect(fallas).toEqual([]);
       });
     }
