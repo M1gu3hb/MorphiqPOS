@@ -121,6 +121,7 @@ export {
   SERIE_DE_CORTES,
   SERIE_DE_CUENTAS,
   coincideConElFolio,
+  folioAjeno,
   entenderElFolio,
   folioVisible,
   prefijoDeFolioValido,

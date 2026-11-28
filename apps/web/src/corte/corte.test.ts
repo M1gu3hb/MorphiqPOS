@@ -1431,3 +1431,61 @@ describe('DP-21 · Bloque 20 · la comisión de la terminal sale en el resumen d
     expect(sin.celdas.some((c) => c.etiqueta.startsWith('Comisión de la terminal'))).toBe(false);
   });
 });
+
+describe('A-65 · los folios del corte de mostrador llevan el prefijo del negocio', () => {
+  const CON_PREFIJO = { folios: { prefijo: 'FER' } };
+  const extras = {
+    ...TIENDA,
+    plantilla: 'ferreteria' as const,
+    turnos: [
+      {
+        folio: 'CC-2',
+        cortadoEn: '2026-09-25T18:00:00.000Z',
+        responsable: 'Ana',
+        contadoCentavos: '100',
+      },
+    ],
+    salioSinCobrarse: [
+      {
+        tipo: 'remision' as const,
+        folio: 'REM-4',
+        cliente: 'Obra',
+        firmo: 'Beto',
+        importeCentavos: '500',
+      },
+    ],
+    cuentasPorPagar: [
+      {
+        proveedor: 'Truper',
+        folio: 'F-9',
+        venceEn: '2026-09-28T00:00:00.000Z',
+        saldoCentavos: '500',
+      },
+    ],
+  };
+  const folios = (config: typeof CON_PREFIJO | null): string[] => {
+    const doc = documentoDelCorte(hoja(extras), null, config);
+    return doc.secciones.flatMap((s) =>
+      s.tipo === 'tabla'
+        ? s.filas.flatMap((f) => f.flatMap((c) => (c.tipo === 'texto' ? [c.texto] : [])))
+        : [],
+    );
+  };
+
+  it('con prefijo: el turno y la remisión lo llevan delante; el folio del proveedor, no', () => {
+    const textos = folios(CON_PREFIJO);
+    expect(textos).toContain('FERC-0002');
+    expect(textos).toContain('FER-REM-4');
+    // R2 · el folio de la factura del proveedor es de otro emisor: se pinta como se capturó.
+    expect(textos).toContain('F-9');
+    expect(textos).not.toContain('FER-F-9');
+  });
+
+  it('sin prefijo: el folio sale idéntico al que sirve el servidor', () => {
+    const textos = folios(null);
+    expect(textos).toContain('CC-2');
+    expect(textos).toContain('REM-4');
+    expect(textos).toContain('F-9');
+    expect(folios({ folios: { prefijo: '' } })).toEqual(textos);
+  });
+});

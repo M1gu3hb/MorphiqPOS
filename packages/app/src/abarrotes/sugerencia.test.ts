@@ -38,6 +38,8 @@ const insumo = (id: string, nombre: string, extra: Record<string, unknown> = {})
   // El costo de UNA unidad base. De aquí salen el importe del pedido y el dinero
   // dormido, que es la columna que puede frenar una compra.
   costo_unitario_centavos: 1_200n,
+  // Como lo deja el disparador de la base (195): los centavos por 10 000.
+  costo_exacto_dmc: 12_000_000n,
   activo: true,
   ...extra,
 });
@@ -92,6 +94,30 @@ describe('compras.sugerir_pedido', () => {
     const refresco = pedido.renglones.find((r) => r.insumoId === REFRESCO);
     expect(refresco?.presentacionesSugeridas).toBe(3);
     expect(refresco?.unidadCompra).toBe('reja');
+  });
+
+  it('H-020 · SIRVE TAMBIÉN EL COSTO EXACTO, en diezmilésimas, y el de centavos no cambia', async () => {
+    // La leche a 2.4 ¢ el ml: en centavos queda en 2; el exacto son 24 000 diezmilésimas.
+    const base = baseDe({
+      insumos: [
+        insumo(REFRESCO, 'Leche', {
+          costo_unitario_centavos: 2n,
+          costo_exacto_dmc: 24_000n,
+        }),
+        insumo(PAN, 'Pan de caja'),
+      ],
+    });
+    const { ctx } = contextoFalso(base.tx, ambitoDe('almacen'), AHORA);
+
+    const pedido = await sugerenciaDePedido.ejecutar(ctx, {
+      proveedorId: PROVEEDOR,
+      almacenId: ALMACEN,
+      diasDeVenta: 14,
+    });
+
+    const leche = pedido.renglones.find((r) => r.insumoId === REFRESCO);
+    expect(leche?.costoUnitarioCentavos).toBe('2');
+    expect(leche?.costoExactoDmc).toBe('24000');
   });
 
   it('SIRVE EL PRECIO DE VENTA, por el insumo base o por el propio (C.10 de la 2.4)', async () => {

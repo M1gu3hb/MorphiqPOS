@@ -39,6 +39,8 @@ import { consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { AvisoSinConexion, useEnLinea } from '~/cliente/en-linea';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible } from '@morphiqpos/domain/venta';
 
 import type { PagoDeNota } from './cobro-de-nota';
 import { EfectivoYMixto } from './EfectivoYMixto';
@@ -181,6 +183,20 @@ export interface NotaDeCaja {
 }
 
 /** F-212 · Una transferencia de crédito que todavía no se vio en el banco. */
+/** El ticket de una venta, como lo contesta el servidor: su serie y su número. */
+interface TicketCobrado {
+  readonly serie: string;
+  readonly folio: string;
+}
+
+/** Lo que contestan `venta.cobrar` (serie y folio) y la remisión (su `ticket`). */
+interface RespuestaDelCobro {
+  readonly cambioCentavos?: string;
+  readonly serie?: string;
+  readonly folio?: string;
+  readonly ticket?: TicketCobrado;
+}
+
 export interface TransferenciaPendiente {
   readonly pagoId: string;
   readonly montoCentavos: string;
@@ -814,6 +830,7 @@ export function Caja({
   onCobrada,
 }: CajaProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const enLinea = useEnLinea();
   const [notas, setNotas] = useState<readonly NotaDeCaja[] | null>(notasIniciales ?? null);
   const [falloDeCarga, setFalloDeCarga] = useState<string | null>(null);
@@ -990,12 +1007,7 @@ export function Caja({
   async function cerrarNota(
     nota: NotaDeCaja,
     clave: string,
-    escribir: () => Promise<{
-      readonly cambioCentavos?: string;
-      readonly serie?: string;
-      readonly folio?: string;
-      readonly ticket?: { readonly serie: string; readonly folio: string };
-    }>,
+    escribir: () => Promise<RespuestaDelCobro>,
     metodo: MetodoDeCobro,
   ): Promise<void> {
     // Sin red no se cobra (F-988, A-27): no hay cola que guarde el cobro para después.
@@ -1014,15 +1026,13 @@ export function Caja({
       );
       setElegida(null);
       // El cobro contesta `serie` y `folio`; la remisión, su `ticket` (181).
+      const { serie, folio } = salida;
       const ticket =
-        salida.ticket ??
-        (salida.serie === undefined || salida.folio === undefined
-          ? null
-          : { serie: salida.serie, folio: salida.folio });
+        salida.ticket ?? (serie === undefined || folio === undefined ? null : { serie, folio });
       setUltimoCobro({
         codigo: nota.codigo_caja ?? '—',
         cambio: Number(salida.cambioCentavos ?? '0'),
-        ticket: ticket === null ? null : `${ticket.serie}-${ticket.folio}`,
+        ticket: ticket === null ? null : folioVisible(ticket.serie, ticket.folio, config),
       });
       onCobrada?.(nota.id, metodo);
     } catch (fallo) {
@@ -1040,17 +1050,14 @@ export function Caja({
       nota,
       metodo,
       () =>
-        invocarComando<{ readonly ticket?: { readonly serie: string; readonly folio: string } }>(
-          '/api/credito/remision',
-          {
-            ordenId: nota.id,
-            clienteId: nota.cliente_id,
-            importeCentavos: totalDe(nota),
-            // Quien firma es quien viene por el material: el autorizado si hay
-            // uno, y si no el cliente mismo. El documento sin nombre no sirve.
-            nombreFirmante: nota.recoge_nombre ?? nota.cliente_nombre ?? 'Sin nombre',
-          },
-        ),
+        invocarComando<RespuestaDelCobro>('/api/credito/remision', {
+          ordenId: nota.id,
+          clienteId: nota.cliente_id,
+          importeCentavos: totalDe(nota),
+          // Quien firma es quien viene por el material: el autorizado si hay
+          // uno, y si no el cliente mismo. El documento sin nombre no sirve.
+          nombreFirmante: nota.recoge_nombre ?? nota.cliente_nombre ?? 'Sin nombre',
+        }),
       metodo,
     );
   }
@@ -1066,11 +1073,7 @@ export function Caja({
       nota,
       clave,
       () =>
-        invocarComando<{
-          readonly cambioCentavos?: string;
-          readonly serie?: string;
-          readonly folio?: string;
-        }>('/api/venta/cobrar', {
+        invocarComando<RespuestaDelCobro>('/api/venta/cobrar', {
           ordenId: nota.id,
           totalEsperadoCentavos: totalDe(nota),
           pagos,

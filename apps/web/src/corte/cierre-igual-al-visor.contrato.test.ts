@@ -19,7 +19,9 @@ describe('el documento del cierre y el visor de Registros', () => {
   it('el PDF del cierre lee los descuentos del servidor y se los da al documento', () => {
     const pdf = leer('src/corte/CorteEnPdf.tsx');
     expect(pdf).toMatch(/leerDescuentosDelCorte\(sesionCajaId\)/);
-    expect(pdf).toMatch(/documentoDelCorte\(hoja, descuentos\)/);
+    // El documento se arma con los descuentos y con el prefijo de los folios del negocio (A-65).
+    expect(pdf).toMatch(/documentoDelCorte\(\s*hoja,\s*descuentos,\s*config\s*\)/);
+    expect(pdf).toMatch(/armarDocumento\(hoja, descuentos\)/);
   });
 
   it('el visor (CorteTicket) dice cada línea con el mismo texto que el documento', () => {

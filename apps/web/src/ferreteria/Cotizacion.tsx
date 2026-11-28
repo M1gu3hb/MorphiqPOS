@@ -21,6 +21,8 @@ import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible } from '@morphiqpos/domain/venta';
 
 import { importeDeLinea, precioConDescuento } from './importes-de-cotizacion.ts';
 import { PinDeSupervisor } from '~/venta/PinDeSupervisor';
@@ -151,6 +153,17 @@ function partidasDelMostrador(
       },
     ];
   });
+}
+
+/** La cotización ya creada: su id y su folio, tal como los sirve el servidor. */
+interface CotizacionCreada {
+  readonly id: string;
+  readonly folio: string;
+}
+
+/** La nota que nace de convertir una cotización. */
+interface NotaConvertida {
+  readonly folio: string;
 }
 
 export interface CotizacionProps {
@@ -348,6 +361,7 @@ export function Cotizacion({
   esDuenio = false,
 }: CotizacionProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const [catalogo, setCatalogo] = useState<readonly MaterialCotizable[] | null>(
     catalogoInicial ?? null,
   );
@@ -366,9 +380,7 @@ export function Cotizacion({
    * inesperado», y la cotización sin crear. Mandar CREA la cotización y registra su
    * envío; ganada y perdida necesitan su id, así que hasta que exista van apagadas.
    */
-  const [creada, setCreada] = useState<{ readonly id: string; readonly folio: string } | null>(
-    null,
-  );
+  const [creada, setCreada] = useState<CotizacionCreada | null>(null);
   const [nota, setNota] = useState<{ readonly texto: string; readonly malo: boolean } | null>(null);
   /** H-017 · El descuento que pasa del tope de quien convierte: el monto por el que se pide el PIN. */
   const [pinParaConvertir, setPinParaConvertir] = useState<number | null>(null);
@@ -504,12 +516,14 @@ export function Cotizacion({
           precioUnitarioCentavos: precioConDescuento(p.precioCentavos, p.descuentoPct),
         })),
       });
-      setCreada({ id: cotizacion.cotizacionId, folio: cotizacion.folio });
+      // El folio se guarda tal como lo sirve el servidor; se viste al pintarlo.
+      const { cotizacionId: id, folio } = cotizacion;
+      setCreada({ id, folio });
       await invocarComando('/api/cotizacion/enviar', {
         cotizacionId: cotizacion.cotizacionId,
         medio: 'whatsapp',
       });
-      return `Cotización ${cotizacion.folio} mandada.`;
+      return `Cotización ${folioVisible(null, folio, config)} mandada.`;
     });
   }
 
@@ -519,7 +533,7 @@ export function Cotizacion({
     if (estado !== 'ganada' || creada === null) return;
     void conLaPantallaOcupada(async () => {
       await invocarComando('/api/cotizacion/aprobar', { cotizacionId: creada.id });
-      return `Cotización ${creada.folio} marcada como ganada.`;
+      return `Cotización ${folioVisible(null, creada.folio, config)} marcada como ganada.`;
     });
   }
 
@@ -535,7 +549,7 @@ export function Cotizacion({
     void conLaPantallaOcupada(async () => {
       // H-017 · El descuento de la cotización pasa por la regla de todos: si pasa del tope de quien
       // convierte, el servidor dice cuánto y se pide el PIN de un supervisor por ESE monto.
-      const nota = await invocarComando<{ readonly folio: string }>('/api/cotizacion/convertir', {
+      const nota = await invocarComando<NotaConvertida>('/api/cotizacion/convertir', {
         cotizacionId: creada.id,
         ...(autorizacion === undefined ? {} : { autorizacion }),
       }).catch((fallo: unknown) => {
@@ -545,7 +559,7 @@ export function Cotizacion({
       });
       setPinParaConvertir(null);
       setSeguimiento('ganada');
-      return `${voc.titulo('orden')} ${nota.folio} está en la caja.`;
+      return `${voc.titulo('orden')} ${folioVisible(null, nota.folio, config)} está en la caja.`;
     });
   }
 
@@ -558,7 +572,7 @@ export function Cotizacion({
         resultado: 'perdida',
         motivo,
       });
-      return `Cotización ${creada.folio} cerrada como perdida: ${motivo.toLowerCase()}.`;
+      return `Cotización ${folioVisible(null, creada.folio, config)} cerrada como perdida: ${motivo.toLowerCase()}.`;
     });
   }
 
@@ -648,7 +662,7 @@ export function Cotizacion({
         <div className="min-w-0">
           {creada !== null && (
             <p className="text-xs font-medium tracking-wide text-texto-sutil uppercase">
-              Folio {creada.folio}
+              Folio {folioVisible(null, creada.folio, config)}
             </p>
           )}
           <h1 className="text-xl font-bold">{clienteNombre ?? 'Cotización sin cliente'}</h1>

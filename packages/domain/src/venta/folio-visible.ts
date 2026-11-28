@@ -114,6 +114,9 @@ export function folioVisible(
   const separado = separar(serie, folio);
   if (separado.numero === '') return '';
   const prefijo = prefijoDeLosFolios(configuracion);
+  // R3 · un folio que ya trae el prefijo del negocio no se viste otra vez.
+  const tal = separado.compuesto ?? separado.numero;
+  if (prefijo !== null && yaVestido(tal, prefijo)) return tal;
   if (prefijo !== null && NUMERO.test(separado.numero)) {
     if (separado.serie === SERIE_DE_CUENTAS) {
       return `${prefijo}-${conCeros(separado.numero, CIFRAS_DE_CUENTAS)}`;
@@ -122,6 +125,34 @@ export function folioVisible(
       return `${prefijo}C-${conCeros(separado.numero, CIFRAS_DE_CORTES)}`;
     }
   }
+  const comoSeGuardo = comoLoDiceElSitio(separado, comoHoy);
+  // A-65 · las demás series (remisión, cotización, nota…) llevan el prefijo del negocio delante,
+  // tal como las sirve el servidor. Un número sin serie conocida se queda como viene.
+  const tieneSerie = separado.compuesto !== null || separado.serie !== '';
+  return prefijo !== null && tieneSerie ? `${prefijo}-${comoSeGuardo}` : comoSeGuardo;
+}
+
+/** ¿El texto ya es un folio vestido con este prefijo («DP-01001», «DPC-0101», «DP-REM-114»)? */
+function yaVestido(texto: string, prefijo: string): boolean {
+  const mayusculas = texto.toUpperCase();
+  if (mayusculas.startsWith(`${prefijo}-`)) {
+    return /^[A-Z]{2,4}-\d{5,}$/.test(mayusculas) || /^[A-Z]{2,4}-[A-Z]{1,6}-\d+$/.test(mayusculas);
+  }
+  return mayusculas.startsWith(`${prefijo}C-`) && /^[A-Z]{3,5}-\d{4,}$/.test(mayusculas);
+}
+
+/**
+ * El folio de OTRO emisor (la nota o factura del proveedor, el rótulo de un rollo, una referencia
+ * externa), listo para pintar: tal como se capturó, sin prefijo del negocio ni serie. Vacío si no
+ * hay. Es lo contrario de `folioVisible`, que sólo viste los folios que el negocio emite.
+ */
+export function folioAjeno(folio: string | number | bigint | null | undefined): string {
+  return typeof folio === 'string' || typeof folio === 'number' || typeof folio === 'bigint'
+    ? String(folio).trim()
+    : '';
+}
+
+function comoLoDiceElSitio(separado: FolioSeparado, comoHoy: ComoHoy): string {
   if (separado.compuesto !== null) return separado.compuesto;
   if (separado.serie === '') return separado.numero;
   return comoHoy === 'numero' ? separado.numero : `${separado.serie}-${separado.numero}`;
@@ -150,8 +181,9 @@ export function coincideConElFolio(
   const prefijo = prefijoDeLosFolios(configuracion);
   if (prefijo === null) return false;
   if (separado.serie === SERIE_DE_CUENTAS) return letras === prefijo;
-  if (separado.serie === SERIE_DE_CORTES) return letras === `${prefijo}C`;
-  return false;
+  if (separado.serie === SERIE_DE_CORTES && letras === `${prefijo}C`) return true;
+  // A-65 · «ZZ-REM-114»: el prefijo delante de cualquier otra serie.
+  return separado.serie !== '' && letras === `${prefijo}${separado.serie}`;
 }
 
 export interface FolioEntendido {
@@ -171,12 +203,17 @@ export function entenderElFolio(
   texto: string,
   configuracion: ConFolios | null | undefined,
 ): FolioEntendido | null {
-  const partes = /^(?:([A-Z]+)-?)?(\d+)$/.exec(texto.toUpperCase().replace(/\s+/g, ''));
+  const limpio = texto.toUpperCase().replace(/\s+/g, '');
+  const prefijo = prefijoDeLosFolios(configuracion);
+  // A-65 · «DP-REM-114»: el prefijo delante de otra serie; se entiende como «REM-114».
+  const sinPrefijo =
+    prefijo !== null && limpio.startsWith(`${prefijo}-`) ? limpio.slice(prefijo.length + 1) : null;
+  const delOtraSerie = sinPrefijo !== null && /^[A-Z]+-?\d+$/.test(sinPrefijo) ? sinPrefijo : null;
+  const partes = /^(?:([A-Z]+)-?)?(\d+)$/.exec(delOtraSerie ?? limpio);
   if (partes === null) return null;
   const numero = String(BigInt(partes[2] ?? '0'));
   const letras = partes[1];
   if (letras === undefined) return { serie: null, numero };
-  const prefijo = prefijoDeLosFolios(configuracion);
   if (prefijo !== null && letras === prefijo) return { serie: SERIE_DE_CUENTAS, numero };
   if (prefijo !== null && letras === `${prefijo}C`) return { serie: SERIE_DE_CORTES, numero };
   return { serie: letras, numero };

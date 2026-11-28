@@ -136,7 +136,7 @@ function liberaAntes(cita: CitaDeMiDia): boolean {
  * es de la cita. Lo cancelado no cuenta: esa cita ya no es suya.
  */
 function citasDistintas(servicios: readonly CitaDeMiDia[]): number {
-  return new Set(servicios.filter((c) => c.estado !== 'cancelado').map((c) => c.folio)).size;
+  return new Set(servicios.filter((c) => c.estado !== 'cancelado').map(({ folio }) => folio)).size;
 }
 
 function mensajeDe(fallo: unknown): string {

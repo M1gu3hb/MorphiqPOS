@@ -24,6 +24,8 @@ import { flushSync } from 'react-dom';
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
 
 /**
  * PANTALLA · ferreteria · facturacion
@@ -130,14 +132,19 @@ type RemisionDelPuente = Omit<RemisionPorFacturar, 'importe_centavos'> & {
  * Campo por campo y no con `...remision`: la copia no arrastra `importe_pesos`, que en
  * la forma de la pantalla sería un segundo importe en otra unidad.
  */
-function remisionEnCentavos(remision: RemisionDelPuente): RemisionPorFacturar {
+function remisionEnCentavos(
+  remision: RemisionDelPuente,
+  config: ConFolios | null,
+): RemisionPorFacturar {
+  // El folio viaja tal como se guardó; la tabla lo viste al pintarlo.
+  const { folio } = remision;
   const importe = centavosDe('Remision', 'importe_pesos', remision.importe_pesos);
   if (importe === null) {
-    throw new Error(`La remisión ${remision.folio} llegó sin importe.`);
+    throw new Error(`La remisión ${folioVisible(null, remision.folio, config)} llegó sin importe.`);
   }
   return {
     id: remision.id,
-    folio: remision.folio,
+    folio,
     entregada_en: remision.entregada_en,
     importe_centavos: importe,
   };
@@ -253,27 +260,34 @@ function columnasDeClientes(tituloCliente: string): readonly ColumnaDeTabla<Clie
   ];
 }
 
-const COLUMNAS_DE_REMISIONES: readonly ColumnaDeTabla<RemisionPorFacturar>[] = [
-  {
-    clave: 'folio',
-    titulo: 'Remisión',
-    orden: (r) => r.folio,
-    celda: (r) => <span className="font-numeros font-medium">{r.folio}</span>,
-  },
-  {
-    clave: 'entregada',
-    titulo: 'Entregada',
-    orden: (r) => r.entregada_en ?? '',
-    celda: (r) => fechaDeEntrega(r.entregada_en),
-  },
-  {
-    clave: 'importe',
-    titulo: 'Importe',
-    numerica: true,
-    orden: (r) => r.importe_centavos,
-    celda: (r) => <Dinero centavos={r.importe_centavos} tamano="sm" />,
-  },
-];
+function columnasDeRemisiones(
+  config: ConFolios | null,
+): readonly ColumnaDeTabla<RemisionPorFacturar>[] {
+  return [
+    {
+      clave: 'remision',
+      titulo: 'Remisión',
+      // Se ordena por lo guardado, no por lo que se pinta.
+      orden: ({ folio }) => folio,
+      celda: (r) => (
+        <span className="font-numeros font-medium">{folioVisible(null, r.folio, config)}</span>
+      ),
+    },
+    {
+      clave: 'entregada',
+      titulo: 'Entregada',
+      orden: (r) => r.entregada_en ?? '',
+      celda: (r) => fechaDeEntrega(r.entregada_en),
+    },
+    {
+      clave: 'importe',
+      titulo: 'Importe',
+      numerica: true,
+      orden: (r) => r.importe_centavos,
+      celda: (r) => <Dinero centavos={r.importe_centavos} tamano="sm" />,
+    },
+  ];
+}
 
 /** Cuántos están listos y a cuántos hay que perseguir. Sale de la lista, no de otra lectura. */
 function ResumenFiscal({ clientes }: { readonly clientes: readonly ClienteFiscal[] }) {
@@ -394,6 +408,7 @@ function Remisiones({
   readonly nombre: string;
   readonly alReintentar: () => void;
 }) {
+  const config = useFoliosDelNegocio();
   if (fallo !== null) {
     return (
       <ErrorDePantalla
@@ -413,12 +428,12 @@ function Remisiones({
   return (
     <Tabla
       etiqueta={`Remisiones de ${nombre}`}
-      columnas={COLUMNAS_DE_REMISIONES}
+      columnas={columnasDeRemisiones(config)}
       filas={remisiones}
       claveDe={(r) => r.id}
       alto="max-h-[45dvh]"
       pie={{
-        folio: `${String(cuantas)} ${cuantas === 1 ? 'remisión' : 'remisiones'}`,
+        remision: `${String(cuantas)} ${cuantas === 1 ? 'remisión' : 'remisiones'}`,
         entregada: <span className="font-medium">Se facturaría</span>,
         importe: <Dinero centavos={totalDelGrupo(remisiones)} tamano="lg" />,
       }}
@@ -436,6 +451,7 @@ function Remisiones({
 
 export function Facturacion({ clientesIniciales }: FacturacionProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const [clientes, setClientes] = useState<readonly ClienteFiscal[] | null>(
     clientesIniciales ?? null,
   );
@@ -487,7 +503,7 @@ export function Facturacion({ clientesIniciales }: FacturacionProps) {
       .then((filas) => {
         // Un importe que no llega lanza aquí y el `catch` de abajo lo pinta como error.
         if (remisionesDe.current === clienteId) {
-          setRemisiones(filas.map((fila) => remisionEnCentavos(fila)));
+          setRemisiones(filas.map((fila) => remisionEnCentavos(fila, config)));
         }
       })
       .catch((fallo: unknown) => {

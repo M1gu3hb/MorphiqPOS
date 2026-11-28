@@ -16,6 +16,8 @@ import {
   type HojaDelServidor,
   type Seccion,
 } from './hoja.ts';
+import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
+
 import { cancelacionesEnUnaTabla } from './cancelaciones.ts';
 import { devolucionesDelDia } from './devoluciones.ts';
 
@@ -185,7 +187,7 @@ function anticiposYPaquetes(extras: ExtrasDelSalon): readonly Seccion[] {
   return celdas.length === 0 ? [] : [{ tipo: 'celdas', titulo: 'Anticipos y paquetes', celdas }];
 }
 
-function cortesias(extras: ExtrasDelSalon): readonly Seccion[] {
+function cortesias(extras: ExtrasDelSalon, config: ConFolios | null): readonly Seccion[] {
   return tablaSiHay({
     tipo: 'tabla',
     titulo: 'Cortesías y rehacer',
@@ -198,7 +200,7 @@ function cortesias(extras: ExtrasDelSalon): readonly Seccion[] {
       { titulo: 'Hueco ocupado', numerica: true },
     ],
     filas: extras.cortesias.map((c) => [
-      texto(c.folio),
+      texto(folioVisible(null, c.folio, config) || null),
       texto(c.tipo === 'rehacer' ? 'Rehacer' : 'Cortesía'),
       texto(c.clienta),
       texto(c.profesional),
@@ -225,7 +227,11 @@ function efectoEnComision(extras: ExtrasDelSalon): readonly Seccion[] {
   });
 }
 
-export function corteDeEstetica(hoja: HojaDelServidor, extras: ExtrasDelSalon): readonly Seccion[] {
+export function corteDeEstetica(
+  hoja: HojaDelServidor,
+  extras: ExtrasDelSalon,
+  config: ConFolios | null = null,
+): readonly Seccion[] {
   const suma = (servicio: boolean): number =>
     hoja.productos
       .filter((p) => p.esServicio === servicio)
@@ -243,7 +249,7 @@ export function corteDeEstetica(hoja: HojaDelServidor, extras: ExtrasDelSalon): 
     ...cabina(hoja, extras),
     ...reventa(hoja),
     ...anticiposYPaquetes(extras),
-    ...cortesias(extras),
+    ...cortesias(extras, config),
     ...gastos(hoja, 'Gastos y compras del día'),
     ...cancelacionesEnUnaTabla(hoja, 'Cancelaciones y descuentos'),
     ...devolucionesDelDia(hoja),

@@ -16,14 +16,18 @@ import {
   Vacio,
   type ColumnaDeTabla,
 } from '@morphiqpos/ui/sistema';
+import type { ConFolios } from '@morphiqpos/domain/venta';
 import { Check, Coins, History, Lock, LockOpen, Plus, ReceiptText } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { consultarPuente, ErrorApi, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
 import { DevolucionDeVenta } from '~/venta/DevolucionDeVenta';
 import { CorteEnPdf } from '~/corte/CorteEnPdf';
+
+import { folioDelTurno } from './folio-del-turno.ts';
 
 /**
  * PANTALLA · cafeteria · turno
@@ -160,6 +164,7 @@ export interface EstadoDelTurno {
 /** Los nombres son los del PUENTE, no unos propios: renombrarlos no gana nada. */
 export interface CorteDelHistorial {
   readonly id: string;
+  readonly serie?: string | null;
   readonly folio: string | null;
   readonly estado: string | null;
   readonly fecha_apertura: string | null;
@@ -259,39 +264,45 @@ const COLUMNAS_DE_MOVIMIENTO: readonly ColumnaDeTabla<MovimientoDelTurno>[] = [
 ];
 
 /** Lo que se mira cuando una caja no cuadra: de qué día viene y cuánto se contó. */
-const COLUMNAS_DEL_HISTORIAL: readonly ColumnaDeTabla<CorteDelHistorial>[] = [
-  {
-    clave: 'folio',
-    titulo: 'Folio',
-    celda: (corte) => (
-      <span className="font-medium font-numeros tabular-nums">{corte.folio ?? 's/f'}</span>
-    ),
-  },
-  { clave: 'apertura', titulo: 'Apertura', celda: (corte) => cuando(corte.fecha_apertura) },
-  { clave: 'cierre', titulo: 'Cierre', celda: (corte) => cuando(corte.fecha_cierre) },
-  // Sin `desde`: quién abrió es la mitad de lo que se busca cuando una caja no
-  // cuadra, y en el teléfono también. La tabla trae su propio desplazamiento.
-  {
-    clave: 'abrio',
-    titulo: 'Abrió',
-    celda: (corte) => corte.usuario_apertura_nombre ?? 'sin nombre',
-  },
-  {
-    clave: 'contado',
-    titulo: 'Contado',
-    numerica: true,
-    celda: (corte) => {
-      // El puente lo sirve en PESOS: de vuelta a centavos contando dígitos, según la
-      // unidad del campo en el mapa. Sin conteo el corte sigue en curso.
-      const contado = centavosDe('CorteCaja', 'efectivo_contado', corte.efectivo_contado);
-      return contado === null ? (
-        <span className="text-texto-sutil">en curso</span>
-      ) : (
-        <Dinero centavos={contado} tamano="sm" />
-      );
+function columnasDelHistorial(
+  config: ConFolios | null,
+): readonly ColumnaDeTabla<CorteDelHistorial>[] {
+  return [
+    {
+      clave: 'folio',
+      titulo: 'Folio',
+      celda: (corte) => (
+        <span className="font-medium font-numeros tabular-nums">
+          {folioDelTurno(corte, config) || 's/f'}
+        </span>
+      ),
     },
-  },
-];
+    { clave: 'apertura', titulo: 'Apertura', celda: (corte) => cuando(corte.fecha_apertura) },
+    { clave: 'cierre', titulo: 'Cierre', celda: (corte) => cuando(corte.fecha_cierre) },
+    // Sin `desde`: quién abrió es la mitad de lo que se busca cuando una caja no
+    // cuadra, y en el teléfono también. La tabla trae su propio desplazamiento.
+    {
+      clave: 'abrio',
+      titulo: 'Abrió',
+      celda: (corte) => corte.usuario_apertura_nombre ?? 'sin nombre',
+    },
+    {
+      clave: 'contado',
+      titulo: 'Contado',
+      numerica: true,
+      celda: (corte) => {
+        // El puente lo sirve en PESOS: de vuelta a centavos contando dígitos, según la
+        // unidad del campo en el mapa. Sin conteo el corte sigue en curso.
+        const contado = centavosDe('CorteCaja', 'efectivo_contado', corte.efectivo_contado);
+        return contado === null ? (
+          <span className="text-texto-sutil">en curso</span>
+        ) : (
+          <Dinero centavos={contado} tamano="sm" />
+        );
+      },
+    },
+  ];
+}
 
 /** El historial, por el puente. Aparte del turno: ver `LecturaDelTurno`. */
 function leerHistorial(signal: AbortSignal): Promise<readonly CorteDelHistorial[]> {
@@ -300,6 +311,7 @@ function leerHistorial(signal: AbortSignal): Promise<readonly CorteDelHistorial[
 
 export function Turno({ estadoInicial, filasIniciales, onTurnoAbierto }: TurnoProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const [estado, setEstado] = useState<EstadoDelTurno | null>(estadoInicial ?? null);
   const [historial, setHistorial] = useState<readonly CorteDelHistorial[]>(filasIniciales ?? []);
   const [cargando, setCargando] = useState(estadoInicial === undefined);
@@ -872,7 +884,7 @@ export function Turno({ estadoInicial, filasIniciales, onTurnoAbierto }: TurnoPr
             {falloDeHistorial !== null && historial.length === 0 ? null : (
               <Tabla
                 etiqueta="Historial de turnos"
-                columnas={COLUMNAS_DEL_HISTORIAL}
+                columnas={columnasDelHistorial(config)}
                 filas={historial}
                 claveDe={(corte) => corte.id}
                 {...(corteElegido === null ? {} : { activa: corteElegido })}
@@ -905,6 +917,7 @@ export function Turno({ estadoInicial, filasIniciales, onTurnoAbierto }: TurnoPr
  * todavía no tiene corte —se arma al cerrarlo— y se dice con palabras.
  */
 function CorteDelHistorialElegido({ corte }: { readonly corte: CorteDelHistorial | null }) {
+  const config = useFoliosDelNegocio();
   if (corte === null) {
     return (
       <p className="text-sm text-texto-sutil">
@@ -915,7 +928,8 @@ function CorteDelHistorialElegido({ corte }: { readonly corte: CorteDelHistorial
   if (corte.fecha_cierre === null) {
     return (
       <p className="text-sm text-texto-sutil">
-        El turno {corte.folio ?? 's/f'} sigue abierto: su corte se arma al cerrarlo.
+        El turno {folioDelTurno(corte, config) || 's/f'} sigue abierto: su corte se arma al
+        cerrarlo.
       </p>
     );
   }

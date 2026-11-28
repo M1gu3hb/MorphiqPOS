@@ -16,10 +16,10 @@ describe('folios del corte, vestidos', () => {
     expect(vestirFolio('CC-102', DP)).toBe('DPC-0102');
   });
 
-  it('lo que no es una cuenta o un corte, o no tiene folio, se queda como viene', () => {
+  it('lo que no tiene folio, o no es un folio, se queda como viene; otra serie lleva el prefijo (A-65)', () => {
     expect(vestirFolio(null, DP)).toBeNull();
     expect(vestirFolio('A-—', DP)).toBe('A-—');
-    expect(vestirFolio('REM-114', DP)).toBe('REM-114');
+    expect(vestirFolio('REM-114', DP)).toBe('DP-REM-114');
   });
 
   it('vestirFolios no toca las filas originales', () => {

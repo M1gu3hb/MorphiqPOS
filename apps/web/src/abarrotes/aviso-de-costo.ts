@@ -33,9 +33,13 @@ export function costoAnteriorDelInsumo(pesos: number | null | undefined): bigint
 
 /**
  * El costo anterior de un renglón del sugerido: el comando sirve centavos enteros en texto
- * (`bigint` en la base); se pasan a diezmilésimas. Lo que no es un entero es `null`.
+ * (`bigint` en la base); se pasan a diezmilésimas. Si llega el exacto (diezmilésimas) se usa tal
+ * cual. Lo que no es un entero es `null`.
  */
-export function costoAnteriorDelSugerido(texto: string): bigint | null {
+export function costoAnteriorDelSugerido(texto: string, exactoDmc?: string): bigint | null {
+  // El comando sirve también el costo exacto (`costoExactoDmc`, H-020): contra él se compara. Un
+  // servidor que aún no lo manda deja el de centavos, como antes.
+  if (exactoDmc !== undefined && /^\d+$/.test(exactoDmc)) return BigInt(exactoDmc);
   if (!/^\d+$/.test(texto)) return null;
   return BigInt(texto) * DIEZMILESIMAS_POR_CENTAVO;
 }

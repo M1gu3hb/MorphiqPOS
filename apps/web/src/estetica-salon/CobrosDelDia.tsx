@@ -106,7 +106,10 @@ export function CobrosDelDia({
           etiqueta="Cobros del día"
           columnas={columnas}
           filas={cobros}
-          claveDe={(c) => `${c.folio ?? ''}-${c.cobradaEn ?? ''}-${c.totalCentavos}`}
+          // La clave es identidad de la fila, no texto: el folio va tal como se guardó.
+          claveDe={({ folio, cobradaEn, totalCentavos }) =>
+            `${folio ?? ''}-${cobradaEn ?? ''}-${totalCentavos}`
+          }
           alto="max-h-96"
           vacio={
             <Vacio

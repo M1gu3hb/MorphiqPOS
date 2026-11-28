@@ -94,10 +94,12 @@ export function componerElDia(
     const cita = porCita.get(servicio.cita_id);
     const cuando = cita?.agendada_para ?? null;
     if (cita === undefined || cuando === null || !esMismoDia(cuando, hoy)) continue;
+    // El folio viaja tal como se guardó; MiDia lo viste al pintarlo.
+    const { folio } = cita;
     filas.push({
       id: cita.id,
       citaServicioId: servicio.id,
-      folio: cita.folio,
+      folio,
       clienteNombre: cita.cliente_id === null ? null : (nombreDe.get(cita.cliente_id) ?? null),
       servicio: servicio.servicio_nombre ?? null,
       inicio: cuando,
