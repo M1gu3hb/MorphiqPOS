@@ -63,6 +63,8 @@ export interface DescuentoQuitado {
 export interface Revaluacion {
   /** `null` si no había descuento, o si se conservó (repartido de nuevo). */
   readonly descuentoQuitado: DescuentoQuitado | null;
+  /** Los puestos que respaldan el descuento que se conservó (vacío si no hay descuento o se quitó). */
+  readonly respaldo: readonly string[];
 }
 
 /**
@@ -134,21 +136,61 @@ export async function descuentoDeLasCuentas(
   return { antes, desde };
 }
 
-/** El puesto que respalda el descuento de cada orden: el de la última vez que se aplicó. */
-async function puestosQueRespaldan(
+/**
+ * Las filas de auditoría que dicen quién respalda el descuento de una cuenta: las de los comandos que
+ * lo APLICAN y las de los que lo HEREDAN al juntar o repartir cuentas (`respaldoDelDescuento`).
+ */
+export const COMANDOS_QUE_HEREDAN_EL_RESPALDO = [
+  'restaurante.unir_mesas',
+  'restaurante.agregar_a_la_union',
+  'restaurante.dividir_cuenta',
+] as const;
+
+/** La llave de la auditoría de un comando que reparte respaldos: `{ [ordenId]: [puestos] }`. */
+export const LLAVE_DEL_RESPALDO = 'respaldoDelDescuento';
+
+/** Lo que un comando que junta o reparte descuentos anota en su auditoría para la cuenta resultante. */
+export function respaldoParaLaAuditoria(
+  ordenId: string | null,
+  respaldo: readonly string[],
+): { readonly respaldoDelDescuento?: Readonly<Record<string, readonly string[]>> } {
+  if (ordenId === null || respaldo.length === 0) return {};
+  return { [LLAVE_DEL_RESPALDO]: { [ordenId]: respaldo } };
+}
+
+function comoRespaldo(valor: unknown): readonly (string | null)[] | null {
+  if (!Array.isArray(valor)) return null;
+  return valor.map((p: unknown) => (typeof p === 'string' ? p : null));
+}
+
+/**
+ * Los puestos que respaldan el descuento de CADA orden (una lista por orden): la de la fila de auditoría
+ * MÁS RECIENTE entre «un comando que descuenta esa orden» y «un comando que le heredó respaldo». Un
+ * descuento nuevo es la fila más reciente y reemplaza la lista. Sin fila: `[null]` (sin respaldo).
+ */
+export async function puestosQueRespaldan(
   tx: Transaccion,
   organizacionId: string,
   ordenIds: readonly string[],
-): Promise<readonly (string | null)[]> {
+): Promise<readonly (readonly (string | null)[])[]> {
+  if (ordenIds.length === 0) return [];
   const filas = await tx
     .selectFrom('auditoria')
-    .select(['entidad_id', 'payload'])
+    .select(['accion', 'entidad_id', 'payload'])
     .where('organizacion_id', '=', organizacionId)
-    .where('accion', 'in', [...COMANDOS_QUE_DESCUENTAN])
     .where((eb) =>
       eb.or([
-        eb('entidad_id', 'in', [...ordenIds]),
-        sql<boolean>`payload ->> 'ordenId' in (${sql.join(ordenIds)})`,
+        eb.and([
+          eb('accion', 'in', [...COMANDOS_QUE_DESCUENTAN]),
+          eb.or([
+            eb('entidad_id', 'in', [...ordenIds]),
+            sql<boolean>`payload ->> 'ordenId' in (${sql.join(ordenIds)})`,
+          ]),
+        ]),
+        eb.and([
+          eb('accion', 'in', [...COMANDOS_QUE_HEREDAN_EL_RESPALDO]),
+          sql<boolean>`jsonb_exists_any(payload::jsonb -> ${sql.lit(LLAVE_DEL_RESPALDO)}, array[${sql.join(ordenIds)}]::text[])`,
+        ]),
       ]),
     )
     .orderBy('id', 'desc')
@@ -156,12 +198,31 @@ async function puestosQueRespaldan(
   return ordenIds.map((id) => {
     for (const fila of filas) {
       const p = fila.payload as Record<string, unknown> | null;
+      if ((COMANDOS_QUE_HEREDAN_EL_RESPALDO as readonly string[]).includes(fila.accion)) {
+        const heredado = comoRespaldo((p?.[LLAVE_DEL_RESPALDO] as Record<string, unknown> | undefined)?.[id]);
+        if (heredado !== null) return heredado;
+        continue;
+      }
       if (fila.entidad_id !== id && p?.['ordenId'] !== id) continue;
       const rol = p?.['autorizadoRol'] ?? p?.['pidioRol'];
-      return typeof rol === 'string' ? rol : null;
+      return [typeof rol === 'string' ? rol : null];
     }
-    return null;
+    return [null];
   });
+}
+
+/**
+ * Los puestos que respaldan lo descontado en varias cuentas que se funden o se reparten: la UNIÓN de
+ * sus respaldos, sin repetir. Si una cuenta no tiene respaldo, `null` va en la lista (el descuento no
+ * se conserva). Se lee antes de mover las líneas.
+ */
+export async function respaldoDeLasCuentas(
+  tx: Transaccion,
+  organizacionId: string,
+  ordenIds: readonly string[],
+): Promise<readonly (string | null)[]> {
+  const listas = await puestosQueRespaldan(tx, organizacionId, ordenIds);
+  return [...new Set(listas.flat())];
 }
 
 /** El reparto exacto del descuento entre las líneas, con los totales recalculados y anotados. */
@@ -214,45 +275,70 @@ export async function revaluarElDescuento(
   antes: bigint,
   desde: readonly string[] = [ordenId],
 ): Promise<Revaluacion> {
-  if (antes <= 0n) return { descuentoQuitado: null };
+  if (antes <= 0n) return { descuentoQuitado: null, respaldo: [] };
   const { organizacionId } = ctx.ambito;
 
   const lineas = await ctx.paso('leer_lineas_a_revaluar', () =>
     repoOrdenes.lineasDeOrden(ctx.tx, organizacionId, ordenId),
   );
   // Sin líneas no hay nada que descontar: el descuento se fue con ellas.
-  if (lineas.length === 0) return { descuentoQuitado: null };
+  if (lineas.length === 0) return { descuentoQuitado: null, respaldo: [] };
   const base = lineas.reduce((suma, l) => suma + l.subtotalCentavos, 0n);
 
-  const porque = await ctx.paso('valorar_el_descuento', () =>
-    motivoParaQuitar(ctx, antes, base, desde),
+  const { porque, respaldo } = await ctx.paso('valorar_el_descuento', () =>
+    valorarElDescuento(ctx, antes, base, desde),
   );
   if (porque === null) {
     await repartirElDescuento(ctx, ordenId, antes);
-    return { descuentoQuitado: null };
+    return { descuentoQuitado: null, respaldo };
   }
   await repartirElDescuento(ctx, ordenId, 0n);
   return {
     descuentoQuitado: { centavos: antes.toString(), porque, aviso: AVISO_DESCUENTO_QUITADO },
+    respaldo: [],
   };
 }
 
-/** `null` si el descuento se conserva; si no, por qué se quita. */
-async function motivoParaQuitar(
+/** `porque` es `null` si el descuento se conserva (y `respaldo` los puestos que lo respaldan). */
+async function valorarElDescuento(
   ctx: ContextoComando<Transaccion>,
   descuento: bigint,
   base: bigint,
   desde: readonly string[],
-): Promise<PorqueSeQuito | null> {
-  if (descuento >= base) return 'lleva_la_venta_entera';
-  const puestos = await puestosQueRespaldan(ctx.tx, ctx.ambito.organizacionId, desde);
+): Promise<{ readonly porque: PorqueSeQuito | null; readonly respaldo: readonly string[] }> {
+  if (descuento >= base) return { porque: 'lleva_la_venta_entera', respaldo: [] };
+  // El respaldo de la cuenta es una LISTA de puestos y el descuento cabe en el tope de TODOS.
+  const puestos = (await puestosQueRespaldan(ctx.tx, ctx.ambito.organizacionId, desde)).flat();
+  const respaldo: string[] = [];
   for (const puesto of puestos) {
     if (puesto === null || !(ROLES as readonly string[]).includes(puesto)) {
-      return 'sin_quien_lo_respalde';
+      return { porque: 'sin_quien_lo_respalde', respaldo: [] };
     }
     if (!puedeAutorizar(descuento, base, await topeDe(ctx, puesto))) {
-      return 'ya_no_cabe_en_el_tope';
+      return { porque: 'ya_no_cabe_en_el_tope', respaldo: [] };
     }
+    if (!respaldo.includes(puesto)) respaldo.push(puesto);
   }
-  return null;
+  return { porque: null, respaldo };
+}
+
+/**
+ * Al dividir una cuenta: cada parte que se queda con descuento hereda el respaldo de la madre. Va a la
+ * auditoría del comando como `{ [parteId]: [puestos] }`; sin respaldo válido en la madre, no se anota
+ * nada y la parte no conserva el descuento al primer cambio (se quita, como cualquier descuento sin dueño).
+ */
+export async function respaldoDeLasPartes(
+  tx: Transaccion,
+  organizacionId: string,
+  madreId: string,
+  parteIds: readonly string[],
+): Promise<Readonly<Record<string, readonly string[]>>> {
+  const delaMadre = await respaldoDeLasCuentas(tx, organizacionId, [madreId]);
+  const puestos = delaMadre.filter((p): p is string => p !== null);
+  if (puestos.length === 0 || puestos.length !== delaMadre.length) return {};
+  const conDescuento: string[] = [];
+  for (const id of parteIds) {
+    if ((await descuentoVigenteDe(tx, organizacionId, id)) > 0n) conDescuento.push(id);
+  }
+  return Object.fromEntries(conDescuento.map((id) => [id, puestos]));
 }

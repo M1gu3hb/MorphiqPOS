@@ -5,7 +5,11 @@ import type { Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
 import { definirComando, type ContextoComando } from '../definicion.ts';
-import { descuentoDeLasCuentas, revaluarElDescuento } from '../venta/revaluar-descuento.ts';
+import {
+  descuentoDeLasCuentas,
+  respaldoParaLaAuditoria,
+  revaluarElDescuento,
+} from '../venta/revaluar-descuento.ts';
 import {
   cargarPrincipalesAjenas,
   exigirGrupoVivo,
@@ -270,9 +274,9 @@ export async function agregarALaUnion(
   }
 
   // H-018 · La cuenta de ahora es otra: la suma de lo descontado tiene que caber en lo que se autorizó.
-  const { descuentoQuitado } =
+  const { descuentoQuitado, respaldo } =
     ordenPrincipalId === null
-      ? { descuentoQuitado: null }
+      ? { descuentoQuitado: null, respaldo: [] }
       : await revaluarElDescuento(ctx, ordenPrincipalId, descuentos.antes, descuentos.desde);
 
   const totalCentavos =
@@ -301,6 +305,7 @@ export async function agregarALaUnion(
       cuentasAbsorbidas: sumados.cuentasAbsorbidas,
       lineasMovidas: sumados.lineasMovidas,
       totalCentavos: totalCentavos.toString(),
+      ...respaldoParaLaAuditoria(ordenPrincipalId, respaldo),
       ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
     },
   });
