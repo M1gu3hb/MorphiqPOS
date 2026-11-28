@@ -2,14 +2,17 @@ import 'server-only';
 
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type pg from 'pg';
 
+import { PROYECTO_DEL_MAESTRO } from '@morphiqpos/contracts/negocios';
+
 import { obtenerPool } from '../cliente.ts';
+import { exigirProyectoVinculadoDelMaestro } from '../verificacion/base-permitida.ts';
 import { leerMigraciones, type Migracion } from './lectura.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -191,6 +194,43 @@ interface FilaLedger {
   readonly hash: string;
 }
 
+/** Los únicos nombres con los que se acepta el ejecutable de la CLI de Supabase. */
+const NOMBRES_DE_LA_CLI: ReadonlySet<string> = new Set(['supabase', 'supabase.exe']);
+
+/**
+ * PAR-2.L8C · L8C-5 · La CLI que se lanza. Sin ruta, la del PATH (`supabase`). Con `SUPABASE_CLI_PATH`, sólo si
+ * apunta a un archivo que EXISTE y se llama `supabase` o `supabase.exe`: no se lanza cualquier ejecutable.
+ */
+export function resolverCli(cliPath: string | undefined): string {
+  if (cliPath === undefined || cliPath === '') return 'supabase';
+  if (!existsSync(cliPath) || !statSync(cliPath).isFile()) {
+    throw new Error('SUPABASE_CLI_PATH no apunta a un archivo que exista.');
+  }
+  if (!NOMBRES_DE_LA_CLI.has(basename(cliPath).toLowerCase())) {
+    throw new Error(
+      'SUPABASE_CLI_PATH no es la CLI de Supabase: el archivo tiene que llamarse supabase o supabase.exe.',
+    );
+  }
+  return cliPath;
+}
+
+/**
+ * PAR-2.L8C · L8C-5 · El proyecto que la CLI tiene VINCULADO en esta máquina (`supabase/.temp/project-ref`),
+ * si lo hay, tiene que ser el del maestro. El ref explícito manda sobre el vínculo, pero no se confía:
+ * un vínculo de otro proyecto frena la migración antes de lanzar nada. Vacío o ilegible, también.
+ */
+export function exigirVinculoDelMaestro(raiz: string): void {
+  const ruta = join(raiz, 'supabase', '.temp', 'project-ref');
+  if (!existsSync(ruta)) return;
+  const guardado = readFileSync(ruta, 'utf8').trim().toLocaleLowerCase('en-US');
+  if (guardado !== PROYECTO_DEL_MAESTRO) {
+    throw new Error(
+      'El proyecto que la CLI de Supabase tiene vinculado en esta máquina no es el del maestro ' +
+        '(supabase/.temp/project-ref): desvincúlalo o vincula el del maestro antes de migrar.',
+    );
+  }
+}
+
 interface OpcionesVinculadas {
   readonly projectRef: string;
   readonly cliPath?: string;
@@ -265,7 +305,14 @@ function filasLedgerVinculado(salida: string): readonly FilaLedger[] {
  */
 export function migrarVinculado(opciones: OpcionesVinculadas): ResultadoMigracion {
   const ensayo = opciones.ensayo ?? false;
-  const salida = ejecutarConsultaVinculada(opciones, {
+  // PAR-2.L8C · L8C-5 · Todo se comprueba y se DICE antes de lanzar la CLI: el ref es el del maestro,
+  // el vínculo guardado también, y el ejecutable es la CLI. Cada llamada lleva `--project-ref`.
+  exigirProyectoVinculadoDelMaestro(opciones.projectRef);
+  exigirVinculoDelMaestro(RAIZ);
+  const cli = resolverCli(opciones.cliPath);
+  console.log(`  CLI de Supabase: ${cli} · proyecto ${opciones.projectRef}`);
+  const conCli: OpcionesVinculadas = { ...opciones, cliPath: cli };
+  const salida = ejecutarConsultaVinculada(conCli, {
     sql: 'select version, nombre, hash from public._migraciones order by version',
   });
   const registradas = filasLedgerVinculado(salida);
@@ -281,7 +328,7 @@ export function migrarVinculado(opciones: OpcionesVinculadas): ResultadoMigracio
   const archivo = join(tmpdir(), `morphiqpos-migraciones-${randomUUID()}.sql`);
   writeFileSync(archivo, prepararTandaVinculada(pendientes, ensayo), 'utf8');
   try {
-    ejecutarConsultaVinculada(opciones, { archivo });
+    ejecutarConsultaVinculada(conCli, { archivo });
   } finally {
     rmSync(archivo, { force: true });
   }
