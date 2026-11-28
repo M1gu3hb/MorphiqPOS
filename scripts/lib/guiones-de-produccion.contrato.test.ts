@@ -319,9 +319,9 @@ const CONEXION_PROPIA: Readonly<Record<string, string>> = {
   'scripts/verificar-mutaciones-backend.mjs':
     'lanza node/vitest sobre copias mutadas del código; nombra psql y supabase sólo dentro de textos de mutación',
   'scripts/verificar-rls.mjs':
-    'la lectura directa va por consultarViva (guarda); el respaldo por CLI sólo LEE y sólo con el ref del proyecto verificado, que es configurable (MORPHIQPOS_PROYECTO_VERIFICADO) para la mudanza',
+    'la lectura directa va por consultarViva (guarda); el respaldo por CLI sólo LEE, con la CLI resuelta por resolverCli y con el ref de proyectoVerificado(), que niega los proyectos de otro cliente y todo lo que no sea el del maestro',
   'scripts/verificar-esquema-aplicado.mjs':
-    'igual que verificar-rls: lectura directa por consultarViva; CLI sólo de lectura con el ref del proyecto verificado',
+    'igual que verificar-rls: lectura directa por consultarViva; CLI (resolverCli) sólo de lectura con el ref de proyectoVerificado()',
   'qa/simulador/copia.ts':
     'la guarda (exigirCopiaLocal) se llama en main() antes de crear nada; los ayudantes de arriba sólo se invocan desde ahí con la misma base',
   'pruebas/e2e/carrito-caducado-dp14-ronda2.spec.ts':

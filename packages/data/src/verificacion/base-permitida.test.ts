@@ -4,6 +4,7 @@ import { PROYECTO_DEL_MAESTRO } from '@morphiqpos/contracts/negocios';
 
 import {
   entornoDeLibpq,
+  etiquetaDeBase,
   exigirBaseQueSePuedeTocar,
   exigirQueEsLaBaseDelMaestro,
   exigirQueEsLaBaseLocal,
@@ -149,5 +150,28 @@ describe('entornoDeLibpq', () => {
     expect(() => entornoDeLibpq('postgres://a@evil.invalid:5432@127.0.0.1/x')).toThrow(
       /más de un @/,
     );
+  });
+});
+
+/**
+ * PAR-2.L8C · L8D-7 · Los registros no enmascaran la contraseña a mano (una máscara con regex deja un
+ * pedazo si la clave trae `:` o `@`): imprimen la etiqueta `host:puerto/base` del destino interpretado.
+ */
+describe('etiquetaDeBase', () => {
+  it('es host:puerto/base, sin usuario ni contraseña', () => {
+    expect(etiquetaDeBase('postgres://u:SecretoX7@127.0.0.1:55433/par2')).toBe(
+      '127.0.0.1:55433/par2',
+    );
+  });
+
+  it.each([
+    'postgres://u:pa:SecretoX7@127.0.0.1:55433/db',
+    'postgres://u:pa%40SecretoX7@127.0.0.1:55433/db',
+    'postgres://u:pa@SecretoX7@127.0.0.1:55433/db',
+    'postgres://u:pa?SecretoX7@127.0.0.1:55433/db',
+    'postgres://u:pa%zzSecretoX7@127.0.0.1:55433/db',
+  ])('no deja ni un pedazo de la clave de %s', (cadena) => {
+    expect(etiquetaDeBase(cadena)).not.toContain('Secreto');
+    expect(etiquetaDeBase(cadena)).not.toContain('pa');
   });
 });

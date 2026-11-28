@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 /**
  * PAR-2.L8C · L8D-1 · `referenciaDeLaCadena` lee el SUFIJO del usuario o el host `db.<ref>`: sirve para
@@ -9,6 +9,9 @@ import { describe, expect, it } from 'vitest';
  * la guarda (`exigirQueEsLaBaseDelMaestro`, `proyectoAlQueEntra`). Se lee el código SIN comentarios
  * (el contrato no encuentra su propio texto ni el de una explicación).
  */
+// Recorre scripts y paquetes enteros: con la máquina cargada tarda más de 5 s.
+vi.setConfig({ testTimeout: 60_000 });
+
 const RAIZ = process.cwd();
 
 function sinComentarios(texto: string): string {
@@ -57,5 +60,13 @@ describe('paridad-laptop decide la base por la guarda, ANTES de leer el ledger',
     const guarda = codigo.search(/exigirQueEsLaBaseLocal\(\s*url\s*\)/);
     expect(guarda).toBeGreaterThan(-1);
     expect(guarda).toBeLessThan(primeraLectura);
+  });
+});
+
+describe('los registros no enmascaran la contraseña con una regex (L8D-7)', () => {
+  it.each(['pruebas/postgres.setup.ts', 'packages/testing/src/postgres.ts'])('%s', (ruta) => {
+    const fuente = sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'));
+    expect(fuente).not.toMatch(/replace\(\s*\/:\[\^:@\]/);
+    expect(fuente).toMatch(/etiquetaDeBase\(/);
   });
 });

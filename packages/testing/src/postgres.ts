@@ -4,7 +4,10 @@ import { connect } from 'node:net';
 import { esDeUnProyectoIntocable } from '@morphiqpos/contracts/negocios';
 import { Client } from 'pg';
 
-import { exigirBaseQueSePuedeTocar } from '../../data/src/verificacion/base-permitida.ts';
+import {
+  etiquetaDeBase,
+  exigirBaseQueSePuedeTocar,
+} from '../../data/src/verificacion/base-permitida.ts';
 
 /**
  * Arranque de Postgres para las pruebas de integracion (F1.0-T10).
@@ -205,7 +208,7 @@ export async function prepararPostgres(): Promise<string> {
       return delEntorno;
     }
     throw new Error(
-      `DATABASE_URL_PRUEBAS apunta a ${delEntorno.replace(/:[^:@]+@/, ':***@')} y ahi no ` +
+      `DATABASE_URL_PRUEBAS apunta a ${etiquetaDeBase(delEntorno)} y ahi no ` +
         'contesta ningun Postgres en 30 s.',
     );
   }

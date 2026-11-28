@@ -1,5 +1,7 @@
 import { detenerPostgres, prepararPostgres } from '@morphiqpos/testing/postgres';
 
+import { etiquetaDeBase } from '../packages/data/src/verificacion/base-permitida.ts';
+
 /**
  * Levanta la base antes de la suite de integracion y la apaga al terminar.
  *
@@ -9,7 +11,7 @@ import { detenerPostgres, prepararPostgres } from '@morphiqpos/testing/postgres'
 export async function setup(): Promise<void> {
   const url = await prepararPostgres();
   process.env['DATABASE_URL'] = url;
-  console.warn(`  base de pruebas lista en ${url.replace(/:[^:@]+@/, ':***@')}`);
+  console.warn(`  base de pruebas lista en ${etiquetaDeBase(url)}`);
 }
 
 export function teardown(): void {

@@ -252,6 +252,19 @@ export function interpretarDestino(
 }
 
 /**
+ * PAR-2.L8C · L8D-7 · Lo que un registro puede decir de una base: `host:puerto/base`, sin usuario ni
+ * contraseña. No enmascara nada a mano; si la cadena no se puede leer, no dice nada de ella.
+ */
+export function etiquetaDeBase(cadena: string | undefined): string {
+  try {
+    return interpretarDestino(cadena).etiqueta;
+  } catch {
+    // Una cadena que no se puede interpretar no se repite: puede llevar la contraseña.
+    return '(cadena ilegible)';
+  }
+}
+
+/**
  * PAR-2.L8C · L8D-3 · Las variables que `psql` (libpq) necesita, armadas desde el destino YA
  * interpretado por la guarda (el del driver), no desde la cadena: así libpq no la vuelve a leer a su
  * manera. La contraseña sale decodificada, como la usa el driver.
