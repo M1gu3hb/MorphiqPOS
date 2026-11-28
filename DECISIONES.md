@@ -335,3 +335,30 @@ el carrito compartido de una mesa, «Enviar» fallaba para TODOS (`PRODUCTO_NO_E
   descuento; la pantalla avisa y el supervisor lo vuelve a firmar. A la cajera de la ferretería ya no
   le basta cotizar para descontar por encima de su tope. Evidencia y ataques:
   `docs/paridad-2/lotes/H-017-H-018.md` y los informes de revisión en `.work\par2\resumenes\`.
+
+## A-64 · 28-nov-2026 · PAR-2 · qué puestos pagan una compra con el efectivo del cajón es política del negocio, por plantilla
+
+- **Contexto (H-014):** con la paridad entró al código que comparte la ferretería una regla del
+  restaurante de origen: el almacén ya no registra compras de contado que salen del cajón. En la
+  ferretería del maestro el almacén sí pagaba del cajón, y sus dos pruebas quedaron en rojo.
+- **Elección:** es una política más del negocio (A-62), con su valor por omisión según la plantilla:
+  en la plantilla de restaurante el almacén NO paga del cajón (lo hace quien tiene la caja, como
+  llegó); en ferretería, tienda, abarrotes, cafetería y estética el almacén SÍ puede, como antes de
+  la paridad. El dueño lo cambia en su configuración. La regla vive en el servidor (R11): el comando
+  la lee del documento de configuración dentro de su transacción; la pantalla sólo la refleja.
+- **Lo que no cambia:** pagar del cajón exige caja abierta y deja su movimiento de caja, sea quien
+  sea; un puesto sin permiso recibe `SIN_PERMISO`, no un error interno.
+- **Descartado:** dejar la regla del restaurante para todos (le quita a la ferretería una función
+  que tenía) o quitarla para todos (el restaurante perdería una política que pidió).
+
+## A-65 · 28-nov-2026 · PAR-2 · el folio se pinta siempre con el formato del negocio; nadie pinta el folio crudo
+
+- **Contexto:** con la paridad entró el contrato «ningún papel ni pantalla pinta el folio crudo»; en
+  el maestro quedan pantallas y papeles de otros giros que leen `.folio` directo, y la prueba del
+  contrato está en rojo.
+- **Elección:** todo folio que ve una persona (ticket, nota, cotización, pantallas, reportes y
+  exportaciones) pasa por el formateador único, que toma el prefijo de la configuración del negocio.
+  Por omisión NO hay prefijo en ninguna plantilla: el prefijo es marca del negocio y lo pone su
+  dueño. El número guardado no cambia; no hay migración.
+- **Descartado:** un prefijo fijo por giro (sería una marca que nadie eligió) y exceptuar a los otros
+  giros del contrato (el contrato es justo lo que impide que el folio se pinte de dos maneras).
