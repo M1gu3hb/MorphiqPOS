@@ -25,6 +25,7 @@ export type IdDeSeccion =
   | 'datos'
   | 'este-aparato'
   | 'laboratorio'
+  | 'presentacion'
   | 'mantenimiento'
   | 'avanzado';
 
@@ -127,6 +128,13 @@ export const SECCIONES: readonly Seccion[] = [
     paraQue: 'Entrada al laboratorio de impresión (sólo con el permiso del proveedor).',
   },
   {
+    id: 'presentacion',
+    nombre: 'Presentación',
+    grupo: 'final',
+    paraQue:
+      'El modo presentación: mostrar un modelo de negocio con sus propios datos, sin tocar los del negocio real (sólo administrador).',
+  },
+  {
     id: 'mantenimiento',
     nombre: 'Mantenimiento',
     grupo: 'final',
@@ -153,7 +161,9 @@ export type VisiblePara =
   /** DP-21 · Bloque 14: lo que no tiene sentido en un restaurante se esconde (no se borra). */
   | 'fuera-del-restaurante'
   /** La pestaña Mantenimiento: administrador y usuario de plataforma. */
-  | 'plataforma';
+  | 'plataforma'
+  /** La pestaña Presentación (PAR-2 · H-010): sólo el rol administrador, sin más condición. */
+  | 'administrador';
 
 export interface Tarjeta {
   readonly id: string;
@@ -657,6 +667,15 @@ export const TARJETAS: readonly Tarjeta[] = [
     con: '/api/proveedor/entrar y salir',
   },
   {
+    id: 'modo-presentacion',
+    seccion: 'presentacion',
+    titulo: 'Presentación de Morphiq',
+    componente: 'PresentacionDelDueno',
+    visiblePara: 'administrador',
+    guarda: [],
+    con: '/api/presentacion (el negocio que se presenta; no guarda en `configuracion.valores`)',
+  },
+  {
     id: 'reiniciar-sistema',
     seccion: 'mantenimiento',
     titulo: 'Reiniciar sistema para cliente',
@@ -732,6 +751,8 @@ export function laVe(tarjeta: Pick<Tarjeta, 'visiblePara'>, quien: QuienMira): b
       return quien.rolAdministrador;
     case 'plataforma':
       return quien.rolAdministrador && quien.esPlataforma;
+    case 'administrador':
+      return quien.rolAdministrador;
   }
 }
 
@@ -762,6 +783,8 @@ export const TABS_DE_ANTES: Readonly<Record<string, IdDeSeccion>> = {
   datos: 'datos',
   integraciones: 'datos',
   mantenimiento: 'mantenimiento',
+  // PAR-2 · H-010: la pestaña del maestro que la Configuración por secciones había dejado fuera.
+  presentacion: 'presentacion',
 };
 
 /** La ancla dentro de la sección a la que lleva un `?tab=` de antes, si apunta a una tarjeta. */

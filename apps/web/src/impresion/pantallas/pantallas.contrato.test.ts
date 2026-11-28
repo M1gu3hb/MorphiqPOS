@@ -83,7 +83,7 @@ describe('Configuración monta las tres piezas', () => {
     expect(codigo).toContain('laboratorio:()=><EntradaAlLaboratorio/>');
     const ids = SECCIONES.map((x) => x.id);
     expect(ids.indexOf('laboratorio')).toBeGreaterThan(ids.indexOf('este-aparato'));
-    expect(ids.slice(-3)).toEqual(['laboratorio', 'mantenimiento', 'avanzado']);
+    expect(ids.slice(-4)).toEqual(['laboratorio', 'presentacion', 'mantenimiento', 'avanzado']);
   });
 
   it('se importan de ~/impresion/pantallas', () => {
