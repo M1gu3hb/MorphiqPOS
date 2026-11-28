@@ -155,3 +155,21 @@ describe('PAR-2.L8 · B-1 · el candado lee la cadena como el driver y exige bas
     throw new Error('debía abortar');
   });
 });
+
+describe('PAR-2.L8C · BP34 · la base que el driver usaría si la cadena no trae una', () => {
+  it('una URL sin base cae al usuario, pero PGDATABASE manda sobre él: el candado ve la resultante', () => {
+    // Sin la caída a PGDATABASE, la base sería `qa_x` (el usuario) y pasaría; el driver entraría a `postgres`.
+    expect(() => {
+      exigirCopiaLocal({
+        databaseUrl: 'postgres://qa_x:p@127.0.0.1:55433',
+        entorno: { PGDATABASE: 'postgres' },
+      });
+    }).toThrow(/no es una copia de QA/);
+  });
+
+  it('sin PGDATABASE, la URL sin base cae al usuario qa_…', () => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: 'postgres://qa_x:p@127.0.0.1:55433', entorno: {} });
+    }).not.toThrow();
+  });
+});

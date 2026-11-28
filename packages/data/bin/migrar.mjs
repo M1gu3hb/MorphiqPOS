@@ -32,7 +32,44 @@ config({
   quiet: true,
 });
 
-const ensayo = process.argv.includes('--ensayo');
+/**
+ * PAR-2.L8C · L8C-6 · LOS ARGUMENTOS, leídos una sola vez y sin perdonar nada: `--ensayo`, y
+ * `--emitir <archivo>` (el archivo es obligatorio). Un argumento que el ejecutor no conoce falla; antes
+ * se ignoraba, y un `--emitir` sin archivo caía en silencio a APLICAR.
+ */
+function leerArgumentos(argumentos) {
+  let ensayo = false;
+  let emitir;
+  for (let i = 0; i < argumentos.length; i += 1) {
+    const actual = argumentos[i];
+    if (actual === '--') {
+      // El separador de pnpm (`pnpm … migrate -- --ensayo`): no es un argumento del ejecutor.
+    } else if (actual === '--ensayo') {
+      ensayo = true;
+    } else if (actual === '--emitir') {
+      const archivo = argumentos[i + 1];
+      if (archivo === undefined || archivo === '' || archivo.startsWith('--')) {
+        throw new Error('--emitir pide un archivo: node bin/migrar.mjs --emitir <archivo>.');
+      }
+      emitir = archivo;
+      i += 1;
+    } else {
+      throw new Error(
+        'Hay un argumento que el ejecutor no conoce: sólo admite --ensayo y --emitir <archivo>.',
+      );
+    }
+  }
+  return { ensayo, emitir };
+}
+
+let ensayo;
+let emitir;
+try {
+  ({ ensayo, emitir } = leerArgumentos(process.argv.slice(2)));
+} catch (error) {
+  console.error(`\n✗ No se migra: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 
 /**
  * `--emitir <archivo>` escribe la tanda y NO la aplica.
@@ -59,8 +96,6 @@ const ensayo = process.argv.includes('--ensayo');
  * La atomicidad NO se pierde: el `begin`/`commit` viaja dentro del texto, así
  * que quien lo ejecute lo ejecuta entero o no ejecuta nada.
  */
-const indiceEmitir = process.argv.indexOf('--emitir');
-const emitir = indiceEmitir === -1 ? undefined : process.argv[indiceEmitir + 1];
 const projectRef = process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'];
 const cliPath = process.env['SUPABASE_CLI_PATH'];
 
