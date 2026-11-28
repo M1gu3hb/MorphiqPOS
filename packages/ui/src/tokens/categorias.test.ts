@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { contrasteLegible, leerHsl, type ColorHsl } from './color.ts';
+import { contraste, contrasteLegible, leerHsl, type ColorHsl } from './color.ts';
 import { CLAVES_ESTILO } from './estilos.ts';
 import { leerArchivo, resolverTokens } from './leerCss.ts';
 
@@ -86,6 +86,22 @@ describe('la paleta de las categorías', () => {
         const fallas = COLORES_DE_CATEGORIA.flatMap(({ clave }) => {
           const razon = contrasteLegible(color(t, `${clave}-franja`), superficie);
           return razon >= 3 ? [] : [`${clave}: ${razon.toFixed(2)}:1`];
+        });
+        expect(fallas).toEqual([]);
+      });
+    }
+  }
+
+  // PAR-2 · H-015: sin redondeo. Redondear a un decimal deja pasar 2.96:1 como 3.0:1. La razón es
+  // simétrica: es también la de la palomita del selector (la superficie encima de la franja).
+  for (const modo of ['claro', 'oscuro'] as const) {
+    for (const estilo of CLAVES_ESTILO) {
+      it(`en ${modo} y estilo ${estilo}, la franja llega a 3:1 reales, sin redondear`, () => {
+        const t = tokens(estilo, modo);
+        const superficie = color(t, 'superficie');
+        const fallas = COLORES_DE_CATEGORIA.flatMap(({ clave }) => {
+          const razon = contraste(color(t, `${clave}-franja`), superficie);
+          return razon >= 3 ? [] : [`${clave}: ${razon.toFixed(3)}:1`];
         });
         expect(fallas).toEqual([]);
       });

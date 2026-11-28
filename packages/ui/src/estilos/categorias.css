@@ -61,6 +61,37 @@
   --cat-16-texto: 25 50% 16%;
 }
 
+/* ── Ajustes de la FRANJA por estilo (PAR-2 · H-015) ───────────────────────────────────────────
+   La paleta de arriba se midió sobre la superficie del estilo base. Cada estilo tiene su propia
+   superficie, así que donde la franja de un color no llega a 3:1 sobre ella, el estilo la
+   corrige AQUÍ: mismo matiz y saturación, sólo cambia la luminosidad. Lo que ya cumple no se toca.
+   Orden con intención: los de modo claro van ANTES del bloque oscuro (que los pisa) y los de modo
+   oscuro DESPUÉS (su selector es más específico). Fondo y texto no cambian: no dependen de la
+   superficie. La prueba (categorias.test.ts) mide cada estilo × tema × color. */
+[data-estilo='relieve'] {
+  --cat-2-franja: 24 85% 45%;
+  --cat-3-franja: 40 90% 36%;
+  --cat-4-franja: 52 85% 31%;
+  --cat-5-franja: 80 60% 34%;
+  --cat-6-franja: 125 45% 40%;
+  --cat-7-franja: 155 60% 36%;
+  --cat-8-franja: 175 75% 32%;
+  --cat-9-franja: 190 80% 36%;
+  --cat-10-franja: 205 80% 46%;
+  --cat-14-franja: 300 60% 54%;
+  --cat-16-franja: 25 40% 49%;
+}
+
+/* «noche» tiene la superficie oscura también en claro: ahí la franja se aclara, no se oscurece. */
+[data-estilo='noche'] {
+  --cat-1-franja: 2 75% 62%;
+  --cat-11-franja: 222 75% 64%;
+  --cat-12-franja: 245 65% 69%;
+  --cat-13-franja: 272 60% 65%;
+  --cat-14-franja: 300 60% 58%;
+  --cat-15-franja: 335 70% 61%;
+}
+
 [data-modo='oscuro'] {
   --cat-1-franja: 2 75% 47%;
   --cat-1-fondo: 2 50% 21%;
@@ -110,6 +141,23 @@
   --cat-16-franja: 25 40% 45%;
   --cat-16-fondo: 25 25% 21%;
   --cat-16-texto: 25 50% 90%;
+}
+
+[data-estilo='relieve'][data-modo='oscuro'] {
+  --cat-1-franja: 2 75% 49%;
+  --cat-11-franja: 222 75% 55%;
+  --cat-12-franja: 245 65% 62%;
+  --cat-13-franja: 272 60% 57%;
+  --cat-14-franja: 300 60% 46%;
+  --cat-15-franja: 335 70% 49%;
+}
+
+[data-estilo='taller'][data-modo='oscuro'] {
+  --cat-1-franja: 2 75% 48%;
+  --cat-11-franja: 222 75% 54%;
+  --cat-12-franja: 245 65% 61%;
+  --cat-13-franja: 272 60% 56%;
+  --cat-15-franja: 335 70% 48%;
 }
 
 /* El color de UNA categoría, ya elegido:  en la pestaña o la tarjeta. */
