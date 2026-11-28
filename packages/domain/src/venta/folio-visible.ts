@@ -122,6 +122,14 @@ export function folioVisible(
       return `${prefijo}C-${conCeros(separado.numero, CIFRAS_DE_CORTES)}`;
     }
   }
+  const comoSeGuardo = comoLoDiceElSitio(separado, comoHoy);
+  // A-65 · las demás series (remisión, cotización, nota…) llevan el prefijo del negocio delante,
+  // tal como las sirve el servidor. Un número sin serie conocida se queda como viene.
+  const tieneSerie = separado.compuesto !== null || separado.serie !== '';
+  return prefijo !== null && tieneSerie ? `${prefijo}-${comoSeGuardo}` : comoSeGuardo;
+}
+
+function comoLoDiceElSitio(separado: FolioSeparado, comoHoy: ComoHoy): string {
   if (separado.compuesto !== null) return separado.compuesto;
   if (separado.serie === '') return separado.numero;
   return comoHoy === 'numero' ? separado.numero : `${separado.serie}-${separado.numero}`;
@@ -171,12 +179,16 @@ export function entenderElFolio(
   texto: string,
   configuracion: ConFolios | null | undefined,
 ): FolioEntendido | null {
-  const partes = /^(?:([A-Z]+)-?)?(\d+)$/.exec(texto.toUpperCase().replace(/\s+/g, ''));
+  const limpio = texto.toUpperCase().replace(/\s+/g, '');
+  const prefijo = prefijoDeLosFolios(configuracion);
+  // A-65 · «DP-REM-114»: el prefijo delante de otra serie; se entiende como «REM-114».
+  const sinPrefijo = prefijo !== null && limpio.startsWith(`${prefijo}-`) ? limpio.slice(prefijo.length + 1) : null;
+  const delOtraSerie = sinPrefijo !== null && /^[A-Z]+-?\d+$/.test(sinPrefijo) ? sinPrefijo : null;
+  const partes = /^(?:([A-Z]+)-?)?(\d+)$/.exec(delOtraSerie ?? limpio);
   if (partes === null) return null;
   const numero = String(BigInt(partes[2] ?? '0'));
   const letras = partes[1];
   if (letras === undefined) return { serie: null, numero };
-  const prefijo = prefijoDeLosFolios(configuracion);
   if (prefijo !== null && letras === prefijo) return { serie: SERIE_DE_CUENTAS, numero };
   if (prefijo !== null && letras === `${prefijo}C`) return { serie: SERIE_DE_CORTES, numero };
   return { serie: letras, numero };
