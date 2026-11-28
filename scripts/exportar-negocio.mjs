@@ -71,8 +71,14 @@ if (existsSync(salida) && readdirSync(salida).length > 0) {
 }
 
 const { Client } = createRequire(join(RAIZ, 'packages', 'data', 'package.json'))('pg');
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-const url = new URL(process.env['DATABASE_URL'] ?? 'x://');
+// Por la conexión directa o la de sesión, nunca por el pooler de la app (DP-D92).
+let url;
+try {
+  url = exigirConexionDirecta(process.env['DATABASE_URL']);
+} catch (error) {
+  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(2);
+}
 if (decodeURIComponent(url.toString()).includes('ivqcxdpqxwjxfohiswqb')) {
   console.error(
     '✗ La base de origen es Pastelería Confetti: ese proyecto no se toca ni para leer.',
@@ -82,28 +88,6 @@ if (decodeURIComponent(url.toString()).includes('ivqcxdpqxwjxfohiswqb')) {
 // El TLS de la aplicación (raíz de Supabase fijada): por aquí viaja la contraseña (PAR-1).
 const { tlsPara } = await import('../packages/data/src/tls.ts');
 const cliente = new Client({ connectionString: url.toString(), ssl: tlsPara(url.toString()) });
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-const url = new URL(process.env['DATABASE_URL'] ?? 'x://');
-const local = ['localhost', '127.0.0.1'].includes(url.hostname);
-const cliente = new Client({
-  connectionString: url.toString(),
-  ...(local ? {} : { ssl: { rejectUnauthorized: false } }),
-});
-=======
-// Por la conexión directa o la de sesión, nunca por el pooler de la app (DP-D92).
-let url;
-try {
-  url = exigirConexionDirecta(process.env['DATABASE_URL']);
-} catch (error) {
-  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
-  process.exit(2);
-}
-const local = ['localhost', '127.0.0.1'].includes(url.hostname);
-const cliente = new Client({
-  connectionString: url.toString(),
-  ...(local ? {} : { ssl: { rejectUnauthorized: false } }),
-});
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 const inicio = Date.now();
 await cliente.connect();

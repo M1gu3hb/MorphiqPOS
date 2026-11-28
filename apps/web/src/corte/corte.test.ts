@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-import { documentoDelCorte, ordenDeBarra } from './giros.ts';
-import type { AlertaDeLaHoja, Celda, ExtrasDelServidor, HojaDelServidor, Seccion } from './hoja.ts';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-import { documentoDelCorte } from './giros.ts';
-import type { Celda, ExtrasDelServidor, HojaDelServidor, Seccion } from './hoja.ts';
-=======
 import { TITULO_DE_CANCELACIONES, TITULO_DE_PERDIDAS } from './cancelaciones.ts';
 import type { DescuentosLeidos } from '~/corte-heredado/descuentos-del-corte';
 
-import { documentoDelCorte } from './giros.ts';
+import { documentoDelCorte, ordenDeBarra } from './giros.ts';
 import { comisionDeTerminal } from './hoja.ts';
-import type { Celda, ExtrasDelServidor, HojaDelServidor, Seccion } from './hoja.ts';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
+import type { AlertaDeLaHoja, Celda, ExtrasDelServidor, HojaDelServidor, Seccion } from './hoja.ts';
 
 /**
  * C.6 de la etapa 2.4 · LOS CINCO CORTES, cada uno con SU contenido y en SU orden.
@@ -691,7 +683,6 @@ describe('cada giro, su documento', () => {
   });
 });
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 describe('el orden fijo de la barra', () => {
   it('café, leche, lo demás y el empaque', () => {
     expect(
@@ -865,8 +856,9 @@ describe('lo que cada giro lee para decidir mañana', () => {
       /2 servicio\(s\) cerrado\(s\) hoy sin fórmula/,
     );
     expect(titulos(doc.secciones)).toContain('Anticipos y paquetes');
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
+  });
+});
+
 // DP-12.4 · Cancelar ya no es sólo de caja: el mesero cancela una cuenta o quita un platillo. El
 // papel tiene que separar lo que no costó comida de lo que sí.
 describe('las cancelaciones del corte', () => {
@@ -1437,6 +1429,5 @@ describe('DP-21 · Bloque 20 · la comisión de la terminal sale en el resumen d
     const sin = resumen(null);
     if (sin?.tipo !== 'celdas') throw new Error('falta el resumen');
     expect(sin.celdas.some((c) => c.etiqueta.startsWith('Comisión de la terminal'))).toBe(false);
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   });
 });

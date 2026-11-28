@@ -11,18 +11,9 @@
     "scripts/lib/adopcion.test.ts",
     "scripts/lib/buscar-secreto.test.ts",
     "scripts/lib/clases-de-color.test.ts",
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
     "scripts/lib/huella.test.ts",
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-    "scripts/lib/menu.test.ts",
-    "scripts/lib/plano-de-mesas.test.ts",
-=======
-    "scripts/lib/jugo-mixto.test.ts",
     "scripts/lib/lectura-segura.test.ts",
-    "scripts/lib/menu.test.ts",
-    "scripts/lib/plano-de-mesas.test.ts",
     "scripts/lib/plan-del-menu.test.ts",
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     "scripts/lib/unidades.test.ts",
     "scripts/lib/vocabulario-de-color.test.ts",
     "scripts/modo-compatible/api-nuevas.test.ts",

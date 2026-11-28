@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  * El personal usa las apps de Morphiq (.exe y .apk) y los comensales, sólo el navegador. Si el sitio
  * trae manifiesto, modo app de iPhone o un service worker, Chrome ofrece «Instalar» (en `/qr/<token>`
  * y en `/n/<slug>/…` también) y el iPhone lo deja en el inicio con una sesión aparte. Este contrato
- * lee el código real; los íconos de pestaña y el `apple-touch-icon` SE QUEDAN.
+ * lee el código real; el ícono de la pestaña SE QUEDA (en el maestro, `/icono.svg`).
  */
 
 const RAIZ_WEB = process.cwd().endsWith('web') ? process.cwd() : join(process.cwd(), 'apps', 'web');
@@ -79,10 +79,9 @@ describe('DP-21 · el sitio no es instalable', { timeout: 30_000 }, () => {
     expect(culpables).toEqual([]);
   });
 
-  it('los íconos de la pestaña y el apple-touch-icon se quedan', () => {
+  it('el ícono de la pestaña se queda', () => {
     const layout = readFileSync(ruta('app', 'layout.tsx'), 'utf8').replace(/\s+/g, '');
-    expect(layout).toContain("apple:{url:'/iconos/apple-touch-icon.png',sizes:'180x180'}");
-    expect(layout).toContain("url:'/iconos/favicon-32.png'");
-    expect(existsSync(ruta('public', 'iconos', 'apple-touch-icon.png'))).toBe(true);
+    expect(layout).toContain("icons:{icon:'/icono.svg'}");
+    expect(existsSync(ruta('public', 'icono.svg'))).toBe(true);
   });
 });

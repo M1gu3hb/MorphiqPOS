@@ -160,17 +160,6 @@ export function CancelarLaCuenta({
   const [motivo, setMotivo] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-  const listo = motivo.trim().length >= 3 && !enviando;
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-  const listo = motivo.trim().length >= 3 && !enviando;
-  // El ejemplo nombra la unidad como la llama el negocio («la mesa equivocada»), con su
-  // concordancia: si un día se llama de otro modo, el ejemplo lo sigue.
-  const dondeSeCapturo =
-    voc.singular('unidad_servicio') === ''
-      ? 'por error'
-      : `en ${voc.enFrase('unidad_servicio')} ${voc.articulo('unidad_servicio') === 'el' ? 'equivocado' : 'equivocada'}`;
-=======
   /** El servidor contestó que hace falta el PIN de un gerente. */
   const [pidePin, setPidePin] = useState(false);
   // DP-24 · La caja cancela SIEMPRE con el PIN de un gerente (se pide de entrada); la gerencia,
@@ -202,13 +191,6 @@ export function CancelarLaCuenta({
     !enviando &&
     cocina !== 'comprobando' &&
     (!necesitaPin || autorizada !== null);
-  // El ejemplo nombra la unidad como la llama el negocio («la mesa equivocada»), con su
-  // concordancia: si un día se llama de otro modo, el ejemplo lo sigue.
-  const dondeSeCapturo =
-    voc.singular('unidad_servicio') === ''
-      ? 'por error'
-      : `en ${voc.enFrase('unidad_servicio')} ${voc.articulo('unidad_servicio') === 'el' ? 'equivocado' : 'equivocada'}`;
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
   async function cancelar(grupo?: DecisionDelGrupo): Promise<void> {
     setEnviando(true);

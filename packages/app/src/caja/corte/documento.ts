@@ -17,13 +17,9 @@ import { sinCostosSiNoLosVe } from './sin-costos.ts';
 import { definirComando } from '../../definicion.ts';
 import * as consultas from './consultas.ts';
 import { devolucionesDelCorte, type DevolucionDelCorte } from './devoluciones.ts';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 import * as mostrador from './extras-mostrador.ts';
 import * as salon from './extras-salon.ts';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
 import { ventasDelDiaConVariasCajas, type VentasDelDia } from './ventas-del-dia.ts';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 import * as extras from './extras.ts';
 import { retirosConPinDelCorte, type RetiroConPinDelCorte } from './retiros-con-pin.ts';
 import { opcionesVendidas, type OpcionVendida } from './opciones-vendidas.ts';
@@ -293,24 +289,12 @@ export const hojaDelCorte = definirComando<Transaccion, typeof entradaHojaDelCor
       ]),
     );
     const delGiro = await ctx.paso('leer_extras', () =>
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-      extrasDe(
-        tx,
-        organizacionId,
-        plantilla,
-        sesion,
-        valores,
-        verCostos,
-        sesion.cerradaEn ?? ctx.ahora,
-      ),
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-      extrasDe(tx, organizacionId, plantilla, sesion),
-=======
-      extrasDe(tx, organizacionId, plantilla, ventana),
+      // La ventana de Don Poncho (DP-D50) con los extras por giro del maestro: todo lo que se lee
+      // por ventana se lee hasta el MISMO instante, también lo del mostrador y lo del salón.
+      extrasDe(tx, organizacionId, plantilla, ventana, valores, verCostos, alcance.hasta),
     );
     const delDia = await ctx.paso('leer_ventas_del_dia', () =>
       ventasDelDiaConVariasCajas(tx, organizacionId, alcance),
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     );
 
     // La última pasada: sin un solo costo para quien no los ve, por campo que se

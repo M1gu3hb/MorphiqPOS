@@ -23,6 +23,15 @@ import type { Rol } from '@morphiqpos/contracts';
 
 export type ClaseDeSesion = 'mando' | 'caja' | 'estacion';
 
+/**
+ * EL MODO PRESENTACIÓN del maestro (PAR-2). La sesión del espejo la abre el dueño que presenta a
+ * un prospecto y vive lo que vivía antes de DP-21: ocho horas, una jornada de demostración, sin
+ * renovarse. No sigue la política de mando (30 minutos) a propósito: a media presentación no se
+ * le pide el PIN a nadie, y el espejo no guarda datos de un negocio real. `nuevaExpiracion` nunca
+ * acorta, así que la fila conserva su vencimiento.
+ */
+export const DURACION_DE_LA_PRESENTACION_SEGUNDOS = 8 * 60 * 60;
+
 export interface PoliticaDeSesion {
   readonly clase: ClaseDeSesion;
   /** `true`: la cookie lleva `Max-Age` y sobrevive a cerrar la app. `false`: cookie de sesión. */

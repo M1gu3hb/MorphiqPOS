@@ -78,35 +78,17 @@ if (argumento('id') !== manifiesto.negocio.id) {
 }
 
 const { Client } = createRequire(join(RAIZ, 'packages', 'data', 'package.json'))('pg');
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-// El TLS de la aplicación (raíz de Supabase fijada): por aquí viaja la contraseña (PAR-1).
-const { tlsPara } = await import('../packages/data/src/tls.ts');
-const cliente = new Client({ connectionString: base, ssl: tlsPara(base) });
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-const url = new URL(base);
-const cliente = new Client({
-  connectionString: base,
-  ...(['localhost', '127.0.0.1'].includes(url.hostname)
-    ? {}
-    : { ssl: { rejectUnauthorized: false } }),
-});
-=======
 // La importación escribe a granel y verifica: por la conexión directa o la de sesión, nunca por el
 // pooler de transacción de la app (DP-D92).
-let url;
 try {
-  url = exigirConexionDirecta(base);
+  exigirConexionDirecta(base);
 } catch (error) {
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
   process.exit(2);
 }
-const cliente = new Client({
-  connectionString: base,
-  ...(['localhost', '127.0.0.1'].includes(url.hostname)
-    ? {}
-    : { ssl: { rejectUnauthorized: false } }),
-});
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
+// El TLS de la aplicación (raíz de Supabase fijada): por aquí viaja la contraseña (PAR-1).
+const { tlsPara } = await import('../packages/data/src/tls.ts');
+const cliente = new Client({ connectionString: base, ssl: tlsPara(base) });
 await cliente.connect();
 const inicio = Date.now();
 try {

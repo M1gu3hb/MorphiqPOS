@@ -23,19 +23,7 @@
  * de todas las pantallas y no pueden convertir un nombre raro en una pantalla en blanco.
  */
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 /** La marca de la plataforma, como se escribe en cualquier documento. */
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-/**
- * La marca de la PLATAFORMA. En POS Don Poncho firma una sola vez: el crédito «Sistema por
- * Morphiq» de la pantalla de acceso (`./contenido.ts`). Ningún documento la imprime.
- */
-=======
-/**
- * La marca de la PLATAFORMA. En POS Don Poncho firma una sola vez: el crédito «Hecho por
- * MORPHIQ» de la pantalla de acceso (`./contenido.ts`). Ningún documento la imprime.
- */
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 export const MARCA_DE_PLATAFORMA = 'Morphiq';
 
 /** El nombre del producto: lo que dice la pestaña del navegador y la pantalla de acceso. */
@@ -120,27 +108,19 @@ export function nombreVisibleDelNegocio(nombre: unknown): string {
 }
 
 /**
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
- * La marca de la plataforma que firma un documento («Morphiq»). Es un campo editable
- * (`platform_brand`): si el negocio escribió otra cosa, se respeta; sólo se corrige lo que
- * está vacío o lo que todavía dice la marca anterior.
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
- * La firma del SISTEMA en la barra lateral y en el corte («POS Don Poncho»). Es un campo
- * editable (`platform_brand`): si el negocio escribió otra cosa, se respeta; lo vacío, la
- * marca anterior y la de Morphiq se leen como el nombre del producto.
-=======
- * DP-21 · Bloque 14 · El subtítulo de Configuración: «Ajustes de Don Poncho» (o del nombre del
- * negocio), nunca la marca de la plataforma.
+ * El subtítulo de Configuración: «Ajustes de <el negocio>», nunca la marca de la plataforma
+ * (DP-21, bloque 14).
  */
 export function tituloDeLosAjustes(nombre: unknown): string {
-  return `Ajustes de ${nombreVisibleDelNegocio(nombre)}`;
+  const visible = nombreVisibleDelNegocio(nombre);
+  // Sin un nombre que mostrar, `nombreVisibleDelNegocio` cae en la marca de la plataforma: aquí no.
+  return visible === MARCA_DE_PLATAFORMA ? 'Ajustes del negocio' : `Ajustes de ${visible}`;
 }
 
 /**
- * La firma del SISTEMA en la barra lateral y en el corte («POS Don Poncho»). Es un campo
- * editable (`platform_brand`): si el negocio escribió otra cosa, se respeta; lo vacío, la
- * marca anterior y la de Morphiq se leen como el nombre del producto.
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
+ * La marca de la plataforma que firma un documento («Morphiq»). Es un campo editable
+ * (`platform_brand`): si el negocio escribió otra cosa, se respeta; sólo se corrige lo que
+ * está vacío o lo que todavía dice la marca anterior.
  */
 export function marcaVisibleDePlataforma(marca: unknown): string {
   const limpia = comoTexto(marca);

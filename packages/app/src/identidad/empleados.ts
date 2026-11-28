@@ -7,12 +7,8 @@ import { z } from 'zod';
 import { definirComando } from '../definicion.ts';
 import { quitarMarcaDeEmpleo } from '../mantenimiento/plataforma-cambios.ts';
 import { FORMA_PIN, hashearPin } from './pin.ts';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 import { protegerDuenoGeneral } from './proteger-dueno-general.ts';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
 import { copiaDelPin } from './pin-cifrado.ts';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * `identidad.guardar_empleado` — dar de alta y editar a la plantilla.

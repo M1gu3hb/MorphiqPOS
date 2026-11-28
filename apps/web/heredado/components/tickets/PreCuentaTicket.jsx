@@ -7,13 +7,8 @@ import { formatearCantidadVariable } from '@/utils/tipoVentaUtils';
 import { propinaDerivada } from '@/utils/tipsUtils';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 import { MarcaMorphiq } from '~/marca/MarcaMorphiq';
 import { MARCA_DE_PLATAFORMA } from '~/marca/nombre-visible';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-import { NOMBRE_DEL_NEGOCIO } from '~/marca/nombre-visible';
-=======
-import { NOMBRE_DEL_NEGOCIO } from '~/marca/nombre-visible';
 import { anchoDelPapel } from '~/impresion/papel';
 import {
   ESCALA_EN_PANTALLA,
@@ -28,7 +23,6 @@ import { sufijoDelNombreDeLaMesa } from '~/restaurante/nombre-de-la-mesa';
 import { esParaLlevar, rotuloDeLaComanda } from '~/restaurante/rotulo-de-la-comanda';
 import { notaSinLasOpciones, renglonesDeLasOpciones } from '~/venta/opciones-del-renglon';
 import { folioVisible, seEnsena } from '@morphiqpos/domain/venta';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * Ticket / pre-cuenta para impresora térmica, con el ESTILO TÉRMICO (DP-20 · refuerzo §1).
@@ -114,24 +108,10 @@ export default function PreCuentaTicket({
             }}
           />
         )}
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-        <h1 style={{ fontWeight: 900, fontSize: '15px', letterSpacing: '2px', margin: 0 }}>
-          {config?.nombre_negocio || MARCA_DE_PLATAFORMA}
-        </h1>
-        {config?.direccion && (
-          <p style={{ fontSize: '9px', margin: '2px 0 0' }}>{config.direccion}</p>
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-        <h1 style={{ fontWeight: 900, fontSize: '15px', letterSpacing: '2px', margin: 0 }}>
-          {config?.nombre_negocio || NOMBRE_DEL_NEGOCIO}
-        </h1>
-        {config?.direccion && (
-          <p style={{ fontSize: '9px', margin: '2px 0 0' }}>{config.direccion}</p>
-=======
         {enseña('negocio') && (
           <h1 style={{ fontWeight: 900, fontSize: px(letra.titulo), letterSpacing: '1px', lineHeight: 1.1, margin: 0 }}>
-            {config?.nombre_negocio || NOMBRE_DEL_NEGOCIO}
+            {config?.nombre_negocio || MARCA_DE_PLATAFORMA}
           </h1>
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
         )}
         {enseña('direccion') && config?.direccion && (
           <p style={{ fontSize: px(letra.chica), margin: '4px 0 0' }}>{config.direccion}</p>
@@ -298,40 +278,6 @@ export default function PreCuentaTicket({
       )}
 
       {/* Footer */}
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-      <div
-        style={{
-          textAlign: 'center',
-          borderTop: '1px dashed #000',
-          paddingTop: '4px',
-          fontSize: '10px',
-        }}
-      >
-        <p style={{ margin: 0 }}>{config?.mensaje_ticket || '¡Gracias por tu visita!'}</p>
-        {config?.ticket_footer && (
-          <p style={{ fontSize: '9px', margin: '2px 0 0' }}>{config.ticket_footer}</p>
-        )}
-        {esFinal && <p style={{ fontSize: '9px', margin: '2px 0 0' }}>Conserva este ticket</p>}
-        <p style={{ fontSize: '8px', margin: '4px 0 0', color: '#555' }}>
-          <MarcaMorphiq variante="ticket" nombre={config?.platform_brand} />
-        </p>
-      </div>
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-      <div
-        style={{
-          textAlign: 'center',
-          borderTop: '1px dashed #000',
-          paddingTop: '4px',
-          fontSize: '10px',
-        }}
-      >
-        <p style={{ margin: 0 }}>{config?.mensaje_ticket || '¡Gracias por tu visita!'}</p>
-        {config?.ticket_footer && (
-          <p style={{ fontSize: '9px', margin: '2px 0 0' }}>{config.ticket_footer}</p>
-        )}
-        {esFinal && <p style={{ fontSize: '9px', margin: '2px 0 0' }}>Conserva este ticket</p>}
-      </div>
-=======
       {enseña('mensaje') && (
         <div style={{ textAlign: 'center', borderTop: LINEA_TERMICA, paddingTop: '8px', fontSize: px(letra.chica) }}>
           <p style={{ margin: 0 }}>{config?.mensaje_ticket || '¡Gracias por tu visita!'}</p>
@@ -339,6 +285,11 @@ export default function PreCuentaTicket({
           {esFinal && <p style={{ margin: '2px 0 0' }}>Conserva este ticket</p>}
         </div>
       )}
+
+      {/* El maestro: Morphiq firma el ticket; la firma es la de cada negocio (`platform_brand`). */}
+      <p style={{ textAlign: 'center', fontSize: px(letra.chica), margin: '4px 0 0' }}>
+        <MarcaMorphiq variante="ticket" nombre={config?.platform_brand} />
+      </p>
 
       {/* DP-20 · El pie de la copia: de quién es este papel. */}
       {pie && (
@@ -376,7 +327,6 @@ export default function PreCuentaTicket({
       }}
     >
       {lienzo}
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     </div>
   );
 }

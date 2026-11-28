@@ -62,14 +62,10 @@ export function GET(): Promise<Response> {
         nombreNegocio: sesion.nombreNegocio,
         nombreSucursal: sesion.nombreSucursal,
         tieneTerminal: sesion.terminalId !== null,
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
         esDuenoGeneral,
         // El restaurante se está presentando y esta sesión trabaja en su contexto (21-10).
         enPresentacion: sesion.enPresentacion,
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
         es_plataforma: await leerEsDePlataforma(sesion.organizacionId, sesion.empleoId),
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
         ...estacion,
       };
     },

@@ -1,6 +1,5 @@
 import {
   arqueo,
-  cancelaciones,
   cascada,
   centavos,
   datosDelCorte,
@@ -27,6 +26,7 @@ import {
   type Seccion,
   type Valor,
 } from './hoja.ts';
+import { cancelacionesEnUnaTabla } from './cancelaciones.ts';
 import { devolucionesDelDia } from './devoluciones.ts';
 
 /**
@@ -298,7 +298,7 @@ export function corteDeTienda(
       { titulo: 'Venta de 14 días', de: (a) => a.ventaDeCatorceDias },
       { columna: { titulo: 'Visita' }, de: diaDeVisita },
     ),
-    ...cancelaciones(hoja, 'Cancelaciones'),
+    ...cancelacionesEnUnaTabla(hoja, 'Cancelaciones'),
     ...devolucionesDelDia(hoja),
     ...descuentosPorUsuario(hoja),
   ];
@@ -504,7 +504,7 @@ export function corteDeFerreteria(
               ),
       },
     ),
-    ...cancelaciones(hoja, 'Cancelaciones y autorizaciones'),
+    ...cancelacionesEnUnaTabla(hoja, 'Cancelaciones y autorizaciones'),
     ...devolucionesDelDia(hoja),
     ...descuentosPorUsuario(hoja),
     ...tablaSiHay({

@@ -52,14 +52,11 @@ export {
   type PeticionDeSupervisor,
   type ResultadoDeSupervisor,
 } from './supervisor.ts';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 export {
   cambiarNegocioDePresentacion,
   empleoRaizDePresentacion,
   negociosDePresentacion,
 } from './presentacion.ts';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
 
 // DP-20 · La contraseña del proveedor: sólo su hash en el despliegue, y un permiso firmado de 30 minutos.
 export {
@@ -72,4 +69,3 @@ export {
   vigenciaDelPermiso,
   type ClaveComprobada,
 } from './proveedor.ts';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba

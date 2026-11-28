@@ -80,12 +80,6 @@ supabase/.temp/
 # Los worktrees aislados de los agentes de desarrollo: nunca son parte de la entrega.
 .claude/worktrees/
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-# --- Claude Code: configuracion local de cada quien y worktrees de agentes ---
-.claude/settings.local.json
-.claude/worktrees
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
 # DP-22 · el QA final: capturas, informes y resultados de cada corrida.
 qa/qa-final/capturas/
 qa/qa-final/informes/
@@ -93,4 +87,6 @@ qa/qa-final/resultados/
 
 # --- Skills de terceros para las sesiones de QA (DP-22): se instalan en cada máquina, no se versionan ---
 .claude/skills/
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
+
+# --- Claude Code: la configuracion local de cada quien ---
+.claude/settings.local.json

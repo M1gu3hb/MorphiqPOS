@@ -7,6 +7,7 @@ import {
   type Columna,
   type HojaDelServidor,
   type Seccion,
+  type Valor,
 } from './hoja.ts';
 import { motivoDeLaCancelacion } from './motivo-de-la-cancelacion.ts';
 
@@ -159,6 +160,46 @@ export function seccionesDeCancelaciones(
       nota: `No costaron comida: se cancelaron antes de que la cocina los dejara listos.${deQue}`,
     }),
   ];
+}
+
+/**
+ * Las cancelaciones en UNA tabla, con el título de cada giro (PAR-2).
+ *
+ * El restaurante parte lo que la cocina ya había dejado listo de lo que no costó comida
+ * (`cancelaciones`, abajo). El mostrador, el salón y la barra no tienen esa cocina: su corte lleva
+ * una sola tabla, con su título y, si el giro las tiene, sus filas propias al final (los pedidos no
+ * recogidos de la cafetería). Si el servidor cortó la lista por su tope, la tabla lo dice.
+ */
+export function cancelacionesEnUnaTabla(
+  hoja: HojaDelServidor,
+  titulo = 'Cancelaciones',
+  extra: readonly (readonly Valor[])[] = [],
+): readonly Seccion[] {
+  const cortado = avisoDeLoCortado(hoja.cancelaciones, hoja.cancelacionesTotal).trim();
+  return tablaSiHay({
+    tipo: 'tabla',
+    titulo,
+    columnas: [
+      { titulo: 'Folio' },
+      { titulo: 'Hora' },
+      { titulo: 'Qué' },
+      { titulo: 'Usuario' },
+      { titulo: 'Motivo' },
+      { titulo: 'Monto', numerica: true },
+    ],
+    filas: [
+      ...hoja.cancelaciones.map((c) => [
+        texto(c.folio),
+        hora(c.hora),
+        texto(c.tipo === 'orden' ? 'Cuenta completa' : (c.producto ?? 'Producto')),
+        texto(c.usuario),
+        texto(c.motivo),
+        dinero(c.montoCentavos),
+      ]),
+      ...extra,
+    ],
+    ...(cortado === '' ? {} : { nota: cortado }),
+  });
 }
 
 export const cancelaciones = (hoja: HojaDelServidor): readonly Seccion[] =>

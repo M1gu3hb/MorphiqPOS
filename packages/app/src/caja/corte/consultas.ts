@@ -29,6 +29,12 @@ export const TOPE_DE_FILAS = 500;
  * lee pone el «hasta» (`ctx.ahora`, el `alcance` del corte): DP-13.2, nada lee su propio reloj.
  */
 export type Ventana = Pick<SesionDelCorte, 'sucursalId' | 'abiertaEn' | 'cerradaEn'>;
+/**
+ * Hasta cuándo llega una ventana. La hoja del corte la manda ya cerrada en el instante del
+ * alcance (`documento.ts`); el `?? new Date()` queda para quien pida una ventana abierta. Lo usan
+ * los extras de los giros de mostrador, del salón y de la barra (PAR-2).
+ */
+export const hastaDe = (sesion: Ventana): Date => sesion.cerradaEn ?? new Date();
 
 export interface SesionDelCorte {
   readonly id: string;

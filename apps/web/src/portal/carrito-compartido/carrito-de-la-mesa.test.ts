@@ -1,17 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-  avisoDelEnvio,
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
   aperturaDeLaMesa,
   AVISO_DEL_VACIADO,
   avisoDelEnvio,
   botonDelCarrito,
   conPrecios,
   CUENTA_PEDIDA,
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   dispositivoDelTelefono,
   PEDIDO_GUARDADO,
   envioDeOtroTelefono,
@@ -262,9 +257,6 @@ describe('lo que enseña el carrito de la mesa', () => {
       texto: 'No se envió nada: Taco ya no está disponible y se quitó del pedido.',
     });
   });
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
 });
 
 describe('el botón del carrito según quién manda a cocina (DP-12.2)', () => {
@@ -329,5 +321,4 @@ describe('el botón del carrito según quién manda a cocina (DP-12.2)', () => {
     expect(conPrecios([{ ...linea, precioCentavos: '3500' }])).toBe(true);
     expect(conPrecios([{ ...linea, precioCentavos: null }])).toBe(false);
   });
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 });

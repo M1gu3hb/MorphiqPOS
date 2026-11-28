@@ -11,12 +11,8 @@ import { resolverTerminal, terminalPorToken } from '../identidad/entrar.ts';
 import { comando } from '../produccion.ts';
 import { sembrarHistorialDePresentacion } from './historial.ts';
 import { diaDeInstante, sumarDias, ZONA_DEL_HISTORIAL } from './historial-fechas.ts';
-import {
-  DURACION_SESION_SEGUNDOS,
-  firmarSesion,
-  nuevoIdDeSesion,
-  type CargaSesion,
-} from '../sesion/token.ts';
+import { DURACION_DE_LA_PRESENTACION_SEGUNDOS } from '../sesion/politica.ts';
+import { firmarSesion, nuevoIdDeSesion, type CargaSesion } from '../sesion/token.ts';
 
 /**
  * EL CONTEXTO DE PRESENTACIÓN DEL RESTAURANTE (cierre del 21-10).
@@ -805,7 +801,8 @@ export async function abrirSesionEnElEspejo(peticion: {
   );
   const sid = nuevoIdDeSesion();
   const exp =
-    peticion.presentador?.exp ?? Math.floor(ahora.getTime() / 1000) + DURACION_SESION_SEGUNDOS;
+    peticion.presentador?.exp ??
+    Math.floor(ahora.getTime() / 1000) + DURACION_DE_LA_PRESENTACION_SEGUNDOS;
   await conTransaccion(async (tx) => {
     await repoSesion.crearSesion(tx, {
       sid,
@@ -850,7 +847,7 @@ export async function abrirSesionEnElEspejo(peticion: {
   );
   return {
     token,
-    maxEdadSegundos: DURACION_SESION_SEGUNDOS,
+    maxEdadSegundos: DURACION_DE_LA_PRESENTACION_SEGUNDOS,
     deviceToken: terminal.deviceToken,
     organizacionId: peticion.gemelo.espejoId,
     empleoId: peticion.gemelo.empleoId,

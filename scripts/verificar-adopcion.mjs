@@ -1397,13 +1397,7 @@ export const SIN_ESTADO = [
     pantalla: 'marca/MarcaMorphiq',
     estado: 'vacio',
     razon:
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       'No es una pantalla: es la firma de la plataforma —la palabra «Morphiq» o su logo— que acaba un acceso, un ticket, un PDF o el portal. No lista nada que pueda llegar vacío.',
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-      'No es una pantalla: es el crédito «Sistema por Morphiq» bajo el teclado del acceso (DP-3). No lista nada que pueda llegar vacío.',
-=======
-      'No es una pantalla: es el crédito «Hecho por MORPHIQ» bajo el teclado del acceso (DP-3). No lista nada que pueda llegar vacío.',
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   },
   {
     pantalla: 'marca/MarcaMorphiq',
@@ -1686,52 +1680,12 @@ export const SIN_ESTADO = [
       'No tiene operación que falle: si el cierre lo rechaza el servidor, CierreDiario lo pinta en su Aviso de peligro.',
   },
   {
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
     pantalla: 'configuracion/PresentacionDelDueno',
     estado: 'vacio',
     razon:
       'Sin modelos concedidos no hay una lista vacía que explicar: se pinta ModoPresentacion, el modo de presentación de siempre, que es lo que ve el dueño que no es el general (D-42). Con concesión, la lista trae al menos su propio negocio.',
   },
   {
-    pantalla: 'restaurante/AccesosDelDueno',
-    estado: 'vacio',
-    razon:
-      'Seis accesos fijos del giro, escritos en el archivo: no hay lista que pueda llegar vacía.',
-  },
-  {
-    pantalla: 'restaurante/AccesosDelDueno',
-    estado: 'cargando',
-    razon:
-      'No lee nada: la sesión ya la trae el proveedor de autenticación del tablero, y sin dueño ni administrador la pieza no se pinta.',
-  },
-  {
-    pantalla: 'restaurante/AccesosDelDueno',
-    estado: 'error',
-    razon:
-      'Son enlaces: ni lee ni escribe, así que no hay operación que pueda fallar dentro de la pieza.',
-  },
-  {
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-    pantalla: 'restaurante/AccesosDelDueno',
-    estado: 'vacio',
-    razon:
-      'Seis accesos fijos del giro, escritos en el archivo: no hay lista que pueda llegar vacía.',
-  },
-  {
-    pantalla: 'restaurante/AccesosDelDueno',
-    estado: 'cargando',
-    razon:
-      'No lee nada: la sesión ya la trae el proveedor de autenticación del tablero, y sin dueño ni administrador la pieza no se pinta.',
-  },
-  {
-    pantalla: 'restaurante/AccesosDelDueno',
-    estado: 'error',
-    razon:
-      'Son enlaces: ni lee ni escribe, así que no hay operación que pueda fallar dentro de la pieza.',
-  },
-  {
-=======
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     pantalla: 'restaurante/DividirLaCuenta',
     estado: 'vacio',
     razon:

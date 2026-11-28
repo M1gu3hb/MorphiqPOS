@@ -2,19 +2,12 @@ import { RUTA_DEL_LOGO_OFICIAL } from './logo';
 import { MARCA_DE_PLATAFORMA, marcaVisibleDePlataforma } from './nombre-visible';
 
 /**
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
  * QUÉ DICE Y CÓMO SE VE LA MARCA · la parte de `MarcaMorphiq` que no es JSX.
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
- * EL CRÉDITO DE LA PLATAFORMA · «Sistema por Morphiq», sólo en la pantalla de acceso.
-=======
- * EL CRÉDITO DE LA PLATAFORMA · «Hecho por MORPHIQ», sólo en la pantalla de acceso.
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
  *
  * Vive aparte para poder probarse: las pruebas de `apps/web` corren sin transformar JSX, y la
  * decisión de «¿logo o palabra?» y las clases de cada variante son justo lo que se rompe en
  * silencio —un ticket con un color propio, un logo que sustituye la marca de un negocio—.
  */
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 
 export type VarianteDeMarca = 'acceso' | 'ticket' | 'documento' | 'portal';
 
@@ -22,11 +15,6 @@ export type VarianteDeMarca = 'acceso' | 'ticket' | 'documento' | 'portal';
 export type ContenidoDeLaMarca =
   | { readonly tipo: 'logo'; readonly src: string; readonly alt: string }
   | { readonly tipo: 'texto'; readonly texto: string };
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-export const CREDITO_DE_LA_PLATAFORMA = `Sistema por ${MARCA_DE_PLATAFORMA}`;
-=======
-export const CREDITO_DE_LA_PLATAFORMA = `Hecho por ${MARCA_DE_PLATAFORMA.toUpperCase()}`;
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * El logo oficial sólo sustituye a la palabra de la propia plataforma: un negocio que firmó

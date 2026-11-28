@@ -21,14 +21,10 @@ export interface LineaDelCarrito {
   /** `null`: el negocio no enseña precios en el portal (DP-12.2). */
   readonly precioCentavos: string | null;
   readonly esMia: boolean;
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
   /** DP-12.2 · De qué teléfono es, numerados por orden de llegada. */
   readonly telefono?: number;
   /** DP-21 · Cuándo la agregó ese teléfono (ISO). Falta en un servidor anterior. */
   readonly agregadaEn?: string;
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   /** `false`: el negocio ya no lo ofrece; al enviar se quita. Sin el campo, cuenta como sí. */
   readonly disponible?: boolean;
 }
@@ -255,10 +251,6 @@ export function dispositivoDelTelefono(): string {
   return enLaPestana ?? '';
 }
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-/** `'0.25'` × `42000` → `10500`: el subtotal para enseñar; lo que se cobra lo decide la caja. */
-=======
 /** Guarda el id que el servidor emitió para este teléfono. */
 export function recordarDispositivo(id: string): void {
   if (!FORMA.test(id)) return;
@@ -280,7 +272,6 @@ export function olvidarDispositivo(): void {
   }
 }
 
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 /**
  * `'0.25'` × `42000` → `10500`: el subtotal para enseñar; lo que se cobra lo decide la caja. Lo
  * que ya no está disponible no cuenta: no se va a enviar.
@@ -288,16 +279,7 @@ export function olvidarDispositivo(): void {
 export function subtotalAproximadoCentavos(lineas: readonly LineaDelCarrito[]): number {
   return lineas
     .filter((l) => l.disponible !== false)
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-    .reduce((suma, l) => suma + Math.round(Number(l.cantidad) * Number(l.precioCentavos)), 0);
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-  return lineas.reduce(
-    (suma, l) => suma + Math.round(Number(l.cantidad) * Number(l.precioCentavos)),
-    0,
-  );
-=======
     .reduce((suma, l) => suma + Math.round(Number(l.cantidad) * Number(l.precioCentavos ?? 0)), 0);
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 }
 
 export function personasConectadas(n: number): string {

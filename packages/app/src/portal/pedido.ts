@@ -124,16 +124,6 @@ export async function pedirEnLaMesa(
         items.map((i) => i.productoId),
       ),
     ));
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-  const productos = await ctx.paso('cargar_menu', () =>
-    cargarProductosDelMenu(
-      ctx.tx,
-      ctx.ambito.organizacionId,
-      items.map((i) => i.productoId),
-    ),
-  );
-=======
 
   // Un producto de otra organización, archivado, u oculto del menú digital responde igual que uno
   // inexistente, y ANTES de mirar sus opciones: si no, un grupo obligatorio de un platillo oculto
@@ -166,7 +156,6 @@ export async function pedirEnLaMesa(
       })),
     ),
   );
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
   const visual = await siguienteOrdenVisual(ctx, orden.id);
   const paraCocina: ItemParaCocina[] = [];

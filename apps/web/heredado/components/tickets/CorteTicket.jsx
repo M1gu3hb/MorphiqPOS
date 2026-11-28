@@ -4,23 +4,9 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatCurrency, formatPercent } from '@/utils/financialUtils';
 import { desgloseMetodosPagoConPropinas } from '@/utils/tipsUtils';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 import { formatearCantidadVariable } from '@/utils/tipoVentaUtils';
 import { MarcaMorphiq } from '~/marca/MarcaMorphiq';
 import { MARCA_DE_PLATAFORMA, nombreVisibleDelSistema } from '~/marca/nombre-visible';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-import { formatearCantidadVariable } from '@/utils/tipoVentaUtils';
-import {
-  NOMBRE_DEL_NEGOCIO,
-  marcaVisibleDePlataforma,
-  nombreVisibleDelSistema,
-} from '~/marca/nombre-visible';
-=======
-import {
-  NOMBRE_DEL_NEGOCIO,
-  marcaVisibleDePlataforma,
-  nombreVisibleDelSistema,
-} from '~/marca/nombre-visible';
 import { seccionesDeCancelaciones } from '~/corte/cancelaciones';
 import {
   dineroODato,
@@ -52,7 +38,6 @@ import {
   AVISO_SIN_CANCELACIONES,
   EXPLICACION_SIN_CANCELACIONES,
 } from '~/corte-heredado/cancelaciones-sin-trabar';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * Internal printable corte de caja PDF/document.

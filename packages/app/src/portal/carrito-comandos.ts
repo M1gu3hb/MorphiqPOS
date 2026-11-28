@@ -15,9 +15,6 @@ import {
   ultimaDe,
   type EstadoDelCarrito,
 } from './carrito.ts';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
 import {
   candadoDelCarrito,
   olvidarElCarritoDeLaMesa,
@@ -25,22 +22,15 @@ import {
   resolverElAvisoSiQuedoVacio,
 } from '../restaurante/carrito-del-salon.ts';
 import { elegirLasOpciones, gruposDeLosPlatillos } from '../restaurante/opciones-de-la-linea.ts';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 import { apartarLoQueYaNoSePide } from './carrito-disponibilidad.ts';
 import { definirComandoPublico, type ContextoPortal } from './definicion-publica.ts';
 import { abrirLaMesaDelPortal, exigirPedidosDesdeElTelefono } from './mesa.ts';
 import { ordenAbiertaDeLaMesa, pedirEnLaMesa, type ResultadoPedido } from './pedido.ts';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-import { cargarProductosDelMenu, valorarParaPedido } from './productos.ts';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-import { cargarProductosDelMenu } from './productos.ts';
-=======
 import { exigirNoAgotados } from '../catalogo/agotado.ts';
 import { cargarProductosDelMenu, valorarParaPedido } from './productos.ts';
 import type { entradaAbrirMesa } from './esquemas.ts';
 import { comensalEnvia, type ComoSeEnvia } from './quien-envia.ts';
 import { huellaDelTelefono } from './telefono.ts';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * LOS TRES COMANDOS DEL CARRITO COMPARTIDO (DP-9.5): agregar, quitar lo propio y enviar.
@@ -127,30 +117,6 @@ export const agregarAlCarrito = definirComandoPublico<
         'Ese producto ya no está disponible. Actualiza el menú y vuelve a intentar.',
       );
     }
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-    // La cantidad se valora aquí con las reglas del envío: media pieza no entra al carrito (si
-    // entrara, trabaría el envío de toda la mesa). Lanza con el motivo exacto.
-    valorarParaPedido(producto.paraVender, entrada.item.cantidad);
-
-    // Lo que quedó de una cuenta anterior ya no es de nadie: se va antes de contar.
-    await ctx.paso('olvidar_lo_viejo', () =>
-      ctx.tx
-        .deleteFrom('carrito_mesa_lineas')
-        .where('organizacion_id', '=', ctx.ambito.organizacionId)
-        .where('mesa_id', '=', ctx.ambito.mesaId)
-        .where('created_at', '<', orden.created_at)
-        .execute(),
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-
-    // Lo que quedó de una cuenta anterior ya no es de nadie: se va antes de contar.
-    await ctx.paso('olvidar_lo_viejo', () =>
-      ctx.tx
-        .deleteFrom('carrito_mesa_lineas')
-        .where('organizacion_id', '=', ctx.ambito.organizacionId)
-        .where('mesa_id', '=', ctx.ambito.mesaId)
-        .where('created_at', '<', orden.created_at)
-        .execute(),
-=======
     // DP-15 · Agotado del día: sigue en el menú, pero no entra al carrito.
     exigirNoAgotados([producto], ctx.ahora);
     // La cantidad se valora aquí con las reglas del envío: media pieza no entra al carrito (si
@@ -160,7 +126,6 @@ export const agregarAlCarrito = definirComandoPublico<
     // porque al enviar el servidor la exige (DP-D67). Lanza con el grupo que falta.
     const grupos = await ctx.paso('opciones_del_platillo', () =>
       gruposDeLosPlatillos(ctx.tx, ctx.ambito.organizacionId, [entrada.item.productoId]),
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     );
     elegirLasOpciones(
       producto.nombre,
@@ -309,16 +274,6 @@ export const enviarElCarrito = definirComandoPublico<
       .forUpdate()
       .executeTakeFirstOrThrow();
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-    const pendientes = await lineasPendientes(ctx, orden.created_at);
-    if (pendientes.length === 0) {
-      ctx.auditar({ entidadId: orden.id, payload: { enviado: false, ronda: antes.ronda } });
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-    const lineas = await lineasPendientes(ctx, orden.created_at);
-    if (lineas.length === 0) {
-      ctx.auditar({ entidadId: orden.id, payload: { enviado: false, ronda: antes.ronda } });
-      return { enviado: false, ronda: antes.ronda, pedido: null };
-=======
     let pendientes = await lineasPendientes(ctx);
     // Revisión de DP-13: lo caducado no sale a cocina; se borra, con su aviso.
     if (
@@ -331,7 +286,6 @@ export const enviarElCarrito = definirComandoPublico<
     }
     if (pendientes.length === 0) {
       ctx.auditar({ entidadId: mesaId, payload: { enviado: false, ronda: antes.ronda } });
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       return { enviado: false, ronda: antes.ronda, pedido: null, noDisponibles: [] };
     }
 
@@ -370,14 +324,6 @@ export const enviarElCarrito = definirComandoPublico<
     }
     if (lineas.length === 0) {
       ctx.auditar({
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-        entidadId: orden.id,
-        payload: { enviado: false, ronda: antes.ronda, ...quitado },
-      });
-      return { enviado: false, ronda: antes.ronda, pedido: null, noDisponibles: nombres };
-    }
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
         entidadId: mesaId,
         payload: { enviado: false, ronda: antes.ronda, ...quitado },
       });
@@ -399,7 +345,6 @@ export const enviarElCarrito = definirComandoPublico<
     }
     // La cuenta, con su candado: si la caja la cierra mientras tanto, aquí se espera y se dice.
     const orden = await ctx.paso('cargar_venta', () => ordenAbiertaDeLaMesa(ctx));
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
     const pedido = await pedirEnLaMesa(
       ctx,

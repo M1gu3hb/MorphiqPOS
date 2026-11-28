@@ -251,16 +251,10 @@ export async function POST(peticion: Request): Promise<Response> {
             ? etiquetaDeRol(resultado.rol)
             : etiquetaDeRolEnElGiro(resultado.rol, terminos.giro, terminos.personalizado),
         activo: true,
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
         organizacionId: enPresentacion?.organizacionId ?? resultado.organizacionId,
         enPresentacion: enPresentacion !== null,
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-        organizacionId: resultado.organizacionId,
-=======
-        organizacionId: resultado.organizacionId,
         // DP-12.1: los botones de mantenimiento sólo para el usuario de plataforma.
         es_plataforma: await leerEsDePlataforma(resultado.organizacionId, validada.data.empleoId),
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
         ...estacion,
       },
     },

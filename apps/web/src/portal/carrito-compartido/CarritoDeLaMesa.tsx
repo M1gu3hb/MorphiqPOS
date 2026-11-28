@@ -28,14 +28,10 @@ import { toast } from 'sonner';
 
 import {
   avisoDelEnvio,
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
   botonDelCarrito,
   conPrecios,
   CUENTA_PEDIDA,
   PEDIDO_GUARDADO,
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   personasConectadas,
   reglaDelError,
   subtotalAproximadoCentavos,
@@ -70,87 +66,6 @@ export function CarritoDeLaMesa({
    */
   readonly abrirConSenal?: number;
 }) {
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-  return (
-    <li className="flex items-start gap-(--espacio-3) border-b border-borde py-(--espacio-2)">
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">
-          {linea.cantidad} × {linea.nombre}
-        </span>
-        {linea.notas === '' ? null : (
-          <span className="block text-xs text-texto-sutil">«{linea.notas}»</span>
-        )}
-        {linea.esMia ? null : (
-          <span className="block text-xs text-texto-sutil">De otro teléfono</span>
-        )}
-        {linea.disponible === false ? (
-          <span className="block text-xs font-semibold text-peligro">
-            Ya no está disponible: no se enviará
-          </span>
-        ) : null}
-      </span>
-      {linea.esMia && alQuitar !== undefined ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="gap-1 text-peligro"
-          disabled={quitando}
-          onClick={() => {
-            alQuitar(linea.id);
-          }}
-        >
-          <Trash2 className="size-4" aria-hidden /> Quitar
-        </Button>
-      ) : null}
-    </li>
-  );
-}
-
-function reglaDe(error: unknown): string | null {
-  const regla = error instanceof ErrorApi ? error.error.datos?.['regla'] : undefined;
-  return typeof regla === 'string' ? regla : null;
-}
-
-export function CarritoDeLaMesa({ carrito }: { readonly carrito: Carrito }) {
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-  return (
-    <li className="flex items-start gap-(--espacio-3) border-b border-borde py-(--espacio-2)">
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">
-          {linea.cantidad} × {linea.nombre}
-        </span>
-        {linea.notas === '' ? null : (
-          <span className="block text-xs text-texto-sutil">«{linea.notas}»</span>
-        )}
-        {linea.esMia ? null : (
-          <span className="block text-xs text-texto-sutil">De otro teléfono</span>
-        )}
-      </span>
-      {linea.esMia && alQuitar !== undefined ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="gap-1 text-peligro"
-          disabled={quitando}
-          onClick={() => {
-            alQuitar(linea.id);
-          }}
-        >
-          <Trash2 className="size-4" aria-hidden /> Quitar
-        </Button>
-      ) : null}
-    </li>
-  );
-}
-
-function reglaDe(error: unknown): string | null {
-  const regla = error instanceof ErrorApi ? error.error.datos?.['regla'] : undefined;
-  return typeof regla === 'string' ? regla : null;
-}
-
-export function CarritoDeLaMesa({ carrito }: { readonly carrito: Carrito }) {
-=======
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   const idNota = useId();
   const [abierto, setAbierto] = useState(false);
   const [confirmando, setConfirmando] = useState(false);

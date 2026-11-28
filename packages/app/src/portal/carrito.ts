@@ -147,14 +147,10 @@ export interface LineaDelCarrito {
   readonly precioCentavos: string | null;
   /** La agregó ESTE teléfono: sólo ésas se pueden quitar desde aquí. */
   readonly esMia: boolean;
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
   /** De qué teléfono es, numerados por orden de llegada: «Teléfono 2» para el mesero. */
   readonly telefono: number;
   /** DP-21 · Cuándo la agregó ese teléfono (ISO): el mesero lee «Teléfono 2 · 14:05». Del servidor. */
   readonly agregadaEn: string;
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   /**
    * `false`: el negocio la ocultó del menú o la desactivó después de que se agregara. Todos los
    * teléfonos la ven marcada; al enviar se quita y el pedido sale sin ella.
@@ -347,61 +343,6 @@ export async function estadoDelCarrito(
     readonly latidoAnterior?: Date | null;
   },
 ): Promise<EstadoDelCarrito> {
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-  const lineas =
-    desde === null
-      ? []
-      : await tx
-          .selectFrom('carrito_mesa_lineas as l')
-          .innerJoin('productos as p', (j) =>
-            j
-              .onRef('p.id', '=', 'l.producto_id')
-              .onRef('p.organizacion_id', '=', 'l.organizacion_id'),
-          )
-          .select([
-            'l.id',
-            'l.producto_id',
-            'l.cantidad',
-            'l.notas',
-            'l.dispositivo_huella',
-            'p.nombre',
-            'p.precio_venta_centavos',
-            'p.activo',
-            'p.visible_en_menu_digital',
-          ])
-          .where('l.organizacion_id', '=', ambito.organizacionId)
-          .where('l.mesa_id', '=', ambito.mesaId)
-          .where('l.created_at', '>=', desde)
-          .orderBy('l.created_at')
-          .orderBy('l.id')
-          .execute();
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-  const lineas =
-    desde === null
-      ? []
-      : await tx
-          .selectFrom('carrito_mesa_lineas as l')
-          .innerJoin('productos as p', (j) =>
-            j
-              .onRef('p.id', '=', 'l.producto_id')
-              .onRef('p.organizacion_id', '=', 'l.organizacion_id'),
-          )
-          .select([
-            'l.id',
-            'l.producto_id',
-            'l.cantidad',
-            'l.notas',
-            'l.dispositivo_huella',
-            'p.nombre',
-            'p.precio_venta_centavos',
-          ])
-          .where('l.organizacion_id', '=', ambito.organizacionId)
-          .where('l.mesa_id', '=', ambito.mesaId)
-          .where('l.created_at', '>=', desde)
-          .orderBy('l.created_at')
-          .orderBy('l.id')
-          .execute();
-=======
   const todas = await tx
     .selectFrom('carrito_mesa_lineas as l')
     .innerJoin('productos as p', (j) =>
@@ -444,7 +385,6 @@ export async function estadoDelCarrito(
   // Ronda 2 (medio 9) · «Tu pedido se borró…» es de los teléfonos que ESTABAN en ese carrito: la
   // familia nueva que se sienta después (otro teléfono) no lo lee, aunque lo viejo siga ahí.
   const caducado = caducoElCarrito && todas.some((l) => l.dispositivo_huella === huella);
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
   const umbral = new Date(ahora.getTime() - SEGUNDOS_CONECTADO * 1000);
   const desdeConectados = desde !== null && desde > umbral ? desde : umbral;
@@ -505,16 +445,11 @@ export async function estadoDelCarrito(
         ? precioConLaNota(l.precio_venta_centavos, l.tipo_venta, l.cantidad, deltaDe(l)).toString()
         : null,
       esMia: l.dispositivo_huella === huella,
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-      disponible: l.activo && l.visible_en_menu_digital,
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
       telefono: telefonos.get(l.dispositivo_huella) ?? 0,
       agregadaEn: l.created_at.toISOString(),
       // DP-15 · Una línea de algo que se agotó hoy se queda en la lista, marcada: al enviar sale.
       disponible:
         l.activo && l.visible_en_menu_digital && !estaAgotado(l.agotado_hasta, new Date()),
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     })),
     conectados: nConectados,
     personas,

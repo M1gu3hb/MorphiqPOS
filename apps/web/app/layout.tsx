@@ -76,38 +76,12 @@ async function organizacionDelDespliegue(
 }
 
 export const metadata: Metadata = {
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
   title: 'Morphiq POS',
   description: 'Sistema maestro de puntos de venta de Morphiq.',
   icons: { icon: '/icono.svg' },
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-  title: 'POS Don Poncho',
-  description: 'Punto de venta de La Tradicional Barbacoa de Don Poncho.',
-  // El logo de la casa (DP-3). A 16 px el letrero no se lee: es la silueta, y así se queda
-  // hasta que Miguel quiera un monograma para el favicon.
-  icons: {
-    icon: [
-      { url: '/iconos/favicon-32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/iconos/favicon-16.png', sizes: '16x16', type: 'image/png' },
-    ],
-    apple: { url: '/iconos/apple-touch-icon.png', sizes: '180x180' },
-  },
-=======
-  title: 'POS Don Poncho',
-  description: 'Punto de venta de La Tradicional Barbacoa de Don Poncho.',
-  // El logo de la casa (DP-3). A 16 px el letrero no se lee: es la silueta, y así se queda
-  // hasta que Miguel quiera un monograma para el favicon.
-  icons: {
-    icon: [
-      { url: '/iconos/favicon-32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/iconos/favicon-16.png', sizes: '16x16', type: 'image/png' },
-    ],
-    apple: { url: '/iconos/apple-touch-icon.png', sizes: '180x180' },
-  },
   // DP-21 · El sitio NO se instala: ni manifiesto, ni modo app de iPhone, ni service worker. El
-  // personal usa las apps de Morphiq (.exe y .apk) y los comensales, sólo el navegador. Los íconos
-  // de arriba se quedan (pestaña y favicon); lo vigila `sin-instalacion.contrato.test.ts`.
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
+  // personal usa las apps de Morphiq (.exe y .apk) y los comensales, sólo el navegador. Lo vigila
+  // `sin-instalacion.contrato.test.ts`.
 };
 
 export const viewport: Viewport = {
@@ -242,20 +216,14 @@ export default async function LayoutRaiz({ children }: { children: ReactNode }) 
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: GUION_DEL_MODO }} />
       </head>
       <body>
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
+        {/* DP-20.1 · Sólo lo enseña su guion en un motor sin capas de CSS (Chromium < 99). */}
+        <AvisoDeAparatoViejo nonce={nonce} />
         <Proveedores
           conSesion={conSesion}
           apariencia={apariencia}
           experiencia={experiencia}
           zona={zona}
         >
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-        <Proveedores conSesion={conSesion} apariencia={apariencia} experiencia={experiencia}>
-=======
-        {/* DP-20.1 · Sólo lo enseña su guion en un motor sin capas de CSS (Chromium < 99). */}
-        <AvisoDeAparatoViejo nonce={nonce} />
-        <Proveedores conSesion={conSesion} apariencia={apariencia} experiencia={experiencia}>
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
           {children}
         </Proveedores>
       </body>

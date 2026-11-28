@@ -4,19 +4,13 @@ import { formatCurrency } from '@/utils/financialUtils';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { MH_LOGO_URL as AZECAFE_LOGO_URL } from '@/lib/ConfigContext';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 import { MARCA_DE_PLATAFORMA, nombreVisibleDelSistema } from '~/marca/nombre-visible';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-import { NOMBRE_DEL_NEGOCIO, nombreVisibleDelSistema } from '~/marca/nombre-visible';
-=======
-import { NOMBRE_DEL_NEGOCIO, nombreVisibleDelSistema } from '~/marca/nombre-visible';
 import {
   SIN_RECETA,
   notaDeLasVentasSinReceta,
   textoDelMargen,
 } from '~/restaurante/margen-de-las-ventas';
 import { folioVisible } from '@morphiqpos/domain/venta';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * PDF imprimible de un periodo seleccionado en Registros.

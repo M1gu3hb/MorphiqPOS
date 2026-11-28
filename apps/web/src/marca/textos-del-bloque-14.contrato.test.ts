@@ -16,12 +16,12 @@ const RAIZ = join(__dirname, '..', '..');
 const leer = (ruta: string): string => readFileSync(join(RAIZ, ruta), 'utf8');
 
 describe('el subtítulo de Configuración', () => {
-  it('dice «Ajustes de» + el nombre del negocio, o el de la casa si no hay uno que mostrar', () => {
+  it('dice «Ajustes de» + el nombre del negocio, o «del negocio» si no hay uno que mostrar', () => {
     expect(tituloDeLosAjustes('Tacos El Güero')).toBe('Ajustes de Tacos El Güero');
-    expect(tituloDeLosAjustes('')).toBe('Ajustes de Don Poncho');
-    expect(tituloDeLosAjustes(undefined)).toBe('Ajustes de Don Poncho');
+    expect(tituloDeLosAjustes('')).toBe('Ajustes del negocio');
+    expect(tituloDeLosAjustes(undefined)).toBe('Ajustes del negocio');
     // Nunca la marca de la plataforma como si fuera el negocio.
-    expect(tituloDeLosAjustes('Morphiq')).toBe('Ajustes de Don Poncho');
+    expect(tituloDeLosAjustes('Morphiq')).toBe('Ajustes del negocio');
   });
 
   it('Configuracion.jsx lo usa en sus dos encabezados y ya no trae el texto fijo', () => {

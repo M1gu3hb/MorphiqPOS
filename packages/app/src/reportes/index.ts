@@ -20,7 +20,6 @@ export {
   type VentaDelDia,
 } from './piezas.ts';
 export {
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
   entradaTableroDeTienda,
   tableroDeTienda,
   type DeudorViejo,
@@ -53,11 +52,9 @@ export {
   type Reincidente,
   type TableroDeEstetica,
 } from './tablero-estetica.ts';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
+export {
   auditoriaReciente,
   entradaAuditoriaReciente,
   TAMANO_DE_PAGINA_DE_AUDITORIA,
   type RenglonDeAuditoria,
 } from './auditoria-reciente.ts';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba

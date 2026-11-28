@@ -354,13 +354,7 @@ export default function POSLogin() {
           }
         `}</style>
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-        <p className="text-center text-primario-texto/40 text-[11px] mt-4">
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-        <p className="text-center text-lateral-texto/40 text-[11px] mt-4">
-=======
-        <p className="text-center text-lateral-texto/60 text-[11px] mt-4">
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
+        <p className="text-center text-primario-texto/60 text-[11px] mt-4">
           Selecciona tu nombre e ingresa tu PIN
         </p>
 
@@ -462,16 +456,8 @@ export default function POSLogin() {
                       {u.nombre?.charAt(0).toUpperCase() || <User className="w-4 h-4" />}
                     </div>
                     <div className="min-w-0 w-full text-center">
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
                       <p className="text-primario-texto text-xs font-medium truncate">{u.nombre}</p>
-                      <p className="text-primario-texto/50 text-[10px] truncate">
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-                      <p className="text-lateral-texto text-xs font-medium truncate">{u.nombre}</p>
-                      <p className="text-lateral-texto/50 text-[10px] truncate">
-=======
-                      <p className="text-lateral-texto text-xs font-medium truncate">{u.nombre}</p>
-                      <p className="text-lateral-texto/70 text-[10px] truncate">
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
+                      <p className="text-primario-texto/70 text-[10px] truncate">
                         {/* El rol como lo llama SU giro —la estilista no es «Mesero»—;
                             lo rotula el servidor con el vocabulario del negocio. */}
                         {u.etiqueta || ROLE_LABELS[u.rol]}

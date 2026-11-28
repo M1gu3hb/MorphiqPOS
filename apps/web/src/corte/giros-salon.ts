@@ -1,6 +1,5 @@
 import {
   arqueo,
-  cancelaciones,
   cascada,
   centavos,
   datosDelCorte,
@@ -17,6 +16,7 @@ import {
   type HojaDelServidor,
   type Seccion,
 } from './hoja.ts';
+import { cancelacionesEnUnaTabla } from './cancelaciones.ts';
 import { devolucionesDelDia } from './devoluciones.ts';
 
 /**
@@ -245,7 +245,7 @@ export function corteDeEstetica(hoja: HojaDelServidor, extras: ExtrasDelSalon): 
     ...anticiposYPaquetes(extras),
     ...cortesias(extras),
     ...gastos(hoja, 'Gastos y compras del día'),
-    ...cancelaciones(hoja, 'Cancelaciones y descuentos'),
+    ...cancelacionesEnUnaTabla(hoja, 'Cancelaciones y descuentos'),
     ...devolucionesDelDia(hoja),
     ...efectoEnComision(extras),
     ...descuentosPorUsuario(hoja),

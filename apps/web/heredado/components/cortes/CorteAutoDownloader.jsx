@@ -14,12 +14,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import CorteTicket from '@/components/tickets/CorteTicket';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 import { MARCA_DE_PLATAFORMA } from '~/marca/nombre-visible';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-import { NOMBRE_DEL_NEGOCIO } from '~/marca/nombre-visible';
-=======
-import { NOMBRE_DEL_NEGOCIO } from '~/marca/nombre-visible';
 import { cancelacionesDeLaCaja } from '~/corte/cancelaciones-leidas';
 import { leerCancelacionesSinTrabar } from '~/corte-heredado/cancelaciones-sin-trabar';
 import { leerDescuentosDelCorte } from '~/corte-heredado/descuentos-del-corte';
@@ -29,7 +24,6 @@ import { folioVisible } from '@morphiqpos/domain/venta';
 import { entregarElPdfDelCorte } from '~/corte/carpeta/entregar-el-pdf';
 import { fechaParaElArchivo, folioParaElArchivo } from '~/corte/carpeta/nombre-del-pdf';
 import { useCarpetaDeCortes } from '~/corte/carpeta/use-carpeta-de-cortes';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * Renderiza el CorteTicket fuera de pantalla, genera el PDF y lo descarga.

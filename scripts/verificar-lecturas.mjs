@@ -20,21 +20,9 @@ const CONTRATO = join(RAIZ, 'packages', 'app', 'src', 'puente', 'cobertura.test.
 const LECTURAS_PERMITIDAS = [
   {
     campo: 'descripcion',
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
     cantidad: 51,
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-    cantidad: 50,
-=======
-    cantidad: 47,
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     razon:
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       'Es un nombre compartido por productos, estaciones, menús, gastos y formularios; sólo se descarta en las entidades de categoría. PAR-1 (DP-9.7 de POS Don Poncho): 51 —las dos de la página del menú del portal pasaron a `src/restaurante/menu-qr/PaginaConBotones.tsx`—.',
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-      'Es un nombre compartido por productos, estaciones, menús, gastos y formularios; sólo se descarta en las entidades de categoría. POS Don Poncho (DP-2): 52 —la que falta era del selector de modelos del Modo presentación, que se fue—. DP-9.7: 50 —las dos de la página del menú del portal pasaron a `src/restaurante/menu-qr/PaginaConBotones.tsx`—.',
-=======
-      'Es un nombre compartido por productos, estaciones, menús, gastos y formularios; sólo se descarta en las entidades de categoría. POS Don Poncho (DP-2): 52 —la que falta era del selector de modelos del Modo presentación, que se fue—. DP-9.7: 50 —las dos de la página del menú del portal pasaron a `src/restaurante/menu-qr/PaginaConBotones.tsx`—. DP-16: 47 —la tarjeta del «a la carta» heredada y `ProductoPlaceholder.jsx` se fueron; los menús del portal viven en `src/portal/menu-digital/`—.',
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   },
   {
     campo: 'fecha',

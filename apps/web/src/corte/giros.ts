@@ -1,17 +1,14 @@
 import { seccionesExtraDelDia } from './del-dia.ts';
 import {
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
   CANAL,
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
   ajustesDeCaja,
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   arqueo,
   cascada,
   comprasYGastosPagadosDeLaCaja,
   centavos,
   comisionDeTerminal,
   datosDelCorte,
+  detalleDeVentas,
   dinero,
   folioDe,
   gastos,
@@ -24,13 +21,8 @@ import {
   porcentaje,
   productosVendidos,
   resumenFinanciero,
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-  tasaEnPalabras,
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
   tituloDelResumen,
   ventasDelDia,
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   tablaSiHay,
   tasaEnPalabras,
   texto,
@@ -42,20 +34,16 @@ import {
   type Seccion,
   type Valor,
 } from './hoja.ts';
-import { cancelaciones } from './cancelaciones.ts';
+import { cancelaciones, cancelacionesEnUnaTabla } from './cancelaciones.ts';
 import { ventasPorCanal } from './por-canal.ts';
 import { retirosConPin } from './retiros-con-pin.ts';
 import { opcionesVendidas } from './opciones-vendidas.ts';
 import { pagosUnoPorUno } from './pagos-uno-por-uno.ts';
 import { devolucionesDelDia } from './devoluciones.ts';
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 import { corteDeFerreteria, corteDeTienda } from './giros-mostrador.ts';
 import { corteDeEstetica } from './giros-salon.ts';
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
 import { seccionesDeDescuentos } from './descuentos.ts';
 import type { DescuentosLeidos } from '~/corte-heredado/descuentos-del-corte';
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * LOS CINCO CORTES, cada uno con SU contenido (C.6 de la 2.4).
@@ -112,14 +100,8 @@ function comisionEstimada(
 
 export function corteDeRestaurante(
   hoja: HojaDelServidor,
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
   extras: Extras<'restaurante'>,
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-  extras: ExtrasDelServidor,
-=======
-  extras: ExtrasDelServidor,
   descuentos: DescuentosLeidos | null = null,
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 ): DocumentoDelCorte {
   const propinas = totalDePropinas(hoja);
   const ventas = centavos(hoja.resumen.totalCentavos);
@@ -429,7 +411,7 @@ export function corteDeCafeteria(
           ),
         ],
       ),
-      ...cancelaciones(hoja, 'Cancelaciones y no recogidos', noRecogidos),
+      ...cancelacionesEnUnaTabla(hoja, 'Cancelaciones y no recogidos', noRecogidos),
       ...devolucionesDelDia(hoja),
     ],
     'Responsable del turno',
@@ -483,12 +465,14 @@ function productosConModificadores(
 
 // ── Cuál ────────────────────────────────────────────────────────────────────
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-export function documentoDelCorte(hoja: HojaDelServidor): DocumentoDelCorte {
+export function documentoDelCorte(
+  hoja: HojaDelServidor,
+  descuentos: DescuentosLeidos | null = null,
+): DocumentoDelCorte {
   const extras = hoja.extras;
   switch (extras.plantilla) {
     case 'restaurante':
-      return corteDeRestaurante(hoja, extras);
+      return corteDeRestaurante(hoja, extras, descuentos);
     case 'cafeteria':
       return corteDeCafeteria(hoja, extras);
     case 'estetica':
@@ -503,14 +487,4 @@ export function documentoDelCorte(hoja: HojaDelServidor): DocumentoDelCorte {
 const PESOS = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 function pesos(centavosEnTexto: string): string {
   return PESOS.format(centavos(centavosEnTexto) / 100);
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-export function documentoDelCorte(hoja: HojaDelServidor): DocumentoDelCorte {
-  return corteDeRestaurante(hoja, hoja.extras);
-=======
-export function documentoDelCorte(
-  hoja: HojaDelServidor,
-  descuentos: DescuentosLeidos | null = null,
-): DocumentoDelCorte {
-  return corteDeRestaurante(hoja, hoja.extras, descuentos);
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 }
