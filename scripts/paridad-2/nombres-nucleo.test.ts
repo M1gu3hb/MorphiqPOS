@@ -106,7 +106,11 @@ describe('buscarNombres', () => {
   });
 
   it('un nombre «sin par» permitido en su carpeta no se reporta; fuera de ella, sí', () => {
-    const dentro = buscarNombres('interface GrupoDePrueba {}', 'qa/simulador/dia0/datos.ts', reglas);
+    const dentro = buscarNombres(
+      'interface GrupoDePrueba {}',
+      'qa/simulador/dia0/datos.ts',
+      reglas,
+    );
     const fuera = buscarNombres('interface GrupoDePrueba {}', 'packages/app/src/x.ts', reglas);
     expect(dentro).toEqual([]);
     expect(fuera.map((h) => h.nombre)).toEqual(['GrupoDePrueba']);
@@ -115,7 +119,10 @@ describe('buscarNombres', () => {
   it('una ruta larga y el nombre corto que contiene cuentan una sola vez', () => {
     const reglasConRuta = construirReglas({
       ...TABLA,
-      seguros: [...TABLA.seguros, { de: 'packages/app/src/negocio-de-prueba', a: 'packages/app/src/demostracion' }],
+      seguros: [
+        ...TABLA.seguros,
+        { de: 'packages/app/src/negocio-de-prueba', a: 'packages/app/src/demostracion' },
+      ],
     });
     const h = buscarNombres('x = packages/app/src/negocio-de-prueba/a.ts', 'a.ts', reglasConRuta);
     expect(h.map((x) => x.nombre)).toEqual(['packages/app/src/negocio-de-prueba']);

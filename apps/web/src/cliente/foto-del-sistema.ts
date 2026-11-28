@@ -7,12 +7,6 @@
  * esto es la segunda mitad, en la pantalla: sólo se pinta —y se enlaza— lo que es http(s)
  * y vive bajo `/api/archivos/`.
  */
-/**
- * El prefijo donde viven los archivos del negocio. Va como expresión regular, no como texto: una
- * cadena «/api/…» la lee `verify:acople` como una LLAMADA a esa ruta, y esto sólo compara un camino.
- */
-const DE_ARCHIVOS_DEL_SISTEMA = /^\/api\/archivos\//;
-
 export function esFotoDelSistema(url: string, base: string): boolean {
   let leida: URL;
   try {
@@ -22,6 +16,6 @@ export function esFotoDelSistema(url: string, base: string): boolean {
   }
   return (
     (leida.protocol === 'https:' || leida.protocol === 'http:') &&
-    DE_ARCHIVOS_DEL_SISTEMA.test(leida.pathname)
+    leida.pathname.startsWith('/api/archivos/')
   );
 }

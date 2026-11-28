@@ -1979,7 +1979,11 @@ function valoresPosibles(expresion, texto, posicion) {
 function llamadasDelTexto(texto) {
   const llamadas = [];
 
-  for (const m of texto.matchAll(/['"](\/api\/[a-zA-Z0-9/_-]+)['"]/g)) {
+  // Una cadena «/api/…» que sólo se COMPARA (`pathname.startsWith('/api/archivos/')`) no es una
+  // llamada: no hay ruta que deba existir bajo un prefijo.
+  for (const m of texto.matchAll(
+    /(?<!(?:startsWith|endsWith|includes)\()['"](\/api\/[a-zA-Z0-9/_-]+)['"]/g,
+  )) {
     const url = m[1] ?? '';
     llamadas.push({ url, partes: url.replace('/api/', '').split('/'), dinamicos: new Set() });
   }

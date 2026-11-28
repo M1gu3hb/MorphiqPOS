@@ -19,6 +19,16 @@ const RAICES = ['apps/web/src', 'apps/web/heredado', 'apps/web/app', 'packages']
 const SALTAR = new Set(['node_modules', '.next', 'dist', 'migraciones']);
 const CATALOGO = ['packages', 'domain', 'src', 'gastos'].join(sep);
 
+/**
+ * Lo único que puede nombrar varias categorías sin ser una lista que ofrece una pantalla: el
+ * generador del historial del modo presentación ESCRIBE gastos de ejemplo, cada uno con la clave de
+ * su categoría (los mismos valores que acepta la base); no se las ofrece a nadie para elegir.
+ * Es un archivo del maestro anterior a la PAR-2; esta lista no crece.
+ */
+const ESCRIBEN_GASTOS_DE_EJEMPLO: readonly string[] = [
+  ['packages', 'app', 'src', 'presentacion', 'historial-abasto.ts'].join(sep),
+];
+
 function archivos(dir: string): string[] {
   const salida: string[] = [];
   for (const nombre of readdirSync(dir)) {
@@ -40,6 +50,7 @@ describe('el catálogo único de categorías de gasto', () => {
     const propios = todos
       .map((ruta) => relative(RAIZ, ruta))
       .filter((ruta) => !ruta.startsWith(CATALOGO))
+      .filter((ruta) => !ESCRIBEN_GASTOS_DE_EJEMPLO.includes(ruta))
       .filter((ruta) => {
         const texto = readFileSync(join(RAIZ, ruta), 'utf8');
         const cuantas = CLAVES_DE_CATEGORIA_DE_GASTO.filter((c) => entreComillas(texto, c)).length;
