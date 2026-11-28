@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
 import { ejecutarAgregarLinea, exigirBorrador } from '../venta/carrito.ts';
+import type { DescuentoQuitado } from '../venta/revaluar-descuento.ts';
 
 /**
  * `ferreteria.agregar_partida` — poner la pieza de la ficha EN LA VENTA (F-061).
@@ -53,6 +54,8 @@ export interface ResultadoPartida {
   readonly subtotalCentavos: string;
   /** `true` cuando la venta se abrió aquí: la ficha puede decirlo. */
   readonly ventaNueva: boolean;
+  /** H-018 · Si agregar la pieza dejó el descuento sin respaldo o fuera de tope, se quitó: aquí se dice. */
+  readonly descuentoQuitado?: DescuentoQuitado;
 }
 
 export const agregarPartida = definirComando<
@@ -111,6 +114,9 @@ export const agregarPartida = definirComando<
         piezaId: entrada.piezaId,
         cantidad: puesta.cantidad,
         ventaNueva: abierta === null,
+        ...(puesta.descuentoQuitado === undefined
+          ? {}
+          : { descuentoQuitado: puesta.descuentoQuitado }),
       },
     });
 
@@ -119,6 +125,7 @@ export const agregarPartida = definirComando<
       lineaId: puesta.lineaId,
       subtotalCentavos: puesta.subtotalCentavos,
       ventaNueva: abierta === null,
+      ...(puesta.descuentoQuitado === undefined ? {} : { descuentoQuitado: puesta.descuentoQuitado }),
     };
   },
 });

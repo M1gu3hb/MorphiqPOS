@@ -114,6 +114,10 @@ export const agregarLinea = definirComando<
         lineaId: puesta.lineaId,
         productoId: entrada.productoId,
         cantidad: puesta.cantidad,
+        // A-04 · Lo que se quitó también queda en el rastro, como en los demás comandos.
+        ...(puesta.descuentoQuitado === undefined
+          ? {}
+          : { descuentoQuitado: puesta.descuentoQuitado }),
       },
     });
 
