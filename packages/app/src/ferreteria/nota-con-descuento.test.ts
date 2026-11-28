@@ -58,6 +58,9 @@ function pinza(): Fila {
 function baseDe() {
   return crearBaseFalsa(
     {
+      // H-006 · Una ferretería: sin escribir nada, su política es «sobre el tope» (cada puesto hasta el
+      // suyo; arriba, el PIN), que es la regla que esta prueba defiende desde el bloque D de la 2.4.
+      organizaciones: [{ id: ORG, giro: 'ferreteria', paquete: 'ferreteria' }],
       productos: [pinza()],
       ordenes: [],
       notas_mostrador: [],
@@ -96,6 +99,9 @@ function autorizacionDeElena(): string {
       solicita: EMPLEO,
       exp: Math.floor(AHORA.getTime() / 1000) + 120,
       n: 'abcdef0123456789',
+      // El diálogo del mostrador firma SIEMPRE por el monto exacto (y sin cuenta: la nota aún no existe).
+      para: 'descuento',
+      monto: '6000',
     },
     SECRETO,
   );

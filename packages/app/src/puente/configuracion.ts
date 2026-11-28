@@ -150,6 +150,8 @@ const SOLO_POR_COMANDO = new Set([
   'presentacion_ultimo_acceso',
   // DP-14.2 · Lo cambian sólo el dueño o el administrador, con su comando y su auditoría.
   'descuentos_permitidos',
+  // H-006 · La política de descuento del negocio: el mismo dueño o administrador, su propio comando.
+  'descuento_siempre_pide_pin',
   // DP-16 · Pedir PIN de gerente en retiros mayores a $X: sólo dueño o administrador.
   'retiro_pin_arriba_de_centavos',
   // DP-20 · Copias del ticket, la precuenta y el corte: sólo dueño o administrador.
@@ -195,6 +197,7 @@ const MAX_BYTES_CONFIGURACION = 64 * 1024;
 /** Campos que las pantallas existentes administran en este documento. */
 const CLAVES_EDITABLES = new Set([
   'descuentos_permitidos',
+  'descuento_siempre_pide_pin',
   'retiro_pin_arriba_de_centavos',
   'copias_de_impresion',
   CLAVE_PAPEL_A_TU_GUSTO,
@@ -593,6 +596,13 @@ export async function guardarConfiguracionParcial(
   }
   if ('descuentos_permitidos' in parche) {
     exigirForma(z.boolean(), parche['descuentos_permitidos'], '«Permitir descuentos» es sí o no.');
+  }
+  if ('descuento_siempre_pide_pin' in parche) {
+    exigirForma(
+      z.boolean(),
+      parche['descuento_siempre_pide_pin'],
+      '«Todo descuento pide el PIN» es sí o no.',
+    );
   }
   if ('retiro_pin_arriba_de_centavos' in parche) {
     exigirForma(

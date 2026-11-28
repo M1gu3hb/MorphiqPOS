@@ -253,6 +253,10 @@ const DESCRIPCIONES: Readonly<
     `Guardó el reparto de propinas${texto(p['nombre']) === '' ? '' : ` «${texto(p['nombre'])}»`}`,
   'configuracion.permitir_descuentos': (p) =>
     p['permitir'] === false ? 'Apagó los descuentos' : 'Encendió los descuentos',
+  'configuracion.descuento_siempre_pide_pin': (p) =>
+    (p['siempre'] ?? p['despues']) === false
+      ? 'Los descuentos pasan a pedir el PIN sólo arriba del tope de cada puesto'
+      : 'Todo descuento pasa a pedir el PIN de un supervisor',
 };
 
 /**
