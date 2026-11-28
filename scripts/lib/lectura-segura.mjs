@@ -18,7 +18,8 @@
  *    host y el puerto RESULTANTES. Cualquier parámetro fuera de una lista blanca corta se niega;
  * 4. lee dentro de UNA transacción `read only` y la cierra con `rollback` en un `finally`.
  *
- * Este es el ÚNICO módulo que decide a qué base se entra: todo guion que abre una conexión pasa por
+ * La decisión vive en UN módulo (`packages/data/src/verificacion/base-permitida.ts`, H-038): éste lo
+ * reexporta y le suma la lectura en sólo lectura. Todo guion que abre una conexión pasa por
  * `exigirBaseQueSePuedeTocar`.
  */
 import {
