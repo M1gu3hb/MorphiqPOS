@@ -16,7 +16,7 @@ import {
   Vacio,
   type ColumnaDeTabla,
 } from '@morphiqpos/ui/sistema';
-import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
+import type { ConFolios } from '@morphiqpos/domain/venta';
 import { Check, Coins, History, Lock, LockOpen, Plus, ReceiptText } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -26,6 +26,8 @@ import { useVocabulario } from '~/cliente/vocabulario';
 import { useFoliosDelNegocio } from '~/venta/usar-folios';
 import { DevolucionDeVenta } from '~/venta/DevolucionDeVenta';
 import { CorteEnPdf } from '~/corte/CorteEnPdf';
+
+import { folioDelTurno } from './folio-del-turno.ts';
 
 /**
  * PANTALLA · cafeteria · turno
@@ -271,7 +273,7 @@ function columnasDelHistorial(
       titulo: 'Folio',
       celda: (corte) => (
         <span className="font-medium font-numeros tabular-nums">
-          {folioVisible(corte.serie, corte.folio, config) || 's/f'}
+          {folioDelTurno(corte, config) || 's/f'}
         </span>
       ),
     },
@@ -926,8 +928,8 @@ function CorteDelHistorialElegido({ corte }: { readonly corte: CorteDelHistorial
   if (corte.fecha_cierre === null) {
     return (
       <p className="text-sm text-texto-sutil">
-        El turno {folioVisible(corte.serie, corte.folio, config) || 's/f'} sigue abierto: su corte
-        se arma al cerrarlo.
+        El turno {folioDelTurno(corte, config) || 's/f'} sigue abierto: su corte se arma al
+        cerrarlo.
       </p>
     );
   }

@@ -16,7 +16,7 @@ const GRUPOS: readonly { carpeta: string; solo?: readonly string[] }[] = [
   { carpeta: 'ferreteria' },
   { carpeta: 'estetica-salon' },
   { carpeta: 'abarrotes', solo: ['Cortes.tsx'] },
-  { carpeta: 'cafeteria', solo: ['Turno.tsx', 'CierreDeTurno.tsx'] },
+  { carpeta: 'cafeteria', solo: ['Turno.tsx', 'CierreDeTurno.tsx', 'folio-del-turno.ts'] },
   { carpeta: 'corte', solo: ['giros-mostrador.ts', 'giros-salon.ts'] },
 ];
 
