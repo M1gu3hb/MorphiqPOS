@@ -574,6 +574,21 @@ base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de mig
     que la dirección la lea en TRABAJO (10:50) y la ataque un escéptico. Es el último agente de esta
     ventana.
 
+- **28-11 09:33 · Verificado el árbol con los lotes 8, 9a, 6a y 9b unidos (`1e5d9b04`) y empujado
+  `paridad-2`. LAS UNITARIAS QUEDARON EN CERO ROJAS.** Registros en `D:\mpos-tmp\par2\post-union-5\`.
+  - `typecheck` 0 y `format:check` 0. **Unitarias: 9,445 verdes, 0 rojas, 3 saltadas** (875 archivos).
+    **Integración: 1,483 de 1,483** (232 archivos). Las nueve puertas sueltas, en verde.
+  - `lint` salió rojo por UNA cosa: el gancho sin red del lote 8 (`scripts/lib/gancho-sin-red.cjs`) no
+    estaba en ningún bloque del lint. Arreglo de configuración de la dirección (`PAR-2.51`, `0a54b11b`,
+    8 líneas en `eslint.config.mjs`: los `.cjs` de `scripts/` se tratan como los demás guiones y ahí se
+    permite `require`, la única forma de importar en un módulo que se carga con `node --require`).
+    `pnpm lint` completo, repetido: 0 (`post-union-5\lint-2.log`).
+  - Lo que queda para el `pnpm verify` final: `verify:acople` (H-042, vocabulario) y lo que pide
+    entorno (base de verificación, URL de despliegue, `gh`).
+  - Nota de la dirección: esta novedad se escribió dos veces; la primera se perdió por meter texto con
+    comillas invertidas en un comando de shell (regla propia rota). Las novedades van SIEMPRE por
+    archivo escrito con la herramienta de archivos.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
