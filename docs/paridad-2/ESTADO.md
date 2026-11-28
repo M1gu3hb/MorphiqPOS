@@ -292,6 +292,28 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
   - B-06 no es defecto (la madre vale lo que suman sus partes); B-03 queda como H-036 (lote 9) y B-04
     como H-037 (anotado, sin migración).
 
+- **28-11 06:46 · Verificado el árbol con H-017/H-018 unido (`3d9a3fad`) y empujado `paridad-2`.**
+  Registros en `D:\mpos-tmp\par2\post-union-3\` (40 minutos: corrió a la vez que otras suites).
+  - `typecheck` 0, `lint` 0, `format:check` 0.
+  - Unitarias: 8,929 verdes, 7 rojas, 3 saltadas de 8,939. Las 7 son las de siempre, con dueño:
+    `ui/tokens/categorias` ×4 (H-015, lote 6), `ferreteria/entrada` ×2 (H-014, lote 9) y
+    `venta/folio.contrato` ×1 (el folio por giro, lote 9).
+  - **Integración: 1,420 de 1,420** (229 archivos; eran 1,363 en 218).
+  - Puertas: `fuga`, `lecturas`, `matriz`, `cobertura`, `pruebas`, `residuos`, `escrituras`,
+    `aspecto` y `estructura` en verde (`fuga`, ya con la corrección de `PAR-2.30`).
+  - Lote 4 (`par2/lote-4-dinero`, `cd46418d`): `typecheck` 0 e integración de restaurante, venta,
+    caja, cafetería, ferretería y propinas 715 de 715 (131 archivos). Sin unir: espera a su escéptico.
+  - 06:30 · **Entregaron dos de la tanda 3a:** `par2/lote-10-arreglos` (`129692b7`, H-032 y H-033) y
+    `par2/cliente-morphiq` del repo de apps (`0c541a5`). Sigue `l8-arreglos`. La dirección leyó el
+    cambio de permisos de H-032 (`plataforma.ts`): una sola barrera, con datos de la sesión
+    (`ambito.presentador`) y de la configuración del negocio (`presentacion_espejo_de`); correcto.
+  - 06:31 · **Lanzado el flujo de revisión** (`wf_910c3cb5-ad6`, cuatro Sonnet de dos en dos; informes
+    en `.work\par2\resumenes\`): `rev-l10b-esceptico.md`, `rev-apps-revisor.md`, `rev-l10b-revisor.md`
+    y `rev-l4-esceptico.md`. Lo que la dirección pidió mirar primero en las apps: los comandos de
+    construcción ya no tienen cliente por omisión; si la página de descargas del cliente se construye
+    sola sin esa variable, unir la rama rompería su despliegue (sería crítico y se arregla antes).
+  - Uso a las 06:33: 5 h en 28 %, 7 d en 58 %, 7 d Fable en 73 %.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
