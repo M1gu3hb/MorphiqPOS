@@ -263,6 +263,11 @@ export async function escribirDivision(
  * canceladas. Se llama al dividir —el IVA fuera del precio se redondea por parte— y al
  * descontar una parte ya dividida, que bajaba el total de la hija sin tocar el de la madre y
  * reventaba al confirmar como «Algo falló de nuestro lado».
+ *
+ * H-034 · Toma el candado de la MADRE antes de sumar: dos partes de la misma cuenta se pueden
+ * tocar a la vez (dos cajas), cada una con su propio candado, y sin éste la segunda en llegar
+ * sumaba sin ver lo que la primera todavía no confirmaba y escribía una suma vieja. El orden de
+ * los candados es siempre el mismo: la parte primero, la madre después (como al cobrar).
  */
 export async function ajustarLaMadreASusPartes(
   tx: Transaccion,
@@ -270,6 +275,13 @@ export async function ajustarLaMadreASusPartes(
   madreId: string,
   ahora: Date,
 ): Promise<void> {
+  await tx
+    .selectFrom('ordenes')
+    .select('id')
+    .where('organizacion_id', '=', organizacionId)
+    .where('id', '=', madreId)
+    .forUpdate()
+    .execute();
   const hijas = await tx
     .selectFrom('ordenes')
     .select(['subtotal_centavos', 'descuento_centavos', 'impuestos_centavos', 'total_centavos'])

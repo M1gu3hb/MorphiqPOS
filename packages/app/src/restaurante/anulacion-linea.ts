@@ -16,6 +16,7 @@ import { ajustarComandasTrasAnular } from './ajustar-comandas-tras-anular.ts';
 import { tomarCandadosDeCocina } from './candados-de-cocina.ts';
 import { exigirPermisoParaCancelar, gastarElPermisoParaCancelar } from './cancelar-con-permiso.ts';
 import { cancelarComandasSinPlatillos, moverLaMesaTrasCancelar } from './comandas-al-cobrar.ts';
+import { ajustarLaMadreASusPartes } from './division-escrituras.ts';
 import { mermaDelPlatilloAnulado } from './merma-por-cancelacion.ts';
 
 /**
@@ -108,7 +109,7 @@ export const anularLineaComando = definirComando<
     const orden = await ctx.paso('cargar_orden', () =>
       ctx.tx
         .selectFrom('ordenes')
-        .select(['id', 'estado', 'mesa_id', 'sucursal_id', 'version'])
+        .select(['id', 'estado', 'mesa_id', 'sucursal_id', 'version', 'orden_padre_id'])
         .where('organizacion_id', '=', organizacionId)
         .where('id', '=', entrada.ordenId)
         // El candado de la cuenta: anular recalcula el total sobre las líneas que quedan, y
@@ -273,6 +274,15 @@ export const anularLineaComando = definirComando<
         .where('id', '=', orden.id)
         .execute(),
     );
+
+    // H-034 · Una parte de una cuenta dividida: la madre vale lo que suman sus partes, y la base lo
+    // exige al confirmar (`division_cuadra`). Sin esto, quitar un platillo de una parte reventaba.
+    const madreId = orden.orden_padre_id;
+    if (madreId !== null) {
+      await ctx.paso('ajustar_la_madre', () =>
+        ajustarLaMadreASusPartes(ctx.tx, organizacionId, madreId, ctx.ahora),
+      );
+    }
 
     ctx.auditar({
       entidadId: orden.id,
