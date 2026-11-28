@@ -30,7 +30,7 @@ import {
  *
  * «Ordenarla, no quitar»: cada control que existía sigue existiendo en su lugar nuevo, con los
  * mismos datos guardados. Esta prueba parte de la fotografía de cómo era
- * (`docs/configuracion-inventario-antes.json`, que NO se regenera) y exige:
+ * (`inventario/configuracion-inventario-antes.json`, que NO se regenera; en el maestro vive junto a la prueba) y exige:
  *
  *   · cada control de antes tiene destino y su texto sigue en su tarjeta nueva (salvo lo quitado
  *     por pedido: «Integraciones», con su razón);
@@ -50,7 +50,12 @@ interface Antes {
     clave: string | null;
   }[];
 }
-const ANTES = JSON.parse(leer('docs/configuracion-inventario-antes.json')) as Antes;
+const ANTES = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL('./inventario/configuracion-inventario-antes.json', import.meta.url)),
+    'utf8',
+  ),
+) as Antes;
 
 const PANTALLA = 'apps/web/heredado/pages/Configuracion.jsx';
 const RAZON_DE_INTEGRACIONES =
@@ -163,8 +168,8 @@ describe('el mapa y la pantalla dicen lo mismo', () => {
     expect(pantalla).not.toMatch(/ConfiguracionNegocio\.update/);
   });
 
-  it('dieciséis secciones, cada una con al menos una tarjeta y una línea de para qué sirve', () => {
-    expect(SECCIONES).toHaveLength(16);
+  it('diecisiete secciones (las 16 de Don Poncho y Presentación, del maestro), cada una con al menos una tarjeta y una línea de para qué sirve', () => {
+    expect(SECCIONES).toHaveLength(17);
     for (const s of SECCIONES) {
       expect(
         TARJETAS.some((t) => t.seccion === s.id),
@@ -187,6 +192,7 @@ describe('el mapa y la pantalla dicen lo mismo', () => {
       'Datos',
       'Este aparato',
       'Laboratorio del proveedor',
+      'Presentación',
       'Mantenimiento',
       'Avanzado',
     ]);
@@ -289,13 +295,15 @@ describe('los enlaces viejos siguen sirviendo', () => {
     ['datos', 'datos', null],
     ['integraciones', 'datos', null],
     ['mantenimiento', 'mantenimiento', null],
+    // PAR-2 · H-010: la pestaña del maestro que la Configuración por secciones había dejado fuera.
+    ['presentacion', 'presentacion', null],
   ];
 
   it.each(CASOS)('?tab=%s lleva a «%s»', (tab, seccion, ancla) => {
     expect(destinoDeLaUrl(`?tab=${tab}`)).toEqual({ seccion, ancla });
   });
 
-  it('son los trece de antes, ninguno sobra y ninguno falta', () => {
+  it('son los trece de antes y Presentación (del maestro), ninguno sobra y ninguno falta', () => {
     expect(Object.keys(TABS_DE_ANTES).sort()).toEqual(CASOS.map(([t]) => t).sort());
   });
 

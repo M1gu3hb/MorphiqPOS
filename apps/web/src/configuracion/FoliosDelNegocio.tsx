@@ -145,7 +145,7 @@ export function FoliosDelNegocio({
                 value={actual.prefijo}
                 maxLength={4}
                 autoCapitalize="characters"
-                placeholder="DP"
+                placeholder="ABC"
                 disabled={!puedeCambiar || guardando}
                 className="w-28"
                 onChange={(e) => {

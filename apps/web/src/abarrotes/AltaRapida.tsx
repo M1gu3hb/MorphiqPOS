@@ -21,6 +21,7 @@ import { useEffect, useState, type ComponentProps, type ReactElement } from 'rea
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · abarrotes · alta-rapida-de-producto
@@ -577,7 +578,7 @@ export function AltaRapida({
                   el cajero no tiene que teclear. */}
               <Input
                 id="nombre"
-                autoFocus
+                autoFocus={puedeEnfocarAlAbrir()}
                 autoComplete="off"
                 value={nombre}
                 aria-invalid={campoMalo === 'nombre'}

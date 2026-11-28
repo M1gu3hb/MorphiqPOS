@@ -54,9 +54,10 @@ describe('quien comprueba un PIN deja la marca de esta ejecución', () => {
     .filter((ruta) => !NO_SON_PANTALLAS.has(ruta))
     .filter((ruta) => compruebaUnPin(leer(ruta)));
 
-  it('se encuentran las tres pantallas que hoy comprueban un PIN', () => {
+  it('se encuentran las cuatro pantallas que hoy comprueban un PIN (la de la cafetería es del maestro)', () => {
     expect(pantallas.sort()).toEqual([
       'heredado/pages/POSLogin.jsx',
+      'src/cafeteria/AccesoPorPin.tsx',
       'src/espera/PedirPinAlDespertar.tsx',
       'src/restaurante/AccesoPorPin.tsx',
     ]);

@@ -20,8 +20,8 @@ describe('DP-20 · el ticket de ejemplo', () => {
     const texto = detallesDeEjemplo(RENGLONES_DEL_TICKET_CORTO)
       .map((d) => `${d.producto_nombre} ${d.notas_producto ?? ''}`)
       .join(' ');
-    expect(texto).toContain('Barbacoa de borrego ½ kg');
-    expect(texto).toContain('Consomé con garbanzo');
+    expect(texto).toContain('Carne asada ½ kg');
+    expect(texto).toContain('Caldo de res');
     expect(texto).toContain('Agua de piña');
     expect(texto).toMatch(/limón/);
   });

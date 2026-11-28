@@ -8,6 +8,7 @@ import { Beer } from 'lucide-react';
 import { useState } from 'react';
 
 import { ErrorApi, invocarComando } from '~/cliente/api';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * EL CASCO (F-256, bloque D de la 2.4).
@@ -103,7 +104,7 @@ export function DepositoDeEnvase({ onListo }: { readonly onListo: (hecho: Envase
             id="casco-cantidad"
             inputMode="numeric"
             autoComplete="off"
-            autoFocus
+            autoFocus={puedeEnfocarAlAbrir()}
             value={cantidad}
             onChange={(evento) => {
               setCantidad(evento.target.value);

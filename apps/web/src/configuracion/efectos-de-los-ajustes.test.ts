@@ -110,10 +110,12 @@ describe('color_primario y color_acento', () => {
     expect(b['--brand-accent']).toBe(a['--brand-accent']);
   });
 
-  it('sin color, o con uno ilegible, valen los de Don Poncho', () => {
+  it('sin color, o con uno ilegible, valen los neutros del maestro (azul y celeste), no los de ningún cliente', () => {
+    // PAR-2: en Don Poncho eran los de su marca; el maestro es multigiro y la marca es la de cada negocio.
     const porOmision = buildBrandPalette('', '');
-    expect(porOmision['--brand-primary']).toBe('#83653f');
-    expect(porOmision['--brand-accent']).toBe('#ac8a5f');
-    expect(buildBrandPalette('rojo', 'azul')['--brand-primary']).toBe('#83653f');
+    expect(porOmision['--brand-primary']).toBe('#1e40af');
+    expect(porOmision['--brand-accent']).toBe('#38bdf8');
+    expect(buildBrandPalette('rojo', 'azul')['--brand-primary']).toBe('#1e40af');
+    expect(buildBrandPalette('rojo', 'azul')['--brand-accent']).toBe('#38bdf8');
   });
 });

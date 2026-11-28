@@ -10,18 +10,18 @@ export function fraseDeLaComandaDeEjemplo(): string {
   return fraseNuevoPedidoCocina(
     4,
     [
-      { producto_id: 'ej-consome', producto_nombre: 'Consomé de carnero', cantidad: 1 },
-      { producto_id: 'ej-consome', producto_nombre: 'Consomé de carnero', cantidad: 1 },
-      { producto_id: 'ej-consome', producto_nombre: 'Consomé de carnero', cantidad: 1 },
+      { producto_id: 'ej-caldo', producto_nombre: 'Caldo de res', cantidad: 1 },
+      { producto_id: 'ej-caldo', producto_nombre: 'Caldo de res', cantidad: 1 },
+      { producto_id: 'ej-caldo', producto_nombre: 'Caldo de res', cantidad: 1 },
       {
-        producto_id: 'ej-mixiote',
-        producto_nombre: 'Mixiote',
+        producto_id: 'ej-quesadilla',
+        producto_nombre: 'Quesadilla',
         cantidad: 2,
         opciones: [{ grupo: 'Picor', opciones: ['Sin picante'] }],
       },
       {
-        producto_id: 'ej-barbacoa',
-        producto_nombre: 'Barbacoa de horno',
+        producto_id: 'ej-carne-asada',
+        producto_nombre: 'Carne asada',
         cantidad: 0.5,
         tipo_venta: 'variable_medida',
         unidad_variable: 'kg',

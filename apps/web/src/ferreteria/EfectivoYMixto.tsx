@@ -15,6 +15,7 @@ import {
   type MontosDelMixto,
   type PagoDeNota,
 } from './cobro-de-nota';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PIEZA · ferreteria · cobrar en efectivo con cambio, o en mixto
@@ -72,7 +73,7 @@ export function EfectivoYMixto({
       <CampoDeDinero
         key={reinicio}
         id="caja-recibido"
-        autoFocus
+        autoFocus={puedeEnfocarAlAbrir()}
         placeholder="0.00"
         centavos={recibido}
         alCambiar={setRecibido}

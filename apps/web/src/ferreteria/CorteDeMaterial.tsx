@@ -28,6 +28,7 @@ import {
   tipoDeCorte,
   type TipoDeCorte,
 } from './corte-por-tipo.ts';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · ferreteria · corte-de-material
@@ -674,7 +675,7 @@ export function CorteDeMaterial({
                   Ancho (m)
                   <Input
                     inputMode="decimal"
-                    autoFocus
+                    autoFocus={puedeEnfocarAlAbrir()}
                     className={CAMPO}
                     value={anchoTexto}
                     onChange={(evento) => {
@@ -705,7 +706,7 @@ export function CorteDeMaterial({
                 Medida entregada ({material.unidad})
                 <Input
                   inputMode="decimal"
-                  autoFocus
+                  autoFocus={puedeEnfocarAlAbrir()}
                   className={CAMPO}
                   value={medidaTexto}
                   onChange={alMedir}

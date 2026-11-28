@@ -12,7 +12,7 @@ import {
 } from './archivos-de-la-app.ts';
 
 /** Lo que las pantallas dicen de la carpeta de cortes (DP-D153). Una sola fuente para que no se desfasen. */
-export const CARPETA_DE_CORTES_TEXTO = 'Documentos\\POS Don Poncho\\Cortes';
+export const CARPETA_DE_CORTES_TEXTO = 'la carpeta Cortes dentro de Documentos';
 export const AYUDA_DE_LA_CARPETA = `Los PDF de los cortes se guardan en ${CARPETA_DE_CORTES_TEXTO}, una carpeta por mes.`;
 
 export interface CarpetaDeCortes {

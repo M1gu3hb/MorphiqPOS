@@ -32,6 +32,7 @@ import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
 
 import { ProgramaDeSellos } from './ProgramaDeSellos.tsx';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · cafeteria · clientes-y-sellos
@@ -811,7 +812,7 @@ export function ClientesYSellos({ clienteInicial, recientesIniciales }: Clientes
             id="telefono"
             inputMode="numeric"
             autoComplete="off"
-            autoFocus
+            autoFocus={puedeEnfocarAlAbrir()}
             className="h-[calc(var(--altura-control)*1.4)] font-numeros text-2xl tracking-wide tabular-nums"
             placeholder="10 dígitos"
             value={telefono}

@@ -45,10 +45,41 @@ function aperturas(codigo: string, nombre: string): string[] {
 }
 
 /** Lo que agrega (o suma y resta) al pedido: si un `onClick` lo llama, es un botón que agrega. */
-const ACCIONES_QUE_AGREGAN =
-  /\b(agregarAlCarrito|addToCart|onTocar|onAdd|cambiarCantidad|onCambiarCantidad)\b/;
+const NOMBRES_QUE_AGREGAN = [
+  'agregarAlCarrito',
+  'addToCart',
+  'onTocar',
+  'onAdd',
+  'cambiarCantidad',
+  'onCambiarCantidad',
+];
 
 const ETIQUETAS_CRUDAS = ['button', 'Button', 'Card'] as const;
+
+/**
+ * Lo que no es una ficha que se agrega por error al desplazar, y por qué. Añadir uno es una decisión.
+ * PAR-2 · H-013: el maestro tiene giros que Don Poncho no tenía.
+ *
+ * La exención es por ACCIÓN, no por archivo: sólo se deja de vigilar el nombre de acción que se
+ * declara aquí, y sólo en ese archivo. Cualquier otro botón de ese archivo —un `agregarAlCarrito`,
+ * un `onTocar`— sigue vigilado.
+ */
+const EXENTOS: Readonly<
+  Record<string, { readonly acciones: readonly string[]; readonly porque: string }>
+> = {
+  'src/ferreteria/Mostrador.tsx': {
+    acciones: ['cambiarCantidad'],
+    porque:
+      'los + / – / quitar de la TABLA de partidas del mostrador llaman a `cambiarCantidad`: se pulsan en ráfaga a propósito y el reposo del toque seguro se los comería; no son fichas de una rejilla',
+  },
+};
+
+/** El patrón de acciones que agregan, sin los nombres que ESE archivo tiene exentos. */
+function accionesQueAgregan(archivo: string): RegExp {
+  const exentas = EXENTOS[archivo]?.acciones ?? [];
+  const vigiladas = NOMBRES_QUE_AGREGAN.filter((nombre) => !exentas.includes(nombre));
+  return new RegExp(String.raw`\b(${vigiladas.join('|')})\b`);
+}
 
 function ficheros(carpeta: string): string[] {
   return readdirSync(join(RAIZ, carpeta)).flatMap((nombre) => {
@@ -69,11 +100,12 @@ describe('ningún botón que agrega al pedido usa onClick crudo', () => {
   it('en todo el código de las pantallas, ninguna etiqueta cruda llama a una acción que agrega desde su onClick', () => {
     const culpables: string[] = [];
     for (const archivo of TODOS) {
+      const acciones = accionesQueAgregan(archivo);
       const codigo = sinComentarios(leer(archivo));
       for (const etiqueta of ETIQUETAS_CRUDAS) {
         for (const atributos of aperturas(codigo, etiqueta)) {
           const alClic = /\bonClick=\{([\s\S]*)\}/.exec(atributos);
-          if (alClic !== null && ACCIONES_QUE_AGREGAN.test(alClic[1] ?? '')) {
+          if (alClic !== null && acciones.test(alClic[1] ?? '')) {
             culpables.push(`${archivo} · <${etiqueta} onClick=…>`);
           }
         }

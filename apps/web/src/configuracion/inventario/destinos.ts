@@ -1,7 +1,7 @@
 /**
  * DP-21 · Bloque 21 · A DÓNDE FUE CADA CONTROL DE LA CONFIGURACIÓN.
  *
- * La fotografía de «antes» (`docs/configuracion-inventario-antes.json`) lista cada control de la
+ * La fotografía de «antes» (`configuracion-inventario-antes.json` (junto a este archivo)) lista cada control de la
  * Configuración que existía antes de la mudanza. Aquí, para cada archivo de entonces, la tarjeta
  * nueva (`secciones.ts`) donde vive hoy; y, para los archivos que se repartieron en varias
  * tarjetas, qué textos van a cuál. `ahora` es el texto nuevo cuando el título cambió de nombre.

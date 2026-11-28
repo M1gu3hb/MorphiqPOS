@@ -44,6 +44,7 @@ import {
   type BebidaParaElPedido,
   type LineaDelPedido,
 } from './pedido-de-barra';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · cafeteria · cobrar
@@ -611,7 +612,7 @@ export function Cobrar({ productosIniciales, turnoInicial, onCobrado }: CobrarPr
           <Label htmlFor="cobrar-nombre">Nombre</Label>
           <Input
             id="cobrar-nombre"
-            autoFocus
+            autoFocus={puedeEnfocarAlAbrir()}
             value={nombre}
             placeholder="Mariana"
             onChange={(evento) => {

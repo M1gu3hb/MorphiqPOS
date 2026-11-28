@@ -7,12 +7,14 @@ import { Aviso, CampoDeDinero, EsqueletoDeLista, Superficie } from '@morphiqpos/
 import { useEffect, useState } from 'react';
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
+import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
 
 import {
   BASES,
   MATERIALES,
   cuerpoDeLaVersion,
   formularioDe,
+  mananaDelNegocio,
   reglaEnPalabras,
   reglasVigentes,
   type FormularioDeRegla,
@@ -31,10 +33,6 @@ const CAMPO =
 interface ProfesionalConRegla {
   readonly id: string;
   readonly regla_comision_id: string | null;
-}
-
-function mananaDe(hoy: Date): string {
-  return new Date(hoy.getTime() + 86_400_000).toISOString().slice(0, 10);
 }
 
 function mensajeDe(fallo: unknown): string {
@@ -83,7 +81,7 @@ export function ReglaDeComision({ profesionalId }: { readonly profesionalId: str
   if (reglas === null || suya === undefined) return <EsqueletoDeLista filas={2} />;
 
   const regla = reglas.find((r) => r.id === suya) ?? null;
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyDelNegocio();
   const vigentes = reglasVigentes(reglas, hoy);
 
   function guardarVersion(): void {
@@ -164,7 +162,7 @@ export function ReglaDeComision({ profesionalId }: { readonly profesionalId: str
             variant="outline"
             disabled={ocupado}
             onClick={() => {
-              setFormulario(formularioDe(regla, mananaDe(new Date())));
+              setFormulario(formularioDe(regla, mananaDelNegocio(new Date())));
             }}
           >
             Cambiar la regla

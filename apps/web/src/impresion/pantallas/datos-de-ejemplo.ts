@@ -29,8 +29,8 @@ interface Platillo {
 }
 
 const PLATILLOS: readonly Platillo[] = [
-  { nombre: 'Barbacoa de borrego ½ kg', precio: 420, cantidad: 1 },
-  { nombre: 'Consomé con garbanzo', precio: 60, cantidad: 2 },
+  { nombre: 'Carne asada ½ kg', precio: 420, cantidad: 1 },
+  { nombre: 'Caldo de res', precio: 60, cantidad: 2 },
   { nombre: 'Agua de piña', precio: 35, cantidad: 2 },
   {
     nombre: 'Tacos de canasta',

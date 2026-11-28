@@ -103,8 +103,8 @@ export function Laboratorio({
         <>
           <Aviso tono="atencion" titulo="Las pruebas de hardware sólo funcionan dentro de la app">
             <p>
-              Instala la app de POS Don Poncho en este aparato para probar la impresora, el cajón y
-              la conexión. Mientras tanto puedes ver la vista previa: no necesita impresora.
+              Instala la app de Morphiq POS en este aparato para probar la impresora, el cajón y la
+              conexión. Mientras tanto puedes ver la vista previa: no necesita impresora.
             </p>
           </Aviso>
           <LabMedidas {...props} />

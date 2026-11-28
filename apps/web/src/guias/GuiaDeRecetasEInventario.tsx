@@ -23,7 +23,7 @@ import {
  * «¿CÓMO FUNCIONA?» (DP-21 · Bloque 17 · M19): la guía de recetas e inventario, dentro de la app.
  *
  * Un botón que abre un panel con los pasos tal como funcionan HOY. El contenido sale de una sola
- * fuente (`guia-de-recetas-e-inventario.ts`), la misma que escribe `docs/cliente/GUIA-RECETAS-E-INVENTARIO.md`,
+ * fuente (`guia-de-recetas-e-inventario.ts`), la misma de `guiaEnMarkdown`,
  * y un contrato ata cada afirmación a lo que hace el servidor.
  *
  * El panel es el `Sheet` del sistema: en el teléfono ocupa casi toda la pantalla y se desplaza; con

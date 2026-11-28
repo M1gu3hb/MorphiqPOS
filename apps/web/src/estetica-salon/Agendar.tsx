@@ -107,6 +107,7 @@ import {
   type ExpedienteDeClienta,
   type FaltaDeClienta,
 } from './ficha-de-clienta.ts';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /** La rejilla del día del salón. Fuera de aquí no hay nada que ofrecer. */
 /** Dos semanas: la primera es la respuesta y la segunda es el plan B. */
@@ -773,7 +774,7 @@ export function Agendar({
               />
               <Input
                 id="buscar-clienta"
-                autoFocus
+                autoFocus={puedeEnfocarAlAbrir()}
                 value={busqueda}
                 placeholder="Nombre o teléfono"
                 className="pl-(--espacio-10)"

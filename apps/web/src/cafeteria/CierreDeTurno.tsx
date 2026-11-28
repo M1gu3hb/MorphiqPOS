@@ -46,6 +46,7 @@ import { useVocabulario } from '~/cliente/vocabulario';
 
 import { sigueEnLaFila } from './fila-de-barra';
 import { TasaDeTerminal } from './TasaDeTerminal.tsx';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · cafeteria · cierre-de-turno-y-arqueo
@@ -828,7 +829,7 @@ export function CierreDeTurno({
                 <CampoDeDinero
                   id={id}
                   tamano={campo.grande ? 'enorme' : 'base'}
-                  autoFocus={campo.clave === 'efectivo'}
+                  autoFocus={campo.clave === 'efectivo' && puedeEnfocarAlAbrir()}
                   disabled={cerrado}
                   placeholder="0.00"
                   aria-required={campo.grande || undefined}
@@ -946,7 +947,7 @@ export function CierreDeTurno({
                   <Vacio
                     icono={<ShoppingBag />}
                     titulo="Todavía no hay ventas cobradas en este turno."
-                    explicacion="Aquí van En taza · Para llevar · Plataforma, con el empaque que salió."
+                    explicacion="Cada canal de venta —Aquí, Para llevar, Plataforma— con el empaque que salió."
                     className="py-(--espacio-4)"
                   />
                 }

@@ -113,6 +113,7 @@ import {
   seCuentaPorCartones,
   type ConteoTecleado,
 } from './conteo-de-leche';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /** Rutas declaradas en `05-DATOS-Y-BACKEND.md` §6. Ninguna se inventa aquí. */
 const RUTA_AJUSTAR = '/api/inventario/ajustar';
@@ -1176,7 +1177,7 @@ function ConteoDeLeche({
                         id={`conteo-${insumo.id}`}
                         inputMode="numeric"
                         placeholder="Cartones cerrados"
-                        autoFocus={indice === 0}
+                        autoFocus={indice === 0 && puedeEnfocarAlAbrir()}
                         className={`${ALTO_DE_CONTEO} text-lg`}
                         /**
                          * SE MARCA MIENTRAS SE TECLEA, no al confirmar.

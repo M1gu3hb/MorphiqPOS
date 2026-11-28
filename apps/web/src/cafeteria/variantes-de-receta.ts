@@ -1,7 +1,7 @@
 import { cantidad, convertirUnidad } from '@morphiqpos/domain/catalogo';
 import { recetaConOpciones, type EfectoDeOpcion } from '@morphiqpos/domain/inventario';
 
-import { centavosDe } from '~/cliente/dinero-del-puente';
+import { centavosDe, diezmilesimasDelPuente } from '~/cliente/dinero-del-puente';
 
 import { compararGrupos } from './opciones-de-bebida.ts';
 import {
@@ -85,6 +85,8 @@ export interface VarianteDeReceta {
 
 const PUNTOS_BASE = 10_000n;
 const ESCALA = 10_000n;
+/** La escala del costo exacto: diezmilésimas de centavo por centavo. */
+const DIEZMILESIMAS_POR_CENTAVO = 10_000n;
 
 function efectoDe(
   opcion: OpcionDeLaBebida,
@@ -113,18 +115,13 @@ function costoDeLineaAplicada(
   aplicada: { readonly insumoId: string; readonly cantidad: string; readonly unidadBase: string },
   insumos: ReadonlyMap<string, InsumoDisponible>,
 ): bigint | null {
+  // SIN redondear: se devuelve el numerador sobre `DIVISOR_DE_LA_LINEA`, para sumar todas las
+  // líneas y redondear UNA vez al centavo (cuatro líneas de 2.4 ¢ son 10 ¢, no 4 × 2 ¢).
+  // El costo exacto del insumo (migración 195): diezmilésimas de centavo por unidad base.
   const unitario =
     aplicada.insumoId === original.ingrediente_id
-      ? centavosDe(
-          'RecetaEscandallo',
-          'costo_unitario_base_snapshot',
-          original.costo_unitario_base_snapshot,
-        )
-      : centavosDe(
-          'Ingrediente',
-          'costo_por_unidad_base',
-          insumos.get(aplicada.insumoId)?.costo_por_unidad_base,
-        );
+      ? diezmilesimasDelPuente(original.costo_unitario_base_snapshot)
+      : diezmilesimasDelPuente(insumos.get(aplicada.insumoId)?.costo_por_unidad_base);
   if (unitario === null) return null;
   let enBase: bigint;
   try {
@@ -133,10 +130,11 @@ function costoDeLineaAplicada(
     // Una conversión que no cabe en cuatro decimales: no se inventa un costo.
     return null;
   }
-  const bruto = BigInt(unitario) * enBase * (PUNTOS_BASE + BigInt(mermaBpDe(original)));
-  const divisor = ESCALA * PUNTOS_BASE;
-  return (bruto + divisor / 2n) / divisor;
+  return unitario * enBase * (PUNTOS_BASE + BigInt(mermaBpDe(original)));
 }
+
+/** Lo que divide al numerador de una línea para dar centavos: diezmilésimas × escala × puntos base. */
+const DIVISOR_DE_LA_LINEA = DIEZMILESIMAS_POR_CENTAVO * ESCALA * PUNTOS_BASE;
 
 const SIN_COSTO: CostoDeVariante = { centavos: null, margen: null };
 
@@ -191,7 +189,8 @@ function costoEnCanalConOpcion(
     if (costo === null) return SIN_COSTO;
     total += costo;
   }
-  const centavos = Number(total);
+  // Medio centavo hacia arriba, como la base: UNA vez, sobre el total.
+  const centavos = Number((total + DIVISOR_DE_LA_LINEA / 2n) / DIVISOR_DE_LA_LINEA);
   return {
     centavos,
     margen: precioCentavos === null ? null : margenDe(precioCentavos, centavos),

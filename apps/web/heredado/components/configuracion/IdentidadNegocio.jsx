@@ -271,7 +271,7 @@ export default function IdentidadNegocio({ cfg, grupo = 'marca' }) {
                 <Input
                   value={form.nombre_sistema}
                   onChange={(e) => setForm({ ...form, nombre_sistema: e.target.value })}
-                  placeholder="POS Don Poncho"
+                  placeholder="Ej: Morphiq POS"
                 />
               </div>
               <div>
@@ -279,7 +279,7 @@ export default function IdentidadNegocio({ cfg, grupo = 'marca' }) {
                 <Input
                   value={form.platform_brand}
                   onChange={(e) => setForm({ ...form, platform_brand: e.target.value })}
-                  placeholder="POS Don Poncho"
+                  placeholder="Ej: Morphiq"
                 />
               </div>
             </div>

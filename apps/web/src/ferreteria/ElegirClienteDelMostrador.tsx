@@ -33,6 +33,7 @@ import {
   type ClienteParaElegir,
   type ObraDelPuente,
 } from './cliente-del-mostrador.ts';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * ELEGIR AL CLIENTE DE CRÉDITO en el mostrador (C.10 de la 2.4).
@@ -176,7 +177,7 @@ export function ElegirClienteDelMostrador({
             />
             <Input
               id="buscar-cliente"
-              autoFocus
+              autoFocus={puedeEnfocarAlAbrir()}
               value={busqueda}
               className="pl-(--espacio-8)"
               placeholder="Construcciones, 4455…"

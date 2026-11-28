@@ -4,7 +4,7 @@ import { api } from '@/api/cliente';
 import { useQuery } from '@tanstack/react-query';
 import PageHeader from '@/components/common/PageHeader';
 import { Card, CardContent } from '@/components/ui/card';
-import { ArrowLeft, ChevronRight, Tablet } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Sparkles, Tablet } from 'lucide-react';
 import { useLocation, useNavigate } from '@/enrutado';
 import { canAccessModule } from '@/lib/packageConfig';
 import { useConfig } from '@/lib/ConfigContext';
@@ -40,6 +40,7 @@ import { AparatosDeLaSucursal } from '~/configuracion/TerminalesDeLaSucursal';
 import { UmbralDeRetiro } from '~/configuracion/UmbralDeRetiro';
 import { IvaDelNegocio } from '~/configuracion/IvaDelNegocio';
 import { FoliosDelNegocio } from '~/configuracion/FoliosDelNegocio';
+import { PresentacionDelDueno } from '~/configuracion/PresentacionDelDueno';
 import { PapelATuGusto } from '~/configuracion/PapelATuGusto';
 import { CorteDeLaCaja } from '~/configuracion/CorteDeLaCaja';
 import { CandadoDeMando } from '~/configuracion/CandadoDeMando';
@@ -242,6 +243,8 @@ export default function Configuracion() {
     'anuncio-de-comandas': () => <AnuncioDeComandasDelAparato puesto={miPuesto} />,
     'barra-lateral': () => <BarraLateralDelAparato />,
     laboratorio: () => <EntradaAlLaboratorio />,
+    // PAR-2 · H-010: el modo presentación (sólo el rol administrador, como la pestaña de antes).
+    'modo-presentacion': () => <PresentacionDelDueno cfg={cfg} />,
     'reiniciar-sistema': () => <ReiniciarSistemaSection />,
     'usar-mesas': () => <TarjetaDeAjustes id="usar-mesas" configuracion={cfg} />,
     'vender-sin-existencia': () => (
@@ -277,6 +280,7 @@ export default function Configuracion() {
               >
                 <span className="flex items-center gap-2">
                   {s.grupo === 'aparato' && <Tablet className="w-4 h-4" aria-hidden="true" />}
+                  {s.id === 'presentacion' && <Sparkles className="w-4 h-4" aria-hidden="true" />}
                   {s.nombre}
                 </span>
                 <ChevronRight className="w-4 h-4 shrink-0 opacity-60 md:hidden" aria-hidden="true" />

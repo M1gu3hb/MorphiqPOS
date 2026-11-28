@@ -18,7 +18,9 @@ import { flushSync } from 'react-dom';
 
 import { ErrorApi, invocarComando, obtenerApi } from '~/cliente/api';
 import { negocioParaEntrar, rutaDeEmpleados } from '~/cliente/entrada';
+import { veloDeColor } from '~/compatibilidad/velo-de-color';
 import { abrir as abrirElCandado } from '~/espera/candado-del-pin';
+import { almacenDeLaEjecucion, marcarPin } from '~/espera/pin-de-esta-ejecucion';
 import { almacenDelAparato } from '~/restaurante/vista-de-solicitudes';
 import { sonarAntesDeIrse } from '~/sonidos/gestor';
 
@@ -174,7 +176,7 @@ function Cara({
       {typeof empleado.foto === 'string' && <AvatarImage src={empleado.foto} alt="" />}
       <AvatarFallback
         className="font-bold text-texto"
-        style={{ backgroundColor: `color-mix(in oklab, ${empleado.color} 16%, transparent)` }}
+        style={{ backgroundColor: veloDeColor(empleado.color, 16) }}
       >
         {iniciales(empleado.nombre)}
       </AvatarFallback>
@@ -424,6 +426,9 @@ export function AccesoPorPin({ empleadosIniciales, onEntro }: AccesoPorPinProps)
         // Entrar con el PIN quita el candado del modo espera que hubiera en el aparato (PAR-1,
         // como las otras dos pantallas de acceso: DP-11.2).
         abrirElCandado(almacenDelAparato());
+        // PAR-2 (DP-21): y deja dicho que ESTA ejecución de la app ya tecleó el PIN de este empleo,
+        // como las otras pantallas de acceso: sin la marca el candado se lo vuelve a pedir enseguida.
+        marcarPin(almacenDeLaEjecucion(), empleoId);
         setTurno(await abrirPresencia(empleoId));
       } catch (fallo: unknown) {
         setPin('');
