@@ -10,7 +10,7 @@ import { ErrorApi, invocarComando } from '~/cliente/api';
 
 import { leerDescuentosDelCorte } from '~/corte-heredado/descuentos-del-corte';
 
-import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { useFoliosDelNegocio, useFoliosListos } from '~/venta/usar-folios';
 
 import { entregarSinEsperar } from './carpeta/entregar-el-pdf.ts';
 import { fechaParaElArchivo, folioParaElArchivo } from './carpeta/nombre-del-pdf.ts';
@@ -89,6 +89,7 @@ export function CorteEnPdf({ sesionCajaId, descargarAlCerrar = true }: CorteEnPd
   const [salidaDeLaCarpeta, setSalidaDeLaCarpeta] = useState<SalidaDeLaCarpeta | null>(null);
   const carpeta = useCarpetaDeCortes();
   const config = useFoliosDelNegocio();
+  const listos = useFoliosListos();
   // El documento se arma con el prefijo del negocio de ahora, sin volver a leer el corte.
   const armarDocumento = useEffectEvent(
     (hoja: HojaDelServidor, descuentos: Parameters<typeof documentoDelCorte>[1]) =>
@@ -100,6 +101,8 @@ export function CorteEnPdf({ sesionCajaId, descargarAlCerrar = true }: CorteEnPd
   const yaSeBajoSolo = useRef(false);
 
   useEffect(() => {
+    // El prefijo llega con la configuración: sin él el PDF saldría con los folios sin vestir.
+    if (!listos) return;
     const control = new AbortController();
     // DP-15 · Los descuentos (quién y por qué) se leen aparte, como en el visor de Registros: si
     // sólo ellos fallan el PDF sale igual y su sección lo dice (`leerDescuentosDelCorte` no lanza).
@@ -130,7 +133,7 @@ export function CorteEnPdf({ sesionCajaId, descargarAlCerrar = true }: CorteEnPd
     return () => {
       control.abort();
     };
-  }, [sesionCajaId]);
+  }, [sesionCajaId, listos]);
 
   async function bajar(documento: DocumentoDelCorte): Promise<void> {
     if (nodo.current === null) return;
