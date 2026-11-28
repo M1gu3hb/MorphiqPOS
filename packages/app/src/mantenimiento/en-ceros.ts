@@ -108,9 +108,9 @@ export function motivosParaNoDejarEnCeros(hay: LoQueHay, ventasDePrueba: number)
     motivos.push(`hay ${String(hay.anteriores.cuentas)} cuentas de antes`);
   if (hay.anteriores.cajas > 0) motivos.push(`hay ${String(hay.anteriores.cajas)} cajas de antes`);
   if (hay.anteriores.pagos > 0) motivos.push(`hay ${String(hay.anteriores.pagos)} pagos de antes`);
-  if (hay.conteos.cobradas > ventasDePrueba) {
+  if (hay.conteos.cobradas !== ventasDePrueba) {
     motivos.push(
-      `hay ${String(hay.conteos.cobradas)} cuentas cobradas y se dijo que las de prueba eran ${String(ventasDePrueba)}`,
+      `hay ${String(hay.conteos.cobradas)} cuentas cobradas y se dijo que las de prueba eran ${String(ventasDePrueba)} (tienen que ser exactamente las que dice el ensayo)`,
     );
   }
   return motivos;

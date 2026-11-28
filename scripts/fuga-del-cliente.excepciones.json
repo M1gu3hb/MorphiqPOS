@@ -528,40 +528,10 @@
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « picos van de 13:30 a 16:30, como en ‹el cliente›.». No es un valor, no se ejecuta y no llega a ningún negocio."
     },
     {
-      "archivo": "scripts/configurar-produccion.mjs",
-      "regla": "FUGA-01",
-      "maximo": 2,
-      "porque": "Guion de producción del lote de guiones (8): su prefijo de folio y su organización por omisión se vuelven argumentos obligatorios allí; hasta entonces el guion los lleva y se rehúsa a correr sin `--org`."
-    },
-    {
-      "archivo": "scripts/configurar-produccion.mjs",
-      "regla": "FUGA-04",
-      "maximo": 1,
-      "porque": "Guion de producción del lote de guiones (8): su prefijo de folio y su organización por omisión se vuelven argumentos obligatorios allí; hasta entonces el guion los lleva y se rehúsa a correr sin `--org`."
-    },
-    {
-      "archivo": "scripts/dejar-en-ceros.mjs",
-      "regla": "FUGA-01",
-      "maximo": 3,
-      "porque": "Comentario de procedencia (3 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/dejar-en-ceros.mjs --org ‹el cliente› \\». No es un valor, no se ejecuta y no llega a ningún negocio."
-    },
-    {
       "archivo": "scripts/demo-local.mjs",
       "regla": "FUGA-01",
       "maximo": 1,
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « LA DEMO LOCAL EN LA RED (PAR-1, de DP-9.9 de POS ‹el cliente›): una base DESECHABLE con u». No es un valor, no se ejecuta y no llega a ningún negocio."
-    },
-    {
-      "archivo": "scripts/dia-cero.mjs",
-      "regla": "FUGA-01",
-      "maximo": 2,
-      "porque": "Guion de producción del lote de guiones (8): su organización por omisión se vuelve un argumento obligatorio allí; esta excepción desaparece con ese cambio."
-    },
-    {
-      "archivo": "scripts/dia-cero.mjs",
-      "regla": "FUGA-06",
-      "maximo": 1,
-      "porque": "Guion de producción del lote de guiones (8): su organización por omisión se vuelve un argumento obligatorio allí; esta excepción desaparece con ese cambio."
     },
     {
       "archivo": "scripts/exportar-negocio.mjs",
@@ -582,28 +552,10 @@
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « IMPORTAR UN NEGOCIO a su base nueva (PAR-1, de DP-10.5 de POS ‹el cliente›), desde lo que». No es un valor, no se ejecuta y no llega a ningún negocio."
     },
     {
-      "archivo": "scripts/lib/estado-de-arranque.mjs",
-      "regla": "FUGA-04",
-      "maximo": 1,
-      "porque": "Biblioteca de los guiones de producción (lote 8): el prefijo de folio deseado del arranque se vuelve un parámetro allí; esta excepción desaparece con ese cambio."
-    },
-    {
       "archivo": "scripts/lib/guion.mjs",
       "regla": "FUGA-01",
       "maximo": 1,
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « el `.env` y los argumentos. Viene de POS ‹el cliente› (DP-5h), sin lo que sólo usaban sus». No es un valor, no se ejecuta y no llega a ningún negocio."
-    },
-    {
-      "archivo": "scripts/limpiar-ventas-de-prueba.mjs",
-      "regla": "FUGA-01",
-      "maximo": 1,
-      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/limpiar-ventas-de-prueba.mjs --org ‹el cliente› ». No es un valor, no se ejecuta y no llega a ningún negocio."
-    },
-    {
-      "archivo": "scripts/marcar-plataforma.mjs",
-      "regla": "FUGA-01",
-      "maximo": 1,
-      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/marcar-plataforma.mjs --org ‹el cliente› \\». No es un valor, no se ejecuta y no llega a ningún negocio."
     },
     {
       "archivo": "scripts/medir-fluidez.mjs",
@@ -612,22 +564,10 @@
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « MEDIR LA FLUIDEZ (PAR-1, de DP-11.0 de POS ‹el cliente›): cuadros por segundo con la CPU ». No es un valor, no se ejecuta y no llega a ningún negocio."
     },
     {
-      "archivo": "scripts/operacion-real.mjs",
-      "regla": "FUGA-01",
-      "maximo": 1,
-      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/operacion-real.mjs --org ‹el cliente› \\». No es un valor, no se ejecuta y no llega a ningún negocio."
-    },
-    {
       "archivo": "scripts/paridad-laptop.mjs",
       "regla": "FUGA-01",
       "maximo": 2,
       "porque": "Comentario de procedencia (2 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. « 186 y la 187, y comprobar que nadie más cambió. Ver `docs/paridad/PARIDAD-‹el cliente›.md». No es un valor, no se ejecuta y no llega a ningún negocio."
-    },
-    {
-      "archivo": "scripts/renombrar-aparatos.mjs",
-      "regla": "FUGA-01",
-      "maximo": 1,
-      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/renombrar-aparatos.mjs --org ‹el cliente› \\». No es un valor, no se ejecuta y no llega a ningún negocio."
     },
     {
       "archivo": "apps/web/public/platillos/CREDITOS.md",
@@ -640,6 +580,30 @@
       "regla": "FUGA-03",
       "maximo": 5,
       "porque": "Manifiesto de la biblioteca de fotos de platillos de ejemplo (platillos de demostración que ya traía el maestro); no es la carta de ningún negocio."
+    },
+    {
+      "archivo": "packages/contracts/src/negocios/index.ts",
+      "regla": "FUGA-05",
+      "maximo": 1,
+      "porque": "La referencia del proyecto de producción de otro cliente en PROYECTOS_AJENOS: es la ÚNICA mención permitida, y es para NEGARLA. Toda guarda de base (lectura-segura.mjs, el candado del simulador, las pruebas) se niega a conectar a una cadena que la nombre, aunque esté en mayúsculas o con %xx (PAR-2.L8 · H-030)."
+    },
+    {
+      "archivo": "scripts/lib/guiones-de-produccion.contrato.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Prueba negativa: afirma que el código de los guiones NO trae el slug de otro cliente (un `not.toMatch`). Escribe el patrón para poder buscarlo; no es un valor ni se ejecuta contra ningún negocio."
+    },
+    {
+      "archivo": "scripts/lib/guiones-de-produccion.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 5,
+      "porque": "Prueba negativa (H-031): una organización vieja con el slug de otro cliente, sin ventas, en la base del maestro, tiene que ser rechazada por los siete guiones y no cambiar. Necesita el slug para crearla; la base es desechable y local."
+    },
+    {
+      "archivo": "scripts/lib/guiones-de-produccion.integracion.test.ts",
+      "regla": "FUGA-06",
+      "maximo": 3,
+      "porque": "El slug de la organización vieja de la prueba negativa de H-031 (altaSuelta), en una base local desechable. No lo usa ningún guion como valor: se prueba que lo rechazan."
     }
   ]
 }

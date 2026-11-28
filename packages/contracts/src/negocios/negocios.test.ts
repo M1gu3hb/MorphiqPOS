@@ -6,6 +6,10 @@ import {
   NoEsUnaDemo,
   demoPorSlug,
   esDeUnProyectoIntocable,
+  NEGOCIOS_EN_ARRANQUE,
+  PROYECTO_DEL_MAESTRO,
+  PROYECTOS_AJENOS,
+  PROYECTOS_INTOCABLES,
   exigirDemo,
 } from './index.ts';
 
@@ -104,5 +108,30 @@ describe('esDeUnProyectoIntocable', () => {
 
   it('una codificación rota no se puede leer, y lo que no se lee es intocable', () => {
     expect(esDeUnProyectoIntocable('postgresql://postgres.%E0%A4%A:x@localhost:5432/p')).toBe(true);
+  });
+});
+
+describe('PROYECTOS_AJENOS y PROYECTOS_INTOCABLES', () => {
+  it('los ajenos son dos y ninguno es el del maestro', () => {
+    expect(PROYECTOS_AJENOS).toHaveLength(2);
+    expect(PROYECTOS_AJENOS).not.toContain(PROYECTO_DEL_MAESTRO);
+  });
+
+  it('un proyecto nunca es una base desechable si es el del maestro o uno ajeno', () => {
+    expect([...PROYECTOS_INTOCABLES].sort()).toEqual(
+      [PROYECTO_DEL_MAESTRO, ...PROYECTOS_AJENOS].sort(),
+    );
+  });
+
+  it.each(PROYECTOS_AJENOS)('la cadena que nombra al ajeno %s es intocable', (ref) => {
+    expect(esDeUnProyectoIntocable(`postgresql://postgres.${ref}:x@h.invalid:5432/postgres`)).toBe(
+      true,
+    );
+  });
+});
+
+describe('NEGOCIOS_EN_ARRANQUE', () => {
+  it('hoy no hay ninguno en arranque', () => {
+    expect(NEGOCIOS_EN_ARRANQUE).toEqual([]);
   });
 });

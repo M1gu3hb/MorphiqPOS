@@ -370,8 +370,8 @@ describe('juzgar', () => {
  * Los documentos históricos declarados (`HISTORICOS`) no entran en la cuenta: su historia crece
  * con cada decisión y está exenta de FUGA-01 con su porqué, no por número.
  */
-const MAXIMO_DE_EXCEPCIONES = 106;
-const MAXIMO_DE_COINCIDENCIAS_EXCEPTUADAS = 154;
+const MAXIMO_DE_EXCEPCIONES = 100;
+const MAXIMO_DE_COINCIDENCIAS_EXCEPTUADAS = 150;
 
 describe('E-4 · el contrato de la lista de excepciones', () => {
   const raiz = resolve(__dirname, '..', '..');

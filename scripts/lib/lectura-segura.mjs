@@ -1,5 +1,5 @@
 /**
- * DP-15.1 (DP-D92) · CÓMO LEE PRODUCCIÓN UN GUION DE REVISIÓN.
+ * DP-15.1 (DP-D92) y PAR-2.L8 (H-030) · A QUÉ BASE ENTRA UN GUION, Y CÓMO LEE.
  *
  * La app entra a la base por el pooler de transacción (Supavisor, puerto 6543): una conexión del
  * servidor la usan muchos clientes, uno tras otro. Lo que un guion deje pegado en ella —un `SET` de
@@ -7,36 +7,34 @@
  * el 09-11, unos guiones de revisión con `set default_transaction_read_only = on` dejaron al
  * limitador y al carrito del portal fallando con `25006` (DP-D91, DP-D92).
  *
- * Por eso un guion que lee una base real:
- * 1. entra por la conexión directa o la de sesión (5432), **nunca** por el 6543: aquí se rechaza;
- * 2. lee dentro de UNA transacción `read only` y la cierra con `rollback` en un `finally`, pase lo
- *    que pase en medio.
- */
-
-/** El puerto del pooler de transacción de Supabase: el de la app, nunca el de un guion. */
-export const PUERTO_DEL_POOLER_DE_TRANSACCION = '6543';
-
-/**
- * Devuelve la URL si un guion puede usarla; si es la del pooler de transacción, lanza.
+ * Por eso un guion que toca una base:
+ * 1. entra SÓLO a una base de la lista POSITIVA: la local (cualquier puerto menos el 6543) o el
+ *    proyecto del maestro por la conexión directa o la de sesión (5432). Todo lo demás se niega
+ *    ANTES de conectar, con un mensaje que dice qué se permite;
+ * 2. no entra jamás a un proyecto de otro cliente, ni para leer (`PROYECTOS_AJENOS`), escrito como
+ *    se escriba;
+ * 3. lee la cadena como la lee el driver (`pg-connection-string`, la misma librería de `pg`), no con
+ *    `URL`: en la consulta, `?port=` y `?host=` mandan sobre la URL, y la guarda tiene que ver el
+ *    host y el puerto RESULTANTES. Cualquier parámetro fuera de una lista blanca corta se niega;
+ * 4. lee dentro de UNA transacción `read only` y la cierra con `rollback` en un `finally`.
  *
- * @param {string | undefined} cadena
- * @returns {URL}
+ * La decisión vive en UN módulo (`packages/data/src/verificacion/base-permitida.ts`, H-038): éste lo
+ * reexporta y le suma la lectura en sólo lectura. Todo guion que abre una conexión pasa por
+ * `exigirBaseQueSePuedeTocar`.
  */
-export function exigirConexionDirecta(cadena) {
-  let url;
-  try {
-    url = new URL(cadena ?? '');
-  } catch {
-    throw new Error('La cadena de conexión falta o no es una URL.');
-  }
-  if (url.port === PUERTO_DEL_POOLER_DE_TRANSACCION) {
-    throw new Error(
-      'Esta cadena entra por el pooler de transacción (6543), el de la app. Un guion lee por la ' +
-        'conexión directa o la de sesión (5432): lo que deje pegado en el pooler lo hereda la app (DP-D92).',
-    );
-  }
-  return url;
-}
+import {
+  exigirBaseQueSePuedeTocar,
+  exigirConexionDirecta,
+  nombraAlProyecto,
+  PUERTO_DEL_POOLER_DE_TRANSACCION,
+} from '../../packages/data/src/verificacion/base-permitida.ts';
+
+export {
+  exigirBaseQueSePuedeTocar,
+  exigirConexionDirecta,
+  nombraAlProyecto,
+  PUERTO_DEL_POOLER_DE_TRANSACCION,
+};
 
 /**
  * Corre `leer` dentro de una transacción de sólo lectura y la cierra con `rollback` siempre.

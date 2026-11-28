@@ -18,7 +18,7 @@
  */
 import { randomInt } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -216,6 +216,10 @@ async function main(): Promise<void> {
   delete entorno['MORPHIQPOS_SUPABASE_PROJECT_REF'];
   delete entorno['STORAGE_ENDPOINT'];
   correr(process.execPath, ['scripts/db.mjs', 'migrate'], entorno);
+  // PAR-2.L8: el importador pide el ID del manifiesto y, para escribir, --aplicar y el slug repetido.
+  const manifiesto = JSON.parse(readFileSync(join(desde, 'manifiesto.json'), 'utf8')) as {
+    negocio: { id: string; slug: string };
+  };
   correr(
     process.execPath,
     [
@@ -223,6 +227,11 @@ async function main(): Promise<void> {
       'scripts/importar-negocio.mjs',
       '--desde',
       desde,
+      '--id',
+      manifiesto.negocio.id,
+      '--aplicar',
+      '--confirmo',
+      manifiesto.negocio.slug,
       '--base',
       base,
       '--archivos-destino',

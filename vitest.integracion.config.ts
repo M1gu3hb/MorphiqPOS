@@ -14,7 +14,12 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
   test: {
-    include: ['packages/*/src/**/*.integracion.test.ts', 'capabilities/*/**/*.integracion.test.ts'],
+    include: [
+      'packages/*/src/**/*.integracion.test.ts',
+      'capabilities/*/**/*.integracion.test.ts',
+      // PAR-2.L8 · Los guiones de producción contra una base real (ensayo, aplicar, confirmo, opera).
+      'scripts/**/*.integracion.test.ts',
+    ],
     exclude: ['**/node_modules/**', 'historico/**'],
     environment: 'node',
     globalSetup: ['./pruebas/postgres.setup.ts'],

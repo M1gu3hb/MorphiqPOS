@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { PROYECTOS_AJENOS } from '../../packages/contracts/src/negocios/index.ts';
 import { exigirCopiaLocal } from './candado.ts';
 
 const COPIA = 'postgres://morphiqpos@localhost:5460/qa_dp18_sim';
@@ -65,5 +66,92 @@ describe('el candado del simulador', () => {
     expect(() => {
       exigirCopiaLocal({ databaseUrl: COPIA, entorno: { VERCEL_ENV: 'production' } });
     }).toThrow(/Vercel/);
+  });
+});
+
+describe('E-6 · el candado nombra a los proyectos ajenos, escritos como se escriban', () => {
+  const [CONFETTI = '', OTRO_CLIENTE = ''] = PROYECTOS_AJENOS;
+  const conPorCiento = (ref: string): string =>
+    ref.replace(/^./, (c) => `%${c.charCodeAt(0).toString(16)}`);
+
+  it.each([
+    ['el proyecto del otro cliente, de frente', `postgres://u@127.0.0.1:5432/qa_${OTRO_CLIENTE}`],
+    [
+      'el proyecto del otro cliente, en el usuario',
+      `postgres://postgres.${OTRO_CLIENTE}@127.0.0.1:5432/qa_x`,
+    ],
+    [
+      'el proyecto del otro cliente, en mayúsculas',
+      `postgres://postgres.${OTRO_CLIENTE.toUpperCase()}@127.0.0.1:5432/qa_x`,
+    ],
+    [
+      'el proyecto del otro cliente, con %xx',
+      `postgres://postgres.${conPorCiento(OTRO_CLIENTE)}@127.0.0.1:5432/qa_x`,
+    ],
+    ['Confetti, con %xx', `postgres://postgres.${conPorCiento(CONFETTI)}@127.0.0.1:5432/qa_x`],
+    [
+      'una codificación rota (lo ilegible cuenta como que sí)',
+      'postgres://postgres.%E0%A4%A@127.0.0.1:5432/qa_x',
+    ],
+  ])('aborta con %s', (_que, databaseUrl) => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl });
+    }).toThrow(/proyecto real/);
+  });
+});
+
+describe('PAR-2.L8 · B-1 · el candado lee la cadena como el driver y exige base LOCAL', () => {
+  it.each([
+    [
+      '?host= que manda sobre el host de la URL',
+      'postgres://u:p@127.0.0.1:55433/qa_x?host=evil.invalid',
+    ],
+    [
+      '?host= hacia un proyecto real',
+      'postgres://u:p@localhost/qa_x?host=db.abcdefghijklmnopqrst.supabase.co',
+    ],
+    ['?hostaddr=', 'postgres://u:p@127.0.0.1:55433/qa_x?hostaddr=10.0.0.1'],
+    ['?port=6543 (el pooler de la app)', 'postgres://u:p@127.0.0.1:55433/qa_x?port=6543'],
+    ['?options=', 'postgres://u:p@127.0.0.1:55433/qa_x?options=-c%20search_path%3Dx'],
+    ['?service=', 'postgres://u:p@localhost/qa_x?service=otro'],
+    ['varios hosts', 'postgres://u:p@127.0.0.1,evil.invalid/qa_x'],
+    ['el pooler 6543 en la URL', 'postgres://u:p@127.0.0.1:6543/qa_x'],
+  ])('aborta con %s', (_que, databaseUrl) => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl, entorno: {} });
+    }).toThrow(/Candado del simulador/);
+  });
+
+  it('aborta si PGHOST o PGOPTIONS del entorno encaminan la conexión', () => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: 'postgres:///qa_x', entorno: { PGHOST: 'evil.invalid' } });
+    }).toThrow(/Candado del simulador/);
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: COPIA, entorno: { PGOPTIONS: '-c x=1' } });
+    }).toThrow(/Candado del simulador/);
+  });
+
+  it('aborta con el maestro: aunque la guarda de los guiones lo admita, el simulador sólo usa una copia LOCAL', () => {
+    expect(() => {
+      exigirCopiaLocal({
+        databaseUrl: 'postgres://postgres:p@db.wyqmzhliurwyxuyxznpb.supabase.co:5432/qa_x',
+      });
+    }).toThrow(/Candado del simulador/);
+  });
+
+  it('la copia local de siempre sigue pasando, con sslmode', () => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: `${COPIA}?sslmode=disable`, entorno: {} });
+    }).not.toThrow();
+  });
+
+  it('el mensaje no repite texto de la cadena (la contraseña con ?)', () => {
+    try {
+      exigirCopiaLocal({ databaseUrl: 'postgres://u:CLAVE?FALSA@127.0.0.1/qa_x', entorno: {} });
+    } catch (error) {
+      expect(String(error)).not.toContain('FALSA');
+      return;
+    }
+    throw new Error('debía abortar');
   });
 });

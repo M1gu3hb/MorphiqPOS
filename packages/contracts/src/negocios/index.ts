@@ -93,14 +93,38 @@ export const DEMOS: readonly NegocioConocido[] = [
 ];
 
 /**
- * El proyecto de Supabase donde viven los cuatro negocios reales, y el de otro cliente
- * que esta base de código no toca ni para leer. Una URL de base que apunte a
- * cualquiera de los dos no es una base desechable.
+ * Los negocios que se dieron de alta y están ARRANCANDO: todavía no cobran y los guiones de la puesta
+ * en marcha (dejar en ceros, limpiar ventas de prueba, configurar el arranque…) pueden servirlos. Se
+ * declaran POR ID, a propósito, uno por uno. Hoy no hay ninguno en arranque.
+ *
+ * Es la única manera de que un negocio sea «nuevo» para esos guiones: lo que no está en ninguna de las
+ * tres listas (demos, reales, en arranque) es `desconocido` y se niega, aunque no tenga ventas. Así una
+ * organización vieja de la base —la de un cliente anterior— queda fuera sin nombrarla aquí.
  */
-export const PROYECTOS_INTOCABLES: readonly string[] = [
-  'wyqmzhliurwyxuyxznpb',
+export const NEGOCIOS_EN_ARRANQUE: readonly NegocioConocido[] = [];
+
+/** El proyecto de Supabase donde viven los cuatro negocios reales y las demos del maestro. */
+export const PROYECTO_DEL_MAESTRO = 'wyqmzhliurwyxuyxznpb';
+
+/**
+ * Los proyectos de OTRO cliente: esta base de código no los toca ni para leer. Ningún guion ni
+ * ninguna prueba se conecta a una cadena que los nombre, escrita como se escriba (usuario, host,
+ * opciones, mayúsculas, `%xx`). Es la ÚNICA mención al proyecto de un cliente en el maestro: la
+ * puerta `verify:fuga` la declara como excepción exacta, con su porqué.
+ */
+export const PROYECTOS_AJENOS: readonly string[] = [
+  // Pastelería Confetti.
   'ivqcxdpqxwjxfohiswqb',
+  // La producción de otro cliente (el del heredado de este producto).
+  'mqlcusxwqrefpfttjjks',
 ];
+
+/**
+ * Los proyectos que nunca son una base desechable: el del maestro (los reales cobran ahí) y los
+ * ajenos. Una URL de base que apunte a cualquiera de ellos no es una base de pruebas. Los guiones
+ * que tocan una base van más lejos: sólo la local o el maestro, y nunca los `PROYECTOS_AJENOS`.
+ */
+export const PROYECTOS_INTOCABLES: readonly string[] = [PROYECTO_DEL_MAESTRO, ...PROYECTOS_AJENOS];
 
 const normalizar = (valor: string): string => valor.trim().toLocaleLowerCase('en-US');
 

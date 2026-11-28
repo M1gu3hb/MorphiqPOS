@@ -37,6 +37,47 @@ sobre ellos (lista única por ID en `packages/contracts/src/negocios`).
 
 ---
 
+## 1.1 · Puesta en marcha de un negocio
+
+Los guiones que **borran o reescriben datos de un negocio** (dejar en ceros, limpiar ventas de
+prueba, configurar el arranque, renombrar aparatos, marcar plataforma, activar «ya se opera», el
+día cero) comparten UNA guarda (`scripts/lib/guarda-de-negocio.mjs`). En la base compartida hay
+cuatro negocios reales y cinco demos: un slug equivocado no puede tocar a otro cliente.
+
+Reglas, iguales para todos:
+
+- `--org <slug>` es **obligatorio**; no hay negocio por omisión. Sin él, el guion se niega y dice cómo usarlo.
+  `--ayuda` imprime el uso.
+- **Sin `--aplicar` es ensayo**: lee, imprime a quién tocaría (slug, nombre, ID, giro, ventas, cajas,
+  personas) y qué haría; no escribe. Para escribir: `--aplicar --confirmo <slug>` (el mismo slug). Los
+  que borran dinero o ventas (dejar en ceros, limpiar ventas, día cero) piden además
+  `--negocio-id <uuid>`, el que imprimió el ensayo.
+- Un negocio **real** (los cuatro de `packages/contracts/src/negocios`) no se deja en ceros ni se
+  le purgan ventas con ningún guion; un negocio que **ya opera** (hay cuentas posteriores al
+  arranque) tampoco, ni en ensayo. Sólo `operacion-real --quitar` levanta el bloqueo (auditado,
+  con su propio `--negocio-id`).
+- La base va por la conexión directa o de sesión (5432), nunca por el pooler 6543, y nunca es la de
+  Confetti. `DATABASE_URL` en el entorno, o `--entorno <archivo.env>` fuera del repo.
+- Ningún guion recibe un PIN: `--persona "<dueño>"` nombra a un dueño que ya existe (el PIN lo
+  crea `db:bootstrap` o lo cambia su dueño en la aplicación).
+
+La secuencia de un negocio nuevo (cada paso primero en ensayo, luego con `--aplicar`):
+
+```bash
+pnpm db:alta-negocio --slug <slug> --nombre "<nombre>" --giro <giro> --paquete <paquete>
+pnpm db:bootstrap    --org <slug> --persona "<dueño>"        # el PIN por MORPHIQPOS_PIN, no por --pin
+# El perfil del negocio (prefijo de folio, primer folio, IVA, cajas, políticas): copia
+# scripts/perfiles/ejemplo.json FUERA del repo y edítalo.
+pnpm negocio:configurar --org <slug> --persona "<dueño>" --perfil <perfil.json> --primer-folio
+pnpm dia-cero           --org <slug> --persona "<dueño>" --perfil <perfil.json> --desde AAAA-MM-DD
+pnpm negocio:plataforma --org <slug> --persona "<dueño>"     # quién ve los botones que borran en masa
+```
+
+Los demás, uno por uno: `negocio:dejar-en-ceros`, `negocio:limpiar-ventas`,
+`negocio:renombrar-aparatos`, `negocio:operacion-real`. Con `--ayuda` cada uno dice su uso.
+
+---
+
 ## 2 · Migraciones
 
 **Se aplican ANTES de desplegar y siempre mediante `pnpm db:migrate`.** No hay

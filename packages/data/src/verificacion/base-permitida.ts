@@ -1,0 +1,326 @@
+/**
+ * PAR-2.L8 · H-030 y H-038 · A QUÉ BASE ENTRA UN GUION: LA ÚNICA IMPLEMENTACIÓN.
+ *
+ * Todo lo que abre una conexión desde un guion, una verificación o la QA local decide a dónde va
+ * AQUÍ, antes de conectar (`scripts/lib/lectura-segura.mjs`, `consulta-directa.ts`, `bin/migrar.mjs`
+ * y el candado de la QA local lo usan; ninguno tiene su propia lectura de la cadena).
+ *
+ * La regla, de una vez:
+ * 1. La cadena se lee como la lee el driver (`pg-connection-string`, la misma librería de `pg`), no
+ *    con `URL`: en la consulta, `?port=` y `?host=` mandan sobre la URL, y la guarda tiene que ver el
+ *    host y el puerto RESULTANTES. Cualquier parámetro fuera de una lista blanca corta se niega.
+ * 2. Lista POSITIVA: la base local (cualquier puerto menos el 6543 del pooler de la app) o el proyecto
+ *    del maestro por la conexión directa o la de sesión (5432). Todo lo demás se niega.
+ * 3. Los proyectos de otro cliente no se tocan ni para leer, escritos como se escriban.
+ * 4. El TLS hacia el maestro lo fija el código (`tlsPara`), no la cadena: ahí `sslmode` se niega.
+ * 5. Un mensaje de error NUNCA repite texto de la cadena (puede llevar la contraseña).
+ */
+import { createRequire } from 'node:module';
+
+import { PROYECTO_DEL_MAESTRO, PROYECTOS_AJENOS } from '@morphiqpos/contracts/negocios';
+
+/** El puerto del pooler de transacción de Supabase: el de la app, nunca el de un guion. */
+export const PUERTO_DEL_POOLER_DE_TRANSACCION = '6543';
+
+/** El puerto de la conexión directa y de la de sesión de Supabase. */
+const PUERTO_DE_SESION = '5432';
+
+/** Lo único que la consulta de la cadena puede traer. Todo lo demás cambia el destino o lee archivos. */
+const PARAMETROS_ADMITIDOS: ReadonlySet<string> = new Set(['sslmode', 'application_name']);
+
+/**
+ * Los únicos nombres de parámetro que un mensaje puede repetir. Cualquier otro —que bien puede ser
+ * un pedazo de contraseña con un `?` sin codificar— se dice «(otro parámetro)».
+ */
+const NOMBRES_QUE_SE_PUEDEN_DECIR: ReadonlySet<string> = new Set([
+  'host',
+  'port',
+  'hostaddr',
+  'service',
+  'options',
+  'ssl',
+  'sslcert',
+  'sslkey',
+  'sslrootcert',
+  'sslcrl',
+  'sslcompression',
+  'sslsni',
+  'sslpassword',
+]);
+
+const OTRO_PARAMETRO = '(otro parámetro)';
+
+/** Variables de entorno que el driver (o libpq) usaría para encaminar la conexión. */
+const VARIABLES_QUE_ENCAMINAN: readonly string[] = ['PGOPTIONS', 'PGSERVICE', 'PGHOSTADDR'];
+
+const ANFITRIONES_LOCALES: ReadonlySet<string> = new Set([
+  '127.0.0.1',
+  'localhost',
+  '::1',
+  '[::1]',
+]);
+
+/** El pooler de sesión de Supabase: `aws-<n>-<región>.pooler.supabase.com`. */
+const POOLER_DE_SUPABASE = /^aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/;
+
+export const QUE_SE_PERMITE =
+  'sólo se toca la base local (127.0.0.1, localhost o ::1, en cualquier puerto menos el 6543 del ' +
+  `pooler de la app) o el proyecto del maestro (${PROYECTO_DEL_MAESTRO}) por la conexión directa ` +
+  `(db.<proyecto>.supabase.co:${PUERTO_DE_SESION}) o la de sesión (usuario postgres.<proyecto>, ` +
+  `puerto ${PUERTO_DE_SESION}).`;
+
+export type EntornoDeConexion = Readonly<Record<string, string | undefined>>;
+
+export interface DestinoDeBase {
+  readonly host: string;
+  readonly port: string;
+  readonly usuario: string;
+  readonly baseDeDatos: string;
+  /** `host:puerto/base`: sin credenciales. Es lo que un guion imprime como «Base». */
+  readonly etiqueta: string;
+  /** La cadena original, con la contraseña: NO se enumera (ni `JSON.stringify` ni `console.log`). */
+  readonly cadena: string;
+}
+
+export interface DestinoPermitido extends DestinoDeBase {
+  readonly origen: 'local' | 'maestro';
+}
+
+interface ConfiguracionLeida {
+  readonly host?: string | null;
+  readonly port?: string | number | null;
+  readonly user?: string | null;
+  readonly database?: string | null;
+}
+
+/**
+ * El `parse` de `pg-connection-string` que usa el driver: la misma librería, la misma versión (la
+ * que `pg` resuelve desde este paquete), no una copia ni otro intérprete de URL.
+ */
+const requerirDesdeAqui = createRequire(import.meta.url);
+const leerCadenaComoElDriver = (
+  createRequire(requerirDesdeAqui.resolve('pg'))('pg-connection-string') as {
+    parse: (cadena: string) => ConfiguracionLeida;
+  }
+).parse;
+
+/** El primer valor que no esté vacío (el driver trata '' como ausente), o ''. */
+function conValor(...valores: readonly (string | number | null | undefined)[]): string {
+  for (const valor of valores) {
+    if (valor !== null && valor !== undefined && String(valor) !== '') return String(valor);
+  }
+  return '';
+}
+
+/** Decodifica `%xx` hasta que ya no cambie; `null` si la codificación está rota (falla cerrado). */
+function decodificar(texto: string): string | null {
+  let actual = texto;
+  for (let vuelta = 0; vuelta < 5; vuelta += 1) {
+    let siguiente: string;
+    try {
+      siguiente = decodeURIComponent(actual);
+    } catch {
+      return null;
+    }
+    if (siguiente === actual) return actual;
+    actual = siguiente;
+  }
+  return null;
+}
+
+/**
+ * ¿El texto nombra ese proyecto? También con `%xx` (aun doble) o en mayúsculas: el driver decodifica
+ * el usuario antes de conectar. Lo que no se puede leer cuenta como que sí: falla cerrado.
+ */
+export function nombraAlProyecto(cadena: string, ref: string): boolean {
+  const crudo = cadena.toLocaleLowerCase('en-US');
+  const decodificado = decodificar(cadena);
+  return (
+    decodificado === null ||
+    decodificado.toLocaleLowerCase('en-US').includes(ref) ||
+    crudo.includes(ref)
+  );
+}
+
+/**
+ * Los nombres de los parámetros de la consulta, tal como los ve el driver (`URLSearchParams` sobre lo
+ * que sigue al primer `?`, sin el fragmento).
+ */
+function parametrosDeLaConsulta(cadena: string): string[] {
+  const inicio = cadena.indexOf('?');
+  if (inicio === -1) return [];
+  const consulta = cadena.slice(inicio + 1).split('#')[0] ?? '';
+  return [...new URLSearchParams(consulta).keys()];
+}
+
+/** Lo que un mensaje puede decir de un parámetro: su nombre si es de la lista conocida; si no, nada. */
+function nombreParaDecir(parametro: string): string {
+  return NOMBRES_QUE_SE_PUEDEN_DECIR.has(parametro) ? parametro : OTRO_PARAMETRO;
+}
+
+function conCadenaOculta<T extends Omit<DestinoDeBase, 'cadena'>>(
+  destino: T,
+  cadena: string,
+): T & { readonly cadena: string } {
+  Object.defineProperty(destino, 'cadena', { value: cadena, enumerable: false });
+  return destino as T & { readonly cadena: string };
+}
+
+/**
+ * Interpreta la cadena como lo hace el driver y devuelve el destino RESULTANTE (host, puerto, usuario
+ * y base), con la caída al entorno (`PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`) que el driver aplica
+ * cuando la cadena no lo trae. No decide nada: sólo lanza si la cadena no se puede leer o trae algo
+ * que cambiaría el destino (parámetros fuera de la lista blanca, variables que encaminan).
+ */
+export function interpretarDestino(
+  cadena: string | undefined,
+  entorno: EntornoDeConexion = process.env,
+): DestinoDeBase {
+  const texto = cadena ?? '';
+  if (texto.trim() === '') throw new Error('La cadena de conexión falta.');
+  if (!/^postgres(?:ql)?:\/\//i.test(texto)) {
+    throw new Error(`La cadena de conexión falta o no es una URL postgres://…: ${QUE_SE_PERMITE}`);
+  }
+  const sobrantes = parametrosDeLaConsulta(texto).filter((p) => !PARAMETROS_ADMITIDOS.has(p));
+  if (sobrantes.length > 0) {
+    const dichos = [...new Set(sobrantes.map(nombreParaDecir))];
+    throw new Error(
+      `La cadena trae parámetros que cambian a dónde entra el driver o qué lee (${dichos.join(', ')}): ` +
+        `sólo se admiten ${[...PARAMETROS_ADMITIDOS].join(' y ')}. La base se dice en la URL, no en la consulta.`,
+    );
+  }
+  const encaminan = VARIABLES_QUE_ENCAMINAN.filter((v) => (entorno[v] ?? '') !== '');
+  if (encaminan.length > 0) {
+    throw new Error(
+      `${encaminan.join(', ')} está puesta en el entorno y puede cambiar a dónde entra la conexión ` +
+        '(parámetro de entorno): quítala para correr un guion.',
+    );
+  }
+  let config: ConfiguracionLeida;
+  try {
+    config = leerCadenaComoElDriver(texto);
+  } catch {
+    throw new Error('La cadena de conexión no se pudo leer (ilegible).');
+  }
+  const host = conValor(config.host, entorno['PGHOST']).toLocaleLowerCase('en-US');
+  const puertoTexto = conValor(config.port, entorno['PGPORT']) || PUERTO_DE_SESION;
+  if (host === '') {
+    throw new Error(`La cadena no trae host: ${QUE_SE_PERMITE}`);
+  }
+  if (!/^\d{1,5}$/.test(puertoTexto)) {
+    throw new Error(`El puerto «${puertoTexto}» no es un número: ${QUE_SE_PERMITE}`);
+  }
+  const usuario = conValor(config.user, entorno['PGUSER']);
+  const baseDeDatos = conValor(config.database, entorno['PGDATABASE']) || usuario;
+  const port = String(Number.parseInt(puertoTexto, 10));
+  const destino = { host, port, usuario, baseDeDatos, etiqueta: `${host}:${port}/${baseDeDatos}` };
+  // La cadena trae la contraseña: no sale en `JSON.stringify` ni en `console.log` del destino.
+  return conCadenaOculta(destino, texto);
+}
+
+function exigirQueNoEsElPooler(destino: DestinoDeBase): void {
+  if (destino.port === PUERTO_DEL_POOLER_DE_TRANSACCION) {
+    throw new Error(
+      'Esta cadena entra por el pooler de transacción (6543), el de la app. Un guion lee por la ' +
+        'conexión directa o la de sesión (5432): lo que deje pegado en el pooler lo hereda la app ' +
+        `(DP-D92). Aquí ${QUE_SE_PERMITE}`,
+    );
+  }
+}
+
+/**
+ * El destino resultante de una cadena que un guion puede usar; si entra por el pooler de transacción
+ * (el puerto que de verdad usaría el driver, no el que dice la URL), lanza. No mira la lista positiva.
+ */
+export function exigirConexionDirecta(
+  cadena: string | undefined,
+  entorno: EntornoDeConexion = process.env,
+): DestinoDeBase {
+  const destino = interpretarDestino(cadena, entorno);
+  exigirQueNoEsElPooler(destino);
+  return destino;
+}
+
+/** El texto de cada pieza del destino en la que podría esconderse el nombre de un proyecto. */
+function piezasDelDestino(destino: DestinoDeBase, entorno: EntornoDeConexion): string[] {
+  return [
+    destino.host,
+    destino.usuario,
+    destino.baseDeDatos,
+    ...['PGHOST', 'PGUSER', 'PGDATABASE', 'PGOPTIONS'].map((v) => entorno[v] ?? ''),
+  ];
+}
+
+function proyectoAjenoEn(texto: string): string | undefined {
+  return PROYECTOS_AJENOS.find((ref) => nombraAlProyecto(texto, ref));
+}
+
+function negarProyectoAjeno(): Error {
+  return new Error(
+    'La cadena apunta a un proyecto de otro cliente (o no se puede leer): ese proyecto no se toca ni ' +
+      'para leer.',
+  );
+}
+
+/**
+ * LA BASE QUE UN GUION PUEDE TOCAR, para leer o para escribir. Lista POSITIVA: la local (cualquier
+ * puerto menos el 6543) o el proyecto del maestro por la conexión directa o la de sesión. Lo demás se
+ * niega antes de abrir una conexión, y los proyectos de otro cliente además por nombre, donde sea que
+ * aparezcan. Hacia el maestro, `sslmode` se niega: el TLS lo fija el código, no la cadena.
+ *
+ * Devuelve el destino RESULTANTE, el que el driver va a usar, con su `origen`.
+ */
+export function exigirBaseQueSePuedeTocar(
+  cadena: string | undefined,
+  entorno: EntornoDeConexion = process.env,
+): DestinoPermitido {
+  const texto = cadena ?? '';
+  // 1. Por nombre, sobre lo que se escribió: da el mensaje claro y no deja pasar ni una cadena ilegible.
+  if (proyectoAjenoEn(texto) !== undefined) throw negarProyectoAjeno();
+  // 2. Lo que el driver va a usar de verdad.
+  const destino = interpretarDestino(texto, entorno);
+  // 3. Y por nombre otra vez, sobre cada pieza resultante (también la que llega por el entorno).
+  if (piezasDelDestino(destino, entorno).some((pieza) => proyectoAjenoEn(pieza) !== undefined)) {
+    throw negarProyectoAjeno();
+  }
+  exigirQueNoEsElPooler(destino);
+  // 4. La lista positiva.
+  const usuario = destino.usuario.toLocaleLowerCase('en-US');
+  const delMaestro =
+    destino.port === PUERTO_DE_SESION &&
+    (destino.host === `db.${PROYECTO_DEL_MAESTRO}.supabase.co` ||
+      (POOLER_DE_SUPABASE.test(destino.host) && usuario === `postgres.${PROYECTO_DEL_MAESTRO}`));
+  if (ANFITRIONES_LOCALES.has(destino.host)) return conOrigen(destino, 'local');
+  if (delMaestro) {
+    // 5. El TLS hacia el maestro lo fija el código: `sslmode=disable` mandaría la clave en claro.
+    if (parametrosDeLaConsulta(texto).includes('sslmode')) {
+      throw new Error(
+        'sslmode no se admite hacia el maestro: el TLS (con la raíz de Supabase fijada) lo pone el ' +
+          'código, no la cadena. Quita sslmode de la cadena.',
+      );
+    }
+    return conOrigen(destino, 'maestro');
+  }
+  throw new Error(
+    `La base ${destino.etiqueta} no está en la lista de las que un guion toca: ${QUE_SE_PERMITE}`,
+  );
+}
+
+/** El mismo destino con su origen; `cadena` sigue sin enumerarse. */
+function conOrigen(destino: DestinoDeBase, origen: 'local' | 'maestro'): DestinoPermitido {
+  return conCadenaOculta({ ...destino, origen }, destino.cadena);
+}
+
+/**
+ * El proyecto vinculado del CLI de Supabase (`MORPHIQPOS_SUPABASE_PROJECT_REF`): tiene que ser el del
+ * maestro. Devuelve su ref; lanza con cualquier otro (sin repetirlo: viene del entorno).
+ */
+export function exigirProyectoVinculadoDelMaestro(ref: string): string {
+  if (ref.trim().toLocaleLowerCase('en-US') !== PROYECTO_DEL_MAESTRO) {
+    throw new Error(
+      'MORPHIQPOS_SUPABASE_PROJECT_REF no es el del maestro: las migraciones y los tipos sólo van a ' +
+        'la base local o al proyecto del maestro.',
+    );
+  }
+  return PROYECTO_DEL_MAESTRO;
+}

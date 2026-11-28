@@ -1,131 +1,97 @@
 #!/usr/bin/env node
 /**
- * LA CONFIGURACIÓN DE ARRANQUE DE DON PONCHO (DP-22 · Parte 11), por los comandos de la aplicación.
+ * LA CONFIGURACIÓN DE ARRANQUE DE UN NEGOCIO (DP-22 · Parte 11, PAR-2.L8), por los comandos de la
+ * aplicación, a partir de un PERFIL.
  *
- *   node --conditions=react-server scripts/configurar-produccion.mjs --org don-poncho \
- *     --persona "Miguel · Morphiq" [--ensayo] [--primer-folio]
+ *   node --conditions=react-server scripts/configurar-produccion.mjs --org <slug> \
+ *     --persona "<dueño>" --perfil <ruta.json> [--primer-folio]
+ *       ENSAYO por omisión: dice qué falta; no escribe.
+ *   … --aplicar --confirmo <slug>
+ *       lo hace.
  *
- * Deja el negocio como va a abrir, con los MISMOS comandos que usan las pantallas de Configuración,
- * firmados por el dueño de `--persona` (cada uno deja su antes y su después en la auditoría) y sin
- * teclear ningún PIN:
- *   · IVA: «Sin IVA» (`configuracion.fijar_impuesto`, 0 puntos base);
- *   · el prefijo de folio «DP» (`configuracion.fijar_folios`; el primer folio no se toca aquí);
- *   · dos cajas a la vez, «Caja 1» y «Caja 2» (`caja.fijar_cajas_simultaneas`, `caja.nombrar_cajas`);
- *   · el «Almacén principal», si la sucursal no tiene almacén (`inventario.crear_almacen`);
- *   · quién elige la propina: comensales y Caja (`configuracion.fijar_quien_elige_la_propina`);
+ * Nada de lo que esto escribe es de un cliente: el prefijo de folio, el primer folio, el IVA, las
+ * cajas y sus nombres, el almacén, la propina y las políticas salen del `--perfil` (esquema en
+ * `lib/perfil-de-negocio.mjs`; ejemplo neutro en `scripts/perfiles/ejemplo.json`, el de un cliente
+ * vive fuera del repo). Con los MISMOS comandos que usan las pantallas de Configuración, firmados por
+ * el dueño de `--persona` (cada uno deja su antes y su después en la auditoría) y sin teclear PIN:
+ *   · IVA (`configuracion.fijar_impuesto`);
+ *   · el prefijo de folio (`configuracion.fijar_folios`; el primer folio sólo con `--primer-folio`);
+ *   · las cajas a la vez y sus nombres (`caja.fijar_cajas_simultaneas`, `caja.nombrar_cajas`);
+ *   · el almacén principal, si la sucursal no tiene almacén (`inventario.crear_almacen`);
+ *   · quién elige la propina, si el perfil lo trae (`configuracion.fijar_quien_elige_la_propina`);
+ *   · la política de descuento, si el perfil la trae (`configuracion.descuento_siempre_pide_pin`);
  *   · el ticket y la precuenta con todos sus renglones, lo de omisión (`caja.fijar_papel_a_tu_gusto`).
- * «Silenciar notificaciones del administrador» se queda encendido (DP-22): el guion lo COMPRUEBA y
- * avisa si no lo está; no lo escribe (ese ajuste se guarda desde su tarjeta).
+ * «Silenciar notificaciones del administrador»: el guion lo COMPRUEBA contra el perfil y avisa; no lo
+ * escribe (ese ajuste se guarda desde su tarjeta).
  *
- * Es idempotente: lee cómo está cada cosa y sólo manda el comando de lo que difiere. Una segunda
- * corrida no escribe nada. `--ensayo` dice lo que haría y no escribe.
+ * Es idempotente: lee cómo está cada cosa y sólo manda el comando de lo que difiere. Termina con la
+ * verificación, leyendo: si algo no quedó como debe, sale con error.
  *
- * `--primer-folio` es el paso de DESPUÉS de dejar en ceros: pone el primer folio en 1001 (cuentas)
- * y 101 (cortes). El comando sólo lo acepta con los folios en cero y antes del arranque real (H1).
- *
- * Termina con la verificación, leyendo: si algo no quedó como debe, sale con error.
- * En producción, por la conexión de sesión (5432), nunca por el pooler de transacción (DP-D92).
+ * LA GUARDA (`lib/guarda-de-negocio.mjs`): sirve a demos y a negocios nuevos; nunca a un real.
  */
-import { argumento, cargarEntorno, huella } from './lib/guion.mjs';
-import { exigirConexionDirecta } from './lib/lectura-segura.mjs';
+import { correrGuion, ErrorDeGuarda } from './lib/guarda-de-negocio.mjs';
+import { huella } from './lib/guion.mjs';
+import { leerPerfil } from './lib/perfil-de-negocio.mjs';
 
-const DESEADO = {
-  impuesto: { puntosBase: 0, incluidoEnPrecio: true },
-  prefijo: 'DP',
-  cajas: 2,
-  nombresDeCajas: ['Caja 1', 'Caja 2'],
-  almacen: 'Almacén principal',
-  quienEligeLaPropina: { comensales: true, mesero: false, caja: true },
-  silenciarAvisosDelAdministrador: true,
-  primerFolioDeCuentas: 1001,
-  primerFolioDeCortes: 101,
+const GUION = {
+  nombre: 'configurar-produccion',
+  clases: ['demo', 'nuevo'],
+  uso:
+    'configurar-produccion.mjs --org <slug> --persona "<dueño>" --perfil <ruta.json> ' +
+    '[--primer-folio] [--aplicar --confirmo <slug>]',
 };
-
-cargarEntorno();
-const slug = argumento('org');
-const persona = argumento('persona');
-const ensayo = process.argv.includes('--ensayo');
-const conPrimerFolio = process.argv.includes('--primer-folio');
-if (slug === null || persona === null) {
-  console.error(
-    'Uso: configurar-produccion.mjs --org <slug> --persona "<dueño>" [--ensayo] [--primer-folio]',
-  );
-  process.exit(2);
-}
-exigirConexionDirecta(process.env['DATABASE_URL']);
-
-const { NEGOCIOS_REALES, DEMOS } = await import('../packages/contracts/src/negocios/index.ts');
-const { obtenerDb, cerrarDb } = await import('../packages/data/src/cliente.ts');
-const { comando } = await import('../packages/app/src/produccion.ts');
-const { fijarImpuesto } = await import('../packages/app/src/configuracion/impuesto.ts');
-const { impuestoEn } = await import('../packages/app/src/configuracion/impuesto-del-negocio.ts');
-const { fijarFolios } = await import('../packages/app/src/configuracion/folios.ts');
-const { foliosEn } = await import('../packages/app/src/configuracion/folios-del-negocio.ts');
-const { fijarCajasSimultaneas } = await import('../packages/app/src/caja/cajas-a-la-vez.ts');
-const { nombrarCajas, nombresDeCajasEn } = await import('../packages/app/src/caja/lugares.ts');
-const { crearAlmacen } = await import('../packages/app/src/inventario/inventario.ts');
-const { fijarQuienEligeLaPropina, casillasDeQuienElige } =
-  await import('../packages/app/src/propinas/quien-elige.ts');
-const { fijarPapelATuGusto, papelATuGustoEn } =
-  await import('../packages/app/src/caja/papel-a-tu-gusto.ts');
-const { PAPEL_POR_OMISION, papelIgual } =
-  await import('../packages/domain/src/venta/campos-del-papel.ts');
-
-const permitido = [...NEGOCIOS_REALES, ...DEMOS].find((n) => n.slug === slug);
-if (permitido === undefined) {
-  console.error(`✗ «${slug}» no es un negocio ni una demo conocidos del maestro: no se toca.`);
-  process.exit(1);
-}
 
 const iguales = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-const db = obtenerDb();
-try {
-  const org = await db
-    .selectFrom('organizaciones')
-    .select(['id', 'nombre'])
-    .where('id', '=', permitido.id)
-    .where('slug', '=', slug)
-    .executeTakeFirst();
-  const sucursal =
-    org &&
-    (await db
-      .selectFrom('sucursales')
-      .select('id')
-      .where('organizacion_id', '=', org.id)
-      .orderBy('created_at', 'asc')
-      .executeTakeFirst());
-  const actor =
-    org &&
-    (await db
-      .selectFrom('empleos')
-      .innerJoin('personas', 'personas.id', 'empleos.persona_id')
-      .innerJoin('identidades', 'identidades.persona_id', 'personas.id')
-      .select(['empleos.id as empleoId', 'identidades.id as identidadId'])
-      .where('empleos.organizacion_id', '=', org.id)
-      .where('empleos.rol', '=', 'dueno')
-      .where('empleos.activo', '=', true)
-      .where('personas.nombre', '=', persona)
-      .executeTakeFirst());
-  if (!org || !sucursal || !actor) {
-    console.error(`✗ «${slug}» sin alta, sin sucursal o sin «${persona}» como dueño activo.`);
-    process.exit(1);
+await correrGuion(GUION, async ({ db, negocio, aplicar, banderas, actuarComo }) => {
+  const i = process.argv.indexOf('--perfil');
+  const rutaDelPerfil = i === -1 ? null : (process.argv[i + 1] ?? null);
+  const conPrimerFolio = process.argv.includes('--primer-folio');
+  if (banderas.persona === null || rutaDelPerfil === null) {
+    throw new ErrorDeGuarda('USO', `Uso: ${GUION.uso}`);
   }
-  const ambito = {
-    organizacionId: org.id,
-    sucursalId: sucursal.id,
-    terminalId: null,
-    identidadId: actor.identidadId,
-    empleoId: actor.empleoId,
-    rol: 'dueno',
-  };
+  const cargado = leerPerfil(rutaDelPerfil, { org: negocio.slug });
+  if (!cargado.ok) {
+    throw new ErrorDeGuarda(
+      'PERFIL_INVALIDO',
+      `Perfil inválido:\n  ${cargado.errores.join('\n  ')}`,
+    );
+  }
+  const { perfil } = cargado;
+
+  const { comando } = await import('../packages/app/src/produccion.ts');
+  const { fijarImpuesto } = await import('../packages/app/src/configuracion/impuesto.ts');
+  const { impuestoEn } = await import('../packages/app/src/configuracion/impuesto-del-negocio.ts');
+  const { fijarFolios } = await import('../packages/app/src/configuracion/folios.ts');
+  const { foliosEn } = await import('../packages/app/src/configuracion/folios-del-negocio.ts');
+  const { fijarCajasSimultaneas } = await import('../packages/app/src/caja/cajas-a-la-vez.ts');
+  const { nombrarCajas, nombresDeCajasEn } = await import('../packages/app/src/caja/lugares.ts');
+  const { crearAlmacen } = await import('../packages/app/src/inventario/inventario.ts');
+  const { fijarQuienEligeLaPropina, casillasDeQuienElige } =
+    await import('../packages/app/src/propinas/quien-elige.ts');
+  const { fijarPapelATuGusto, papelATuGustoEn } =
+    await import('../packages/app/src/caja/papel-a-tu-gusto.ts');
+  const { PAPEL_POR_OMISION, papelIgual } =
+    await import('../packages/domain/src/venta/campos-del-papel.ts');
+  const { fijarDescuentoSiemprePidePin, CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN } =
+    await import('../packages/app/src/venta/politica-de-descuento.ts');
+
+  const sucursal = await db
+    .selectFrom('sucursales')
+    .select('id')
+    .where('organizacion_id', '=', negocio.id)
+    .orderBy('created_at', 'asc')
+    .executeTakeFirst();
+  if (sucursal === undefined) {
+    throw new ErrorDeGuarda('SIN_SUCURSAL', `«${negocio.slug}» no tiene sucursal.`);
+  }
 
   /** Cómo está el negocio AHORA, leído de la base (lo mismo que leen los comandos). */
   const leer = async () => {
     const configuracion = await db
       .selectFrom('configuracion')
       .select('valores')
-      .where('organizacion_id', '=', org.id)
+      .where('organizacion_id', '=', negocio.id)
       .executeTakeFirst();
     const valores = configuracion?.valores ?? {};
     const laSucursal = await db
@@ -138,47 +104,73 @@ try {
       .select(['nombre', 'principal'])
       .where('sucursal_id', '=', sucursal.id)
       .execute();
-    const folios = foliosEn(valores);
+    const explicita = valores[CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN];
     return {
       impuesto: impuestoEn(valores),
-      folios,
+      folios: foliosEn(valores),
       cajas: laSucursal.cajas_simultaneas,
-      nombresDeCajas: nombresDeCajasEn(valores).slice(0, DESEADO.cajas),
+      nombresDeCajas: nombresDeCajasEn(valores).slice(0, perfil.cajas.simultaneas),
       almacenes,
       quienEligeLaPropina: casillasDeQuienElige(valores),
+      descuentoSiemprePidePin: typeof explicita === 'boolean' ? explicita : null,
       papel: papelATuGustoEn(valores),
       silenciarAvisosDelAdministrador: valores['silenciar_notificaciones_admin'] !== false,
     };
   };
 
-  /** Los pasos: qué falta, y el comando que lo deja como debe. */
+  /** Los pasos: qué falta, y el comando que lo deja como dice el perfil. */
   const pasosPara = (hoy) => {
     const pasos = [];
     const paso = (nombre, falta, definicion, entrada) =>
       pasos.push({ nombre, falta, definicion, entrada });
-    paso('IVA: Sin IVA', hoy.impuesto.puntosBase !== 0, fijarImpuesto, DESEADO.impuesto);
-    paso('Prefijo de folio «DP»', hoy.folios.prefijo !== DESEADO.prefijo, fijarFolios, {
-      ...hoy.folios,
-      prefijo: DESEADO.prefijo,
-    });
-    paso('Dos cajas a la vez', hoy.cajas !== DESEADO.cajas, fijarCajasSimultaneas, {
-      cajas: DESEADO.cajas,
-    });
     paso(
-      'Las cajas se llaman «Caja 1» y «Caja 2»',
-      !iguales(hoy.nombresDeCajas, DESEADO.nombresDeCajas),
+      `IVA: ${String(perfil.impuesto.puntosBase / 100)} %${perfil.impuesto.incluidoEnPrecio ? ' incluido en el precio' : ' aparte'}`,
+      !iguales(
+        { puntosBase: hoy.impuesto.puntosBase, incluidoEnPrecio: hoy.impuesto.incluidoEnPrecio },
+        perfil.impuesto,
+      ),
+      fijarImpuesto,
+      perfil.impuesto,
+    );
+    paso(
+      `Prefijo de folio ${perfil.folios.prefijo === null ? '(ninguno)' : `«${perfil.folios.prefijo}»`}`,
+      hoy.folios.prefijo !== perfil.folios.prefijo,
+      fijarFolios,
+      { ...hoy.folios, prefijo: perfil.folios.prefijo },
+    );
+    paso(
+      `${String(perfil.cajas.simultaneas)} caja(s) a la vez`,
+      hoy.cajas !== perfil.cajas.simultaneas,
+      fijarCajasSimultaneas,
+      { cajas: perfil.cajas.simultaneas },
+    );
+    paso(
+      `Las cajas se llaman ${perfil.cajas.nombres.map((n) => `«${n}»`).join(', ')}`,
+      !iguales(hoy.nombresDeCajas, perfil.cajas.nombres.slice(0, perfil.cajas.simultaneas)),
       nombrarCajas,
-      { nombres: DESEADO.nombresDeCajas },
+      { nombres: perfil.cajas.nombres.slice(0, perfil.cajas.simultaneas) },
     );
-    paso('El «Almacén principal»', hoy.almacenes.length === 0, crearAlmacen, {
-      nombre: DESEADO.almacen,
-    });
-    paso(
-      'La propina la eligen comensales y Caja',
-      !iguales(hoy.quienEligeLaPropina, DESEADO.quienEligeLaPropina),
-      fijarQuienEligeLaPropina,
-      DESEADO.quienEligeLaPropina,
-    );
+    if (perfil.almacen !== null) {
+      paso(`El almacén «${perfil.almacen}»`, hoy.almacenes.length === 0, crearAlmacen, {
+        nombre: perfil.almacen,
+      });
+    }
+    if (perfil.propina !== undefined) {
+      paso(
+        'Quién elige la propina',
+        !iguales(hoy.quienEligeLaPropina, perfil.propina),
+        fijarQuienEligeLaPropina,
+        perfil.propina,
+      );
+    }
+    if (perfil.politicas !== undefined) {
+      paso(
+        `Política de descuento: ${perfil.politicas.descuentoSiemprePidePin ? 'todo descuento pide PIN' : 'hasta el tope del puesto'}`,
+        hoy.descuentoSiemprePidePin !== perfil.politicas.descuentoSiemprePidePin,
+        fijarDescuentoSiemprePidePin,
+        { siempre: perfil.politicas.descuentoSiemprePidePin },
+      );
+    }
     paso(
       'El ticket y la precuenta, con todos sus renglones',
       !papelIgual(hoy.papel, PAPEL_POR_OMISION),
@@ -187,31 +179,41 @@ try {
     );
     if (conPrimerFolio) {
       const conPrimeros = {
-        prefijo: DESEADO.prefijo,
-        primerFolioDeCuentas: DESEADO.primerFolioDeCuentas,
-        primerFolioDeCortes: DESEADO.primerFolioDeCortes,
+        prefijo: perfil.folios.prefijo,
+        primerFolioDeCuentas: perfil.folios.primerFolioDeCuentas,
+        primerFolioDeCortes: perfil.folios.primerFolioDeCortes,
       };
-      paso('Primer folio: 1001 y 101', !iguales(hoy.folios, conPrimeros), fijarFolios, conPrimeros);
+      paso(
+        `Primer folio: ${String(conPrimeros.primerFolioDeCuentas)} y ${String(conPrimeros.primerFolioDeCortes)}`,
+        !iguales(hoy.folios, conPrimeros),
+        fijarFolios,
+        conPrimeros,
+      );
     }
     return pasos;
   };
 
   const antes = await leer();
   const pasos = pasosPara(antes);
-  console.log(`«${org.nombre}»:`);
+  console.log(`«${negocio.nombre}» (perfil ${rutaDelPerfil}):`);
   for (const { nombre, falta } of pasos)
     console.log(`  ${falta ? '◦ falta' : '✓ ya está'} · ${nombre}`);
-  if (!antes.silenciarAvisosDelAdministrador) {
+  const silenciar = perfil.silenciarAvisosDelAdministrador;
+  const avisoSilencio = antes.silenciarAvisosDelAdministrador !== silenciar;
+  if (avisoSilencio) {
     console.log(
-      '  ! «Silenciar notificaciones del administrador» está APAGADO: se enciende en Configuración → Sonidos y avisos.',
+      `  ! «Silenciar notificaciones del administrador» está ${silenciar ? 'APAGADO' : 'ENCENDIDO'} y el perfil pide lo contrario: se cambia en Configuración → Sonidos y avisos.`,
     );
   }
-  if (ensayo) {
+  if (!aplicar) {
     const faltan = pasos.filter(({ falta }) => falta).length;
-    console.log(`◦ Ensayo: mandaría ${String(faltan)} comando(s). No se escribe nada.`);
-    process.exit(0);
+    console.log(
+      `◦ Ensayo: mandaría ${String(faltan)} comando(s). No se escribe nada. Para hacerlo: --aplicar --confirmo ${negocio.slug}`,
+    );
+    return;
   }
 
+  const ambito = await actuarComo(banderas.persona);
   for (const { nombre, falta, definicion, entrada } of pasos) {
     if (!falta) continue;
     const resultado = await comando(definicion, {
@@ -221,8 +223,7 @@ try {
     });
     if (!resultado.ok) {
       // Lo anterior ya quedó guardado (cada comando es su transacción); una corrida nueva sigue aquí.
-      console.error(`✗ ${nombre}: ${resultado.error.codigo} · ${resultado.error.mensaje}`);
-      process.exit(1);
+      throw new Error(`${nombre}: ${resultado.error.codigo} · ${resultado.error.mensaje}`);
     }
     console.log(`✓ ${nombre} (${definicion.nombre})`);
   }
@@ -230,19 +231,17 @@ try {
   // La verificación: se vuelve a leer y no puede faltar nada.
   const despues = await leer();
   const pendientes = pasosPara(despues).filter(({ falta }) => falta);
-  if (pendientes.length > 0 || !despues.silenciarAvisosDelAdministrador) {
+  if (pendientes.length > 0 || despues.silenciarAvisosDelAdministrador !== silenciar) {
     for (const { nombre } of pendientes) console.error(`✗ No quedó: ${nombre}`);
-    if (!despues.silenciarAvisosDelAdministrador) {
-      console.error('✗ «Silenciar notificaciones del administrador» sigue apagado.');
+    if (despues.silenciarAvisosDelAdministrador !== silenciar) {
+      console.error('✗ «Silenciar notificaciones del administrador» no coincide con el perfil.');
     }
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
   console.log(
-    `✓ Configurado «${slug}»: sin IVA, prefijo ${String(despues.folios.prefijo)}, ` +
-      `${String(despues.cajas)} cajas (${despues.nombresDeCajas.join(', ')}), ` +
-      `almacén «${despues.almacenes.find((a) => a.principal)?.nombre ?? '—'}», ` +
-      `primer folio ${String(despues.folios.primerFolioDeCuentas)} y ${String(despues.folios.primerFolioDeCortes)}.`,
+    `✓ Configurado «${negocio.slug}»: IVA ${String(despues.impuesto.puntosBase / 100)} %, ` +
+      `prefijo ${String(despues.folios.prefijo)}, ${String(despues.cajas)} caja(s) ` +
+      `(${despues.nombresDeCajas.join(', ')}), primer folio ${String(despues.folios.primerFolioDeCuentas)} y ${String(despues.folios.primerFolioDeCortes)}.`,
   );
-} finally {
-  await cerrarDb();
-}
+});

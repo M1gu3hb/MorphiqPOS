@@ -32,7 +32,7 @@ import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import { argumento, cargarEntorno } from './lib/guion.mjs';
-import { exigirConexionDirecta, leerEnSoloLectura } from './lib/lectura-segura.mjs';
+import { exigirBaseQueSePuedeTocar, leerEnSoloLectura } from './lib/lectura-segura.mjs';
 import {
   fijarTexto,
   huellaDeTabla,
@@ -71,23 +71,18 @@ if (existsSync(salida) && readdirSync(salida).length > 0) {
 }
 
 const { Client } = createRequire(join(RAIZ, 'packages', 'data', 'package.json'))('pg');
-// Por la conexión directa o la de sesión, nunca por el pooler de la app (DP-D92).
-let url;
+// Por la conexión directa o la de sesión (nunca el pooler de la app, DP-D92) y nunca el proyecto de
+// otro cliente: ni para leer (PAR-2.L8, lib/lectura-segura.mjs).
+let destino;
 try {
-  url = exigirConexionDirecta(process.env['DATABASE_URL']);
+  destino = exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']);
 } catch (error) {
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
   process.exit(2);
 }
-if (decodeURIComponent(url.toString()).includes('ivqcxdpqxwjxfohiswqb')) {
-  console.error(
-    '✗ La base de origen es Pastelería Confetti: ese proyecto no se toca ni para leer.',
-  );
-  process.exit(2);
-}
 // El TLS de la aplicación (raíz de Supabase fijada): por aquí viaja la contraseña (PAR-1).
 const { tlsPara } = await import('../packages/data/src/tls.ts');
-const cliente = new Client({ connectionString: url.toString(), ssl: tlsPara(url.toString()) });
+const cliente = new Client({ connectionString: destino.cadena, ssl: tlsPara(destino.cadena) });
 
 const inicio = Date.now();
 await cliente.connect();

@@ -25,7 +25,7 @@ import { exigirPlataforma } from './plataforma.ts';
  *     estaba, no la mueve). Se corre en la parte final, después de dejar en ceros.
  *   · `exigirQueNoHayaOperacionReal` la consultan quienes borran ventas o cortes o reinician
  *     folios (y el cambio del «Primer folio»): se niegan si hay UNA sola cuenta creada después.
- *   · `mantenimiento.quitar_bloqueo_de_operacion` la quita: sólo el dueño, escribiendo el nombre
+ *   · `mantenimiento.quitar_bloqueo_de_operacion` la quita: sólo el dueño de plataforma, escribiendo el nombre
  *     del negocio, y la auditoría guarda la fecha que tenía.
  *
  * Sin `operacion_desde`, todo funciona como antes. Ninguno de los dos comandos tiene ruta HTTP: los
@@ -136,6 +136,9 @@ export const quitarBloqueoDeOperacion = definirComando<
   paquetes: PAQUETES_TODOS,
   entrada: entradaQuitarBloqueo,
   async ejecutar(ctx, entrada) {
+    // E-10 · R11: la regla vive en el servidor, no sólo en el guion. Quitar el bloqueo de lo cobrado
+    // es cosa de la plataforma, no del dueño del negocio.
+    await exigirPlataforma(ctx.tx, ctx.ambito);
     const org = ctx.ambito.organizacionId;
     const negocio = await exigirNombreDelNegocio(ctx.tx, org, entrada.confirmacionNombreNegocio);
     const tenia = await ctx.paso('leer', () => leerOperacionDesde(ctx.tx, org));

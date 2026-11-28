@@ -28,7 +28,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 
 import { argumento, cargarEntorno } from './lib/guion.mjs';
-import { exigirConexionDirecta } from './lib/lectura-segura.mjs';
+import { exigirBaseQueSePuedeTocar } from './lib/lectura-segura.mjs';
 import {
   diferenciasConElManifiesto,
   fijarTexto,
@@ -43,6 +43,7 @@ const desde = resolve(argumento('desde', ''));
 const base = argumento('base', '');
 const carpetaDestino = argumento('archivos-destino');
 const soloVerificar = process.argv.includes('--solo-verificar');
+const aplicar = process.argv.includes('--aplicar');
 const LOTE = 500;
 /** El proyecto de la base compartida (Fase A): aquí nunca se importa nada. */
 const COMPARTIDA = 'wyqmzhliurwyxuyxznpb';
@@ -76,12 +77,23 @@ if (argumento('id') !== manifiesto.negocio.id) {
   );
   process.exit(2);
 }
+// PAR-2.L8 · Sin --aplicar es ENSAYO (comprueba el destino y dice qué importaría; no escribe). Para
+// escribir hacen falta --aplicar y --confirmo <slug del manifiesto>, repetido idéntico.
+const confirmos = process.argv.flatMap((a, i) =>
+  a === '--confirmo' ? [process.argv[i + 1] ?? ''] : [],
+);
+if (aplicar && (confirmos.length === 0 || confirmos.some((c) => c !== manifiesto.negocio.slug))) {
+  console.error(
+    `✗ Para importar hace falta --aplicar --confirmo ${String(manifiesto.negocio.slug)} (el slug del manifiesto).`,
+  );
+  process.exit(2);
+}
 
 const { Client } = createRequire(join(RAIZ, 'packages', 'data', 'package.json'))('pg');
 // La importación escribe a granel y verifica: por la conexión directa o la de sesión, nunca por el
 // pooler de transacción de la app (DP-D92).
 try {
-  exigirConexionDirecta(base);
+  exigirBaseQueSePuedeTocar(base);
 } catch (error) {
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
   process.exit(2);
@@ -98,8 +110,10 @@ try {
     await exigirIgual();
     await cliente.query('commit');
     console.log(`✓ ${String(manifiesto.tablas.length)} tablas idénticas al origen (filas y md5).`);
-  } else {
+  } else if (aplicar) {
     await importar();
+  } else {
+    await ensayo();
   }
 } catch (error) {
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
@@ -108,7 +122,25 @@ try {
   process.exit(1);
 }
 await cliente.end();
-if (!soloVerificar) await copiarArchivos();
+if (aplicar && !soloVerificar) await copiarArchivos();
+
+/** El ensayo: las mismas precondiciones de la importación y lo que traería; no escribe. */
+async function ensayo() {
+  await exigirBaseNueva();
+  let filas = 0;
+  for (const { tabla, filas: esperadas } of manifiesto.tablas) {
+    const lineas = readFileSync(join(desde, 'tablas', `${tabla}.ndjson`), 'utf8')
+      .split('\n')
+      .filter((l) => l !== '');
+    if (lineas.length !== esperadas) {
+      throw new Error(`${tabla}.ndjson no trae ${String(esperadas)} filas.`);
+    }
+    filas += lineas.length;
+  }
+  console.log(
+    `◦ Ensayo: el destino es una base nueva y con las migraciones del origen; importaría «${String(manifiesto.negocio.slug)}» (${String(manifiesto.tablas.length)} tablas, ${String(filas)} filas). No se escribe nada. Para hacerlo: --aplicar --confirmo ${String(manifiesto.negocio.slug)}`,
+  );
+}
 
 async function importar() {
   await exigirBaseNueva();
