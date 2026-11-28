@@ -113,7 +113,15 @@ export const anularLineaComando = definirComando<
     const orden = await ctx.paso('cargar_orden', () =>
       ctx.tx
         .selectFrom('ordenes')
-        .select(['id', 'estado', 'mesa_id', 'sucursal_id', 'version', 'orden_padre_id'])
+        .select([
+          'id',
+          'estado',
+          'mesa_id',
+          'sucursal_id',
+          'version',
+          'orden_padre_id',
+          'total_centavos',
+        ])
         .where('organizacion_id', '=', organizacionId)
         .where('id', '=', entrada.ordenId)
         // El candado de la cuenta: anular recalcula el total sobre las líneas que quedan, y
@@ -260,6 +268,10 @@ export const anularLineaComando = definirComando<
       cotizar(ctx.tx, organizacionId, orden.id),
     );
 
+    // L4-02 · Lo anulado que se informa y se audita es lo que bajó el total de la cuenta (con un
+    // descuento fijo o su revaluación no es el importe de la línea partida).
+    const bajoElTotal = orden.total_centavos - totales.totalCentavos;
+
     await ctx.paso('guardar_totales', () =>
       ctx.tx
         .updateTable('ordenes')
@@ -310,7 +322,7 @@ export const anularLineaComando = definirComando<
         lineaId: entrada.lineaId,
         motivo: entrada.motivo,
         cantidadAnulada: partida.anulada.cantidad,
-        importeAnuladoCentavos: partida.anulada.totalCentavos.toString(),
+        importeAnuladoCentavos: bajoElTotal.toString(),
         entera: partida.restante === null,
         itemsCancelados: escrita.itemsCancelados,
         itemsReducidos: escrita.itemsReducidos,
@@ -326,7 +338,7 @@ export const anularLineaComando = definirComando<
       ordenId: orden.id,
       lineaAnuladaId: escrita.lineaAnuladaId,
       lineaVivaId: escrita.lineaVivaId,
-      importeAnuladoCentavos: partida.anulada.totalCentavos.toString(),
+      importeAnuladoCentavos: bajoElTotal.toString(),
       totalCentavos: totales.totalCentavos.toString(),
       itemsCancelados: escrita.itemsCancelados,
       itemsReducidos: escrita.itemsReducidos,
