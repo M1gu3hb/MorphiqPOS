@@ -71,3 +71,11 @@ No se repitieron los mutantes del lote anterior que ya mataban (M1, M3 a M6, M8 
 ### También le aplica a Don Poncho
 
 El valor por omisión del restaurante para el cajero es NO, igual que para el almacén: no cambia nada para su restaurante mientras su paquete sea `restaurante` (con paquete `cafeteria` el valor por omisión sería SÍ). L9E-5 (pago a proveedor en efectivo sin movimiento de caja; retiro con motivo libre) existe igual allí.
+
+### Verificación de la segunda vuelta (comando → resultado)
+
+- `vitest run packages/app/src/compras packages/app/src/ferreteria packages/app/src/configuracion apps/web/src/configuracion` → 63 archivos, 765 pruebas verdes; `apps/web/src/inventario` y `apps/web/src/configuracion` en verde tras el cambio.
+- Integración contra `par2_l9` (`vitest.integracion.config.ts`): `packages/app/src/compras` 5 archivos / 43 verdes; `ferreteria` 7 / 28; `abarrotes` 2 / 4. `packages/app/src/caja` NO terminó: la corrida se colgó dos veces en esta máquina (sin conexión abierta a la base) y se cortó; no se pudo confirmar. No se tocó nada de `caja/`.
+- `pnpm verify:fuga`, `verify:matriz`, `verify:cobertura`, `verify:pruebas` → exit 0 (866 unitarias en la puerta correcta, 233 de integración cubiertas). `pnpm typecheck` → 7 de 7 tareas verdes.
+- Prettier de lo tocado: sin diferencias. ESLint: la corrida se cortó por tiempo (exit 124) sin imprimir hallazgos; no se confirmó, queda pendiente.
+- `qa/qa-final/datos/matriz.json`: `verify:matriz` no pidió regenerarlo.
