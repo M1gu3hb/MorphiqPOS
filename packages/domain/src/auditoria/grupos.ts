@@ -41,6 +41,7 @@ export const GRUPOS_DE_AUDITORIA = {
   efectivo: {
     titulo: 'Movimientos de efectivo',
     acciones: [
+      'configuracion.almacen_paga_del_cajon',
       'caja.movimiento',
       'caja.entrada_cambio',
       'caja.abrir_cajon',

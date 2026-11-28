@@ -134,6 +134,9 @@ const LECTORES: Readonly<Record<string, 'documento-filtrado' | 'proyeccion' | 'i
   // H-006: lee la bandera `descuento_siempre_pide_pin` (y el giro, para su valor por omisión); no
   // devuelve el documento y escribe por el guardado parcial del puente, con su candado.
   'packages/app/src/venta/politica-de-descuento.ts': 'interno',
+  // A-64: lee la bandera `almacen_paga_del_cajon` (y el giro, para su valor por omisión); no devuelve
+  // el documento y escribe por el guardado parcial del puente, con su candado.
+  'packages/app/src/compras/politica-del-cajon.ts': 'interno',
   // DP-16: lee la bandera `retiro_pin_arriba_de_centavos`; escribe por el guardado parcial del puente.
   'packages/app/src/caja/retiro-con-pin.ts': 'interno',
   // DP-20: lee `copias_de_impresion` (ticket, precuenta y corte); no devuelve el documento y

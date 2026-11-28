@@ -78,8 +78,14 @@ describe('el diálogo de compra', () => {
   const dialogo = leer('apps/web/heredado/components/compras/RegistrarCompraDialog.jsx');
 
   it('quien no paga del cajón no ve «Efectivo» y su forma de pago sale del puesto', () => {
-    expect(dialogo).toMatch(/const pagaDelCajon = puedePagarComprasDelCajon\(puesto\)/);
-    expect(dialogo).toMatch(/const metodoPago = metodoDeCompraPermitido\(metodoElegido, puesto\)/);
+    expect(dialogo).toMatch(
+      /const pagaDelCajon = puedePagarComprasDelCajon\(puesto, almacenPaga\)/,
+    );
+    expect(dialogo).toMatch(
+      /const metodoPago = metodoDeCompraPermitido\(metodoElegido, puesto, almacenPaga\)/,
+    );
+    // A-64 · Si el almacén paga del cajón lo dice el servidor (la política del negocio), no una lista fija.
+    expect(dialogo).toMatch(/const almacenPaga = useAlmacenPagaDelCajon\(\)/);
     expect(dialogo).toMatch(
       /\{pagaDelCajon && <SelectItem value="efectivo">Efectivo<\/SelectItem>\}/,
     );
@@ -106,5 +112,13 @@ describe('la forma de pago de una compra, según el puesto', () => {
     expect(metodoDeCompraPermitido('efectivo', 'almacen')).toBe('transferencia');
     expect(metodoDeCompraPermitido('efectivo', 'dueno')).toBe('efectivo');
     expect(metodoDeCompraPermitido('transferencia', 'dueno')).toBe('transferencia');
+  });
+
+  it('A-64 · si el negocio deja al almacén pagar del cajón, arranca en efectivo y el efectivo vale', () => {
+    expect(metodoDeCompraPermitido(null, 'almacen', true)).toBe('efectivo');
+    expect(metodoDeCompraPermitido('efectivo', 'almacen', true)).toBe('efectivo');
+    expect(puedePagarComprasDelCajon('almacen', true)).toBe(true);
+    expect(puedePagarComprasDelCajon('cajero', true)).toBe(false);
+    expect(puedePagarComprasDelCajon('almacen')).toBe(false);
   });
 });

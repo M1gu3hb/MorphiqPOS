@@ -16,6 +16,16 @@ export {
   usarPlantillaCompra,
   type ResultadoCompra,
 } from './compras.ts';
+export {
+  CLAVE_ALMACEN_PAGA_DEL_CAJON,
+  almacenPagaDelCajonEn,
+  entradaFijarAlmacenPagaDelCajon,
+  fijarAlmacenPagaDelCajon,
+  leerPoliticaDelCajon,
+  politicaDelCajon,
+  puedePagarDelCajonEn,
+  type PoliticaDelCajon,
+} from './politica-del-cajon.ts';
 export { guardarPlantillaCompra, lineasDePlantilla, marcarPlantillaUsada } from './plantillas.ts';
 export { guardarPlantillaGasto, registrarGasto, type ResultadoGasto } from './gastos.ts';
 export {
