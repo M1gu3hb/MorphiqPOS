@@ -113,6 +113,7 @@ import {
   suscribirseALaEspera,
   textoDeLaEspera,
 } from './notas-en-espera.ts';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /** «¿De qué es?», convertido en botones. No son productos: son puntos de partida. */
 const GRUPOS = [
@@ -905,7 +906,7 @@ export function Mostrador({
           <Input
             id="buscador"
             ref={buscador}
-            autoFocus
+            autoFocus={puedeEnfocarAlAbrir()}
             value={consulta}
             onChange={(evento) => {
               setConsulta(evento.target.value);

@@ -28,6 +28,7 @@ import {
   type EstadoCajaDelServidor,
   type EstadoDeCaja,
 } from './estado-de-caja.ts';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · abarrotes · caja
@@ -373,7 +374,7 @@ export function Caja({ estadoInicial, rutaDeCortes = '/abarrotes/cortes' }: Caja
               <CampoDePesos
                 id={`fondo-${denominacion.clave}`}
                 // El cajero llega aquí a contar: el primer montón ya espera el número.
-                autoFocus={indice === 0}
+                autoFocus={indice === 0 && puedeEnfocarAlAbrir()}
                 // Enter pasa al montón siguiente; sólo el último abre la caja.
                 siguiente={idDelMontonSiguiente(indice)}
                 value={fondo[denominacion.clave]}

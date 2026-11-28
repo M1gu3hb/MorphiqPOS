@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { invocarComando } from '~/cliente/api';
 
 import { ElegirCliente, type ClienteDelCobro } from './ElegirCliente.tsx';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * F7 · COBRAR UN ABONO SIN SALIR DEL COBRO (C.10 de la 2.4).
@@ -93,7 +94,12 @@ export function AbonoRapido({ onListo }: { readonly onListo: (abono: AbonoHecho)
       </div>
       <div className="flex flex-col gap-(--espacio-1)">
         <Label htmlFor="abono-monto">Cuánto abona</Label>
-        <CampoDeDinero id="abono-monto" autoFocus centavos={monto} alCambiar={setMonto} />
+        <CampoDeDinero
+          id="abono-monto"
+          autoFocus={puedeEnfocarAlAbrir()}
+          centavos={monto}
+          alCambiar={setMonto}
+        />
       </div>
       <div role="group" aria-label="Cómo abona" className="grid grid-cols-3 gap-(--espacio-2)">
         {METODOS.map((opcion) => (

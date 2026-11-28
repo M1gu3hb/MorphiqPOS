@@ -50,6 +50,15 @@ const ACCIONES_QUE_AGREGAN =
 
 const ETIQUETAS_CRUDAS = ['button', 'Button', 'Card'] as const;
 
+/**
+ * Lo que no es una ficha que se agrega por error al desplazar, y por qué. Añadir uno es una decisión.
+ * PAR-2 · H-013: el maestro tiene giros que Don Poncho no tenía.
+ */
+const EXENTOS: Readonly<Record<string, string>> = {
+  'src/ferreteria/Mostrador.tsx':
+    'los + / – / quitar de la TABLA de partidas del mostrador: se pulsan en ráfaga a propósito y el reposo del toque seguro se las comería; no son fichas de una rejilla',
+};
+
 function ficheros(carpeta: string): string[] {
   return readdirSync(join(RAIZ, carpeta)).flatMap((nombre) => {
     const ruta = join(carpeta, nombre);
@@ -69,6 +78,7 @@ describe('ningún botón que agrega al pedido usa onClick crudo', () => {
   it('en todo el código de las pantallas, ninguna etiqueta cruda llama a una acción que agrega desde su onClick', () => {
     const culpables: string[] = [];
     for (const archivo of TODOS) {
+      if (archivo in EXENTOS) continue;
       const codigo = sinComentarios(leer(archivo));
       for (const etiqueta of ETIQUETAS_CRUDAS) {
         for (const atributos of aperturas(codigo, etiqueta)) {

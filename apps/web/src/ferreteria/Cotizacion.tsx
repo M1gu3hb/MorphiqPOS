@@ -241,6 +241,7 @@ function columnasDePartidas(
   const campo = (p: PartidaCotizada, clave: Ajuste) => (
     <Input
       type="number"
+      inputMode="decimal"
       value={p[clave]}
       aria-label={`${clave === 'cantidad' ? 'Cantidad' : 'Descuento'} de ${p.material.nombre}`}
       className="ml-auto w-20 text-right tabular-nums"

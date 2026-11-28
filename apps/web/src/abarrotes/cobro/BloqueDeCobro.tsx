@@ -6,6 +6,7 @@ import { Aviso, CampoDeDinero, Dinero } from '@morphiqpos/ui/sistema';
 import type { ReactNode } from 'react';
 
 import { avisoDeFiado, type ClienteDelCobro } from './ElegirCliente.tsx';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * EL BLOQUE DE COBRO: en reposo, COBRAR y sus desvíos; al pulsar, se EXPANDE en su sitio.
@@ -185,7 +186,7 @@ export function CobroExpandido({
               <CampoDeDinero
                 id="cobrar-recibido"
                 tamano="grande"
-                autoFocus
+                autoFocus={puedeEnfocarAlAbrir()}
                 centavos={recibido}
                 alCambiar={onRecibido}
                 onKeyDown={(evento) => {
@@ -229,7 +230,7 @@ export function CobroExpandido({
             <Label htmlFor="cobrar-mixto-efectivo">En efectivo</Label>
             <CampoDeDinero
               id="cobrar-mixto-efectivo"
-              autoFocus
+              autoFocus={puedeEnfocarAlAbrir()}
               centavos={mixto.efectivoCentavos}
               alCambiar={(efectivo) => {
                 onMixto({ ...mixto, efectivoCentavos: efectivo });

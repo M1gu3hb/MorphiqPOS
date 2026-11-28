@@ -4,6 +4,7 @@ import {
   cuerpoDeLaVersion,
   escalonesDe,
   formularioDe,
+  mananaDelNegocio,
   reglaEnPalabras,
   reglasVigentes,
   type ReglaDelPuente,
@@ -93,5 +94,22 @@ describe('la versión nueva de la regla', () => {
   it('un escalonado sin escalones no se manda', () => {
     const escalonada = { ...ESTILISTAS, esquema: 'escalonado', escalones: [] };
     expect(cuerpoDeLaVersion(escalonada, formularioDe(escalonada, '2026-09-26')).ok).toBe(false);
+  });
+});
+
+describe('mananaDelNegocio · el día en que empieza la versión nueva de la regla', () => {
+  it('es el día siguiente al «hoy» del negocio, no al de UTC', () => {
+    // 27-nov 21:30 en la Ciudad de México = 28-nov 03:30 UTC. Hoy del negocio: 27; mañana: 28.
+    // Con `toISOString()` (UTC) «mañana» salía el 29: la regla nueva arrancaba un día tarde.
+    expect(mananaDelNegocio(new Date('2026-11-28T03:30:00Z'))).toBe('2026-11-28');
+  });
+
+  it('de día coincide con el día siguiente del calendario', () => {
+    expect(mananaDelNegocio(new Date('2026-11-27T18:00:00Z'))).toBe('2026-11-28');
+  });
+
+  it('cruza el fin de mes y el fin de año', () => {
+    expect(mananaDelNegocio(new Date('2026-12-31T18:00:00Z'))).toBe('2027-01-01');
+    expect(mananaDelNegocio(new Date('2028-02-28T18:00:00Z'))).toBe('2028-02-29');
   });
 });

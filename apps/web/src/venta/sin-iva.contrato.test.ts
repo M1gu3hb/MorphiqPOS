@@ -52,6 +52,9 @@ const ROTULO = />\s*(IVA|Impuestos?)\s*<|['"`](IVA|IVA incluido|Impuestos?)['"`]
 const NO_SON_RENGLONES: Readonly<Record<string, string>> = {
   'src/configuracion/IvaDelNegocio.tsx': 'es el ajuste: el título «IVA» de su tarjeta',
   'src/configuracion/secciones.ts': 'el mapa de la Configuración: el título «IVA» de su tarjeta',
+  // PAR-2 · H-013: el maestro tiene un giro (abarrotes) que DP no tenía.
+  'src/abarrotes/Producto.tsx':
+    'es el campo «IVA» de la ficha del producto (la tasa de ese producto): un ajuste, no un renglón de una cuenta',
   'heredado/lib/exportColumns.js':
     'define la columna; quien exporta la quita con `sinColumnaDeIvaEnCeros` (se afirma abajo)',
 };
