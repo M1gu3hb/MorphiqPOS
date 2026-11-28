@@ -192,6 +192,16 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
        y su escéptico cuando haya hueco, y une.
     4. Con las tres unidas: verificación del árbol entero y la tanda de los lotes 7, 9, 6 y 4.
 
+- **28-11 04:35 · Lista la tanda 3a, sin lanzar** (espera el reinicio de las 05:50): el guion del flujo está en
+  `.work\par2\herramientas\wf-tanda-3a.js` (tres Sonnet: arreglos del lote 8, arreglos del lote 10 y Fase 3 de
+  las apps). Se lanza con la herramienta de flujos por su ruta, DESPUÉS de unir el lote 10 a `paridad-2`
+  (el encargo de los arreglos lo da por unido). Decisiones que lleva dentro: la guarda de la base es una
+  lista positiva (local y el proyecto del maestro); `nuevo` sólo por lista declarada `NEGOCIOS_EN_ARRANQUE`
+  (hoy vacía) o, en base local, con `--negocio-en-arranque`; la plataforma se niega en el servidor desde un
+  espejo y desde una sesión delegada; `inventariar-configuracion` y `generar-guia-cliente` se borran; las
+  apps del maestro: cliente `morphiq`, appId `mx.morphiq.pos.maestro`, canal `canal-morphiq`, sobre
+  `origin/main` de `morphiq-pos-apps` (más el commit de DP-24 si es genérico), worktree `.work\par2\apps`.
+
 ## Qué sigue (en orden)
 
 1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
