@@ -121,12 +121,13 @@ describe('la tabla de variantes de la receta', () => {
   });
 
   it('el 16 oz escala lo que se mide y deja el vaso en uno', () => {
-    // 25.92 g × $0.40 = $10.368 → $10.37 · 259.2 ml × $0.03 = $7.776 → $7.78
+    // 25.92 g × $0.40 = $10.368 · 259.2 ml × $0.03 = $7.776 → suma $18.144, redondeada UNA vez:
+    // 1814 ¢. (Redondear cada línea daba 1037 + 778 = 1815 ¢: el centavo que el producto no guarda.)
     expect(variante('o-16')).toMatchObject({
       queCambia: '×1.44 toda la receta',
       precioCentavos: 8000,
-      aqui: { centavos: 1037 + 778, margen: 77 },
-      llevar: { centavos: 1037 + 778 + 300, margen: 74 },
+      aqui: { centavos: 1814, margen: 77 },
+      llevar: { centavos: 1814 + 300, margen: 74 },
     });
   });
 

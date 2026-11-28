@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  EN_CIENMILLONESIMAS,
+  centavosDe,
   centavosDelCostoFino,
   centavosDelPuente,
   diezmilesimasDelPuente,
+  redondearACentavos,
 } from './dinero-del-puente';
 
 /**
@@ -98,5 +101,23 @@ describe('centavosDelCostoFino · el costo exacto redondeado al centavo, como lo
       const pesos = Number((c / 100).toFixed(2));
       expect(centavosDelCostoFino(pesos), String(pesos)).toBe(centavosDelPuente(pesos));
     }
+  });
+});
+
+describe('centavosDe sin redondear · cienmillonésimas de peso, y redondeo UNA vez', () => {
+  it('un costo de línea en pesos con sub-centavos queda exacto', () => {
+    // 0.024 pesos = 2.4 ¢ = 2 400 000 cienmillonésimas; 1 ¢ = 1 000 000.
+    expect(
+      centavosDe('RecetaEscandallo', 'costo_linea_calculado', 0.024, EN_CIENMILLONESIMAS),
+    ).toBe(2_400_000n);
+    expect(
+      centavosDe('RecetaEscandallo', 'costo_linea_calculado', null, EN_CIENMILLONESIMAS),
+    ).toBeNull();
+  });
+
+  it('medio centavo sube, como la base; menos de medio baja', () => {
+    expect(redondearACentavos(500_000n)).toBe(1);
+    expect(redondearACentavos(499_999n)).toBe(0);
+    expect(redondearACentavos(9_600_000n)).toBe(10);
   });
 });

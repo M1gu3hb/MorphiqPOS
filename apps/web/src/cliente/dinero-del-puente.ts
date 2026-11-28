@@ -86,15 +86,58 @@ export function centavosDe<E extends EntidadConDinero>(
   entidad: E,
   campo: CampoDeDinero<E>,
   valor: unknown,
-): number | null {
+): number | null;
+/**
+ * Lo mismo, pero SIN redondear: el importe en cienmillonésimas de peso (`1e-8`, la precisión
+ * con la que el puente sirve un costo de línea de receta), como `bigint`. Para SUMAR varias
+ * líneas con sub-centavos y redondear UNA vez al final (`redondearACentavos`): redondear cada
+ * línea hacía que cuatro de 2.4 ¢ sumaran 8 ¢ en lugar de 10 ¢.
+ */
+export function centavosDe<E extends EntidadConDinero>(
+  entidad: E,
+  campo: CampoDeDinero<E>,
+  valor: unknown,
+  escala: typeof EN_CIENMILLONESIMAS,
+): bigint | null;
+export function centavosDe<E extends EntidadConDinero>(
+  entidad: E,
+  campo: CampoDeDinero<E>,
+  valor: unknown,
+  escala?: typeof EN_CIENMILLONESIMAS,
+): number | bigint | null {
   const unidades: Readonly<Record<string, 'pesos' | 'centavos'>> = UNIDADES_DEL_PUENTE[entidad];
   const unidad = unidades[campo];
   if (valor === null || valor === undefined) return null;
+  if (escala !== undefined) {
+    const numero = typeof valor === 'bigint' ? Number(valor) : Number(valor);
+    if (!Number.isFinite(numero)) return null;
+    return unidad === 'pesos'
+      ? BigInt(Math.round(numero * CIENMILLONESIMAS_POR_PESO))
+      : BigInt(Math.trunc(numero)) * CIENMILLONESIMAS_POR_CENTAVO;
+  }
   if (unidad === 'pesos') {
     return typeof valor === 'number' || typeof valor === 'string' ? centavosDelPuente(valor) : null;
   }
   const numero = typeof valor === 'bigint' ? Number(valor) : Number(valor);
   return Number.isFinite(numero) ? Math.trunc(numero) : null;
+}
+
+/** La escala sin redondear de `centavosDe`: cienmillonésimas de peso. */
+export const EN_CIENMILLONESIMAS = 'cienmillonesimas';
+const CIENMILLONESIMAS_POR_PESO = 100_000_000;
+/** Cienmillonésimas de peso en un centavo. */
+export const CIENMILLONESIMAS_POR_CENTAVO = 1_000_000n;
+
+/**
+ * Una suma en cienmillonésimas de peso, a centavos: medio centavo hacia arriba, la regla de la
+ * base (`(dmc + 5000) / 10000`). Se redondea UNA vez, sobre el total.
+ */
+export function redondearACentavos(cienmillonesimas: bigint): number {
+  const mitad = CIENMILLONESIMAS_POR_CENTAVO / 2n;
+  const cociente = (cienmillonesimas + mitad) / CIENMILLONESIMAS_POR_CENTAVO;
+  // División hacia abajo también en negativos, como el `floor` de la base.
+  const sobra = (cienmillonesimas + mitad) % CIENMILLONESIMAS_POR_CENTAVO;
+  return Number(sobra < 0n ? cociente - 1n : cociente);
 }
 
 /**
