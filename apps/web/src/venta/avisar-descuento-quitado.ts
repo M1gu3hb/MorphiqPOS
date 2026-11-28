@@ -1,5 +1,4 @@
-import { toast } from 'sonner';
-
+import { publicarAviso } from './aviso-de-descuento-quitado.ts';
 import { avisoDelDescuentoQuitado } from './descuento-quitado.ts';
 
 /**
@@ -7,37 +6,23 @@ import { avisoDelDescuentoQuitado } from './descuento-quitado.ts';
  *
  * Es el ÚNICO sitio donde una pantalla le dice a quien cobra que el servidor quitó el descuento de
  * la cuenta (`descuentoQuitado.aviso`, ver `descuento-quitado.ts`). Lo dice con el texto del
- * servidor y se queda hasta que se cierra: un aviso de tres segundos se pierde mientras el cajero
- * mira el teclado, y el cobro saldría sin el descuento que el cliente espera.
+ * servidor y se queda mientras aplique: un aviso de tres segundos se pierde mientras el cajero mira
+ * el teclado, y el cobro saldría sin el descuento que el cliente espera.
  *
- * Accesible sin inventar nada: sonner pinta cada aviso dentro de una región viva (`role="status"`),
- * no roba el foco (nada que atrape el teclado), lleva icono y texto además del color, y se cierra
- * con su botón (`closeButton`). No usa CSS nuevo: el modo compatible no cambia.
+ * Cómo se anuncia (L6A-06..09): NO es un toast de sonner —su región es `aria-live="polite"` y sin
+ * rol— sino `AvisoDeDescuentoQuitado.tsx`, una alerta asertiva (`role="alert"`) montada una vez en
+ * los proveedores, fuera de cualquier diálogo, sin robar el foco. Se quita solo cuando ya no aplica
+ * (`aviso-de-descuento-quitado.ts`). Sin CSS nuevo: el modo compatible no cambia.
  */
-
-export const ID_DEL_AVISO_DE_DESCUENTO_QUITADO = 'descuento-quitado';
-
-export interface OpcionesDelAviso {
-  readonly id: string;
-  readonly duration: number;
-  readonly closeButton: true;
-}
-
-export type Avisar = (texto: string, opciones: OpcionesDelAviso) => unknown;
-
-const avisarConSonner: Avisar = (texto, opciones) => toast.warning(texto, opciones);
+export type Avisar = (texto: string) => void;
 
 /** Avisa si la respuesta trae un descuento quitado. Devuelve si avisó. */
 export function avisarSiSeQuitoElDescuento(
   respuesta: unknown,
-  avisar: Avisar = avisarConSonner,
+  avisar: Avisar = publicarAviso,
 ): boolean {
   const aviso = avisoDelDescuentoQuitado(respuesta);
   if (aviso === null) return false;
-  avisar(aviso, {
-    id: ID_DEL_AVISO_DE_DESCUENTO_QUITADO,
-    duration: Number.POSITIVE_INFINITY,
-    closeButton: true,
-  });
+  avisar(aviso);
   return true;
 }

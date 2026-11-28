@@ -112,7 +112,9 @@ describe('la paleta de las categorías', () => {
           const franja = color(t, `${clave}-franja`);
           return (['superficie', 'fondo'] as const).flatMap((sobre) => {
             const razon = contrasteEn8Bits(franja, color(t, sobre));
-            return razon >= MARGEN_DE_LA_FRANJA ? [] : [`${clave} sobre ${sobre}: ${razon.toFixed(4)}:1`];
+            return razon >= MARGEN_DE_LA_FRANJA
+              ? []
+              : [`${clave} sobre ${sobre}: ${razon.toFixed(4)}:1`];
           });
         });
         expect(fallas).toEqual([]);

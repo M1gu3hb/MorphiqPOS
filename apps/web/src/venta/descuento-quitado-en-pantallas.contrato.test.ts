@@ -116,7 +116,9 @@ function revisar(carpetas: readonly string[]): Revision {
         const donde = `${archivo} (posición ${String(sitio)})`;
         if (variable === null) {
           fallas.push(`${donde}: la respuesta se descarta`);
-        } else if (!fuente.slice(sitio, sitio + 2500).includes(`avisarSiSeQuitoElDescuento(${variable})`)) {
+        } else if (
+          !fuente.slice(sitio, sitio + 2500).includes(`avisarSiSeQuitoElDescuento(${variable})`)
+        ) {
           fallas.push(`${donde}: la respuesta «${variable}» no llega a avisarSiSeQuitoElDescuento`);
         }
       }
@@ -202,11 +204,11 @@ describe('el aviso del descuento quitado: ninguna respuesta se descarta', () => 
     expect(conDescuento).toEqual([...ARCHIVOS_DE_COMANDOS_CON_DESCUENTO_QUITADO].sort());
   });
 
-  it('el aviso sale de UN solo sitio: sonner, con el aviso que se queda hasta cerrarse', () => {
+  it('el aviso sale de UN solo sitio: el almacén de avisos, que lo deja mientras aplica', () => {
     const ayudante = sinComentarios(
       readFileSync(join(RAIZ_WEB, 'src', 'venta', 'avisar-descuento-quitado.ts'), 'utf8'),
     );
-    expect(ayudante).toMatch(/duration:\s*Number\.POSITIVE_INFINITY/);
+    expect(ayudante).not.toMatch(/duration|setTimeout|sonner/);
     expect(ayudante).toContain('avisoDelDescuentoQuitado(');
   });
 });
