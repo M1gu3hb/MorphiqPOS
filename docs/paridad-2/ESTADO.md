@@ -455,6 +455,11 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     compatible por giro, H-041); lote 9c (PO-01, PO-25, PO-23, generalizar `PAQUETES_RESTAURANTE`);
     catálogo de funciones.
 
+- **28-11 07:52 · Verificado el árbol con el lote 4 y los arreglos del lote 10 unidos (`386b29d7`) y empujado `paridad-2`.**
+  Registros en `D:\mpos-tmp\par2\post-union-4\`. `typecheck`, `lint` y `format:check` en 0; unitarias 8,965
+  verdes y las mismas 7 rojas con dueño (de 8,975); **integración 1,429 de 1,429** (230 archivos); las
+  nueve puertas sueltas en verde.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
