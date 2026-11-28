@@ -35,7 +35,11 @@ import { ModoEsperaDelAparato } from '~/configuracion/ModoEsperaDelAparato';
 import { SonidoDelAparato } from '~/configuracion/SonidoDelAparato';
 import { SonidosDelNegocio } from '~/configuracion/SonidosDelNegocio';
 import { PruebaDeLaVozDeComandas } from '~/configuracion/PruebaDeLaVozDeComandas';
-import { CajasALaVez, PermitirDescuentos } from '~/configuracion/CajaYDescuentos';
+import {
+  CajasALaVez,
+  DescuentoSiemprePideElPin,
+  PermitirDescuentos,
+} from '~/configuracion/CajaYDescuentos';
 import { AparatosDeLaSucursal } from '~/configuracion/TerminalesDeLaSucursal';
 import { UmbralDeRetiro } from '~/configuracion/UmbralDeRetiro';
 import { IvaDelNegocio } from '~/configuracion/IvaDelNegocio';
@@ -175,6 +179,7 @@ export default function Configuracion() {
     propinas: () => <TarjetaDeAjustes id="propinas" configuracion={cfg} />,
     'quien-elige-la-propina': () => <QuienEligeLaPropina puedeCambiar={esDeMando(miPuesto)} />,
     descuentos: () => <PermitirDescuentos />,
+    'descuento-pide-pin': () => <DescuentoSiemprePideElPin />,
     ticket: () => <TarjetaDeAjustes id="ticket" configuracion={cfg} />,
     'papel-a-tu-gusto': () => <PapelATuGusto puedeCambiar={esDeMando(miPuesto)} />,
     'logos-de-papel': () => <IdentidadNegocio cfg={cfg} grupo="logos-de-papel" />,

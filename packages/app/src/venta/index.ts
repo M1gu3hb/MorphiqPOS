@@ -37,6 +37,13 @@ export {
 } from './descuentos-permitidos.ts';
 
 export {
+  CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN,
+  descuentoSiemprePidePinEn,
+  entradaFijarDescuentoSiemprePidePin,
+  fijarDescuentoSiemprePidePin,
+} from './politica-de-descuento.ts';
+
+export {
   cancelarApartada,
   entradaCancelarApartada,
   entradaRetomar,

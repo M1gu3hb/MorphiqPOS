@@ -29,6 +29,7 @@ export const GRUPOS_DE_AUDITORIA = {
     titulo: 'Descuentos',
     acciones: [
       'configuracion.permitir_descuentos',
+      'configuracion.descuento_siempre_pide_pin',
       'venta.aplicar_descuento',
       'restaurante.descontar_cuenta',
     ],

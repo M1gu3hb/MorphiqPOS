@@ -131,6 +131,9 @@ const LECTORES: Readonly<Record<string, 'documento-filtrado' | 'proyeccion' | 'i
   // DP-14.2: lee la bandera `descuentos_permitidos`; no devuelve el documento (escribe por el
   // guardado parcial del puente, con su candado).
   'packages/app/src/venta/descuentos-permitidos.ts': 'interno',
+  // H-006: lee la bandera `descuento_siempre_pide_pin` (y el giro, para su valor por omisión); no
+  // devuelve el documento y escribe por el guardado parcial del puente, con su candado.
+  'packages/app/src/venta/politica-de-descuento.ts': 'interno',
   // DP-16: lee la bandera `retiro_pin_arriba_de_centavos`; escribe por el guardado parcial del puente.
   'packages/app/src/caja/retiro-con-pin.ts': 'interno',
   // DP-20: lee `copias_de_impresion` (ticket, precuenta y corte); no devuelve el documento y

@@ -6,7 +6,7 @@ import { useId, useState } from 'react';
 import { Button } from '@morphiqpos/ui/primitivas/button';
 import { Switch } from '@morphiqpos/ui/primitivas/switch';
 import { Aviso, Dinero, Esqueleto, Superficie } from '@morphiqpos/ui/sistema';
-import { BadgePercent, Calculator } from 'lucide-react';
+import { BadgePercent, Calculator, KeyRound } from 'lucide-react';
 
 import { invocarComando } from '~/cliente/api';
 import { NombresDeLasCajas } from './NombresDeLasCajas';
@@ -26,6 +26,12 @@ import {
  *   · «Permitir descuentos», sí o no: apagados, el botón no aparece en ninguna pantalla y el
  *     servidor los rechaza; encendidos, todo descuento pide la clave de quien lo autoriza.
  * Cada cambio queda en la auditoría con su antes y su después.
+ *
+ * H-006 · Y un tercero, junto al segundo, con las mismas dos puertas (dueño o administrador):
+ *   · «Todo descuento pide el PIN de un supervisor»: encendido, nadie descuenta solo, ni de $1 (la
+ *     regla de Don Poncho); apagado, cada puesto descuenta hasta su tope y, por encima, pide el PIN.
+ *     Sin escribirlo vale lo del giro: sí en el restaurante, no en los demás. Lo que vale lo dice el
+ *     servidor (`/api/venta/tope-de-descuento`), no lo adivina la pantalla.
  */
 
 const CLAVE_DE_LAS_CAJAS = ['caja', 'cajas_simultaneas'] as const;
@@ -159,9 +165,9 @@ export function PermitirDescuentos() {
             Permitir descuentos
           </h3>
           <p className="max-w-prose text-sm text-texto-sutil">
-            Encendidos, todo descuento pide la clave (PIN) de un gerente, administrador o dueño,
-            aunque sea de $1, y la autorización sirve una sola vez y por ese monto. Apagados, el
-            botón no aparece en ninguna pantalla.
+            Encendidos, los descuentos se piden como diga la regla de abajo, y la autorización de un
+            supervisor sirve una sola vez y por ese monto. Apagados, el botón no aparece en ninguna
+            pantalla.
           </p>
           <TopesDeLosPuestos />
         </div>
@@ -178,6 +184,90 @@ export function PermitirDescuentos() {
           />
         )}
       </div>
+      {fallo === null ? null : (
+        <Aviso tono="peligro" titulo={fallo}>
+          Se queda como estaba guardado para el negocio.
+        </Aviso>
+      )}
+    </Superficie>
+  );
+}
+
+const CLAVE_DE_LA_POLITICA = ['venta', 'politica_de_descuento'] as const;
+
+export function DescuentoSiemprePideElPin() {
+  const consultas = useQueryClient();
+  const idTitulo = useId();
+  const [guardando, setGuardando] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const lectura = useQuery({
+    queryKey: CLAVE_DE_LA_POLITICA,
+    queryFn: ({ signal }) =>
+      invocarComando<{ readonly siempreConPin: boolean }>(
+        '/api/venta/tope-de-descuento',
+        {},
+        { signal },
+      ),
+  });
+
+  async function cambiar(siempre: boolean): Promise<void> {
+    if (guardando) return;
+    setGuardando(true);
+    setFallo(null);
+    try {
+      await invocarComando('/api/configuracion/descuento-siempre-pide-pin', { siempre });
+      await consultas.invalidateQueries({ queryKey: CLAVE_DE_LA_POLITICA });
+      // La configuración heredada (`useConfig`) también lee el documento.
+      await consultas.invalidateQueries({ queryKey: ['config'] });
+    } catch (error: unknown) {
+      setFallo(mensajeDe(error, 'No se pudo guardar.'));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <Superficie
+      como="section"
+      relleno={0}
+      aria-labelledby={idTitulo}
+      className="flex flex-col gap-(--espacio-4) p-(--espacio-4) sm:p-(--espacio-6)"
+    >
+      <div className="flex items-start justify-between gap-(--espacio-4)">
+        <div className="flex flex-col gap-(--espacio-1)">
+          <h3 id={idTitulo} className="flex items-center gap-(--espacio-2) text-lg font-semibold">
+            <KeyRound aria-hidden className="size-5 shrink-0 text-primario" />
+            Todo descuento pide el PIN de un supervisor
+          </h3>
+          <p className="max-w-prose text-sm text-texto-sutil">
+            Encendido, nadie descuenta solo: todo descuento, aunque sea de $1, lleva el PIN de un
+            gerente, administrador o dueño. Apagado, cada puesto descuenta hasta su tope y, por
+            encima de él, pide el PIN. Si nunca lo tocas, el restaurante lo trae encendido y los
+            demás negocios, apagado.
+          </p>
+        </div>
+        {lectura.data === undefined ? (
+          lectura.isError ? null : (
+            <Esqueleto className="h-(--altura-control) w-11 rounded-full" />
+          )
+        ) : (
+          <Switch
+            checked={lectura.data.siempreConPin}
+            disabled={guardando}
+            aria-labelledby={idTitulo}
+            onCheckedChange={(valor) => {
+              void cambiar(valor);
+            }}
+          />
+        )}
+      </div>
+      {lectura.isError ? (
+        <Aviso tono="peligro" titulo="No se pudo leer cómo pide el PIN este negocio.">
+          <Button variant="outline" size="sm" onClick={() => void lectura.refetch()}>
+            Reintentar
+          </Button>
+        </Aviso>
+      ) : null}
       {fallo === null ? null : (
         <Aviso tono="peligro" titulo={fallo}>
           Se queda como estaba guardado para el negocio.

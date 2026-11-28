@@ -3,7 +3,7 @@ import 'server-only';
 import { ErrorDominio, PAQUETES_MOSTRADOR, validarEntorno } from '@morphiqpos/contracts';
 import { repoOrdenes, type Transaccion } from '@morphiqpos/data';
 import { centavos, repartirPorPesos } from '@morphiqpos/domain/dinero';
-import { puedeAutorizar } from '@morphiqpos/domain/venta';
+import { evaluarDescuento, puedeAutorizar, type TopeDePuesto } from '@morphiqpos/domain/venta';
 import { z } from 'zod';
 
 import { definirComando, type ContextoComando } from '../definicion.ts';
@@ -14,6 +14,7 @@ import { exigirBorrador } from './carrito.ts';
 import { cotizar } from './cotizar.ts';
 import { topeDe } from './descuento.ts';
 import { exigirDescuentosPermitidos } from './descuentos-permitidos.ts';
+import { politicaDeDescuento, descuentoSiemprePidePin } from './politica-de-descuento.ts';
 
 /**
  * EL DESCUENTO DEL MOSTRADOR, con su tope y su supervisor (F-205, D-28 de la 2.4).
@@ -160,28 +161,53 @@ export async function descontarLaOrden(
   }
 
   await ctx.paso('descuentos_permitidos', () => exigirDescuentosPermitidos(ctx.tx, organizacionId));
+  // H-006 · La política del negocio: «siempre» (Don Poncho) o «sobre el tope» (el mostrador).
+  // H-019 · Y, aparte, si la firma va atada a la cuenta (el restaurante) o puede no traerla.
+  const { siemprePidePin: siempre, firmaAtadaALaCuenta } = await ctx.paso(
+    'politica_de_descuento',
+    () => politicaDeDescuento(ctx.tx, organizacionId),
+  );
   const carga = await ctx.paso('autorizar', async () => {
+    // Sólo «sobre el tope»: el tope REAL de quien pide, que va a la fila de la bitácora.
+    let topeDeQuienPide: TopeDePuesto | null = null;
+    if (!siempre) {
+      topeDeQuienPide = await topeDe(ctx, ctx.ambito.rol);
+      const veredicto = evaluarDescuento({
+        baseCentavos: base,
+        descuentoCentavos: descuento,
+        tope: topeDeQuienPide,
+      });
+      // Cabe en SU tope: se aplica sin autorización, y la auditoría dice que nadie la dio.
+      if (veredicto.veredicto === 'libre') return null;
+    }
     const leida =
       pedido.autorizacion === undefined
         ? null
         : leerAutorizacion(
             pedido.autorizacion,
             // DP-13.2 (D-5) y DP-14.2: firmada para ESTA cuenta, para un descuento y por ESTE monto.
+            // H-019 · Donde la cuenta existe antes del PIN (restaurante) la firma TRAE la cuenta, «siempre»
+            // o «sobre el tope». En el mostrador la orden nace en el mismo comando, después del PIN: la
+            // firma puede no traerla, y si la trae se comprueba abajo que sea ESTA orden. El monto, siempre.
             {
               organizacionId,
               solicitaEmpleoId: empleoId,
-              cuenta: ordenId,
+              ...(firmaAtadaALaCuenta ? { cuenta: ordenId } : {}),
               para: 'descuento',
               montoCentavos: descuento,
             },
             secreto(),
             ctx.ahora,
           );
-    if (leida === null) {
+    const esDeEstaOrden =
+      leida !== null && (leida.cuenta === undefined || leida.cuenta === ordenId);
+    if (leida === null || !esDeEstaOrden) {
       throw new ErrorDominio(
         'PUESTO_NO_OTORGABLE',
         pedido.autorizacion === undefined
-          ? 'Todo descuento lo autoriza un gerente, administrador o dueño con su PIN.'
+          ? siempre
+            ? 'Todo descuento lo autoriza un gerente, administrador o dueño con su PIN.'
+            : 'Ese descuento pasa de tu tope: lo autoriza un gerente, administrador o dueño con su PIN.'
           : 'La autorización venció o es de otra cuenta u otro monto: que quien autoriza teclee su PIN otra vez.',
       );
     }
@@ -210,11 +236,13 @@ export async function descontarLaOrden(
           autoriza_empleo_id: leida.supervisor,
           autoriza_rol: leida.rol,
           descuento_centavos: descuento,
-          // DP-14.2 · El tope propio de quien pide es CERO: nadie descuenta solo. Con las dos
-          // ramas en cero, el `check` de la 180 (supera el tope) se cumple con cualquier monto.
-          tope_centavos: 0n,
+          // «Siempre» (DP-14.2): el tope propio de quien pide es CERO, nadie descuenta solo; con las
+          // dos ramas en cero el `check` de la 180 (supera el tope) se cumple con cualquier monto.
+          // «Sobre el tope» (H-006): el tope REAL de quien pide, y el `check` se cumple porque el
+          // descuento pasó de él (`evaluarDescuento` no lo dio por libre).
+          tope_centavos: topeDeQuienPide?.topeCentavos ?? 0n,
           base_centavos: base,
-          tope_bp: 0,
+          tope_bp: topeDeQuienPide?.topeBp ?? 0,
           motivo: pedido.motivo,
           created_at: ctx.ahora,
         })
@@ -222,7 +250,7 @@ export async function descontarLaOrden(
     }
     return leida;
   });
-  const autorizadoPor = carga.supervisor;
+  const autorizadoPor = carga?.supervisor ?? null;
 
   // El reparto EXACTO entre líneas, en proporción a lo que cada una vale.
   const partes = repartirPorPesos(
@@ -256,8 +284,8 @@ export async function descontarLaOrden(
     baseCentavos: base,
     totalCentavos: totales.totalCentavos,
     autorizadoPor,
-    autorizadoRol: carga.rol,
-    autorizacion: carga.n,
+    autorizadoRol: carga?.rol ?? null,
+    autorizacion: carga?.n ?? null,
   };
 }
 
@@ -272,6 +300,12 @@ export interface QuienAutoriza {
 export interface ResultadoTopeDeDescuento {
   readonly topeCentavos: string;
   readonly topeBp: number;
+  /**
+   * H-006 · La política del negocio: `true`, todo descuento pide el PIN de un supervisor (Don
+   * Poncho); `false`, cada puesto descuenta hasta su tope y sólo por encima pide el PIN. La pantalla
+   * lo lee aquí para no adivinar; el servidor decide al aplicar.
+   */
+  readonly siempreConPin: boolean;
   /**
    * Los supervisores del negocio que pueden teclear su PIN aquí. Desde DP-14.2 incluye a la
    * persona que pregunta, si autoriza, y va primero: vuelve a teclear el suyo.
@@ -298,6 +332,9 @@ export const topeDeDescuento = definirComando<
   async ejecutar(ctx) {
     const { organizacionId, empleoId, rol } = ctx.ambito;
     const tope = await topeDe(ctx, rol);
+    const siempreConPin = await ctx.paso('politica_de_descuento', () =>
+      descuentoSiemprePidePin(ctx.tx, organizacionId),
+    );
     const supervisores = await ctx.paso('leer_supervisores', () =>
       ctx.tx
         .selectFrom('empleos')
@@ -315,6 +352,7 @@ export const topeDeDescuento = definirComando<
     return {
       topeCentavos: tope.topeCentavos.toString(),
       topeBp: tope.topeBp,
+      siempreConPin,
       quienesAutorizan: [...propio, ...otros],
     };
   },

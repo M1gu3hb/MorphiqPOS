@@ -15,6 +15,7 @@ import {
 } from '../pruebas/negocio-real.ts';
 import { comando } from '../produccion.ts';
 import { aplicarDescuento } from './descuento-de-mostrador.ts';
+import { fijarDescuentoSiemprePidePin } from './politica-de-descuento.ts';
 
 /**
  * F-205 · EL DESCUENTO QUE PASA EL TOPE SÓLO POR PORCENTAJE, contra Postgres (180).
@@ -29,6 +30,9 @@ import { aplicarDescuento } from './descuento-de-mostrador.ts';
  *
  * Desde DP-14.2 todo descuento pide la clave y el tope propio de quien pide se anota en cero:
  * la fila sigue entrando por el `check` de la 180, ahora con cualquier monto.
+ *
+ * H-006 · Esto es la política «siempre» (Don Poncho): la tienda de esta prueba la ENCIENDE antes de
+ * empezar, porque su valor por omisión (tienda) es «sobre el tope» y aquí se defiende la otra rama.
  *
  * El secreto con que se firma la autorización sale de `validarEntorno`, que en esta suite
  * no tiene el entorno entero del servidor: se sustituye sólo esa función, como en la
@@ -51,6 +55,15 @@ beforeAll(async () => {
   gerenteId = await sembrarCompanero(negocio, { nombre: 'Don Chuy', rol: 'gerente' });
   const sucursal = await sembrarSucursal(negocio, { terminales: ['Caja 1'] });
   ambito = ambitoDe(negocio, sucursal.sucursalId, sucursal.terminales[0] ?? null);
+  const duenoId = await sembrarCompanero(negocio, { nombre: 'La Dueña', rol: 'dueno' });
+  exigirOk(
+    await comando(fijarDescuentoSiemprePidePin, {
+      entrada: { siempre: true },
+      ambito: { ...ambito, rol: 'dueno', empleoId: duenoId },
+      idempotencyKey: clave(),
+    }),
+    'configuracion.descuento_siempre_pide_pin',
+  );
   await conTransaccion((tx) =>
     tx
       .insertInto('topes_descuento')

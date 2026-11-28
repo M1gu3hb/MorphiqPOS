@@ -13,6 +13,7 @@ import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 import { PinDeSupervisor, type Autorizada } from './PinDeSupervisor';
 import {
   autorizacionInservible,
+  descuentoPideElPin,
   descuentoQueSeReemplaza,
   elTopeCubre,
   hastaCuantoAutoriza,
@@ -28,6 +29,13 @@ import {
  * lo comprueba como al entrar y devuelve una autorización de dos minutos firmada para ESTA cuenta
  * y por ESTE monto: si la cajera cambia el monto, hay que autorizar otra vez. El límite es el
  * tope del puesto de quien autoriza, y el servidor lo vuelve a comprobar al aplicar.
+ *
+ * ── Dos modos, un solo diálogo (H-006) ───────────────────────────────────────
+ * Con `ordenId` (la cuenta del restaurante) la cuenta ya existe: se lee su descuento previo y la
+ * firma va atada a ELLA. Sin `ordenId` (el mostrador: tienda, cafetería, ferretería, estética) el
+ * descuento se elige ANTES de que exista la orden y viaja dentro del cobro: no se lee ninguna cuenta
+ * y la firma va sólo por el monto. En los dos, cuándo pide el PIN lo dice la POLÍTICA del negocio
+ * (`/api/venta/tope-de-descuento`): «siempre» (Don Poncho) o sólo lo que pasa del tope de quien cobra.
  */
 
 export interface DescuentoElegido {
@@ -42,6 +50,8 @@ export interface DescuentoElegido {
 interface Tope {
   readonly topeCentavos: string;
   readonly topeBp: number;
+  /** H-006 · La política del negocio: `true`, todo descuento pide PIN; `false`, sólo el que pasa del tope. */
+  readonly siempreConPin: boolean;
   readonly quienesAutorizan: readonly { readonly empleoId: string; readonly nombre: string }[];
 }
 
@@ -68,15 +78,19 @@ export function DescuentoDeVenta({
   base,
   onAplicar,
 }: {
-  /** DP-13.2 · La cuenta que se descuenta: la autorización del supervisor va atada a ella. */
-  readonly ordenId: string;
+  /**
+   * DP-13.2 · La cuenta que se descuenta: la autorización del supervisor va atada a ella. Sin ella
+   * (el mostrador) la orden aún no existe: no se lee ninguna cuenta y la firma va sólo por el monto.
+   */
+  readonly ordenId?: string;
   /** Lo que vale la venta antes del descuento, en centavos. */
   readonly base: number;
   /**
    * Aplica el descuento. Si lanza, el formulario dice por qué y, si lo que falló fue la
-   * autorización (tope, vencida o ya usada), la borra y pide el PIN otra vez.
+   * autorización (tope, vencida o ya usada), la borra y pide el PIN otra vez. En el mostrador basta
+   * con uno síncrono: el descuento se guarda en el cobro y se manda con él.
    */
-  readonly onAplicar: (descuento: DescuentoElegido) => Promise<void>;
+  readonly onAplicar: (descuento: DescuentoElegido) => Promise<void> | void;
 }) {
   const [tope, setTope] = useState<Tope | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -95,6 +109,8 @@ export function DescuentoDeVenta({
   const [autorizacion, setAutorizacion] = useState<Autorizada | null>(null);
 
   useEffect(() => {
+    // Sin cuenta (el mostrador) no hay descuento previo que leer.
+    if (ordenId === undefined) return undefined;
     const control = new AbortController();
     invocarComando<{ cotizacion: { descuentoCentavos: string } | null }>(
       '/api/venta/estado',
@@ -133,6 +149,17 @@ export function DescuentoDeVenta({
   const centavos =
     modo === 'importe' ? (importe ?? 0) : bp === null ? 0 : centavosDePorcentaje(base, bp);
   const valido = centavos > 0 && centavos < base;
+  // H-006 · Hasta que se lee la política no se sabe: se pide el PIN (lo más restrictivo).
+  const pideElPin =
+    tope === null ||
+    descuentoPideElPin(
+      {
+        siempreConPin: tope.siempreConPin,
+        tope: { topeCentavos: tope.topeCentavos, topeBp: tope.topeBp },
+      },
+      centavos,
+      base,
+    );
 
   if (tope === null) {
     return fallo === null ? (
@@ -144,10 +171,14 @@ export function DescuentoDeVenta({
 
   // El tope de ese PIN, si el servidor lo dijo: no se deja aplicar lo que no cubre.
   const cubre = autorizacion?.tope === undefined || elTopeCubre(centavos, base, autorizacion.tope);
-  const listo = valido && motivo.trim().length >= 4 && autorizacion !== null && cubre && !enviando;
+  const listo =
+    valido &&
+    motivo.trim().length >= 4 &&
+    (!pideElPin || (autorizacion !== null && cubre)) &&
+    !enviando;
 
   async function aplicar(): Promise<void> {
-    // `listo` ya exige la autorización: TypeScript la sabe no nula aquí.
+    // `listo` ya exige la autorización cuando el descuento pide PIN.
     if (!listo || enviandoRef.current) return;
     enviandoRef.current = true;
     setEnviando(true);
@@ -156,8 +187,10 @@ export function DescuentoDeVenta({
       await onAplicar({
         centavos,
         motivo: motivo.trim(),
-        autorizacion: autorizacion.token,
-        autorizo: autorizacion.nombre,
+        // Lo que cabe en el tope no lleva firma, aunque se haya tecleado un PIN antes de bajar el monto.
+        ...(!pideElPin || autorizacion === null
+          ? {}
+          : { autorizacion: autorizacion.token, autorizo: autorizacion.nombre }),
       });
     } catch (error: unknown) {
       // Tope, vencida o ya usada: esa autorización no sirve más; se pide el PIN otra vez.
@@ -248,21 +281,28 @@ export function DescuentoDeVenta({
       </div>
 
       <div className="flex flex-col gap-(--espacio-2)">
-        <Aviso
-          tono="atencion"
-          titulo="Todo descuento lo autoriza un gerente, administrador o dueño con su PIN."
-        />
-        {tope.quienesAutorizan.length === 0 ? (
+        {tope.siempreConPin ? (
+          <Aviso
+            tono="atencion"
+            titulo="Todo descuento lo autoriza un gerente, administrador o dueño con su PIN."
+          />
+        ) : (
+          <Aviso
+            tono="info"
+            titulo="Hasta tu tope se aplica solo; arriba, lo autoriza un gerente, administrador o dueño con su PIN."
+          />
+        )}
+        {!pideElPin ? null : tope.quienesAutorizan.length === 0 ? (
           <Vacio
             icono={<KeyRound />}
             titulo="No hay quién autorice."
             explicacion="Este negocio no tiene gerente, administrador ni dueño con PIN: no se puede descontar."
           />
         ) : !valido ? null : autorizacion === null ? (
-          // DP-13.2 (D-5) y DP-14.2: firmada para ESTA cuenta, para un descuento y por ESTE monto.
+          // DP-13.2 (D-5) y DP-14.2: firmada para un descuento y por ESTE monto; con cuenta, para ESA.
           <PinDeSupervisor
             key={centavos}
-            ordenId={ordenId}
+            {...(ordenId === undefined ? {} : { ordenId })}
             para="descuento"
             montoCentavos={centavos}
             quienesAutorizan={tope.quienesAutorizan}
@@ -278,6 +318,9 @@ export function DescuentoDeVenta({
               setAutorizacion(null);
             }}
           />
+        )}
+        {pideElPin || !valido ? null : (
+          <Aviso tono="exito" titulo="Cabe en tu tope: se aplica sin PIN." />
         )}
       </div>
 

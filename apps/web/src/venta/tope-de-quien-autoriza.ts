@@ -27,6 +27,22 @@ export function elTopeCubre(centavos: number, base: number, tope: TopeDelPin): b
   return descuento * CIEN_POR_CIENTO_BP <= BigInt(tope.topeBp) * BigInt(base);
 }
 
+/**
+ * H-006 · ¿Este descuento pide el PIN de un supervisor?
+ *
+ * Lo decide la política del negocio, que el servidor dice (`/api/venta/tope-de-descuento`): con
+ * «siempre» (Don Poncho) todo descuento lo pide; «sobre el tope» (el mostrador), sólo el que pasa
+ * del tope de quien cobra. Es la misma cuenta que hace el servidor al aplicar (`evaluarDescuento`):
+ * esto sólo evita preguntar de más o de menos.
+ */
+export function descuentoPideElPin(
+  politica: { readonly siempreConPin: boolean; readonly tope: TopeDelPin },
+  centavos: number,
+  base: number,
+): boolean {
+  return politica.siempreConPin || !elTopeCubre(centavos, base, politica.tope);
+}
+
 /** Lo que limita primero ESTE PIN en una cuenta: el porcentaje, los pesos, o nada (no autoriza). */
 export type AlcanceDelPin =
   | { readonly tipo: 'porcentaje'; readonly bp: number }

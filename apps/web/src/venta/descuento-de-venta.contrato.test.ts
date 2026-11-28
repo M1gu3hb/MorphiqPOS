@@ -22,6 +22,11 @@ const pin = leer('venta', 'PinDeSupervisor.tsx');
 const ajustes = leer('restaurante', 'AjustesDeLaCuenta.tsx');
 
 /** El cuerpo de `async function aplicar` del formulario, hasta el `return (` del componente. */
+/** El local que dice «este descuento pide PIN»: su nombre no se defiende, su uso sí. */
+const pide =
+  /const (\w+) =\s*tope === null \|\|\s*descuentoPideElPin\(/.exec(descuento)?.[1] ??
+  'NO_ENCONTRADO';
+
 const aplicar = descuento.slice(
   descuento.indexOf('async function aplicar()'),
   descuento.indexOf('return (\n    <form'),
@@ -48,8 +53,11 @@ describe('aplicar el descuento', () => {
     expect(descuento).toMatch(
       /const cubre =\s*autorizacion\?\.tope === undefined \|\| elTopeCubre\(centavos, base, autorizacion\.tope\);/,
     );
+    // H-006 · El PIN se exige cuando el descuento lo pide; lo que cabe en el tope no lo lleva.
     expect(descuento).toMatch(
-      /const listo =\s*valido && motivo\.trim\(\)\.length >= 4 && autorizacion !== null && cubre && !enviando;/,
+      new RegExp(
+        `const listo =\\s*valido &&\\s*motivo\\.trim\\(\\)\\.length >= 4 &&\\s*\\(!${pide} \\|\\| \\(autorizacion !== null && cubre\\)\\) &&\\s*!enviando;`,
+      ),
     );
     expect(descuento).toMatch(/<Button type="submit" disabled=\{!listo\}/);
   });
@@ -57,6 +65,49 @@ describe('aplicar el descuento', () => {
   it('el envío del formulario pasa por la misma función guardada', () => {
     expect(descuento).toMatch(
       /onSubmit=\{\(evento\) => \{\s*evento\.preventDefault\(\);\s*void aplicar\(\);/,
+    );
+  });
+});
+
+describe('H-006 · los dos modos del diálogo', () => {
+  it('sin cuenta (el mostrador) no lee /api/venta/estado: la guarda va antes de la lectura', () => {
+    const efecto = descuento.slice(
+      descuento.indexOf('useEffect(() => {'),
+      descuento.indexOf("'/api/venta/estado'"),
+    );
+    expect(efecto).toMatch(/if \(ordenId === undefined\) return undefined;/);
+  });
+
+  it('el PIN va atado a la cuenta SÓLO cuando hay cuenta, y siempre por el monto', () => {
+    expect(descuento).toMatch(/\{\.\.\.\(ordenId === undefined \? \{\} : \{ ordenId \}\)\}/);
+    expect(descuento).toMatch(/para="descuento"\s*montoCentavos=\{centavos\}/);
+  });
+
+  it('pide el PIN con «siempre» o cuando pasa del tope de quien cobra; sin saber la política, lo pide', () => {
+    expect(pide).not.toBe('NO_ENCONTRADO');
+    expect(descuento).toMatch(
+      /const \w+ =\s*tope === null \|\|\s*descuentoPideElPin\(\s*\{\s*siempreConPin: tope\.siempreConPin,/,
+    );
+    expect(descuento).toMatch(/tope: \{ topeCentavos: tope\.topeCentavos, topeBp: tope\.topeBp \}/);
+  });
+
+  it('lo que cabe en el tope se aplica SIN firma, aunque se haya tecleado un PIN antes', () => {
+    expect(aplicar).toMatch(
+      new RegExp(
+        `\\.\\.\\.\\(!${pide} \\|\\| autorizacion === null\\s*\\? \\{\\}\\s*: \\{ autorizacion: autorizacion\\.token, autorizo: autorizacion\\.nombre \\}\\)`,
+      ),
+    );
+  });
+
+  it('el aviso dice la política que el servidor dijo, no una que la pantalla adivina', () => {
+    expect(descuento).toMatch(/\{tope\.siempreConPin \? \(\s*<Aviso/);
+    expect(descuento).toMatch(/readonly siempreConPin: boolean;/);
+  });
+
+  it('la cuenta es opcional y quien aplica puede ser síncrono o devolver una promesa', () => {
+    expect(descuento).toMatch(/readonly ordenId\?: string;/);
+    expect(descuento).toMatch(
+      /readonly onAplicar: \(descuento: DescuentoElegido\) => Promise<void> \| void;/,
     );
   });
 });
@@ -88,5 +139,32 @@ describe('el cobro de la cuenta con descuento', () => {
     );
     expect(cuerpo).not.toMatch(/catch/);
     expect(ajustes).toMatch(/onAplicar=\{aplicar\}/);
+  });
+});
+
+/**
+ * H-019 (B-1 del revisor) · Los subtítulos del diálogo en tienda, cafetería y ferretería no prometen
+ * «hasta tu tope se aplica solo»: con «todo descuento pide PIN» encendido eso era mentira. Quien dice
+ * lo que pasa es el aviso del propio diálogo, que lee la política del servidor (`siempreConPin`).
+ */
+describe('los subtítulos del diálogo no prometen una regla que el negocio puede apagar', () => {
+  const pantallas = [
+    ['la tienda', leer('abarrotes', 'Cobrar.tsx')],
+    ['la cafetería', leer('cafeteria', 'Cobrar.tsx')],
+    ['la ferretería', leer('ferreteria', 'Mostrador.tsx')],
+  ] as const;
+
+  it.each(pantallas)(
+    '%s no afirma que el descuento «se aplica solo» hasta el tope',
+    (_n, codigo) => {
+      expect(codigo).not.toMatch(/se aplica solo/);
+      expect(codigo).toMatch(/Va sobre toda la venta; si hace falta el PIN de un supervisor/);
+    },
+  );
+
+  it('el aviso que sí dice la regla lee la política del servidor, en sus dos formas', () => {
+    expect(descuento).toMatch(/tope\.siempreConPin \? \(\s*<Aviso\s+tono="atencion"/);
+    expect(descuento).toMatch(/Todo descuento lo autoriza/);
+    expect(descuento).toMatch(/Hasta tu tope se aplica solo/);
   });
 });

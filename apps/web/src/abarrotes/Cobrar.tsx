@@ -141,7 +141,10 @@ const TITULOS: Readonly<Record<Exclude<Panel['tipo'], 'alta'>, readonly [string,
   cliente: ['A quién', 'El fiado va a nombre de alguien: elígelo antes de cobrar.'],
   abono: ['Abono de fiado', 'Entra a su cuenta, no a la venta.'],
   espera: ['Apartar o retomar', 'La venta apartada se retoma con su número.'],
-  descuento: ['Descuento', 'Hasta tu tope se aplica solo; arriba, lo autoriza un supervisor.'],
+  descuento: [
+    'Descuento',
+    'Va sobre toda la venta; si hace falta el PIN de un supervisor, se pide abajo.',
+  ],
   casco: ['Casco', 'El depósito entra al cajón y no es venta: vuelve cuando traen el envase.'],
 };
 
