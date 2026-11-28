@@ -49,8 +49,20 @@ export function empleosDePlataforma(valores: unknown): readonly string[] {
   return leido.success ? leido.data.empleos : [];
 }
 
+/** La clave de la configuración que dice que este negocio es el ESPEJO de una presentación. */
+const CLAVE_DEL_ESPEJO = 'presentacion_espejo_de';
+
+/** ¿Este documento de configuración es el de un espejo de presentación? (lo que lee la sesión) */
+function esDeUnEspejo(valores: unknown): boolean {
+  if (typeof valores !== 'object' || valores === null || Array.isArray(valores)) return false;
+  const de = (valores as Record<string, unknown>)[CLAVE_DEL_ESPEJO];
+  return typeof de === 'string' && de !== '';
+}
+
 /**
- * ¿Este empleo es de plataforma HOY? Marcado en el documento Y activo, en una sola lectura.
+ * ¿Este empleo es de plataforma HOY? Marcado en el documento Y activo, en una sola lectura, y en un
+ * negocio que no sea el espejo de una presentación (PAR-2 H-032: el espejo copia las filas del
+ * negocio, y con ellas la marca del empleo gemelo; no por eso el espejo es de plataforma).
  * Un empleo que no existe en este negocio, o está desactivado, no lo es.
  */
 async function esDePlataformaVigente(
@@ -65,7 +77,11 @@ async function esDePlataformaVigente(
     .where('e.id', '=', empleoId)
     .where('e.organizacion_id', '=', organizacionId)
     .executeTakeFirst();
-  return fila?.activo === true && empleosDePlataforma(fila.valores).includes(empleoId);
+  return (
+    fila?.activo === true &&
+    !esDeUnEspejo(fila.valores) &&
+    empleosDePlataforma(fila.valores).includes(empleoId)
+  );
 }
 
 /** ¿Este empleo es de plataforma en este negocio? Para la sesión (fuera de transacción). */
@@ -73,16 +89,31 @@ export function leerEsDePlataforma(organizacionId: string, empleoId: string): Pr
   return esDePlataformaVigente(obtenerDb(), organizacionId, empleoId);
 }
 
+const SOLO_DE_PLATAFORMA = {
+  codigo: 'SIN_PERMISO',
+  mensaje: 'Esto sólo lo hace el usuario de plataforma de Morphiq.',
+} as const;
+
+/**
+ * PAR-2 H-032 (R11) · La plataforma sólo actúa en su sesión directa: una sesión DELEGADA (el dueño
+ * general trabajando en un negocio, `ambito.presentador`) no es de plataforma aunque el empleo en
+ * que trabaja tenga la marca. Sale de la sesión que armó el servidor, nunca de la entrada.
+ */
+function exigirSesionDirecta(ambito: Ambito): void {
+  if (ambito.presentador !== undefined)
+    throw new Rechazo('SIN_PERMISO', 'denegado', SOLO_DE_PLATAFORMA);
+}
+
 /**
  * Dentro de la transacción del comando, antes de leer o borrar nada: si quien llama no es de
- * plataforma, 403 `SIN_PERMISO` con su rastro de «denegado», como un rol que no alcanza.
+ * plataforma —o lo es pero en una sesión delegada o en un espejo de presentación—, 403
+ * `SIN_PERMISO` con su rastro de «denegado», como un rol que no alcanza. ES EL ÚNICO SITIO donde
+ * se decide: todos los comandos de plataforma pasan por aquí.
  */
 export async function exigirPlataforma(tx: Transaccion, ambito: Ambito): Promise<void> {
+  exigirSesionDirecta(ambito);
   if (!(await esDePlataformaVigente(tx, ambito.organizacionId, ambito.empleoId))) {
-    throw new Rechazo('SIN_PERMISO', 'denegado', {
-      codigo: 'SIN_PERMISO',
-      mensaje: 'Esto sólo lo hace el usuario de plataforma de Morphiq.',
-    });
+    throw new Rechazo('SIN_PERMISO', 'denegado', SOLO_DE_PLATAFORMA);
   }
 }
 
@@ -149,6 +180,7 @@ export const marcarPlataforma = definirComando<
   paquetes: PAQUETES_TODOS,
   entrada: z.object({}),
   async ejecutar(ctx) {
+    exigirSesionDirecta(ctx.ambito);
     const { organizacionId, empleoId } = ctx.ambito;
     const actual = await leerDocumentoConCandado(ctx.tx, organizacionId);
     const empleos = empleosDePlataforma(actual?.valores ?? null);

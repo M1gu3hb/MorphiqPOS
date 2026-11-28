@@ -2,9 +2,17 @@
 export interface ReglaDeFuga {
   readonly id: string;
   readonly nombre: string;
-  readonly alcance: 'todo' | 'produccion';
+  readonly alcance: 'todo' | 'superficie';
   readonly regex: RegExp;
   readonly soloCodigo?: boolean;
+  readonly normaliza?: boolean;
+  readonly enNombre?: boolean;
+}
+
+export interface HistoricoDeFuga {
+  readonly ruta: RegExp;
+  readonly reglas: 'todas' | readonly string[];
+  readonly porque: string;
 }
 
 export interface ArchivoAnalizado {
@@ -26,11 +34,13 @@ export interface ExcepcionDeFuga {
   readonly porque: string;
 }
 
-export const EXENTOS_DE_RAIZ: readonly RegExp[];
+export const HISTORICOS: readonly HistoricoDeFuga[];
 export const REGLAS: readonly ReglaDeFuga[];
 export function esDeProduccion(ruta: string): boolean;
 export function esLineaDeComentario(linea: string): boolean;
-export function contarLineas(texto: string, regex: RegExp, soloCodigo?: boolean): number;
+export function contarCoincidencias(texto: string, regla: ReglaDeFuga): number;
+export function esSuperficieVigilada(ruta: string): boolean;
+export function normalizar(texto: string): string;
 export function analizar(
   archivos: readonly ArchivoAnalizado[],
   reglas?: readonly ReglaDeFuga[],

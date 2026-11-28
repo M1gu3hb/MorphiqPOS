@@ -7,7 +7,8 @@ import { leerEsDePlataforma } from './plataforma.ts';
  *
  * `es_plataforma` es un RÓTULO que la pantalla usa para enseñar o esconder los botones que borran
  * en masa; la barrera de verdad es `exigirPlataforma`, que el servidor vuelve a exigir dentro de
- * cada comando de mantenimiento, con el ámbito de la sesión y sin leer este campo (R11).
+ * cada comando de mantenimiento, con el ámbito de la sesión y sin leer este campo (R11). Y allí mismo
+ * (H-032) se niega una sesión delegada o la de un espejo, aunque el empleo tenga la marca.
  *
  * El mantenimiento no se hace desde un espejo: en una sesión del modo presentación (el contexto
  * espejo del negocio) o delegada (el dueño general trabajando en otro negocio) el rótulo es siempre

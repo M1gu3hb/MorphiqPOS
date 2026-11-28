@@ -38,6 +38,11 @@ on:
         type: boolean
         default: false
 
+# Sólo lectura del contenido: ningún paso escribe en el repositorio, las incidencias ni los paquetes
+# (las subidas de artefactos no usan el token). Un paso que necesite más lo pide en SU trabajo.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
