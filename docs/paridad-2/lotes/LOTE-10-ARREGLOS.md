@@ -77,3 +77,77 @@ La lectura de comandos y rutas salió a `scripts/lib/comandos-conectados.mjs` (c
 
 - H-032: `exigirPlataforma` de `donponcho/main` no mira `presentador` ni el espejo; si DP adopta modo presentación o dueño general, debe traer este cambio y sus cuatro pruebas.
 - H-033: la puerta de fuga es del maestro. De `verify:acople` DP puede tomar `comandos-conectados.mjs` tal cual (una ruta o un ayudante que sólo nombra un comando en un comentario no lo conecta) y el `permissions: contents: read` del flujo de CI.
+
+---
+
+## 6 · Segunda vuelta (PAR-2.L10B.8 a .10)
+
+Rama `par2/lote-10-arreglos`, base `par2_l10b` (recreada desde cero y migrada: 130 migraciones). La rama ya estaba al día con `paridad-2` (el `git merge paridad-2` fue un avance directo: no hay commit de unión). Atiende los hallazgos del escéptico (E1 a E11) y del revisor (R-1 a R-8) y las decisiones de la dirección.
+
+### 6.1 · `verify:acople` (E1, E2, R-2, R-4) · commit PAR-2.L10B.8
+
+| Hallazgo | Qué se hizo                                                                                                                                                                                                                      | Prueba (`scripts/lib/comandos-conectados.test.ts`)                                                                                                 |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1, R-4  | Las RUTAS pasan por `nombresImportadosYUsados` (import Y uso), igual que los ayudantes. `void x`, `typeof x` (sin llamarlo), `export { x }` y una variable local homónima no conectan; `import * as m` con `m.comando` usado sí. | 7 pruebas rojas antes (import sin usar, `void`, `typeof`, reexportación con `from`, reexportación de lo importado, variable local, import de tipo) |
+| E2       | `DECLARACION_DE_COMANDO` es la MISMA expresión para `verify:acople` y para `generar-catalogo-comandos.mjs` (una sola fuente): ve `definirComandoPublico<`, `definirComando(` sin genérico y `definirComando <`.                  | 3 formas + una prueba que exige que el catálogo use la constante                                                                                   |
+| R-2      | `IMPORTACION` lineal: la clase se come los espacios (ya no hay `\s+` pegado a una clase que también casa espacios).                                                                                                              | 5,000 espacios, `import {` + 5,000 espacios y 5,000 `import ` seguidos, cada uno en menos de 1 s. Antes: la prueba no terminaba (agotó los 100 s)  |
+
+Evidencia: `pnpm exec vitest run scripts/lib/comandos-conectados.test.ts` pasó de 7 rojas más una colgada (salida 124 a los 100 s) a `30 passed (30)` en 10 s. Sobre el árbol real, la lectura reporta los 6 comandos «sólo por guion» que `COMANDOS_SOLO_POR_GUION` ya declara y ningún huérfano más.
+
+Mutantes (contra el archivo real, restaurado desde copia): rutas por identificador suelto, 7 rojas · sin `sinUsosFalsos`, 3 rojas · declaración sólo con `<`, 1 roja · sin namespace, 1 roja · `IMPORTACION` vieja, 1 roja. Inocuo (línea en blanco y renombrar `escapar`): 30 verdes.
+
+### 6.2 · `verify:fuga` (E3, E4, E6, R-3, R-7, R-8) · commit PAR-2.L10B.9
+
+- FUGA-01 se busca sobre el TEXTO COMPLETO (el nombre partido por un salto de línea o por varias líneas con sangría se detecta) y la normalización decodifica además `\u{…}`, `\xNN`, entidades HTML numéricas y con nombre (`&#111;`, `&#x6f;`, `&nbsp;`), `%XX`; entre las dos palabras valen también una barra y una etiqueta HTML (`<b>`, `<br/>`). Se busca también en la RUTA completa (`carpeta/archivo`).
+- Los comentarios se QUITAN con un limpiador (el de `comandos-conectados` para JS/TS/CSS, que respeta cadenas; expresiones simples para md, json, svg, yml): un `/* */` al inicio de la línea ya no esconde el código que le sigue. FUGA-03 no distingue mayúsculas, ve un platillo como texto de un nodo JSX y dentro de una plantilla de varias líneas (sólo si la plantilla abre tras `=`, `(`, `,`, `:`, `[`, `?`, `+` o `>`: sin eso, dos comillas invertidas de una nota de Markdown o de un YAML se leían como una plantilla).
+- Los HISTÓRICOS se declaran por RUTA EXACTA; sólo `docs/paridad-2/` y `scripts/paridad-2/` van por prefijo. `docs/paridad-2/` y `DECISIONES.md` siguen exentos de FUGA-01 y FUGA-02 (en `docs/paridad-2/` la prosa y los datos quedan exentos de todo, y el CÓDIGO sólo de 01 y 02); `scripts/paridad-2/` sólo de 01, 02 y 06. La prueba fija la lista completa: crecer exige tocarla.
+- R-7: los mensajes dicen «coincidencia(s)».
+- Estado de la lista de excepciones: de 100 entradas y suma 150 a 99 entradas y suma 149 (máximos de la prueba bajados a 99 y 149). La regla nueva encontró fugas REALES, que se ARREGLARON, no se exceptuaron: los ejemplos de estaciones del heredado (`EstacionesAyuda.jsx` y los dos de `EstacionesPreparacionSection.jsx`, que cambian «barbacoa» por «parrilla»; se fue su excepción) y, en `scripts/paridad-2/`, la clave `dp` de los puntos (ahora `cliente`) y las tres URL del repositorio del cliente (ahora «la URL del repositorio del cliente»).
+
+LÍMITES DECLARADOS (también en el comentario del módulo): homóglifos (una «о» cirílica o griega por una «o»), base64 o cifrado, cadenas partidas en dos literales o armadas en ejecución, siglas letra a letra, archivos binarios y de más de 4 MiB. Tampoco hay regla para RFC, dirección o teléfono del cliente (E5): no se pudieron leer sus datos reales.
+
+Evidencia: `pnpm exec vitest run scripts/lib/fuga-del-cliente.test.ts` pasó de 21 rojas de 60 a `60 passed (60)`. Antes de arreglar las fugas reales, `verify:fuga --listar` daba 105 pares archivo·regla contra 100 antes; ahora `✓ Sin fugas del cliente: 4152 archivos, 6 reglas, 99 excepciones`. Tiempo: el listado en frío tardó 1 m 22 s antes del cambio; la puerta completa tardó 6,6 s en caliente y 17,6 s en la corrida de cierre (la lentitud en frío es de disco, no del algoritmo).
+
+Mutantes (restaurados desde copia): sin etiqueta en el separador, 2 rojas · sin barra, 2 · sin entidades numéricas, 2 · comentarios sin quitar, 2 · FUGA-03 sin mayúsculas, 1 · sin `%XX`, 1 · sin `\xNN`, 1 · conteo por líneas, 3 · un histórico por prefijo ancho, 2 · `sinCodigo` ignorado, 1. Inocuo (renombrar `ENTIDADES` y línea en blanco): 60 verdes.
+
+### 6.3 · H-032 (E7, E8, E9, R-5, R-6) · commit PAR-2.L10B.10
+
+- `marcar_plataforma` también se niega en un espejo (E9, R-6) y no escribe la marca.
+- Una sola lectura de «es espejo» (R-5): `presentacion/espejo-de.ts` (una hoja, sin ciclos) exporta `espejoDe`, y la usan `presentacion/espejo.ts` (que la reexporta) y `mantenimiento/plataforma.ts`.
+- Mensaje propio (E8) para una sesión delegada o un espejo: «El mantenimiento de plataforma no se hace desde una sesión delegada ni desde el espejo de la presentación.» Sin marca, sigue el genérico.
+- La prueba (c) ya no lleva la aserción de relleno: comprueba que la marca sigue puesta tras los nueve comandos.
+- Pruebas nuevas: (e) marcar en un espejo, (f) un espejo con clave vacía NO es espejo, (g) el empleo se busca en la organización que se pregunta.
+
+Mutantes (restaurados desde copia; integración de `plataforma.integracion.test.ts`, 11 pruebas): quitar el `where` por organización del empleo, 1 roja (vivo en la primera vuelta) · espejo con clave vacía, 1 roja (vivo) · `marcar` sin negar espejo, 1 · `exigirPlataforma` sin negar espejo, 1 · mensaje genérico en sesión ajena, 1. Inocuo (línea en blanco): 11 verdes.
+
+### 6.4 · H-046
+
+`pnpm exec tsc --noEmit -p tsconfig.json` en la raíz: antes `error TS6053: File '…/scripts/lib/plan-del-menu.test.ts' not found` (el archivo lo quitó PAR-2.L8.1, a propósito). Se quitó la entrada de `files`. Al quitarla apareció un segundo error que ocultaba el primero (`TS7016` en `guiones-de-produccion.integracion.test.ts` por importar `guarda-de-negocio.mjs` sin tipos): se resolvió con la misma convención que ya usa `guarda-de-negocio.test.ts` (`// @ts-expect-error` sobre el import de un `.mjs` sin tipos). Ahora el `tsc` de la raíz sale en 0.
+
+### 6.5 · Cierre
+
+| Comando                                                                                      | Resultado                                                                                                                                         |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm exec vitest run scripts packages/app/src/mantenimiento packages/app/src/presentacion`  | 686 de 687 con una prueba de `unidades.test.ts` que agotó 5 s por carga de la máquina; aislada, `11 passed (11)` (la misma que ya vio el revisor) |
+| integración de `packages/app/src/mantenimiento` y `presentacion` contra `par2_l10b` recreada | `74 passed (74)`                                                                                                                                  |
+| `pnpm verify:fuga`                                                                           | `✓ Sin fugas del cliente: 4152 archivos, 6 reglas, 99 excepciones` (17,6 s)                                                                       |
+| `pnpm verify:matriz`                                                                         | al día: 284 rutas de comando, 208 de aislamiento                                                                                                  |
+| `pnpm verify:cobertura`                                                                      | `✓ Cobertura completa`                                                                                                                            |
+| `pnpm verify:pruebas`                                                                        | `866 unitarias en la puerta correcta, 232 de integración cubiertas`                                                                               |
+| `pnpm typecheck`                                                                             | 7 de 7 tareas, salida 0                                                                                                                           |
+| `pnpm exec tsc --noEmit -p tsconfig.json` (raíz)                                             | salida 0                                                                                                                                          |
+
+### 6.6 · Lo que NO cerré
+
+- E5 (RFC, dirección, teléfono del cliente) y los homóglifos, base64 y cadenas armadas: límite declarado, no regla.
+- E10 (`quitar_bloqueo_de_operacion` sin exigir plataforma ni sesión directa): sigue como estaba, por decisión de la primera vuelta; no tiene ruta HTTP.
+- `resetearDemo` y otros comandos masivos fuera de `mantenimiento/`: no se revisaron.
+- E11: sólo informativo (tiempo de `verify:fuga`).
+- Un `@ts-expect-error` nuevo (la convención de los `.mjs` sin tipos) en lugar de escribir el `.d.mts` completo de `guarda-de-negocio.mjs`, que obligaría a retocar `guarda-de-negocio.test.ts`.
+- FUGA-03 en JSX sólo ve el texto que sigue a una etiqueta cerrada con `>` sin `>` dentro de sus atributos (una flecha `=>` en un atributo lo despista).
+
+### 6.7 · También le aplica a Don Poncho
+
+- Si adopta `verify:acople`, que traiga `DECLARACION_DE_COMANDO` y la lectura de rutas por import y uso.
+- Si adopta modo presentación o dueño general: `espejo-de.ts`, la negativa de `marcar_plataforma` en un espejo y las pruebas (e), (f) y (g).
+- Las reglas de fuga son del maestro; DP puede ver en esta sección los formatos que ya no se burlan.

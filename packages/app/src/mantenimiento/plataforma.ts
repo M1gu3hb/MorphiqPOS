@@ -76,7 +76,7 @@ async function leerEstadoDelEmpleo(
     .where('e.id', '=', empleoId)
     .where('e.organizacion_id', '=', organizacionId)
     .executeTakeFirst();
-  return fila === undefined ? null : { activo: fila.activo === true, valores: fila.valores };
+  return fila === undefined ? null : { activo: fila.activo, valores: fila.valores };
 }
 
 /** ¿El empleo está marcado en el documento Y activo? (sin mirar si el negocio es un espejo) */
