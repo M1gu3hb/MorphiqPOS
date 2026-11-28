@@ -114,6 +114,9 @@ export function folioVisible(
   const separado = separar(serie, folio);
   if (separado.numero === '') return '';
   const prefijo = prefijoDeLosFolios(configuracion);
+  // R3 · un folio que ya trae el prefijo del negocio no se viste otra vez.
+  const tal = separado.compuesto ?? separado.numero;
+  if (prefijo !== null && yaVestido(tal, prefijo)) return tal;
   if (prefijo !== null && NUMERO.test(separado.numero)) {
     if (separado.serie === SERIE_DE_CUENTAS) {
       return `${prefijo}-${conCeros(separado.numero, CIFRAS_DE_CUENTAS)}`;
@@ -127,6 +130,26 @@ export function folioVisible(
   // tal como las sirve el servidor. Un número sin serie conocida se queda como viene.
   const tieneSerie = separado.compuesto !== null || separado.serie !== '';
   return prefijo !== null && tieneSerie ? `${prefijo}-${comoSeGuardo}` : comoSeGuardo;
+}
+
+/** ¿El texto ya es un folio vestido con este prefijo («DP-01001», «DPC-0101», «DP-REM-114»)? */
+function yaVestido(texto: string, prefijo: string): boolean {
+  const mayusculas = texto.toUpperCase();
+  if (mayusculas.startsWith(`${prefijo}-`)) {
+    return /^[A-Z]{2,4}-\d{5,}$/.test(mayusculas) || /^[A-Z]{2,4}-[A-Z]{1,6}-\d+$/.test(mayusculas);
+  }
+  return mayusculas.startsWith(`${prefijo}C-`) && /^[A-Z]{3,5}-\d{4,}$/.test(mayusculas);
+}
+
+/**
+ * El folio de OTRO emisor (la nota o factura del proveedor, el rótulo de un rollo, una referencia
+ * externa), listo para pintar: tal como se capturó, sin prefijo del negocio ni serie. Vacío si no
+ * hay. Es lo contrario de `folioVisible`, que sólo viste los folios que el negocio emite.
+ */
+export function folioAjeno(folio: string | number | bigint | null | undefined): string {
+  return typeof folio === 'string' || typeof folio === 'number' || typeof folio === 'bigint'
+    ? String(folio).trim()
+    : '';
 }
 
 function comoLoDiceElSitio(separado: FolioSeparado, comoHoy: ComoHoy): string {
@@ -158,8 +181,9 @@ export function coincideConElFolio(
   const prefijo = prefijoDeLosFolios(configuracion);
   if (prefijo === null) return false;
   if (separado.serie === SERIE_DE_CUENTAS) return letras === prefijo;
-  if (separado.serie === SERIE_DE_CORTES) return letras === `${prefijo}C`;
-  return false;
+  if (separado.serie === SERIE_DE_CORTES && letras === `${prefijo}C`) return true;
+  // A-65 · «ZZ-REM-114»: el prefijo delante de cualquier otra serie.
+  return separado.serie !== '' && letras === `${prefijo}${separado.serie}`;
 }
 
 export interface FolioEntendido {

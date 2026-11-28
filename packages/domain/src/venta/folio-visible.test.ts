@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   coincideConElFolio,
+  folioAjeno,
   entenderElFolio,
   folioVisible,
   prefijoDeFolioValido,
@@ -194,5 +195,69 @@ describe('entenderElFolio (lo que se teclea para buscar o devolver)', () => {
     for (const malo of ['', '  ', 'DP', '12a', '-3', '3-A']) {
       expect(entenderElFolio(malo, DP), malo).toBeNull();
     }
+  });
+});
+
+const ZZ: ConFolios = { folios: { prefijo: 'ZZ' } };
+
+describe('R3 · el formateador no viste dos veces', () => {
+  const ENTRADAS: readonly (readonly [string | null, string | number])[] = [
+    ['A', '1001'],
+    ['CC', '2'],
+    ['A', 3],
+    [null, 'A-3'],
+    [null, 'CC-2'],
+    [null, 'REM-114'],
+    ['REM', '114'],
+    [null, 'T-12'],
+  ];
+
+  it('un folio ya vestido sale igual: f(f(x)) = f(x), con serie o sin ella', () => {
+    for (const [serie, folio] of ENTRADAS) {
+      const una = folioVisible(serie, folio, ZZ);
+      expect(folioVisible(null, una, ZZ), `${serie}/${folio}`).toBe(una);
+      expect(folioVisible(serie, una, ZZ), `${serie}/${folio} con serie`).toBe(una);
+    }
+  });
+
+  it('las formas vestidas concretas no se repiten', () => {
+    expect(folioVisible(null, 'ZZ-01001', ZZ)).toBe('ZZ-01001');
+    expect(folioVisible(null, 'ZZC-0002', ZZ)).toBe('ZZC-0002');
+    expect(folioVisible(null, 'ZZ-REM-114', ZZ)).toBe('ZZ-REM-114');
+  });
+
+  it('sin prefijo no se toca nada', () => {
+    expect(folioVisible(null, 'ZZ-01001', SIN)).toBe('ZZ-01001');
+  });
+});
+
+describe('R7 · coincideConElFolio entiende el prefijo en todas las series', () => {
+  it('«ZZ-REM-114» nombra exactamente la remisión 114, con o sin guion y en minúsculas', () => {
+    expect(coincideConElFolio('ZZ-REM-114', 'REM', '114', ZZ)).toBe(true);
+    expect(coincideConElFolio('zzrem114', 'REM', '114', ZZ)).toBe(true);
+    expect(coincideConElFolio('REM-114', 'REM', '114', ZZ)).toBe(true);
+    expect(coincideConElFolio('ZZ-REM-114', null, 'REM-114', ZZ)).toBe(true);
+  });
+
+  it('no confunde series, números ni negocios', () => {
+    expect(coincideConElFolio('ZZ-REM-115', 'REM', '114', ZZ)).toBe(false);
+    expect(coincideConElFolio('ZZ-CR-114', 'REM', '114', ZZ)).toBe(false);
+    expect(coincideConElFolio('ZZ-REM-114', 'REM', '114', SIN)).toBe(false);
+    expect(coincideConElFolio('QQ-REM-114', 'REM', '114', ZZ)).toBe(false);
+  });
+});
+
+describe('R2 · el folio ajeno se pinta tal como se capturó', () => {
+  it('no antepone el prefijo del negocio ni cambia el número', () => {
+    expect(folioAjeno('F-0012')).toBe('F-0012');
+    expect(folioAjeno('A-123')).toBe('A-123');
+    expect(folioAjeno('  R-115 ')).toBe('R-115');
+    expect(folioAjeno(115)).toBe('115');
+  });
+
+  it('vacío o nulo es vacío: quien lo pinta dice «sin folio»', () => {
+    expect(folioAjeno(null)).toBe('');
+    expect(folioAjeno(undefined)).toBe('');
+    expect(folioAjeno('   ')).toBe('');
   });
 });
