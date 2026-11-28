@@ -136,7 +136,14 @@ try {
     resultado = await ejecutor.emitirTanda({ archivo: emitir, ensayo });
   } else if (projectRef !== undefined && projectRef.length > 0) {
     console.log(`  proyecto Supabase vinculado "${projectRef}"`);
-    resultado = await ejecutor.migrarVinculado({ projectRef, cliPath, ensayo });
+    resultado = await ejecutor.migrarVinculado({
+      projectRef,
+      cliPath,
+      ensayo,
+      informar: (texto) => {
+        console.log(texto);
+      },
+    });
   } else {
     const cliente = await import('../src/cliente.ts');
     cerrar = cliente.cerrarDb;

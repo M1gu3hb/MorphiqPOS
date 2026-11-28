@@ -29,8 +29,13 @@ import { exigirVinculoDelMaestro, migrarVinculado, resolverCli } from './ejecuto
  * La CLI es SIMULADA: una copia de node con un precargador que registra los argumentos y contesta
  * con un ledger vacío. Sin red.
  */
+// Lanza procesos (la CLI simulada es una copia de node): con la máquina cargada tarda más de 5 s.
+vi.setConfig({ testTimeout: 90_000 });
+
 const EJECUTOR = fileURLToPath(new URL('./ejecutor.ts', import.meta.url));
 const NOMBRE_DE_LA_CLI = process.platform === 'win32' ? 'supabase.exe' : 'supabase';
+
+const ignorar = (): void => undefined;
 
 let carpeta = '';
 let cliSimulada = '';
@@ -85,7 +90,7 @@ async function conLaCliSimulada<T>(trabajo: () => T | Promise<T>): Promise<T> {
       ['NODE_OPTIONS', antes.opciones],
       ['CLI_SIMULADA_REGISTRO', antes.registro],
     ] as const) {
-      if (valor === undefined) delete process.env[clave];
+      if (valor === undefined) Reflect.deleteProperty(process.env, clave);
       else process.env[clave] = valor;
     }
   }
@@ -160,16 +165,14 @@ describe('exigirVinculoDelMaestro · el vínculo guardado de la CLI', () => {
 describe('migrarVinculado con una CLI simulada', () => {
   it('pasa el ref explícito del maestro en CADA llamada y dice el ref y la CLI', async () => {
     const dicho: string[] = [];
-    const espia = vi.spyOn(console, 'log').mockImplementation((...partes: unknown[]) => {
-      dicho.push(partes.map(String).join(' '));
-    });
-    try {
-      await conLaCliSimulada(() =>
-        migrarVinculado({ projectRef: PROYECTO_DEL_MAESTRO, cliPath: cliSimulada, ensayo: true }),
-      );
-    } finally {
-      espia.mockRestore();
-    }
+    await conLaCliSimulada(() =>
+      migrarVinculado({
+        projectRef: PROYECTO_DEL_MAESTRO,
+        cliPath: cliSimulada,
+        ensayo: true,
+        informar: (texto) => dicho.push(texto),
+      }),
+    );
     const llamadas = llamadasRegistradas();
     expect(llamadas.length).toBeGreaterThanOrEqual(2);
     for (const argumentos of llamadas) {
@@ -186,7 +189,12 @@ describe('migrarVinculado con una CLI simulada', () => {
   it('un ref que no es el del maestro se niega ANTES de lanzar la CLI', async () => {
     await expect(
       conLaCliSimulada(() =>
-        migrarVinculado({ projectRef: 'zzzzzzzzzzzzzzzzzzzz', cliPath: cliSimulada, ensayo: true }),
+        migrarVinculado({
+          projectRef: 'zzzzzzzzzzzzzzzzzzzz',
+          cliPath: cliSimulada,
+          ensayo: true,
+          informar: ignorar,
+        }),
       ),
     ).rejects.toThrow(/no es el del maestro/);
     expect(llamadasRegistradas()).toEqual([]);
@@ -199,6 +207,7 @@ describe('migrarVinculado con una CLI simulada', () => {
           projectRef: PROYECTO_DEL_MAESTRO,
           cliPath: process.execPath,
           ensayo: true,
+          informar: ignorar,
         }),
       ),
     ).rejects.toThrow(/supabase/);
@@ -216,7 +225,7 @@ describe('migrarVinculado con una CLI simulada', () => {
       /exigirProyectoVinculadoDelMaestro\(/,
       /exigirVinculoDelMaestro\(/,
       /resolverCli\(/,
-      /console\.log\(/,
+      /opciones\.informar\(/,
     ]) {
       const donde = cuerpo.search(antes);
       expect(donde, String(antes)).toBeGreaterThan(-1);

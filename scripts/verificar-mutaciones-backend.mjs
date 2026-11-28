@@ -996,7 +996,8 @@ comprobarMutacion({
   archivoTemporal: 'ensayar-restauracion.mjs',
   variable: 'MORPHIQPOS_RESTORE_DRILL_SOURCE_PATH',
   prueba: PRUEBA_RESTAURACION,
-  transformar: (codigo) => codigo.replace('exigirProyectoVinculadoDelMaestro(proyecto)', 'proyecto'),
+  transformar: (codigo) =>
+    codigo.replace('exigirProyectoVinculadoDelMaestro(proyecto)', 'proyecto'),
 });
 comprobarMutacion({
   nombre: 'destino de restauracion sin migraciones controladas',

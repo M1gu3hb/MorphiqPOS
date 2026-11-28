@@ -289,7 +289,7 @@ function archivosDe(carpeta: string, salida: string[] = []): string[] {
       if (!['node_modules', 'dist', '.next', 'test-results'].includes(entrada.name)) {
         archivosDe(ruta, salida);
       }
-    } else if (/\.(mjs|cjs|ts)$/.test(entrada.name) && !/\.test\.ts$/.test(entrada.name)) {
+    } else if (/\.(mjs|cjs|ts)$/.test(entrada.name) && !entrada.name.endsWith('.test.ts')) {
       salida.push(ruta);
     }
   }

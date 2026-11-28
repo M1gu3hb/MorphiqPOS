@@ -21,6 +21,8 @@
     "scripts/lib/guiones-de-produccion.integracion.test.ts",
     "scripts/lib/guiones-sin-red.test.ts",
     "scripts/lib/huella.test.ts",
+    "scripts/lib/inventario-de-conexiones.d.mts",
+    "scripts/lib/inventario-de-conexiones.test.ts",
     "scripts/lib/lectura-segura.test.ts",
     "scripts/lib/perfil-de-negocio.test.ts",
     "scripts/lib/permisos-del-flujo.test.ts",

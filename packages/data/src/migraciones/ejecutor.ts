@@ -235,6 +235,8 @@ interface OpcionesVinculadas {
   readonly projectRef: string;
   readonly cliPath?: string;
   readonly ensayo?: boolean;
+  /** Dónde se DICE el ref y la CLI antes de aplicar (el bin pasa `console.log`). Obligatorio: no se olvida. */
+  readonly informar: (texto: string) => void;
 }
 
 function ejecutarConsultaVinculada(
@@ -310,7 +312,7 @@ export function migrarVinculado(opciones: OpcionesVinculadas): ResultadoMigracio
   exigirProyectoVinculadoDelMaestro(opciones.projectRef);
   exigirVinculoDelMaestro(RAIZ);
   const cli = resolverCli(opciones.cliPath);
-  console.log(`  CLI de Supabase: ${cli} · proyecto ${opciones.projectRef}`);
+  opciones.informar(`  CLI de Supabase: ${cli} · proyecto ${opciones.projectRef}`);
   const conCli: OpcionesVinculadas = { ...opciones, cliPath: cli };
   const salida = ejecutarConsultaVinculada(conCli, {
     sql: 'select version, nombre, hash from public._migraciones order by version',

@@ -175,3 +175,23 @@ describe('PAR-2.L8C · BP34 · la base que el driver usaría si la cadena no tra
     }).not.toThrow();
   });
 });
+
+/** PAR-2.L8C · L8C-7 · El candado también dice «no se pudo leer» (no «nombra el proyecto real»). */
+describe('el candado y una contraseña que no se puede leer', () => {
+  it.each([
+    ['un % mal codificado', 'postgres://u:CLA%zzVE@127.0.0.1:55433/qa_x'],
+    ['un ? sin codificar', 'postgres://u:CLA?VE@127.0.0.1:55433/qa_x'],
+    ['un # sin codificar', 'postgres://u:CLA#VE@127.0.0.1:55433/qa_x'],
+    ['un / sin codificar', 'postgres://u:CLA/VE@127.0.0.1:55433/qa_x'],
+  ])('con %s', (_que, databaseUrl) => {
+    let mensaje = '';
+    try {
+      exigirCopiaLocal({ databaseUrl, entorno: {} });
+    } catch (error) {
+      mensaje = error instanceof Error ? error.message : String(error);
+    }
+    expect(mensaje).toMatch(/la cadena no se pudo leer: codifica la contraseña/i);
+    expect(mensaje).not.toMatch(/proyecto real|otro cliente/i);
+    expect(mensaje).not.toContain('CLA');
+  });
+});

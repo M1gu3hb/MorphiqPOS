@@ -18,7 +18,7 @@ const RAIZ = process.cwd();
 const GANCHO = join(RAIZ, 'scripts', 'lib', 'gancho-sin-red.cjs');
 const [CONFETTI = '', OTRO_CLIENTE = ''] = PROYECTOS_AJENOS;
 
-const BINS: ReadonlyArray<readonly [string, readonly string[]]> = [
+const BINS: readonly (readonly [string, readonly string[]])[] = [
   ['alta-negocio.mjs', ['--slug', 'prueba-guarda', '--nombre', 'Prueba']],
   ['bootstrap.mjs', ['--org', 'prueba-guarda', '--persona', 'Yo', '--pin', '1234']],
 ];

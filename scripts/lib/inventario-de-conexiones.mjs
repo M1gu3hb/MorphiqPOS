@@ -50,7 +50,7 @@ function primeraCoincidencia(codigo, expresion) {
 /** El primer argumento de la llamada cuyo paréntesis de apertura está en `posicion`. */
 function primerArgumento(codigo, posicion) {
   let profundidad = 0;
-  let inicio = posicion + 1;
+  const inicio = posicion + 1;
   for (let i = posicion; i < codigo.length; i += 1) {
     const c = codigo[i];
     if (c === '(' || c === '[' || c === '{') profundidad += 1;
@@ -146,7 +146,7 @@ export function analizarConexiones(fuente) {
   // deja puesta en `DATABASE_URL`.
   const leeElEntorno = (cadena, resto) =>
     /process\.env\['DATABASE_URL'\]/.test(cadena.texto + cadena.delEntorno) ||
-    new RegExp(`DATABASE_URL(?:'\])?[:=]${escapar(cadena.texto)}`).test(resto);
+    new RegExp(`DATABASE_URL(?:']|)[:=]${escapar(cadena.texto)}`).test(resto);
   // Un cliente o una herramienta propios: el MISMO texto reaparece, ya fuera de la guarda, en lo que
   // conecta; o se conecta con la cadena que la guarda devolvió (`destino.cadena`).
   const mismaCadena = (cadena, resto) =>
