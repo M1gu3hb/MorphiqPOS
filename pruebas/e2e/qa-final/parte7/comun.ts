@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { consultarPuente, cabecerasDeEscrituraDePrueba } from '../../ayudantes/sesion.ts';
 import { sesionDeLaCaja } from '../../ayudantes/conciliacion.ts';
 import { abrirLaCaja, mesaEnElServidor, yaAbierto } from '../../ayudantes/mesas-heredadas.ts';
+import { exigirBaseDesechable } from '../../../../packages/testing/src/postgres.ts';
 import { expect } from '../arnes/prueba.ts';
 import { toque } from '../arnes/toque.ts';
 
@@ -88,9 +89,9 @@ export async function mesaConPedido(
 /** Corre una orden SQL en la base DESECHABLE de la prueba (nunca otra: la URL sale de `DATABASE_URL`). */
 export function sqlLocal(orden: string): string {
   const url = process.env['DATABASE_URL'] ?? '';
-  if (!/^postgres:\/\/[^@]*@(localhost|127\.0\.0\.1):\d+\//.test(url)) {
-    throw new Error('sqlLocal sólo corre contra una base local desechable.');
-  }
+  // La misma guarda que el resto (origen local; `?host=`, el 6543 y un host inventado se niegan).
+  if (url === '') throw new Error('sqlLocal sólo corre contra una base local desechable.');
+  exigirBaseDesechable(url);
   const psql = process.env['MORPHIQPOS_PSQL'] ?? 'C:/Program Files/PostgreSQL/18/bin/psql.exe';
   const resultado = spawnSync(psql, [url, '-v', 'ON_ERROR_STOP=1', '-At', '-c', orden], {
     encoding: 'utf8',

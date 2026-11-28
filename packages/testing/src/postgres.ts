@@ -4,6 +4,8 @@ import { connect } from 'node:net';
 import { esDeUnProyectoIntocable } from '@morphiqpos/contracts/negocios';
 import { Client } from 'pg';
 
+import { exigirBaseQueSePuedeTocar } from '../../data/src/verificacion/base-permitida.ts';
+
 /**
  * Arranque de Postgres para las pruebas de integracion (F1.0-T10).
  *
@@ -145,15 +147,36 @@ async function esperarPostgres(url: string, limiteMs = 60_000): Promise<boolean>
  * referencia, así que la forma recomendada sigue pasando.
  */
 export function exigirBaseDesechable(url: string, proyectoVinculado?: string): void {
-  if (esDeUnProyectoIntocable(url)) {
+  if (url !== '' && esDeUnProyectoIntocable(url)) {
     throw new Error(
       [
         'ALTO: DATABASE_URL_PRUEBAS apunta al proyecto de PRODUCCIÓN (o a uno intocable).',
         'Las pruebas de integración borran tablas y siembran datos: sólo corren contra una',
-        'base DESECHABLE —una rama de Supabase, con su propia referencia, o un Postgres',
-        'local—. Ver docs/fase-2/BASE-DE-PRUEBAS.md.',
+        'base DESECHABLE (un Postgres local o la base de servicio de la CI). Ver',
+        'docs/fase-2/BASE-DE-PRUEBAS.md.',
       ].join('\n'),
     );
+  }
+  // PAR-2.L8C · L8C-2: lista POSITIVA, la misma guarda que los guiones. Una base de pruebas es LOCAL
+  // (la de servicio de la CI vive en `localhost`); lo demás se niega antes de conectar.
+  if (url !== '') {
+    let origen: string | undefined;
+    let motivo = '';
+    try {
+      origen = exigirBaseQueSePuedeTocar(url).origen;
+    } catch (error) {
+      motivo = error instanceof Error ? error.message : String(error);
+    }
+    if (origen !== 'local') {
+      throw new Error(
+        [
+          'ALTO: DATABASE_URL_PRUEBAS no es una base local. Las pruebas de integración borran tablas y',
+          'siembran datos: sólo corren contra una base DESECHABLE LOCAL (127.0.0.1, localhost o ::1,',
+          'menos el puerto 6543) o la base de servicio de la CI.',
+          motivo === '' ? 'La cadena apunta al proyecto del maestro.' : motivo,
+        ].join('\n'),
+      );
+    }
   }
   if (proyectoVinculado !== undefined && esDeUnProyectoIntocable(proyectoVinculado)) {
     throw new Error(
