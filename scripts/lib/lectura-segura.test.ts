@@ -150,6 +150,11 @@ describe('exigirBaseQueSePuedeTocar · lo que se permite', () => {
     expect(destino.port).toBe(puerto);
   });
 
+  it('una contraseña con %xx legítimo no estorba (sólo la codificación rota falla cerrado)', () => {
+    const destino = exigirBaseQueSePuedeTocar('postgres://u:p%40ss@127.0.0.1:5432/x', SIN_ENTORNO);
+    expect(destino.etiqueta).toBe('127.0.0.1:5432/x');
+  });
+
   it('dice la base resultante, sin credenciales', () => {
     const destino = exigirBaseQueSePuedeTocar(
       'postgres://yo:secreta@127.0.0.1:55433/par2_l8',
@@ -197,6 +202,16 @@ describe('exigirBaseQueSePuedeTocar · los proyectos que no se tocan ni para lee
     expect(() => exigirBaseQueSePuedeTocar(cadena, SIN_ENTORNO)).toThrow(/no se toca ni para leer/);
   });
 
+  it('el nombre codificado DOS veces tampoco se esconde', () => {
+    const doble = OTRO_CLIENTE.replace(/^./, (c) => `%25${c.charCodeAt(0).toString(16)}`);
+    expect(() =>
+      exigirBaseQueSePuedeTocar(
+        `postgres://postgres.${doble}:x@h.invalid:5432/postgres`,
+        SIN_ENTORNO,
+      ),
+    ).toThrow(/no se toca ni para leer/);
+  });
+
   it('una codificación rota cuenta como que sí (lo ilegible falla cerrado)', () => {
     expect(() =>
       exigirBaseQueSePuedeTocar('postgresql://u:p%ZZ@localhost:5432/x', SIN_ENTORNO),
@@ -239,6 +254,10 @@ describe('exigirBaseQueSePuedeTocar · se niega todo lo que no está en la lista
       `postgres://postgres:x@db.${MAESTRO}.supabase.co:5433/postgres`,
     ],
     ['un host cualquiera', 'postgres://u:p@h.invalid:5432/x'],
+    [
+      'el usuario del maestro en un host que no es el pooler de Supabase',
+      `postgres://postgres.${MAESTRO}:x@servidor.invalid:5432/postgres`,
+    ],
     ['un host que sólo empieza como uno local', 'postgres://u:p@127.0.0.1.invalid:5432/x'],
     ['un socket de unix', 'postgres://u:p@%2Fvar%2Frun%2Fpostgresql:5432/x'],
     ['una cadena sin host', 'postgres:///x'],
@@ -285,7 +304,7 @@ describe('exigirBaseQueSePuedeTocar · los parámetros de la consulta mandan sob
 
 describe('exigirBaseQueSePuedeTocar · las variables PG* del entorno', () => {
   it.each([
-    ['PGHOST sin host en la cadena', 'postgres://u:p@:5432/x', { PGHOST: 'h.invalid' }],
+    ['PGHOST sin host en la cadena', 'postgres:///x', { PGHOST: 'h.invalid' }],
     [
       'PGPORT sin puerto en la cadena (el driver usaría el del entorno)',
       'postgres://u:p@127.0.0.1/x',
@@ -300,6 +319,11 @@ describe('exigirBaseQueSePuedeTocar · las variables PG* del entorno', () => {
     ['PGHOSTADDR', 'postgres://u:p@127.0.0.1:5432/x', { PGHOSTADDR: '10.0.0.1' }],
   ])('niega con %s', (_que, cadena, entorno) => {
     expect(() => exigirBaseQueSePuedeTocar(cadena, entorno)).toThrow();
+  });
+
+  it('un PGHOST que cae en la lista sí vale si la cadena no trae host', () => {
+    const destino = exigirBaseQueSePuedeTocar('postgres:///x', { PGHOST: '127.0.0.1' });
+    expect(destino.host).toBe('127.0.0.1');
   });
 
   it('un PGPORT que cae en la lista sí vale si la cadena no trae puerto', () => {
