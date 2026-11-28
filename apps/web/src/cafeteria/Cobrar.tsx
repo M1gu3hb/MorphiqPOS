@@ -773,7 +773,7 @@ export function Cobrar({ productosIniciales, turnoInicial, onCobrado }: CobrarPr
           <DialogHeader>
             <DialogTitle>Descuento</DialogTitle>
             <DialogDescription>
-              Hasta tu tope se aplica solo; arriba, lo autoriza un supervisor.
+              Va sobre toda la venta; si hace falta el PIN de un supervisor, se pide abajo.
             </DialogDescription>
           </DialogHeader>
           <DescuentoDeVenta

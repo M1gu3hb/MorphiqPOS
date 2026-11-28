@@ -374,29 +374,203 @@ describe('H-006 · la rama «siempre» no se relajó: sigue atando la firma a la
     expect(base.filas('autorizaciones_descuento')).toHaveLength(0);
   });
 
-  it('lo mismo en una tienda que lo encendió, y con la cuenta correcta sí pasa (fila con ceros)', async () => {
-    const encendida = baseDe({ valores: { descuento_siempre_pide_pin: true } });
-    const sinCuenta = pedir(encendida, 'cajero', {
-      descuentoCentavos: 2_000,
-      autorizacion: autorizacion(),
-    });
-    expect(await fallo(sinCuenta.resultado)).toBe('PUESTO_NO_OTORGABLE');
-
+  // H-019 · La prueba que estaba aquí («una tienda que lo encendió exige la cuenta») confundía
+  // «pide PIN siempre» con «la firma va atada a la cuenta»: en el mostrador la orden nace después
+  // del PIN. Su sucesora está abajo, en las cuatro combinaciones.
+  it('en «siempre» hasta $1 de la cajera pide autorización', async () => {
     const base = baseDe({ valores: { descuento_siempre_pide_pin: true } });
-    const { resultado } = pedir(base, 'cajero', {
+    const { resultado } = pedir(base, 'cajero', { descuentoCentavos: 100 });
+    expect(await fallo(resultado)).toBe('PUESTO_NO_OTORGABLE');
+  });
+});
+
+/**
+ * H-019 · «PIDE PIN SIEMPRE» Y «LA FIRMA VA ATADA A LA CUENTA» SON DOS COSAS.
+ *
+ * La firma va atada a la cuenta sólo donde la cuenta existe antes del PIN (la plantilla restaurante).
+ * En el mostrador la orden nace después del PIN: su diálogo firma sin cuenta, también cuando el
+ * negocio encendió «todo descuento pide PIN». Las cuatro combinaciones, cada una con su prueba.
+ */
+describe('H-019 · las cuatro combinaciones (siempre / sobre el tope × atada / no atada)', () => {
+  const SIEMPRE = { descuento_siempre_pide_pin: true };
+  const SOBRE_EL_TOPE = { descuento_siempre_pide_pin: false };
+
+  it('restaurante «siempre» (Don Poncho), atada: hasta $1 pide firma; sin cuenta no vale; con la cuenta sí', async () => {
+    const sola = baseDe({ giro: 'restaurante', valores: null });
+    expect(await fallo(pedir(sola, 'cajero', { descuentoCentavos: 100 }).resultado)).toBe(
+      'PUESTO_NO_OTORGABLE',
+    );
+
+    const sinCuenta = baseDe({ giro: 'restaurante', valores: null });
+    expect(
+      await fallo(
+        pedir(sinCuenta, 'cajero', { descuentoCentavos: 2_000, autorizacion: autorizacion() })
+          .resultado,
+      ),
+    ).toBe('PUESTO_NO_OTORGABLE');
+
+    const buena = baseDe({ giro: 'restaurante', valores: null });
+    const { resultado } = pedir(buena, 'cajero', {
       descuentoCentavos: 2_000,
       autorizacion: autorizacion({ cuenta: CARRITO_MOSTRADOR }),
     });
     expect((await resultado).autorizadoPor).toBe(GERENTE);
-    expect(base.filas('autorizaciones_descuento')[0]).toMatchObject({
+    expect(buena.filas('autorizaciones_descuento')[0]).toMatchObject({
       tope_centavos: 0n,
       tope_bp: 0,
     });
   });
 
-  it('en «siempre» hasta $1 de la cajera pide autorización', async () => {
-    const base = baseDe({ valores: { descuento_siempre_pide_pin: true } });
-    const { resultado } = pedir(base, 'cajero', { descuentoCentavos: 100 });
-    expect(await fallo(resultado)).toBe('PUESTO_NO_OTORGABLE');
+  it('restaurante «sobre el tope», atada: bajo el tope libre; sobre el tope, sin cuenta no vale y con la cuenta sí', async () => {
+    const libre = baseDe({ giro: 'restaurante', valores: SOBRE_EL_TOPE });
+    expect(
+      (await pedir(libre, 'cajero', { descuentoCentavos: 500 }).resultado).autorizadoPor,
+    ).toBeNull();
+
+    const sinCuenta = baseDe({ giro: 'restaurante', valores: SOBRE_EL_TOPE });
+    expect(
+      await fallo(
+        pedir(sinCuenta, 'cajero', { descuentoCentavos: 2_000, autorizacion: autorizacion() })
+          .resultado,
+      ),
+    ).toBe('PUESTO_NO_OTORGABLE');
+    expect(sinCuenta.filas('autorizaciones_descuento')).toHaveLength(0);
+
+    const conCuenta = baseDe({ giro: 'restaurante', valores: SOBRE_EL_TOPE });
+    const { resultado } = pedir(conCuenta, 'cajero', {
+      descuentoCentavos: 2_000,
+      autorizacion: autorizacion({ cuenta: CARRITO_MOSTRADOR }),
+    });
+    expect((await resultado).autorizadoPor).toBe(GERENTE);
+  });
+
+  it('mostrador «sobre el tope», no atada (como hoy): sin cuenta vale, con la de esta orden vale, con otra no', async () => {
+    const libre = baseDe({ valores: SOBRE_EL_TOPE });
+    expect(
+      (await pedir(libre, 'cajero', { descuentoCentavos: 500 }).resultado).autorizadoPor,
+    ).toBeNull();
+
+    const sinCuenta = baseDe({ valores: SOBRE_EL_TOPE });
+    expect(
+      (
+        await pedir(sinCuenta, 'cajero', {
+          descuentoCentavos: 2_000,
+          autorizacion: autorizacion(),
+        }).resultado
+      ).autorizadoPor,
+    ).toBe(GERENTE);
+
+    const otra = baseDe({ valores: SOBRE_EL_TOPE });
+    expect(
+      await fallo(
+        pedir(otra, 'cajero', {
+          descuentoCentavos: 2_000,
+          autorizacion: autorizacion({ cuenta: OTRA_ORDEN }),
+        }).resultado,
+      ),
+    ).toBe('PUESTO_NO_OTORGABLE');
+  });
+
+  describe('mostrador «siempre», no atada (EL CASO QUE FALLABA)', () => {
+    it.each([
+      ['tienda', 'tienda'],
+      ['cafetería', 'cafeteria'],
+      ['ferretería', 'ferreteria'],
+      ['estética', 'estetica'],
+    ])('%s: todo descuento pide firma, y la firma SIN cuenta vale', async (_n, giro) => {
+      gastadas.nonces.length = 0;
+      const sola = baseDe({ giro, valores: SIEMPRE });
+      expect(await fallo(pedir(sola, 'cajero', { descuentoCentavos: 100 }).resultado)).toBe(
+        'PUESTO_NO_OTORGABLE',
+      );
+
+      const base = baseDe({ giro, valores: SIEMPRE });
+      const { resultado } = pedir(base, 'cajero', {
+        descuentoCentavos: 2_000,
+        autorizacion: autorizacion(),
+      });
+      expect((await resultado).autorizadoPor).toBe(GERENTE);
+      expect(gastadas.nonces).toEqual(['abcdef0123456789']);
+      // El tope propio de quien pide es CERO en «siempre»: nadie descuenta solo.
+      expect(base.filas('autorizaciones_descuento')[0]).toMatchObject({
+        tope_centavos: 0n,
+        tope_bp: 0,
+        descuento_centavos: 2_000n,
+      });
+    });
+
+    it('sin cuenta sigue atada al monto, a la persona y a esta orden: otro monto, otra orden, otra cosa, otra persona, sin monto o ya gastada, no', async () => {
+      for (const mala of [
+        autorizacion({ monto: '1999' }),
+        autorizacion({ cuenta: OTRA_ORDEN }),
+        autorizacion({ para: 'cajon' }),
+        autorizacion({ solicita: OTRA_CAJERA }),
+      ]) {
+        const base = baseDe({ valores: SIEMPRE });
+        const { resultado } = pedir(base, 'cajero', {
+          descuentoCentavos: 2_000,
+          autorizacion: mala,
+        });
+        expect(await fallo(resultado)).toBe('PUESTO_NO_OTORGABLE');
+        expect(base.filas('autorizaciones_descuento')).toHaveLength(0);
+      }
+      const sinMonto = firmarAutorizacion(
+        {
+          org: ORG,
+          supervisor: GERENTE,
+          rol: 'gerente',
+          solicita: EMPLEO,
+          exp: Math.floor(AHORA.getTime() / 1000) + 120,
+          n: 'sin-monto-0002',
+          para: 'descuento',
+        },
+        SECRETO,
+      );
+      const base = baseDe({ valores: SIEMPRE });
+      expect(
+        await fallo(
+          pedir(base, 'cajero', { descuentoCentavos: 2_000, autorizacion: sinMonto }).resultado,
+        ),
+      ).toBe('PUESTO_NO_OTORGABLE');
+
+      gastadas.fallar = true;
+      try {
+        const usada = baseDe({ valores: SIEMPRE });
+        await expect(
+          pedir(usada, 'cajero', { descuentoCentavos: 2_000, autorizacion: autorizacion() })
+            .resultado,
+        ).rejects.toMatchObject({ codigo: 'AUTORIZACION_USADA' });
+      } finally {
+        gastadas.fallar = false;
+      }
+    });
+
+    it('el tope de quien autoriza cubre todo: un gerente (30 %) no firma el 40 %', async () => {
+      const base = baseDe({ valores: SIEMPRE });
+      const { resultado } = pedir(base, 'cajero', {
+        descuentoCentavos: 4_000,
+        autorizacion: autorizacion({ monto: '4000' }),
+      });
+      expect(await fallo(resultado)).toBe('PUESTO_NO_OTORGABLE');
+    });
+
+    it('un negocio que no se encuentra cae en lo estricto: la firma sin cuenta no vale', async () => {
+      const base = crearBaseFalsa(
+        {
+          organizaciones: [],
+          ordenes: [ordenDeMostrador('borrador')],
+          orden_lineas: [linea({ orden_id: CARRITO_MOSTRADOR })],
+          topes_descuento: topes(),
+          autorizaciones_descuento: [],
+          configuracion: [],
+        },
+        { predeterminados: PREDETERMINADOS },
+      );
+      const { resultado } = pedir(base, 'cajero', {
+        descuentoCentavos: 2_000,
+        autorizacion: autorizacion(),
+      });
+      expect(await fallo(resultado)).toBe('PUESTO_NO_OTORGABLE');
+    });
   });
 });

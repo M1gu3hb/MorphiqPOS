@@ -141,3 +141,30 @@ describe('el cobro de la cuenta con descuento', () => {
     expect(ajustes).toMatch(/onAplicar=\{aplicar\}/);
   });
 });
+
+/**
+ * H-019 (B-1 del revisor) · Los subtítulos del diálogo en tienda, cafetería y ferretería no prometen
+ * «hasta tu tope se aplica solo»: con «todo descuento pide PIN» encendido eso era mentira. Quien dice
+ * lo que pasa es el aviso del propio diálogo, que lee la política del servidor (`siempreConPin`).
+ */
+describe('los subtítulos del diálogo no prometen una regla que el negocio puede apagar', () => {
+  const pantallas = [
+    ['la tienda', leer('abarrotes', 'Cobrar.tsx')],
+    ['la cafetería', leer('cafeteria', 'Cobrar.tsx')],
+    ['la ferretería', leer('ferreteria', 'Mostrador.tsx')],
+  ] as const;
+
+  it.each(pantallas)(
+    '%s no afirma que el descuento «se aplica solo» hasta el tope',
+    (_n, codigo) => {
+      expect(codigo).not.toMatch(/se aplica solo/);
+      expect(codigo).toMatch(/Va sobre toda la venta; si hace falta el PIN de un supervisor/);
+    },
+  );
+
+  it('el aviso que sí dice la regla lee la política del servidor, en sus dos formas', () => {
+    expect(descuento).toMatch(/tope\.siempreConPin \? \(\s*<Aviso\s+tono="atencion"/);
+    expect(descuento).toMatch(/Todo descuento lo autoriza/);
+    expect(descuento).toMatch(/Hasta tu tope se aplica solo/);
+  });
+});

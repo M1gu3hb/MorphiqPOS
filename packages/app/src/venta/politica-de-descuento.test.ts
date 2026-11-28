@@ -6,6 +6,7 @@ import { crearBaseFalsa } from '../restaurante/pruebas/base-falsa.ts';
 import {
   CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN,
   descuentoSiemprePidePinEn,
+  politicaDeDescuentoEn,
 } from './politica-de-descuento.ts';
 
 /**
@@ -48,8 +49,10 @@ describe('H-006 · el valor por omisión sale del giro (plantilla del negocio)',
     expect(descuentoSiemprePidePinEn(sinEscribir, 'cafeteria', 'restaurante')).toBe(true);
   });
 
-  it('un giro o paquete que no se reconoce cae en la plantilla más restrictiva, sin pedir PIN', () => {
-    expect(descuentoSiemprePidePinEn(sinEscribir, 'nave_espacial', 'raro')).toBe(false);
+  it('un giro o paquete que no se reconoce cae en lo estricto: el PIN siempre (H-019)', () => {
+    expect(descuentoSiemprePidePinEn(sinEscribir, 'nave_espacial', 'raro')).toBe(true);
+    expect(descuentoSiemprePidePinEn(sinEscribir, 'restaurante', 'zzz')).toBe(true);
+    expect(descuentoSiemprePidePinEn(sinEscribir, 'xyz', 'tienda')).toBe(true);
   });
 });
 
@@ -108,5 +111,67 @@ describe('H-006 · cómo se escribe la clave', () => {
         ),
       ).rejects.toMatchObject({ codigo: 'PUENTE_CAMPO_INVALIDO' });
     }
+  });
+});
+
+/**
+ * H-019 · DOS PREGUNTAS DISTINTAS, UNA SOLA FUNCIÓN.
+ *   · `siemprePidePin`: ¿todo descuento pide el PIN? (configurable; por omisión sólo el restaurante).
+ *   · `firmaAtadaALaCuenta`: ¿la firma del supervisor tiene que traer la cuenta? NO es configurable:
+ *     en el restaurante la cuenta existe antes de pedir el PIN (regla de Don Poncho); en el mostrador
+ *     la orden nace DESPUÉS del PIN, así que su diálogo firma sin cuenta.
+ */
+describe('H-019 · la política de descuento tiene dos preguntas', () => {
+  it.each([
+    // [giro, paquete, valores, siemprePidePin, firmaAtadaALaCuenta]
+    ['restaurante', 'restaurante', {}, true, true],
+    ['restaurante', 'restaurante', { [CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN]: false }, false, true],
+    ['tienda', 'tienda', {}, false, false],
+    ['tienda', 'tienda', { [CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN]: true }, true, false],
+    ['cafeteria', 'cafeteria', { [CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN]: true }, true, false],
+    ['ferreteria', 'ferreteria', { [CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN]: true }, true, false],
+    ['estetica', 'estetica', {}, false, false],
+    ['farmacia', 'tienda', {}, false, false],
+    ['cafeteria', 'restaurante', {}, true, true],
+  ])('%s/%s con %j: siempre=%s, atada=%s', (giro, paquete, valores, siempre, atada) => {
+    expect(politicaDeDescuentoEn(valores, giro, paquete)).toEqual({
+      siemprePidePin: siempre,
+      firmaAtadaALaCuenta: atada,
+    });
+  });
+
+  it('un giro o paquete irreconocible cae en lo estricto en LAS DOS', () => {
+    for (const [giro, paquete] of [
+      ['nave_espacial', 'raro'],
+      ['restaurante', 'zzz'],
+      ['xyz', 'tienda'],
+    ]) {
+      expect(politicaDeDescuentoEn(sinEscribir, giro, paquete)).toEqual({
+        siemprePidePin: true,
+        firmaAtadaALaCuenta: true,
+      });
+    }
+  });
+
+  it('atar la firma a la cuenta no se escribe: lo escrito en el documento no la mueve', () => {
+    const valores = { [CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN]: false, firma_atada_a_la_cuenta: false };
+    expect(politicaDeDescuentoEn(valores, 'restaurante', 'restaurante').firmaAtadaALaCuenta).toBe(
+      true,
+    );
+    expect(
+      politicaDeDescuentoEn({ firma_atada_a_la_cuenta: true }, 'tienda', 'tienda')
+        .firmaAtadaALaCuenta,
+    ).toBe(false);
+  });
+
+  it('los nombres anteriores a D-01 se traducen antes de decidir', () => {
+    expect(politicaDeDescuentoEn(sinEscribir, 'restaurante', 'restaurante_pro')).toEqual({
+      siemprePidePin: true,
+      firmaAtadaALaCuenta: true,
+    });
+    expect(politicaDeDescuentoEn(sinEscribir, 'tienda', 'esencial')).toEqual({
+      siemprePidePin: false,
+      firmaAtadaALaCuenta: false,
+    });
   });
 });

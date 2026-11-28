@@ -477,3 +477,171 @@ describe('H-006 · el restaurante sigue pidiendo PIN siempre, y el interruptor e
     },
   );
 });
+
+/**
+ * H-019 · «PIDE PIN SIEMPRE» ≠ «LA FIRMA VA ATADA A LA CUENTA», contra Postgres.
+ *
+ * Un giro de mostrador que ENCIENDE el interruptor se quedaba sin descuentos: su diálogo firma sin
+ * cuenta (la orden nace después del PIN) y el servidor exigía la cuenta. Aquí, con una tienda y con
+ * la nota de la ferretería, el caso que fallaba.
+ */
+describe('H-019 · mostrador con «todo descuento pide PIN» encendido: la firma sin cuenta vale', () => {
+  it(
+    'la tienda: $4.20 sin firma se rechaza; con la firma del gerente SIN cuenta se aplica, deja su fila con tope cero y no se usa dos veces',
+    { timeout: POR_COMANDOS },
+    async () => {
+      const m = await sembrarMostrador('tienda', 'Tienda con PIN siempre');
+      exigirOk(await fijar(m, 'dueno', true), 'configuracion.descuento_siempre_pide_pin');
+      const gerente = { id: m.gerenteId, rol: 'gerente' };
+
+      const ordenId = await carrito(m);
+      expect(codigo(await descontarMostrador(m, ordenId, 420))).toBe('PUESTO_NO_OTORGABLE');
+
+      const token = firma(m, gerente, 420);
+      const salida = exigirOk(
+        await descontarMostrador(m, ordenId, 420, token),
+        'venta.aplicar_descuento',
+      );
+      expect(salida).toEqual({
+        descuentoCentavos: '420',
+        totalCentavos: '7980',
+        autorizadoPor: m.gerenteId,
+      });
+      const fila = await obtenerDb()
+        .selectFrom('autorizaciones_descuento')
+        .select(['autoriza_empleo_id', 'tope_centavos', 'tope_bp', 'descuento_centavos'])
+        .where('orden_id', '=', ordenId)
+        .executeTakeFirstOrThrow();
+      expect(fila).toEqual({
+        autoriza_empleo_id: m.gerenteId,
+        tope_centavos: 0n,
+        tope_bp: 0,
+        descuento_centavos: 420n,
+      });
+
+      const otra = await carrito(m);
+      expect(codigo(await descontarMostrador(m, otra, 420, token))).toBe('AUTORIZACION_USADA');
+      // La de otra cuenta sigue sin valer: sin cuenta o con ESTA, nunca con otra.
+      expect(
+        codigo(await descontarMostrador(m, otra, 420, firma(m, gerente, 420, { cuenta: clave() }))),
+      ).toBe('PUESTO_NO_OTORGABLE');
+    },
+  );
+
+  it(
+    'la nota de la ferretería: todo descuento pide firma, la firma sin cuenta pasa y no sirve en una segunda nota',
+    { timeout: POR_COMANDOS },
+    async () => {
+      const m = await sembrarMostrador('ferreteria', 'Ferretería con PIN siempre', 17_500n);
+      await abrirCajaReal(m.ambito, 50_000);
+      exigirOk(await fijar(m, 'dueno', true), 'configuracion.descuento_siempre_pide_pin');
+      const nota = (centavos: number, autorizacion?: string) =>
+        comando(crearNotaMostrador, {
+          entrada: {
+            partidas: [{ productoId: m.productoId, cantidad: 1 }],
+            descuento: {
+              centavos,
+              motivo: 'cliente de la obra',
+              ...(autorizacion === undefined ? {} : { autorizacion }),
+            },
+          },
+          ambito: m.ambito,
+          idempotencyKey: clave(),
+        });
+
+      expect(codigo(await nota(1_000))).toBe('PUESTO_NO_OTORGABLE');
+      const token = firma(m, { id: m.gerenteId, rol: 'gerente' }, 1_000);
+      const primera = exigirOk(await nota(1_000, token), 'ferreteria.crear_nota_mostrador');
+      expect(primera.totalCentavos).toBe('16500');
+      expect(codigo(await nota(1_000, token))).toBe('AUTORIZACION_USADA');
+    },
+  );
+});
+
+/**
+ * H-022 · LAS DOS PRUEBAS QUE FALTABAN (mutantes del escéptico que sobrevivían).
+ */
+describe('H-022 · la misma firma, dos transacciones a la vez: pasa exactamente una', () => {
+  it(
+    'dos notas de ferretería con la MISMA firma en paralelo: una ok y la otra AUTORIZACION_USADA, cada ronda',
+    { timeout: POR_COMANDOS },
+    async () => {
+      const m = await sembrarMostrador('ferreteria', 'Ferretería de la carrera', 17_500n);
+      await abrirCajaReal(m.ambito, 50_000);
+      const gerente = { id: m.gerenteId, rol: 'gerente' };
+      for (let ronda = 0; ronda < 3; ronda += 1) {
+        const token = firma(m, gerente, 5_000);
+        const nota = () =>
+          comando(crearNotaMostrador, {
+            entrada: {
+              partidas: [{ productoId: m.productoId, cantidad: 1 }],
+              descuento: { centavos: 5_000, motivo: 'cliente de la obra', autorizacion: token },
+            },
+            ambito: m.ambito,
+            idempotencyKey: clave(),
+          });
+        const [a, b] = await Promise.all([nota(), nota()]);
+        expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+        const rechazada = a.ok ? b : a;
+        expect(codigo(rechazada)).toBe('AUTORIZACION_USADA');
+      }
+    },
+  );
+
+  it(
+    'cruzado: una nota y un carrito con la misma firma a la vez: gana uno solo',
+    { timeout: POR_COMANDOS },
+    async () => {
+      const m = await sembrarMostrador('ferreteria', 'Ferretería de la carrera cruzada', 17_500n);
+      await abrirCajaReal(m.ambito, 50_000);
+      const ordenId = await carrito(m);
+      const token = firma(m, { id: m.gerenteId, rol: 'gerente' }, 5_000);
+      const [delCarrito, deLaNota] = await Promise.all([
+        descontarMostrador(m, ordenId, 5_000, token),
+        comando(crearNotaMostrador, {
+          entrada: {
+            partidas: [{ productoId: m.productoId, cantidad: 1 }],
+            descuento: { centavos: 5_000, motivo: 'cliente de la obra', autorizacion: token },
+          },
+          ambito: m.ambito,
+          idempotencyKey: clave(),
+        }),
+      ]);
+      expect([delCarrito.ok, deLaNota.ok].filter(Boolean)).toHaveLength(1);
+      expect(codigo(delCarrito.ok ? deLaNota : delCarrito)).toBe('AUTORIZACION_USADA');
+    },
+  );
+});
+
+describe('H-022 · volver a aplicar: el tope se valora sobre lo que vale la venta ANTES de descontar', () => {
+  it(
+    'firmado $20 (queda en $64), re-aplicar $8 libre cabe (10 % de $84) y REEMPLAZA: queda $8, no $28',
+    { timeout: POR_COMANDOS },
+    async () => {
+      const m = await sembrarMostrador('tienda', 'Tienda que vuelve a aplicar');
+      const ordenId = await carrito(m);
+      const token = firma(m, { id: m.gerenteId, rol: 'gerente' }, 2_000);
+      exigirOk(await descontarMostrador(m, ordenId, 2_000, token), 'venta.aplicar_descuento');
+
+      // 800 es 9,5 % de lo que vale la venta ($84) pero 12,5 % de lo ya descontado ($64): si el tope
+      // se valorara sobre lo ya descontado, esto pediría PIN.
+      const segundo = exigirOk(
+        await descontarMostrador(m, ordenId, 800),
+        'venta.aplicar_descuento',
+      );
+      expect(segundo).toEqual({
+        descuentoCentavos: '800',
+        totalCentavos: '7600',
+        autorizadoPor: null,
+      });
+      const lineas = await obtenerDb()
+        .selectFrom('orden_lineas')
+        .select(['descuento_centavos', 'subtotal_centavos'])
+        .where('orden_id', '=', ordenId)
+        .execute();
+      expect(lineas.reduce((suma, l) => suma + l.descuento_centavos, 0n)).toBe(800n);
+      // Y el tope sigue siendo el de la venta entera: $9 (10,7 %) pasa de $84 · 10 % y pide PIN.
+      expect(codigo(await descontarMostrador(m, ordenId, 900))).toBe('PUESTO_NO_OTORGABLE');
+    },
+  );
+});

@@ -14,7 +14,7 @@ import { exigirBorrador } from './carrito.ts';
 import { cotizar } from './cotizar.ts';
 import { topeDe } from './descuento.ts';
 import { exigirDescuentosPermitidos } from './descuentos-permitidos.ts';
-import { descuentoSiemprePidePin } from './politica-de-descuento.ts';
+import { politicaDeDescuento, descuentoSiemprePidePin } from './politica-de-descuento.ts';
 
 /**
  * EL DESCUENTO DEL MOSTRADOR, con su tope y su supervisor (F-205, D-28 de la 2.4).
@@ -162,8 +162,10 @@ export async function descontarLaOrden(
 
   await ctx.paso('descuentos_permitidos', () => exigirDescuentosPermitidos(ctx.tx, organizacionId));
   // H-006 · La política del negocio: «siempre» (Don Poncho) o «sobre el tope» (el mostrador).
-  const siempre = await ctx.paso('politica_de_descuento', () =>
-    descuentoSiemprePidePin(ctx.tx, organizacionId),
+  // H-019 · Y, aparte, si la firma va atada a la cuenta (el restaurante) o puede no traerla.
+  const { siemprePidePin: siempre, firmaAtadaALaCuenta } = await ctx.paso(
+    'politica_de_descuento',
+    () => politicaDeDescuento(ctx.tx, organizacionId),
   );
   const carga = await ctx.paso('autorizar', async () => {
     // Sólo «sobre el tope»: el tope REAL de quien pide, que va a la fila de la bitácora.
@@ -184,12 +186,13 @@ export async function descontarLaOrden(
         : leerAutorizacion(
             pedido.autorizacion,
             // DP-13.2 (D-5) y DP-14.2: firmada para ESTA cuenta, para un descuento y por ESTE monto.
-            // H-006 · «Sobre el tope» la firma puede no traer cuenta (en el mostrador la orden nace en
-            // el mismo comando): si la trae, se comprueba abajo que sea ESTA orden. El monto, siempre.
+            // H-019 · Donde la cuenta existe antes del PIN (restaurante) la firma TRAE la cuenta, «siempre»
+            // o «sobre el tope». En el mostrador la orden nace en el mismo comando, después del PIN: la
+            // firma puede no traerla, y si la trae se comprueba abajo que sea ESTA orden. El monto, siempre.
             {
               organizacionId,
               solicitaEmpleoId: empleoId,
-              ...(siempre ? { cuenta: ordenId } : {}),
+              ...(firmaAtadaALaCuenta ? { cuenta: ordenId } : {}),
               para: 'descuento',
               montoCentavos: descuento,
             },
