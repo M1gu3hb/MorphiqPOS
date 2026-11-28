@@ -96,3 +96,24 @@ describe('el enlace de antes `?tab=presentacion`', () => {
     expect(seccionAMostrar(destinoDeLaUrl('?tab=presentacion'), visibles)).toBe(visibles[0]?.id);
   });
 });
+
+/**
+ * H-022 · LA PANTALLA CALCULA «ES ADMINISTRADOR» DEL ROL REAL.
+ *
+ * Las pruebas de arriba fabrican un `quien` a mano: no ven si `Configuracion.jsx` lo arma bien.
+ * Con `rolAdministrador: true` (o el rol al revés) cualquiera veía la sección y su pestaña con
+ * todo en verde. Aquí se ata la línea de la pantalla, sin comentarios.
+ */
+describe('Configuracion.jsx arma «rolAdministrador» con el rol de la sesión', () => {
+  const lineas = pantalla.split(/\r?\n/).map((linea) => linea.trim());
+
+  it("lo calcula con posUser?.rol === 'administrador', tal cual", () => {
+    expect(lineas.filter((l) => l.startsWith('rolAdministrador'))).toEqual([
+      "rolAdministrador: posUser?.rol === 'administrador',",
+    ]);
+  });
+
+  it('las secciones visibles salen de ese mismo `quien`', () => {
+    expect(lineas).toContain('const visibles = seccionesVisibles(quien);');
+  });
+});
