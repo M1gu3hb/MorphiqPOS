@@ -80,6 +80,25 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
 - Si se cortan: relanzar el flujo con su guion y su run id (carpeta de la sesión), o relanzar el
   lote sobre su misma rama.
 
+## Novedades (lo más nuevo abajo; al retomar, léelas después de «Hecho»)
+
+- **28-11 02:00 · Verificación del árbol unido** (`paridad-2` en `d080a47`; registros en
+  `D:\mpos-tmp\par2\post-union-1\`):
+  - **Tipos: cero errores** en `contracts`, `domain`, `data`, `app`, `ui`, `web` y `pruebas`.
+  - **Unitarias: 8,870 verdes, 18 rojas (14 archivos), 3 saltadas** de 8,891.
+  - **Integración: 1,362 verdes, 1 roja** de 1,363 (218 archivos), contra una base desde cero en la 204. La roja es H-016 (`merma-en-negativo`: «el último movimiento está en el futuro»).
+  - Las 18 rojas, con dueño: `ui/tokens/categorias` ×4 (H-015, lote 6); `ferreteria/entrada` ×2
+    (H-014, lote 9); `venta/folio.contrato` (folio por giro, lote 9);
+    `configuracion/botones-segun-el-puesto` y `registros/propinas-del-servidor` (matriz de permisos
+    sin regenerar, lote 10). **Sin dueño todavía, se asignan al entregar el lote 10 (H-026):**
+    `scripts/lib/unidades.test.ts`, `data/verificacion/restauracion.test.ts`,
+    `mantenimiento/plataforma.test.ts`, `venta/categorias-de-gasto.contrato`,
+    `configuracion/destinos-de-los-textos.contrato`, `sistema/ventanas.contrato`,
+    `seguridad/cabeceras.test.ts`, `impresion/aislado-compilado.test.ts` y
+    `cliente/escrituras-con-cabecera.contrato` (una cada una).
+  - Nota: la base `par2_int` no se creó a la primera (el paso de crearla falló callado dentro de la
+    cadena); se creó y migró a mano antes de la integración. `migrate=1` en el resumen es de eso.
+
 ## Qué sigue (en orden)
 
 1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
