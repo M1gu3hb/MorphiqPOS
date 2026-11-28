@@ -152,6 +152,8 @@ const SOLO_POR_COMANDO = new Set([
   'descuentos_permitidos',
   // H-006 · La política de descuento del negocio: el mismo dueño o administrador, su propio comando.
   'descuento_siempre_pide_pin',
+  // A-64 · Si el almacén paga las compras con el efectivo del cajón: el mismo dueño o administrador.
+  'almacen_paga_del_cajon',
   // DP-16 · Pedir PIN de gerente en retiros mayores a $X: sólo dueño o administrador.
   'retiro_pin_arriba_de_centavos',
   // DP-20 · Copias del ticket, la precuenta y el corte: sólo dueño o administrador.
@@ -198,6 +200,7 @@ const MAX_BYTES_CONFIGURACION = 64 * 1024;
 const CLAVES_EDITABLES = new Set([
   'descuentos_permitidos',
   'descuento_siempre_pide_pin',
+  'almacen_paga_del_cajon',
   'retiro_pin_arriba_de_centavos',
   'copias_de_impresion',
   CLAVE_PAPEL_A_TU_GUSTO,
@@ -602,6 +605,13 @@ export async function guardarConfiguracionParcial(
       z.boolean(),
       parche['descuento_siempre_pide_pin'],
       '«Todo descuento pide el PIN» es sí o no.',
+    );
+  }
+  if ('almacen_paga_del_cajon' in parche) {
+    exigirForma(
+      z.boolean(),
+      parche['almacen_paga_del_cajon'],
+      '«El almacén paga del cajón» es sí o no.',
     );
   }
   if ('retiro_pin_arriba_de_centavos' in parche) {

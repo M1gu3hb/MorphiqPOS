@@ -13,11 +13,8 @@ import type { LineaDeCompra } from './esquemas.ts';
 import { exigirUnidadesBaseDelGiro } from './insumos.ts';
 import { escribirLinea, resolverProveedor, type CabeceraDeCompra } from './linea.ts';
 import { lineasDePlantilla, marcarPlantillaUsada } from './plantillas.ts';
-import {
-  MENSAJE_COMPRA_EN_EFECTIVO_SIN_CAJA,
-  ROLES_QUE_REGISTRAN_COMPRAS,
-  puedePagarDelCajon,
-} from './quien-paga-del-cajon.ts';
+import { exigirQuePuedaPagarDelCajon } from './politica-del-cajon.ts';
+import { ROLES_QUE_REGISTRAN_COMPRAS } from './quien-paga-del-cajon.ts';
 import { cajaDeLaCompra } from './sesion-de-caja.ts';
 
 /**
@@ -114,9 +111,12 @@ async function escribirCompra(
     );
   }
 
-  // A5 · El almacén registra la compra; pagarla del cajón es de quien lleva la caja.
-  if (cabecera.metodoPago === 'efectivo' && !puedePagarDelCajon(ctx.ambito.rol)) {
-    throw new ErrorDominio('COMPRA_INVALIDA', MENSAJE_COMPRA_EN_EFECTIVO_SIN_CAJA);
+  // A5 · El almacén registra la compra; si además la paga del cajón lo decide la política del negocio
+  // (A-64), leída aquí, en la transacción del comando.
+  if (cabecera.metodoPago === 'efectivo') {
+    await ctx.paso('politica_del_cajon', () =>
+      exigirQuePuedaPagarDelCajon(ctx.tx, organizacionId, ctx.ambito.rol),
+    );
   }
 
   // Antes de escribir NADA: si la tercera línea crea un insumo en `kg` y la

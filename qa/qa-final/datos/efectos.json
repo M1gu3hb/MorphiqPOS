@@ -885,6 +885,17 @@
     "estado": "comprobado",
     "nota": "Las dos ramas del servidor (con la bandera encendida y apagada, por giro) y la sección de Configuración que la fija, con sus mutantes (H-006)."
   },
+  "almacen_paga_del_cajon": {
+    "efecto": "Si el almacén registra las compras de contado con el efectivo del cajón. Apagado, el almacén sólo las registra por transferencia o tarjeta y en efectivo las registra quien lleva la caja. El valor por omisión sale del giro (restaurante: apagado; los demás: encendido). Sólo el dueño o el administrador lo cambian, y el servidor lo exige otra vez al guardar la compra.",
+    "valores": [true, false],
+    "pruebas": [
+      "packages/app/src/compras/politica-del-cajon.test.ts",
+      "packages/app/src/compras/politica-del-cajon.integracion.test.ts",
+      "packages/app/src/ferreteria/entrada.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Las dos ramas del servidor por plantilla (A-64 / H-014), con la caja abierta y sin ella."
+  },
   "mh_avisos_quitados_": {
     "efecto": "Los avisos de «platillo listo» que el mesero ya quitó, por empleo, en este aparato: un platillo quitado no vuelve a avisar y uno nuevo sí. No es un ajuste.",
     "pruebas": ["apps/web/src/restaurante/avisos-de-listo.test.ts"],

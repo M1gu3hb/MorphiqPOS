@@ -40,6 +40,7 @@ import {
   DescuentoSiemprePideElPin,
   PermitirDescuentos,
 } from '~/configuracion/CajaYDescuentos';
+import { AlmacenPagaDelCajon } from '~/configuracion/AlmacenPagaDelCajon';
 import { AparatosDeLaSucursal } from '~/configuracion/TerminalesDeLaSucursal';
 import { UmbralDeRetiro } from '~/configuracion/UmbralDeRetiro';
 import { IvaDelNegocio } from '~/configuracion/IvaDelNegocio';
@@ -187,6 +188,7 @@ export default function Configuracion() {
     folios: () => <FoliosDelNegocio puedeCambiar={miPuesto === 'dueno'} />,
     copias: () => <CopiasDeImpresion puedeCambiar={esDeMando(miPuesto)} />,
     'las-cajas': () => <CajasALaVez />,
+    'almacen-paga-del-cajon': () => <AlmacenPagaDelCajon />,
     'pin-en-retiros': () => <UmbralDeRetiro />,
     'corte-de-la-caja': () => <CorteDeLaCaja puedeCambiar={esDeMando(miPuesto)} />,
     'pdf-al-cerrar': () => <TarjetaDeAjustes id="pdf-al-cerrar" configuracion={cfg} />,

@@ -40,6 +40,7 @@ import { avisoAntesDeGuardar, useCajonParaPagar } from '~/venta/cajon-para-pagar
 import { PagoDeLaCaja } from '~/venta/PagoDeLaCaja';
 import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
 import { usePuesto } from '@/components/configuracion/usePuesto';
+import { useAlmacenPagaDelCajon } from '~/venta/politica-del-cajon';
 import { metodoDeCompraPermitido, puedePagarComprasDelCajon } from '@/components/configuracion/puestos';
 
 /** Cada línea: ingrediente existente o nuevo; cantidad/unidad/costo. */
@@ -55,9 +56,10 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
   const [fecha, setFecha] = useState(hoyDelNegocio());
   // A5 · Una compra en efectivo sale del cajón: el almacén la registra por transferencia o tarjeta.
   const puesto = usePuesto();
-  const pagaDelCajon = puedePagarComprasDelCajon(puesto);
+  const almacenPaga = useAlmacenPagaDelCajon();
+  const pagaDelCajon = puedePagarComprasDelCajon(puesto, almacenPaga);
   const [metodoElegido, setMetodoPago] = useState(null);
-  const metodoPago = metodoDeCompraPermitido(metodoElegido, puesto);
+  const metodoPago = metodoDeCompraPermitido(metodoElegido, puesto, almacenPaga);
   // proveedor: 'directa' (sin proveedor), o el ID del Proveedor seleccionado, o '__libre__' (texto manual).
   const [proveedorMode, setProveedorMode] = useState('directa');
   const [proveedor, setProveedor] = useState(''); // texto libre cuando proveedorMode === '__libre__'

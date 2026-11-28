@@ -36,6 +36,9 @@ const FOTO = `https://pos.example.mx/api/archivos/privado/${ORG}/2026/09/0000000
 function baseDe(extra: Partial<TablasFalsas> = {}) {
   return crearBaseFalsa(
     {
+      // A-64 · Una ferretería: sin escribir nada, el almacén paga del cajón (como antes de la paridad).
+      organizaciones: [{ id: ORG, giro: 'ferreteria', paquete: 'ferreteria' }],
+      configuracion: [],
       almacenes: [
         {
           id: ALMACEN,
