@@ -167,14 +167,16 @@ describe('los cinco comandos de mantenimiento exigen al usuario de plataforma', 
 
 /** Los nueve comandos que exigen plataforma, con una entrada válida cada uno. */
 function comandosDePlataforma(ambito: Ambito, otroEmpleo: string) {
-  const ejecutar = <T extends { readonly nombre: string }>(
-    c: T,
+  const ejecutar = async (
+    c: { readonly nombre: string },
     entrada: object,
-  ): Promise<{ readonly nombre: string; readonly ok: boolean; readonly codigo: string | null }> =>
-    comando(c as never, { ambito, entrada, idempotencyKey: clave() } as never).then((r) => {
-      const res = r as { ok: boolean; error?: { codigo: string } };
-      return { nombre: c.nombre, ok: res.ok, codigo: res.ok ? null : (res.error?.codigo ?? null) };
-    });
+  ): Promise<{ readonly nombre: string; readonly ok: boolean; readonly codigo: string | null }> => {
+    const r = (await comando(c as never, { ambito, entrada, idempotencyKey: clave() })) as {
+      ok: boolean;
+      error?: { codigo: string };
+    };
+    return { nombre: c.nombre, ok: r.ok, codigo: r.ok ? null : (r.error?.codigo ?? null) };
+  };
   return [
     () => ejecutar(vaciarMesas, {}),
     () => ejecutar(purgarSeccionDelHistorico, { ...confirmada, seccion: 'ventas' }),
@@ -263,5 +265,26 @@ describe('H-032 · la plataforma se niega desde un espejo o una sesión delegada
       const r = await intento();
       expect(r, r.nombre).toMatchObject({ ok: false, codigo: 'SIN_PERMISO' });
     }
+  });
+});
+
+describe('M10 · la marca se lee de ESTE empleo, no de cualquiera del negocio', () => {
+  it('un empleo marcado y desactivado (SQL suelto) no es de plataforma aunque otro dueño del negocio esté activo', async () => {
+    const { negocio, dueno } = await negocioConDosDuenos();
+    // Se marca al SEGUNDO dueño: el primero (el del negocio) queda activo y sin marca.
+    exigirOk(
+      await comando(marcarPlataforma, { ambito: dueno, entrada: {}, idempotencyKey: clave() }),
+      'marcar al segundo dueño',
+    );
+    expect(await leerEsDePlataforma(negocio.organizacionId, dueno.empleoId)).toBe(true);
+    await sql`update empleos set activo = false where id = ${dueno.empleoId}`.execute(obtenerDb());
+
+    expect(await leerEsDePlataforma(negocio.organizacionId, dueno.empleoId)).toBe(false);
+    const intento = await comando(purgarVentas, {
+      ambito: dueno,
+      entrada: confirmada,
+      idempotencyKey: clave(),
+    });
+    expect(intento).toMatchObject({ ok: false, error: { codigo: 'SIN_PERMISO' } });
   });
 });
