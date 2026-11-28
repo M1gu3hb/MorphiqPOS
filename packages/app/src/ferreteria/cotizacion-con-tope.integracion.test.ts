@@ -184,6 +184,8 @@ describe('H-017 · «sobre el tope»: la cotización se convierte con la regla d
       const n = await convertir(sobreElTope, c);
 
       expect(codigo(n)).toBe('PUESTO_NO_OTORGABLE');
+      // Y el rechazo dice CUÁNTO hay que autorizar: la pantalla pide el PIN por ese monto.
+      expect(n.ok ? null : n.error.datos).toMatchObject({ descuentoCentavos: 14_000 });
       expect(await estadoDe(c)).toBe('enviada');
       expect(await notasDe(sobreElTope)).toBe(antes);
     },

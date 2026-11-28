@@ -1,5 +1,6 @@
 import type { Ambito, Resultado } from '@morphiqpos/contracts';
 import { conTransaccion, obtenerDb } from '@morphiqpos/data';
+import { sql } from 'kysely';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { firmarAutorizacion } from '../identidad/supervisor.ts';
@@ -17,6 +18,7 @@ import {
   type NegocioReal,
 } from '../pruebas/negocio-real.ts';
 import { comando } from '../produccion.ts';
+import { agregarBebida } from '../cafeteria/bebida.ts';
 import { agregarLinea, cambiarCantidad, crearOrden, quitarLinea, vaciarOrden } from './carrito.ts';
 import { cotizar } from './cotizar.ts';
 import { aplicarDescuento } from './descuento-de-mostrador.ts';
@@ -51,13 +53,11 @@ interface Tienda {
   readonly duenoId: string;
 }
 
-async function sembrarTienda(nombre: string): Promise<Tienda> {
-  const negocio = await sembrarNegocio({
-    nombre,
-    rol: 'cajero',
-    giro: 'tienda',
-    paquete: 'tienda',
-  });
+async function sembrarTienda(
+  nombre: string,
+  giro: 'tienda' | 'cafeteria' = 'tienda',
+): Promise<Tienda> {
+  const negocio = await sembrarNegocio({ nombre, rol: 'cajero', giro, paquete: giro });
   const gerenteId = await sembrarCompanero(negocio, { nombre: 'La Gerente', rol: 'gerente' });
   const duenoId = await sembrarCompanero(negocio, { nombre: 'El Dueño', rol: 'dueno' });
   const sucursal = await sembrarSucursal(negocio, { terminales: ['Caja 1'] });
@@ -177,10 +177,12 @@ const cambiar = (
 
 let tienda: Tienda;
 let tiendaSiempre: Tienda;
+let cafeteria: Tienda;
 
 beforeAll(async () => {
   tienda = await sembrarTienda('Tienda de H-018');
   tiendaSiempre = await sembrarTienda('Tienda de H-018 con siempre');
+  cafeteria = await sembrarTienda('Cafetería de H-018', 'cafeteria');
   exigirOk(
     await comando(fijarDescuentoSiemprePidePin, {
       entrada: { siempre: true },
@@ -415,6 +417,87 @@ describe('H-018 · con «siempre» el tope que cuenta es el de quien lo AUTORIZ�
 
       expect(await descuentoDe(o)).toBe(0n);
       expect(salida).toMatchObject({ descuentoQuitado: { porque: 'lleva_la_venta_entera' } });
+    },
+  );
+});
+
+describe('H-018 · cafetería: agregar una bebida a una cuenta con descuento', () => {
+  it(
+    'la cuenta crece: el descuento se conserva y también se reparte sobre la bebida nueva',
+    { timeout: T },
+    async () => {
+      const o = await carrito(cafeteria, [{ producto: 'A', cantidad: '5' }]);
+      exigirOk(await aplicar(cafeteria, o, 3_000), 'libre');
+
+      const salida = exigirOk(
+        await comando(agregarBebida, {
+          entrada: { productoId: cafeteria.productoB, cantidad: '5' },
+          ambito: cafeteria.ambito,
+          idempotencyKey: clave(),
+        }),
+        'cafeteria.agregar_bebida',
+      );
+
+      expect(salida).not.toHaveProperty('descuentoQuitado');
+      expect(await descuentoDe(o)).toBe(3_000n);
+      const [grande, nueva] = await lineasDe(o);
+      expect(grande?.descuento_centavos).toBe(2_500n);
+      expect(nueva?.descuento_centavos).toBe(500n);
+    },
+  );
+});
+
+describe('H-018 · quién respalda el descuento', () => {
+  it(
+    'si se aplica otra vez, manda el ÚLTIMO autorizador: el gerente $150 y luego el dueño $180; a $400 sigue cabiendo en el del dueño',
+    { timeout: T },
+    async () => {
+      const o = await carrito(tiendaSiempre, [{ producto: 'A', cantidad: '5' }]);
+      exigirOk(
+        await aplicar(
+          tiendaSiempre,
+          o,
+          15_000,
+          firma(tiendaSiempre, { id: tiendaSiempre.gerenteId, rol: 'gerente' }, 15_000),
+        ),
+        'con firma del gerente',
+      );
+      exigirOk(
+        await aplicar(
+          tiendaSiempre,
+          o,
+          18_000,
+          firma(tiendaSiempre, { id: tiendaSiempre.duenoId, rol: 'dueno' }, 18_000),
+        ),
+        'con firma del dueño',
+      );
+      const [linea] = await lineasDe(o);
+
+      const salida = exigirOk(await cambiar(tiendaSiempre, o, linea?.id ?? '', '4'), 'cambiar');
+
+      expect(salida).not.toHaveProperty('descuentoQuitado');
+      expect(await descuentoDe(o)).toBe(18_000n);
+    },
+  );
+
+  it(
+    'un descuento sin puesto que lo respalde (anterior a esta regla) no se conserva: se quita y se dice por qué',
+    { timeout: T },
+    async () => {
+      const o = await carrito(tienda, [{ producto: 'A', cantidad: '5' }]);
+      exigirOk(await aplicar(tienda, o, 2_000), 'libre');
+      // Como si el descuento hubiera nacido antes de que la auditoría guardara el puesto.
+      await sql`update auditoria set payload = payload - 'pidioRol' where entidad_id = ${o} and accion = 'venta.aplicar_descuento'`.execute(
+        obtenerDb(),
+      );
+      const [linea] = await lineasDe(o);
+
+      const salida = exigirOk(await cambiar(tienda, o, linea?.id ?? '', '4'), 'cambiar');
+
+      expect(await descuentoDe(o)).toBe(0n);
+      expect(salida).toMatchObject({
+        descuentoQuitado: { centavos: '2000', porque: 'sin_quien_lo_respalde' },
+      });
     },
   );
 });

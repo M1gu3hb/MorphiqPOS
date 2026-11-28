@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { firmarAutorizacion } from '../identidad/supervisor.ts';
 import { comando } from '../produccion.ts';
 import { clave, exigirOk, sembrarCompanero } from '../pruebas/negocio-real.ts';
+import { agregarEnCaja } from './agregar-en-caja.ts';
+import { agregarALaUnionComando } from './agregar-a-la-union.ts';
 import { anularLineaComando } from './anulacion-linea.ts';
 import { descontarCuenta } from './descuento-de-cuenta.ts';
 import {
@@ -12,6 +14,7 @@ import {
   ambitoDeCaja,
   dividirEn,
   lineasDe,
+  pedirLaCuenta,
   pedirMas,
   sembrarSalon,
   sentarYPedir,
@@ -278,9 +281,9 @@ describe('H-018 · restaurante: unir cuentas con descuento', () => {
           }),
           'restaurante.descontar_cuenta',
         );
-      // 19,000 sobre 65,980 = 28,8 % (gerente, 30 %) y 40,000 sobre 65,980 = 60,6 % (dueño).
-      await descuentoCon(a.ordenId, { id: m.gerenteId, rol: 'gerente' }, 19_000);
-      await descuentoCon(b.ordenId, { id: m.duenoId, rol: 'dueno' }, 40_000);
+      // 40,000 sobre 65,980 = 60,6 % (dueño, la PRINCIPAL) y 19,000 = 28,8 % (gerente, la absorbida).
+      await descuentoCon(a.ordenId, { id: m.duenoId, rol: 'dueno' }, 40_000);
+      await descuentoCon(b.ordenId, { id: m.gerenteId, rol: 'gerente' }, 19_000);
 
       const unida = exigirOk(
         await unir(
@@ -295,11 +298,151 @@ describe('H-018 · restaurante: unir cuentas con descuento', () => {
         'unir',
       );
 
-      // 59,000 sobre 131,960 = 44,7 %: pasa el 30 % del gerente que autorizó una de las dos.
+      // 59,000 sobre 131,960 = 44,7 %: cabe en el 100 % del dueño de la principal, pero no en el 30 %
+      // del gerente que autorizó la otra: tiene que caber en el de CADA autorizador.
       expect(unida.ordenPrincipalId).toBe(a.ordenId);
       expect(await descuentoVivo(a.ordenId)).toBe(0n);
       expect(unida).toMatchObject({ descuentoQuitado: { centavos: '59000' } });
       expect(await totalDeLaOrden(a.ordenId)).toBe(131_960n);
+    },
+  );
+});
+
+describe('H-018 · restaurante: más cambios a una cuenta con descuento', () => {
+  it(
+    'quitar platillos dos veces no cuenta lo que ya se anuló: el descuento del dueño queda exacto',
+    { timeout: T },
+    async () => {
+      const { ordenId } = await sentarYPedir(mundo.salon, 4, [
+        { platillo: 'arrachera', cantidad: '3' },
+      ]);
+      exigirOk(
+        await comando(descontarCuenta, {
+          entrada: {
+            ordenId,
+            descuentoCentavos: 15_000,
+            motivo: 'Cliente frecuente',
+            autorizacion: firma(mundo, { id: mundo.duenoId, rol: 'dueno' }, ordenId, 15_000),
+          },
+          ambito: ambitoDeCaja(mundo.salon),
+          idempotencyKey: clave(),
+        }),
+        'restaurante.descontar_cuenta',
+      );
+      const [linea] = [...(await lineasDe(ordenId)).values()].flat();
+
+      exigirOk(await anular(ordenId, linea ?? '', '1', comoGerente(mundo)), 'primera');
+      exigirOk(await anular(ordenId, linea ?? '', '1', comoGerente(mundo)), 'segunda');
+
+      expect(await descuentoVivo(ordenId)).toBe(15_000n);
+      expect(await totalDeLaOrden(ordenId)).toBe(17_990n);
+    },
+  );
+
+  it(
+    'agregar en la caja a una cuenta ya pedida conserva el descuento y lo reparte sobre lo nuevo',
+    { timeout: T },
+    async () => {
+      const { ordenId } = await sentarYPedir(mundo.salon, 5, [
+        { platillo: 'arrachera', cantidad: '2' },
+      ]);
+      exigirOk(
+        await comando(descontarCuenta, {
+          entrada: {
+            ordenId,
+            descuentoCentavos: 15_000,
+            motivo: 'Cliente frecuente',
+            autorizacion: firma(mundo, { id: mundo.gerenteId, rol: 'gerente' }, ordenId, 15_000),
+          },
+          ambito: ambitoDeCaja(mundo.salon),
+          idempotencyKey: clave(),
+        }),
+        'restaurante.descontar_cuenta',
+      );
+      await pedirLaCuenta(mundo.salon, ordenId);
+
+      exigirOk(
+        await comando(agregarEnCaja, {
+          entrada: {
+            ordenId,
+            lineas: [{ productoId: mundo.salon.platillos.guacamole, cantidad: '1' }],
+          },
+          ambito: ambitoDeCaja(mundo.salon),
+          idempotencyKey: clave(),
+        }),
+        'restaurante.agregar_en_caja',
+      );
+
+      expect(await descuentoVivo(ordenId)).toBe(15_000n);
+      const guacamole = await obtenerDb()
+        .selectFrom('orden_lineas')
+        .select('descuento_centavos')
+        .where('orden_id', '=', ordenId)
+        .where('producto_nombre', '=', 'Guacamole con totopos')
+        .executeTakeFirstOrThrow();
+      expect(guacamole.descuento_centavos).toBeGreaterThan(0n);
+    },
+  );
+
+  it(
+    'agregar una mesa a un grupo ya unido: la suma de los descuentos tiene que caber en el tope de cada autorizador',
+    { timeout: T },
+    async () => {
+      const salon = await salonEnFila('Salón de agregar a la unión de H-018', 4);
+      const m = await sembrar(salon);
+      const a = await sentarYPedir(salon, 0, [{ platillo: 'arrachera', cantidad: '2' }]);
+      const c = await sentarYPedir(salon, 2, [{ platillo: 'arrachera', cantidad: '2' }]);
+      const descuentoCon = async (
+        ordenId: string,
+        quien: { id: string; rol: string },
+        monto: number,
+      ) =>
+        exigirOk(
+          await comando(descontarCuenta, {
+            entrada: {
+              ordenId,
+              descuentoCentavos: monto,
+              motivo: 'Cliente frecuente',
+              autorizacion: firma(m, quien, ordenId, monto),
+            },
+            ambito: ambitoDeCaja(salon),
+            idempotencyKey: clave(),
+          }),
+          'restaurante.descontar_cuenta',
+        );
+      await descuentoCon(a.ordenId, { id: m.duenoId, rol: 'dueno' }, 40_000);
+      await descuentoCon(c.ordenId, { id: m.gerenteId, rol: 'gerente' }, 19_000);
+      const unida = exigirOk(
+        await unir(
+          salon,
+          0,
+          [1],
+          [
+            { i: 0, x: 100, y: 100 },
+            { i: 1, x: 100 + LADO, y: 100 },
+          ],
+        ),
+        'unir',
+      );
+      // La principal (mesa 0) sólo tiene el descuento del dueño: cabe.
+      expect(await descuentoVivo(a.ordenId)).toBe(40_000n);
+
+      const agregada = exigirOk(
+        await comando(agregarALaUnionComando, {
+          entrada: {
+            unionId: unida.unionId,
+            mesaIds: [salon.mesas[2] ?? ''],
+            posiciones: [{ mesaId: salon.mesas[2] ?? '', x: 100 + 2 * LADO, y: 100 }],
+          },
+          ambito: ambitoDeCaja(salon),
+          idempotencyKey: clave(),
+        }),
+        'restaurante.agregar_a_la_union',
+      );
+
+      // 59,000 sobre 131,960 = 44,7 %: no cabe en el 30 % del gerente que autorizó la mesa agregada.
+      expect(await descuentoVivo(a.ordenId)).toBe(0n);
+      expect(agregada).toMatchObject({ descuentoQuitado: { centavos: '59000' } });
     },
   );
 });
