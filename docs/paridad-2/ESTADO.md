@@ -349,6 +349,29 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
       próxima construcción del cliente desde `main` lo llevará. Se anota para él (DP-P10) y para Miguel.
   - Primer release del maestro: 1.0.2 (`versionCode` 4), porque `version.json` es compartido.
 
+- **28-11 07:02 · Entregó `l8-arreglos` (`par2/lote-8-guiones`, `663e4b76`, 6 commits) y la dirección
+  leyó su guarda.** Uso a las 06:58: 5 h en 38 %, 7 d en 60 %, 7 d Fable en 75 %.
+  - Dice que cerró H-030 (lista positiva en `scripts/lib/lectura-segura.mjs`, con
+    `pg-connection-string`), H-031 (`desconocido` se niega; `nuevo` sólo declarado por ID) y los
+    menores; `vitest run scripts` 449 de 449; integración de los guiones 42 de 42; `verify:fuga` verde
+    con 101 excepciones. `PROYECTOS_AJENOS` es la lista «ni para leer»; `PROYECTOS_INTOCABLES` queda
+    como «nunca es base desechable» (maestro + ajenos): la dirección lo acepta así.
+  - Lanzado su escéptico (`wf_1902c98e-997`, tarea `l8b-esceptico`; informe
+    `.work\par2\resumenes\rev-l8b-esceptico.md`). El revisor es la dirección.
+  - **Lectura de la dirección (`lectura-segura.mjs` entero y el diff de `guarda-de-negocio.mjs`):** la
+    lista positiva decide sobre el destino resultante del mismo intérprete del driver; niega parámetros
+    de consulta fuera de `sslmode` y `application_name`, las variables que encaminan y el 6543; el
+    maestro sólo por `db.<ref>.supabase.co:5432` o por el pooler de sesión con su usuario. Correcto.
+  - **H-038 (alto, de la dirección): NO todo lo que abre conexión pasa por esa guarda.**
+    `packages/data/src/verificacion/consulta-directa.ts` tiene su propia `exigirQueNoSeaElPooler`
+    (negativa, con `URL` de WHATWG: se burla con `?port=6543` y aceptaría el proyecto de otro cliente),
+    y por ella entran `verificar-esquema-aplicado.mjs` (`verify:esquema`), `verificar-rls.mjs`,
+    `verificar-entorno.mjs`, `respaldo-logico.mjs`, `ensayo-con-datos.mjs` y `paridad-laptop.mjs`.
+    Falta comprobar también el ejecutor de migraciones (`pnpm db:migrate`), que es justo lo que corre
+    la Fase 4. Arreglo: UNA sola implementación de la lista positiva, usada por las dos capas. Va en
+    la segunda vuelta de arreglos del lote 8, junto con lo que encuentre el escéptico. **El lote 8 no
+    se une hasta cerrarlo.**
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
