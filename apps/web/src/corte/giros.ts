@@ -34,6 +34,8 @@ import {
   type Seccion,
   type Valor,
 } from './hoja.ts';
+import type { ConFolios } from '@morphiqpos/domain/venta';
+
 import { cancelaciones, cancelacionesEnUnaTabla } from './cancelaciones.ts';
 import { ventasPorCanal } from './por-canal.ts';
 import { retirosConPin } from './retiros-con-pin.ts';
@@ -468,6 +470,7 @@ function productosConModificadores(
 export function documentoDelCorte(
   hoja: HojaDelServidor,
   descuentos: DescuentosLeidos | null = null,
+  config: ConFolios | null = null,
 ): DocumentoDelCorte {
   const extras = hoja.extras;
   switch (extras.plantilla) {
@@ -476,11 +479,11 @@ export function documentoDelCorte(
     case 'cafeteria':
       return corteDeCafeteria(hoja, extras);
     case 'estetica':
-      return documento(hoja, 'CORTE DEL DÍA', corteDeEstetica(hoja, extras));
+      return documento(hoja, 'CORTE DEL DÍA', corteDeEstetica(hoja, extras, config));
     case 'ferreteria':
-      return documento(hoja, 'CORTE DE CAJA', corteDeFerreteria(hoja, extras));
+      return documento(hoja, 'CORTE DE CAJA', corteDeFerreteria(hoja, extras, config));
     case 'tienda':
-      return documento(hoja, 'CORTE DE CAJA', corteDeTienda(hoja, extras));
+      return documento(hoja, 'CORTE DE CAJA', corteDeTienda(hoja, extras, config));
   }
 }
 

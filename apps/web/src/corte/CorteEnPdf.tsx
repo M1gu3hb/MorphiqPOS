@@ -10,6 +10,8 @@ import { ErrorApi, invocarComando } from '~/cliente/api';
 
 import { leerDescuentosDelCorte } from '~/corte-heredado/descuentos-del-corte';
 
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+
 import { entregarSinEsperar } from './carpeta/entregar-el-pdf.ts';
 import { fechaParaElArchivo, folioParaElArchivo } from './carpeta/nombre-del-pdf.ts';
 import { AYUDA_DE_LA_CARPETA, useCarpetaDeCortes } from './carpeta/use-carpeta-de-cortes.ts';
@@ -86,6 +88,12 @@ export function CorteEnPdf({ sesionCajaId, descargarAlCerrar = true }: CorteEnPd
   const [guardando, setGuardando] = useState(false);
   const [salidaDeLaCarpeta, setSalidaDeLaCarpeta] = useState<SalidaDeLaCarpeta | null>(null);
   const carpeta = useCarpetaDeCortes();
+  const config = useFoliosDelNegocio();
+  // El documento se arma con el prefijo del negocio de ahora, sin volver a leer el corte.
+  const armarDocumento = useEffectEvent(
+    (hoja: HojaDelServidor, descuentos: Parameters<typeof documentoDelCorte>[1]) =>
+      documentoDelCorte(hoja, descuentos, config),
+  );
   const archivos = carpeta.archivos;
   const [generadoEn] = useState(() => new Date());
   const nodo = useRef<HTMLDivElement>(null);
@@ -107,7 +115,7 @@ export function CorteEnPdf({ sesionCajaId, descargarAlCerrar = true }: CorteEnPd
         if (control.signal.aborted) return;
         setEstado({
           paso: 'listo',
-          documento: documentoDelCorte(hoja, descuentos),
+          documento: armarDocumento(hoja, descuentos),
           descargarSolo: hoja.negocio.descargarAlCerrar,
           cerradaEn: hoja.sesion.cerradaEn,
         });
