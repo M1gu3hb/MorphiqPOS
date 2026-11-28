@@ -1,7 +1,7 @@
 /**
  * PAR-2.L8 · EL PERFIL DE ARRANQUE DE UN NEGOCIO.
  *
- * En POS Don Poncho `configurar-produccion.mjs` traía fijos el prefijo «DP», los folios 1001 y 101,
+ * En el heredado de un cliente `configurar-produccion.mjs` traía fijos el prefijo, los folios 1001 y 101,
  * «Sin IVA» y dos cajas. En el maestro cada negocio es de alguien y todo eso es DATO del negocio: va
  * en un archivo `--perfil <ruta.json>`, validado aquí con un esquema estricto (un campo que no existe
  * no se ignora). En el repo sólo vive `scripts/perfiles/ejemplo.json`, neutro; el de un cliente se

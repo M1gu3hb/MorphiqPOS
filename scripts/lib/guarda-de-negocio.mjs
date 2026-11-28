@@ -3,7 +3,7 @@
  *
  * Los guiones de producción (dejar en ceros, limpiar ventas, reiniciar folios, renombrar aparatos,
  * marcar plataforma, activar «ya se opera», configurar el arranque) BORRAN O REESCRIBEN datos de un
- * negocio. En POS Don Poncho servían a UN negocio; en el maestro hay cuatro negocios reales y cinco
+ * negocio. En el heredado de un cliente servían a UN negocio; en el maestro hay cuatro negocios reales y cinco
  * demos en la misma base, y un slug equivocado no puede tocar a otro cliente. Todos pasan por aquí:
  *
  *   1. `--org <slug>` es OBLIGATORIO y no tiene valor por omisión.

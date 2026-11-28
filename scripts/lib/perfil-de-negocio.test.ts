@@ -11,7 +11,7 @@ import {
 
 /**
  * PAR-2.L8 · Lo que el arranque de un negocio decide (prefijo de folio, primer folio, IVA, cajas y
- * sus nombres, políticas) vive en un PERFIL por negocio, validado con un esquema. Nada de Don Poncho
+ * sus nombres, políticas) vive en un PERFIL por negocio, validado con un esquema. Nada de un cliente en particular
  * es un valor fijo del guion.
  */
 

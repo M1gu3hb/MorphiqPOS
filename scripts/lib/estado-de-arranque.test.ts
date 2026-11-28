@@ -7,7 +7,7 @@ import {
 } from './estado-de-arranque.mjs';
 
 /**
- * PAR-2.L8 · «Listo para abrir» lo dice el PERFIL del negocio, no el de Don Poncho: el prefijo «DP»,
+ * PAR-2.L8 · «Listo para abrir» lo dice el PERFIL del negocio, no el de otro cliente: un prefijo fijo,
  * los folios 1001 y 101 y las dos cajas ya no son valores fijos de la comprobación.
  */
 
@@ -60,7 +60,7 @@ describe('faltasParaAbrir con un perfil', () => {
     expect(faltas(LISTO(), PERFIL, { conBloqueo: true })).toEqual([]);
   });
 
-  it('no exige nada de Don Poncho: sin «DP», sin 1001/101 y con una sola caja', () => {
+  it('no exige valores de otro cliente: sin prefijo fijo, sin 1001/101 y con una sola caja', () => {
     expect(faltas(LISTO(), PERFIL)).toEqual([]);
   });
 
