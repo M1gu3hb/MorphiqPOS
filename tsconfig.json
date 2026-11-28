@@ -23,6 +23,8 @@
     "scripts/modo-compatible/tiene.d.mts",
     "scripts/modo-compatible/tiene.test.ts",
     "scripts/modo-compatible/turbo.test.ts",
+    "scripts/paridad-2/nombres-nucleo.d.mts",
+    "scripts/paridad-2/nombres-nucleo.test.ts",
     "scripts/qa-final/matriz/flujos.d.mts",
     "scripts/qa-final/matriz/flujos.test.ts"
   ],

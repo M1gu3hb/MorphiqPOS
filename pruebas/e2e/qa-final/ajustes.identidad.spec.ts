@@ -23,7 +23,7 @@ import { VariosAparatos } from './arnes/varios-aparatos.ts';
  * pantalla hace con ellos (`logo_url`, `background_image_url`, `background_logo_url`).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 /** Un bloque heredado de Configuración (sin región con nombre): se llega a él desde su título. */
 function bloqueDe(page: Page, titulo: string): Locator {
@@ -120,11 +120,11 @@ test.describe('identidad y apariencia', () => {
       // 3b · Y de vuelta al nombre de antes: la barra deja de decir el nuevo (valor A → A, valor B → B).
       await irASeccion(page, 'el-negocio');
       const mismos = tarjeta(page, 'Datos del negocio');
-      await escribirEnCampo(page, mismos.getByLabel('Nombre del negocio'), 'Restaurante de prueba');
+      await escribirEnCampo(page, mismos.getByLabel('Nombre del negocio'), 'Restaurante MH');
       await guardarTarjeta(page, mismos);
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       if (await abrirMenu.isVisible()) await toque(page, abrirMenu);
-      await expect(page.getByText('Restaurante de prueba').first()).toBeVisible();
+      await expect(page.getByText('Restaurante MH').first()).toBeVisible();
       await expect(page.getByText('Barbacoa La Güera')).toHaveCount(0);
 
       // 4 · El acceso (público, sin sesión): lo que dice, para el informe.

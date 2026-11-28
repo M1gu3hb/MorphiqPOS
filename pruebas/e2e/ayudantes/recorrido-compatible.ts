@@ -35,7 +35,7 @@ export {
  * venta más. Por eso el tablero va en `tapar` de `inicio`.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 /** Lo que se espera a una pestaña que no contesta antes de darla por congelada. */
 const PACIENCIA_MS = 10_000;
 const CLAVE_DEL_PROVEEDOR = process.env['MORPHIQPOS_E2E_CLAVE_PROVEEDOR'];
@@ -71,7 +71,7 @@ async function tramo(
  */
 function loQueCambiaEnElTablero(page: Page): Locator[] {
   return [
-    page.getByText(/^Restaurante de prueba · /),
+    page.getByText(/^Restaurante MH · /),
     page.getByText(/pasos completados/),
     page.getByRole('listitem').filter({ hasText: /^\d\. / }),
     page.getByText(/^(No hay caja abierta|Caja abierta)/),

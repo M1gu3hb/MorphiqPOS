@@ -24,7 +24,7 @@ import {
  * Todo se comprueba en el SERVIDOR: un solo grupo vivo, con la 3 como principal.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const BLANCO_DEL_DEDO = 44;
 
 interface MesaDelServidor {
@@ -80,7 +80,7 @@ test.describe('unir mesas poco a poco, sin error (DP-25 · P6)', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       const sinFallos = vigilarFallos(duena);
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

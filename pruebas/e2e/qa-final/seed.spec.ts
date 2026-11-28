@@ -17,7 +17,7 @@ import { vigilarPagina } from './arnes/vigilancia.ts';
  * propio. Corre en modo de barrido: lo que la app tenga mal va al informe, no tumba la semilla.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 interface Puesto {
   readonly rol: RolDePrueba;

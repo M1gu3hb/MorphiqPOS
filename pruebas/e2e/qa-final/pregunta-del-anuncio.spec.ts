@@ -17,7 +17,7 @@ import { vigilarPagina } from './arnes/vigilancia.ts';
  *  · no vuelve: ni al recargar ni al volver a entrar a la pantalla.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 2;
 
 test.describe('la pregunta del anuncio de Cocina', () => {
@@ -36,7 +36,7 @@ test.describe('la pregunta del anuncio de Cocina', () => {
     const equipo = new Equipo(navegadorDe(browser, aparato), SLUG);
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
         timeout: 120_000,

@@ -26,12 +26,12 @@ import {
  * esas), `MORPHIQPOS_BARRIDO_INFORME` (dónde dejar el informe completo en JSON) y
  * `MORPHIQPOS_BARRIDO_CAPTURAS` (carpeta donde dejar JPEG calidad 70 de cada vista).
  *
- * Supone, del negocio de prueba: `prueba-restaurante` con la dueña de la demo y una caja que se
+ * Supone, del negocio de prueba: `demo-acople-restaurante` con la dueña de la demo y una caja que se
  * puede abrir por la ruta. Lo que una pantalla no tiene a la mano (un botón que no está) se anota
  * como «no disponible» y no falla.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const SOLO = (process.env['MORPHIQPOS_BARRIDO'] ?? '').split(',').filter((s) => s !== '');
 const INFORME = process.env['MORPHIQPOS_BARRIDO_INFORME'] ?? '';
 const CAPTURAS = process.env['MORPHIQPOS_BARRIDO_CAPTURAS'] ?? '';

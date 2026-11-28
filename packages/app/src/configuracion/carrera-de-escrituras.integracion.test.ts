@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { marcarPlataforma } from '../mantenimiento/plataforma.ts';
 import { quitarMarcaDeEmpleo, quitarPlataforma } from '../mantenimiento/plataforma-cambios.ts';
 import { marcaGuardada } from '../mantenimiento/pruebas/duenos.ts';
-import { reponerConfiguracion } from '../negocio-de-prueba/resetear.ts';
+import { reponerConfiguracion } from '../demostracion/resetear.ts';
 import { comando } from '../produccion.ts';
 import {
   ambitoDe,
@@ -167,7 +167,10 @@ describe('lo que otro confirmó entre mi lectura y mi escritura no se pierde', (
     const { version } = await documentoActual(org);
     await conOtraEscrituraEnMedio(
       org,
-      () => conTransaccion((tx) => reponerConfiguracion(tx, org)),
+      () =>
+        conTransaccion((tx) =>
+          reponerConfiguracion(tx, org, 'restaurante', 'pimienta-de-la-prueba'),
+        ),
       (tx) => mezclarEnElDocumento(tx, org, { nombre_sistema: 'otro' }, true),
     );
     // Dos subidas: la de la otra escritura y la del reseteo. Sin el candado, el reseteo leía la

@@ -18,7 +18,7 @@ import {
  * 1 queda oculta en el grupo de la 3, y su alergia llega a la cuenta del grupo.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const BLANCO_DEL_DEDO = 44;
 
 interface MesaDelServidor {
@@ -65,7 +65,7 @@ test.describe('agregar mesas al grupo (DP-24 · P5)', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       const sinFallos = vigilarFallos(duena);
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

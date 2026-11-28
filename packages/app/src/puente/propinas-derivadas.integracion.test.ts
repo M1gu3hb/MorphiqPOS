@@ -15,7 +15,7 @@ beforeAll(async () => {
       .insertInto('organizaciones')
       .values({
         id: ORG,
-        nombre: 'Restaurante de prueba',
+        nombre: 'Restaurante de propinas',
         slug: 'propinas-puente',
         paquete: 'restaurante',
         giro: 'restaurante',

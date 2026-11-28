@@ -13,7 +13,7 @@ import { contextoDe, personaDe } from './ayudantes/roles.ts';
  * la mesa lo enseña.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 5;
 
 test('lo que se personaliza se ve al momento, se queda al volver y al recargar, y el portal lo enseña', async ({

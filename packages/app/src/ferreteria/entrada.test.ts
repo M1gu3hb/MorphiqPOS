@@ -62,6 +62,7 @@ function baseDe(extra: Partial<TablasFalsas> = {}) {
           nombre: 'Cable THW calibre 12',
           unidad_base: 'm',
           costo_unitario_centavos: 900n,
+          costo_exacto_dmc: 9_000_000n,
           activo: true,
         },
       ],

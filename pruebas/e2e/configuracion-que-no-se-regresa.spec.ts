@@ -12,7 +12,7 @@ import { contextoDe, personaDe } from './ayudantes/roles.ts';
  * Aquí: guardar → otra pestaña → volver → sigue el nuevo; recargar → sigue el nuevo.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MODOS = { carta: 'A la carta', digital: 'Menú digital' } as const;
 
 test('el modo del menú guardado sigue igual al volver de otra pestaña y al recargar', async ({

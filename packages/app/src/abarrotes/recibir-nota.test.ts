@@ -56,6 +56,7 @@ function baseDe(extra: Partial<TablasFalsas> = {}) {
           nombre: 'Leche entera',
           unidad_base: 'pieza',
           costo_unitario_centavos: 2_000n,
+          costo_exacto_dmc: 20_000_000n,
           activo: true,
         },
         {
@@ -64,6 +65,7 @@ function baseDe(extra: Partial<TablasFalsas> = {}) {
           nombre: 'Bolillo',
           unidad_base: 'pieza',
           costo_unitario_centavos: 200n,
+          costo_exacto_dmc: 2_000_000n,
           activo: true,
         },
       ],
@@ -256,6 +258,7 @@ describe('F-106 + F-631 · recibir la nota', () => {
       nombre,
       unidad_base: 'pieza',
       costo_unitario_centavos: 2_000n,
+      costo_exacto_dmc: 20_000_000n,
       activo: true,
       proveedor_id: proveedorId,
     });

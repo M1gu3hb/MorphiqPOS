@@ -8,7 +8,7 @@ import { exigirDemostracion, vigilarFallos } from './ayudantes/sesion.ts';
  * orquestador con el build.
  *
  * LO QUE SUPONE DEL NEGOCIO DE PRUEBA (ajustar si falla al correrla):
- *   · `prueba-restaurante`: la dueña ve MÁS de 2 secciones en el menú (empieza abierta) y el mesero
+ *   · `demo-acople-restaurante`: la dueña ve MÁS de 2 secciones en el menú (empieza abierta) y el mesero
  *     ve 1 o 2 (empieza plegada: «Mesas», quizá «Cocina»);
  *   · la barra fija sólo existe de 1024 px para arriba (`lg:`): el escritorio y la tableta en
  *     horizontal (Galaxy Tab S4 landscape, 1138 px) la tienen; el teléfono (Pixel 7) sólo trae el
@@ -16,7 +16,7 @@ import { exigirDemostracion, vigilarFallos } from './ayudantes/sesion.ts';
  *   · la elección vive en `localStorage['mpos.barra-lateral']` ('plegada' | 'abierta').
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const CLAVE = 'mpos.barra-lateral';
 const MIN_TACTIL_PX = 44;
 

@@ -30,7 +30,7 @@ import {
  * sin mesa, salían en Pendientes como «Mesa —».
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 4;
 const PEDIDO: readonly PlatilloPedido[] = [
   { nombre: CARTA.arrachera.nombre, veces: 1 },
@@ -51,7 +51,7 @@ test.describe('dividir la cuenta en la caja', () => {
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
     const resetear = async () => {
-      const respuesta = await duena.request.post('/api/pruebas/resetear', {
+      const respuesta = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

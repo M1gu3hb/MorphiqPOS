@@ -22,7 +22,7 @@ import { exigirDemostracion, vigilarFallos } from './ayudantes/sesion.ts';
  * `qa/dp21/configuracion/` (el barrido visual del Bloque 16 parte de ahí).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const CAPTURAS = join(AQUI, '..', '..', 'qa', 'dp21', 'configuracion');
 /** Las que sólo ve el usuario de plataforma: a la dueña de prueba no se le exigen. */

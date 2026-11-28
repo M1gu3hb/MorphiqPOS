@@ -18,11 +18,11 @@ import { capturar, cardDe, guardado, MI_NEGOCIO, SLUG } from './comun.ts';
  *
  * La persona de plataforma se marca con el guion de siempre (`scripts/marcar-plataforma.mjs`, que no
  * tiene ruta HTTP) sobre el negocio de prueba. Se mira, contando filas, qué borra cada botón y qué
- * conserva; y que el otro negocio de la base (`prueba-restaurante-dos`) no se toca.
+ * conserva; y que el otro negocio de la base (`demo-acople-cafeteria`) no se toca.
  */
 
 const OTRO_NEGOCIO =
-  "organizacion_id = (select id from organizaciones where slug = 'prueba-restaurante-dos')";
+  "organizacion_id = (select id from organizaciones where slug = 'demo-acople-cafeteria')";
 
 function marcarPlataforma(): void {
   const url = process.env['DATABASE_URL'] ?? '';
@@ -37,7 +37,7 @@ function marcarPlataforma(): void {
       '--org',
       SLUG,
       '--persona',
-      'Dueña de prueba',
+      'Demo',
     ],
     { encoding: 'utf8', env: { ...process.env, DATABASE_URL: url } },
   );

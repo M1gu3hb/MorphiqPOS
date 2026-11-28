@@ -15,7 +15,7 @@ import type { Page } from '@playwright/test';
  * de un insumo (2 kg de Aguacate, por transferencia): el inventario sube +2 000 g y la compra queda
  * en Compras. La contraria: cocina y cajera, que no registran compras, no ven el botón.
  */
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const INSUMO = 'Aguacate';
 const ORG = `(select id from organizaciones where slug = '${SLUG}')`;
 

@@ -30,7 +30,7 @@ import type { Aparato } from './arnes/aparatos.ts';
  * bueno el pedido se arma y se cobra, y el teléfono sale en la lista de «Para llevar» de la Caja.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const NOMBRE = 'Doña Lupe';
 const TELEFONO = '55 2468 5678';
 const AVISO_DEL_TELEFONO = 'El teléfono sólo lleva números, espacios, guiones y un + al inicio.';
@@ -69,7 +69,7 @@ test.describe('el teléfono del pedido para llevar', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       await prepararContexto(duena.context(), aparato);
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

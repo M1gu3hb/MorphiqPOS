@@ -153,6 +153,19 @@ const LECTORES: Readonly<Record<string, 'documento-filtrado' | 'proyeccion' | 'i
   // DP-21: lee `nombres_de_cajas` (el nombre de cada lugar de caja); no devuelve el documento.
   'packages/app/src/caja/lugares.ts': 'interno',
   'packages/data/src/repos/archivos.ts': 'interno',
+  // PAR-2 · lote 1 · LO QUE SÓLO TIENE EL MAESTRO (DP-2 podó el modo presentación, el dueño
+  // general y la lealtad de la cafetería, y este contrato nació sin ellos). Ninguno devuelve el
+  // documento: comparan una llave o sacan un campo con nombre.
+  'packages/app/src/cafeteria/lealtad.ts': 'proyeccion', // `sellos_por_premio`
+  'packages/app/src/demostracion/resetear.ts': 'interno', // lo toma con candado para reescribirlo
+  'packages/app/src/identidad/proteger-dueno-general.ts': 'interno', // `presentacion_dueno_empleo`
+  'packages/app/src/presentacion/entrada.ts': 'interno', // `presentacion_dueno_empleo`
+  'packages/app/src/presentacion/espejo.ts': 'interno', // modo, espejo, gemelos y destinos
+  'packages/app/src/presentacion/historial.ts': 'interno', // `presentacion_historial`
+  'packages/app/src/puente/presentacion.ts': 'interno', // compara el hash; el hash no sale
+  'packages/app/src/sesion/permisos-presentacion.ts': 'interno', // la concesión del dueño general
+  'packages/data/src/repos/negocio.ts': 'interno', // sólo filtra por `presentacion_espejo_de`
+  'packages/data/src/repos/sesion.ts': 'interno', // cuatro llaves de presentación, escalares
 };
 
 /** Cada escritor, y cómo evita pisar lo de otro. */
@@ -160,11 +173,19 @@ const ESCRITORES: Readonly<Record<string, 'candado' | 'atomico' | 'delegado'>> =
   'packages/app/src/configuracion/configuracion.ts': 'candado',
   'packages/app/src/configuracion/apariencia.ts': 'candado',
   'packages/app/src/puente/configuracion.ts': 'candado',
-  'packages/app/src/negocio-de-prueba/resetear.ts': 'candado',
+  'packages/app/src/demostracion/resetear.ts': 'candado',
   // Una sola sentencia `insert … on conflict do update set valores = valores || …`.
   'packages/app/src/telefono-de-cocina/conectar.ts': 'atomico',
   // Escribe con `valores || …` lo que sus llamadores leyeron con candado (se comprueba abajo).
   'packages/app/src/mantenimiento/plataforma.ts': 'delegado',
+  // PAR-2 · lote 1 · LOS DOS ESCRITORES DEL MODO PRESENTACIÓN (sólo del maestro).
+  // Una sola sentencia `insert … on conflict do update set valores = valores || …`.
+  'packages/app/src/presentacion/espejo.ts': 'atomico',
+  // Una sola sentencia `update … set valores = jsonb_set(…)`; la lectura de antes sólo decide si
+  // el día ya estaba anotado.
+  'packages/app/src/presentacion/historial.ts': 'atomico',
+  // La contraseña de la presentación: lee el documento y lo reescribe entero, así que va con candado.
+  'packages/app/src/puente/presentacion.ts': 'candado',
 };
 
 const PRIMERA_ESCRITURA = (codigo: string): number =>
@@ -248,6 +269,20 @@ describe('quién escribe el documento de configuración', () => {
     expect(codigo).toMatch(
       /insert into configuracion[\s\S]*on conflict \(organizacion_id\) do update[\s\S]*set valores = configuracion\.valores\s*\|\|/,
     );
+  });
+
+  it('el espejo de la presentación mezcla en UNA sentencia atómica (`valores ||`)', () => {
+    const codigo = codigoDe('packages/app/src/presentacion/espejo.ts');
+    expect(codigo).toMatch(
+      /insert into configuracion[\s\S]*on conflict \(organizacion_id\)[\s\S]*do update set valores = configuracion\.valores\s*\|\|/,
+    );
+    expect(codigo).not.toMatch(/updateTable\(\s*['"]configuracion['"]/);
+  });
+
+  it('el historial de la presentación anota el día en UNA sentencia atómica (`jsonb_set`)', () => {
+    const codigo = codigoDe('packages/app/src/presentacion/historial.ts');
+    expect(codigo).toMatch(/update configuracion\s+set valores = jsonb_set\(\s*valores,/);
+    expect(codigo).not.toMatch(/updateTable\(\s*['"]configuracion['"]/);
   });
 
   it('la lista de plataforma se escribe con `valores ||`, y quien la llama la leyó con candado', () => {

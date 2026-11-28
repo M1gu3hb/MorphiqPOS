@@ -19,7 +19,7 @@ import {
  *     (`portal-dp13.spec.ts` recorre el vaciado de punta a punta).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 5;
 
 test.describe('el carrito caducado en el teléfono (DP-14.6)', () => {
@@ -33,7 +33,7 @@ test.describe('el carrito caducado en el teléfono (DP-14.6)', () => {
     test.setTimeout(5 * 60_000);
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
-    const reseteo = await duena.request.post('/api/pruebas/resetear', {
+    const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
       headers: cabecerasDeEscrituraDePrueba(),
       data: { confirmacion: 'RESETEAR' },
     });

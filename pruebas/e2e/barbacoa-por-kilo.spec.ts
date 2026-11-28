@@ -37,7 +37,7 @@ import {
  * exacto. Todo se lee del SERVIDOR.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 3;
 const ATAJOS: ReadonlySet<number> = new Set([0.25, 0.5, 1]);
 
@@ -76,7 +76,7 @@ test.describe('la barbacoa por kilo, de la mesa a la caja', () => {
     test.setTimeout(5 * 60_000);
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
-    const reseteo = await duena.request.post('/api/pruebas/resetear', {
+    const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
       headers: cabecerasDeEscrituraDePrueba(),
       data: { confirmacion: 'RESETEAR' },
     });

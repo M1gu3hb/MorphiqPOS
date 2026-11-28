@@ -28,7 +28,7 @@ import type { BrowserContext, Page } from '@playwright/test';
  * PIN de prueba inventado aquí, que sólo existe en esa base). Corre en cualquier aparato del arnés.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 5;
 const MESERO_NUEVO = 'Mario';
 const PIN_DE_PRUEBA_DE_MARIO = '5871';
@@ -68,7 +68,7 @@ test.describe('pasar la mesa a otro mesero', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       await prepararContexto(duena.context(), aparato);
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

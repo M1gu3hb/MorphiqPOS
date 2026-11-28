@@ -36,7 +36,7 @@ import type { Page } from '@playwright/test';
  * diálogos abiertos a la vez). Corre sólo en la tableta vertical (`tableta-800x1280`), con dedo.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 4;
 const PERFIL_DE_LA_PRUEBA = 'tableta-800x1280';
 
@@ -76,7 +76,7 @@ test.describe('A9 · una parte cobrada con la propina por decidir (tableta)', ()
     try {
       const duena = await equipo.pagina(info, 'dueno');
       await prepararContexto(duena.context(), aparato);
-      const resetear = await duena.request.post('/api/pruebas/resetear', {
+      const resetear = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

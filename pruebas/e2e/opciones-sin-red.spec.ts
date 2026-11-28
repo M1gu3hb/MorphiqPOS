@@ -33,7 +33,7 @@ import {
  *   · Productos: el botón «Opciones» enseña el error y reintenta, en lugar de «Cargando…».
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 6;
 const OPCION = { grupo: 'Temperatura', nombre: 'Bien fría' };
 const RUTA = '**/api/restaurante/opciones-de-los-platillos';
@@ -64,7 +64,7 @@ test.describe('las opciones de los platillos sin red a medias', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       fallos.push(vigilarFallos(duena));
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });
@@ -170,7 +170,7 @@ test.describe('las opciones de los platillos sin red a medias', () => {
       });
 
       for (const exigirSinFallos of fallos) exigirSinFallos();
-      const limpieza = await duena.request.post('/api/pruebas/resetear', {
+      const limpieza = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

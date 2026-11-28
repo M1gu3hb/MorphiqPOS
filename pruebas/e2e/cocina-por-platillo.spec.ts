@@ -37,7 +37,7 @@ import {
  * Todo con `tap()` (el proyecto «tablet» tiene pantalla táctil) y se comprueba en el SERVIDOR.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 3;
 const N = String(randomInt(100, 1000));
 const PARRILLA = `Parrilla ${N}`;
@@ -90,7 +90,7 @@ test.describe('la cocina por platillo (DP-24)', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       const sinFallos = vigilarFallos(duena);
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

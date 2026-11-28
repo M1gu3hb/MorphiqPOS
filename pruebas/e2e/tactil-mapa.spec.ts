@@ -9,7 +9,7 @@ import { dedoDe, mantenerPresionada } from './ayudantes/tacto.ts';
  * build.
  *
  * LO QUE SUPONE DEL NEGOCIO DE PRUEBA (ajustar si falla al correrla):
- *   · `prueba-restaurante` con su salón de la demo: la zona «Interior» (la que abre `/mesero`) tiene
+ *   · `demo-acople-restaurante` con su salón de la demo: la zona «Interior» (la que abre `/mesero`) tiene
  *     las mesas 1 y 2 cuadradas medianas, y 3 y 6 REDONDAS CHICAS (60 × 60), con posiciones hasta
  *     ≈ (460, 280); es poco ancho para forzar la escala con una pantalla normal, así que las pruebas
  *     que la necesitan ACHICAN LA VENTANA EN ALTO (800 × 420): el alto que queda para el mapa es el que
@@ -21,7 +21,7 @@ import { dedoDe, mantenerPresionada } from './ayudantes/tacto.ts';
  *   · la pulsación larga y el globo (`[data-menu-de-la-mesa]`) son los de `tacto.ts`.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MINIMO_PX = 56;
 
 interface MesaDelServidor {

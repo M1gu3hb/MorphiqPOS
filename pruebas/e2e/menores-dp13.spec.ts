@@ -28,7 +28,7 @@ import { centro, dedoDe, escalaDe, mantenerPresionada } from './ayudantes/tacto.
  *     suyo, DP-13.2).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 5;
 const ZONA = 'Interior';
 
@@ -37,7 +37,7 @@ const aLaMedida = async (pagina: Page, info: TestInfo): Promise<void> => {
 };
 
 async function resetear(pagina: Page): Promise<void> {
-  const reseteo = await pagina.request.post('/api/pruebas/resetear', {
+  const reseteo = await pagina.request.post('/api/catalogo/demostracion/resetear', {
     headers: cabecerasDeEscrituraDePrueba(),
     data: { confirmacion: 'RESETEAR' },
   });

@@ -28,7 +28,7 @@ import {
  *     error) y el mesero puede reabrirla y enviar el pedido desde «Pedido del portal».
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 5;
 const CUENTA_PEDIDA = 'Tu cuenta ya se pidió: tu mesero lo revisa.';
 
@@ -65,7 +65,7 @@ async function empezar(
   que: { readonly envian: 'mesero' | 'comensales' },
 ) {
   const duena = await equipo.pagina(info, 'dueno');
-  const reseteo = await duena.request.post('/api/pruebas/resetear', {
+  const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
     headers: cabecerasDeEscrituraDePrueba(),
     data: { confirmacion: 'RESETEAR' },
   });

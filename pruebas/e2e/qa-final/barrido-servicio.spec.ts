@@ -32,7 +32,7 @@ import { vigilarPagina } from './arnes/vigilancia.ts';
  * desechable); la de la Caja abre la caja; la del mesero manda comandas que la de Cocina ve.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 1;
 const GRUPO = 'Temperatura';
 const OPCION = 'Bien fría';
@@ -114,7 +114,9 @@ test.describe('el barrido de servicio', () => {
   test('0 · el día en blanco', async ({ browser, aparato }, info) => {
     test.setTimeout(6 * 60_000);
     const duena = await equipoDe(browser, aparato).pagina(info, 'dueno');
-    const reseteo = await comando(duena, '/api/pruebas/resetear', { confirmacion: 'RESETEAR' });
+    const reseteo = await comando(duena, '/api/catalogo/demostracion/resetear', {
+      confirmacion: 'RESETEAR',
+    });
     expect(reseteo.estado, `resetear: ${reseteo.texto.slice(0, 200)}`).toBe(200);
     await pedirTemperaturaEnLaCerveza(duena);
   });

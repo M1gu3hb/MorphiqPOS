@@ -37,7 +37,7 @@ import {
  *       pantalla vuelve al mapa.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const N = String(randomInt(100, 1000));
 const PARRILLA = `Parrilla ${N}`;
 const MESA_DEL_PEDIDO = 3;
@@ -133,7 +133,7 @@ async function medidasDe(objetivo: Locator): Promise<{
 }
 
 async function resetearLaDemo(duena: Page): Promise<void> {
-  const reseteo = await duena.request.post('/api/pruebas/resetear', {
+  const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
     headers: cabecerasDeEscrituraDePrueba(),
     data: { confirmacion: 'RESETEAR' },
   });

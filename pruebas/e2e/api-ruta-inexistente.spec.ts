@@ -10,7 +10,7 @@ import { cabecerasDeEscrituraDePrueba, exigirDemostracion } from './ayudantes/se
  * llamaba creía que su comando había salido bien. Las rutas reales siguen ganando.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 test.describe('la API no inventa respuestas (DP-14.6)', () => {
   test.beforeAll(async ({ playwright }, info) => {

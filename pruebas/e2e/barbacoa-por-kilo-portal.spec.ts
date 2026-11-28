@@ -22,7 +22,7 @@ import {
  * El servidor guarda cada peso exacto, con su importe a $795/kg.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 5;
 
 async function escanear(mesero: Page, mesa: number) {
@@ -64,7 +64,7 @@ test.describe('la barbacoa por kilo en el portal del comensal', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       const fallos = [vigilarFallos(duena)];
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

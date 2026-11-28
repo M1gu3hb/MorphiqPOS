@@ -36,7 +36,7 @@ import {
  * y cambia el IVA del negocio de prueba, que al final queda en 16 % incluido, como nació.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const PEDIDO: readonly PlatilloPedido[] = [
   { nombre: CARTA.arrachera.nombre, veces: 1 },
   { nombre: CARTA.cerveza.nombre, veces: 1 },
@@ -125,7 +125,7 @@ test.describe('el IVA del negocio (DP-21 · Bloque 1)', () => {
     test.setTimeout(10 * 60_000);
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
-    const reseteo = await duena.request.post('/api/pruebas/resetear', {
+    const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
       headers: cabecerasDeEscrituraDePrueba(),
       data: { confirmacion: 'RESETEAR' },
       timeout: 120_000,

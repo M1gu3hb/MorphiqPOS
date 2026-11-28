@@ -20,7 +20,7 @@ import { vigilarPagina } from './arnes/vigilancia.ts';
  * por eso la prueba sólo mira lo que la página propone.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const AHORA = '2026-11-16T18:30:00-06:00';
 const HOY_DEL_NEGOCIO = '2026-11-16';
 

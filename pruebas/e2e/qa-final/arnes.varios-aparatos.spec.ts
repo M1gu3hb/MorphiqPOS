@@ -13,7 +13,7 @@ import { VariosAparatos } from './arnes/varios-aparatos.ts';
  * medida y el tacto de su aparato, y que son sesiones distintas (el cajero no es el mesero).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 const quien = async (p: Page): Promise<{ datos?: { id?: string } }> =>
   (await (await p.request.get('/api/catalogo/sesion')).json()) as { datos?: { id?: string } };

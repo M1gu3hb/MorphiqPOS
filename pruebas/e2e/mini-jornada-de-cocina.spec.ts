@@ -34,7 +34,7 @@ import {
  *   · entregar una mesa la saca de los avisos y deja la mesa «ocupada».
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESAS = 10;
 const N = String(randomInt(100, 1000));
 const PARRILLA = `Parrilla ${N}`;
@@ -144,7 +144,7 @@ test.describe('mini jornada de cocina (DP-24)', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       const sinFallos = vigilarFallos(duena);
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

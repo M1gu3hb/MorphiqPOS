@@ -13,7 +13,7 @@ import { cabecerasDeEscrituraDePrueba, exigirDemostracion } from './ayudantes/se
  * existe en el servidor y ningún service worker queda registrado.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 7;
 
 async function exigirSinManifiesto(page: Page, ruta: string): Promise<void> {
@@ -43,7 +43,7 @@ test.describe('el sitio no se instala', () => {
     const equipo = new Equipo(browser, SLUG);
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

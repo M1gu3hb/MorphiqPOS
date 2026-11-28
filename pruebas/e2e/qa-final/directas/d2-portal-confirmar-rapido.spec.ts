@@ -26,7 +26,7 @@ import type { Page } from '@playwright/test';
  * deben estar los tres. Confirma: la cuenta trae los tres y el total correcto. Cinco rondas, en cinco
  * mesas CERRADAS (el camino de abrir-mesa + confirmar). Se cuentan los POST abortados.
  */
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESAS = [1, 2, 3, 4, 5];
 const PEDIDO = [CARTA.guacamole, CARTA.cerveza, CARTA.sopa] as const;
 const TOTAL = PEDIDO.reduce((s, p) => s + p.centavos, 0);

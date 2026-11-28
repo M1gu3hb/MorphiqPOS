@@ -8,7 +8,7 @@ import { exigirDemostracion } from './ayudantes/sesion.ts';
  * build. Sólo donde hay tacto (tableta, teléfono): ahí `(any-pointer: coarse)` es verdad.
  *
  * LO QUE SUPONE DEL NEGOCIO DE PRUEBA (ajustar si falla al correrla):
- *   · la dueña de `prueba-restaurante` abre en `/mesero` el diálogo de abrir una mesa libre (toca la
+ *   · la dueña de `demo-acople-restaurante` abre en `/mesero` el diálogo de abrir una mesa libre (toca la
  *     mesa y pulsa «Abrir mesa»), que trae el campo «Número de personas»; si el flujo del negocio
  *     cambia, basta apuntar `abrirUnDialogoConCampo` a otro diálogo con un campo de texto;
  *   · el teclado en pantalla no se emula en Chromium: se emula SU EFECTO, un visualViewport más bajo
@@ -16,7 +16,7 @@ import { exigirDemostracion } from './ayudantes/sesion.ts';
  *     que `montarAltoVisible` lee a través de un objeto sustituto instalado antes de cargar).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 test.describe('el teclado en pantalla (DP-21 · M16/O7)', () => {
   test.use({ actionTimeout: 20_000, navigationTimeout: 30_000 });

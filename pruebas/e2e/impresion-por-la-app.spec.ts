@@ -23,7 +23,7 @@ import { contextoDe, personaDe } from './ayudantes/roles.ts';
  * `PROVEEDOR_CLAVE_HASH` y la prueba la lee de `MORPHIQPOS_E2E_CLAVE_PROVEEDOR`.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const CAPTURAS = process.env['MORPHIQPOS_CAPTURAS'];
 const CLAVE = process.env['MORPHIQPOS_E2E_CLAVE_PROVEEDOR'];
 

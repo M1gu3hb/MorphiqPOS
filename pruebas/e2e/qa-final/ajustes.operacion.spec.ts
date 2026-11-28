@@ -26,7 +26,7 @@ import { VariosAparatos } from './arnes/varios-aparatos.ts';
  *     del día baja el PDF del corte solo; apagada, no baja nada.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 test.describe('la operación', () => {
   test.use({ actionTimeout: 30_000, navigationTimeout: 60_000 });

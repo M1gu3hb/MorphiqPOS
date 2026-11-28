@@ -35,8 +35,8 @@ import {
  * mesero y en la Caja, y que llega a la comanda, a la cuenta y al ticket.
  */
 
-const SLUG = 'prueba-restaurante';
-const DUENO = 'Dueña de prueba';
+const SLUG = 'demo-acople-restaurante';
+const DUENO = 'Demo';
 const MESA = 6;
 const ZONA = 'Interior';
 const MESERO = 'Lupita';
@@ -112,7 +112,7 @@ test.describe('el jugo Mixto', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       fallos.push(vigilarFallos(duena));
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });
@@ -325,7 +325,7 @@ test.describe('el jugo Mixto', () => {
       });
 
       for (const exigirSinFallos of fallos) exigirSinFallos();
-      const limpieza = await duena.request.post('/api/pruebas/resetear', {
+      const limpieza = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

@@ -16,7 +16,7 @@ import type { Page } from '@playwright/test';
  * lo que se PRUEBA —cada punto de la tabla— se hace con el dedo del arnés (`toque`).
  */
 
-export const SLUG = 'prueba-restaurante';
+export const SLUG = 'demo-acople-restaurante';
 
 export function rutaDeCaptura(tema: string, aparato: string, nombre: string): string {
   return join('qa', 'qa-final', 'capturas', 'parte7', tema, aparato, `${nombre}.png`);
@@ -42,7 +42,7 @@ export async function mandar<T>(page: Page, ruta: string, cuerpo: unknown): Prom
 }
 
 export async function resetearLaDemo(duena: Page): Promise<void> {
-  const reseteo = await duena.request.post('/api/pruebas/resetear', {
+  const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
     headers: cabecerasDeEscrituraDePrueba(),
     data: { confirmacion: 'RESETEAR' },
   });

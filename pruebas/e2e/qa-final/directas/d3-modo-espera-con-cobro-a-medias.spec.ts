@@ -24,7 +24,7 @@ import { abrirLaCaja } from '../../ayudantes/mesas-heredadas.ts';
  * la pantalla. El cobro sigue abierto con el importe tecleado; se completa a $500: total $384.00,
  * cambio $116.00, y la venta queda UNA sola vez.
  */
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 3;
 const TOTAL = CARTA.arrachera.centavos + CARTA.cerveza.centavos;
 

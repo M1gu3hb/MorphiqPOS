@@ -23,7 +23,7 @@ import {
  * chicas (440,120 y 460,280); Terraza 7 y 8 redondas medianas (140 y 320, y 140).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 interface MesaDelServidor {
   readonly id: string;
@@ -80,7 +80,7 @@ test.describe('unir mesas con el dedo (DP-12.3)', () => {
       const duena = await equipo.pagina(info, 'dueno');
       if (info.project.name === 'tablet') await duena.setViewportSize({ width: 1280, height: 800 });
       const sinFallos = vigilarFallos(duena);
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

@@ -19,7 +19,7 @@ import {
  * de teléfono de 320 a 430 px: lo que se ve bien a 412 puede romperse a 320.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 6;
 const ANCHOS_DE_TELEFONO = [320, 375, 412, 430] as const;
 /** Lo que mide, de alto, la pantalla en la que la carta se desliza por debajo de «Atención». */
@@ -141,7 +141,7 @@ test.describe('las pantallas sin estorbos', () => {
     const telefonos: { cerrar: () => Promise<void> }[] = [];
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      await escribir(duena, '/api/pruebas/resetear', { confirmacion: 'RESETEAR' });
+      await escribir(duena, '/api/catalogo/demostracion/resetear', { confirmacion: 'RESETEAR' });
       const token = await prepararElPortalDelComensal(duena, {
         mesa: MESA,
         zona: 'Interior',
@@ -429,7 +429,7 @@ test.describe('las pantallas sin estorbos', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       const exigirSinFallos = vigilarFallos(duena);
-      await escribir(duena, '/api/pruebas/resetear', { confirmacion: 'RESETEAR' });
+      await escribir(duena, '/api/catalogo/demostracion/resetear', { confirmacion: 'RESETEAR' });
       const token = await prepararElPortalDelComensal(duena, {
         mesa: MESA,
         zona: 'Interior',
