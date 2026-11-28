@@ -170,12 +170,22 @@ function comandosDePlataforma(ambito: Ambito, otroEmpleo: string) {
   const ejecutar = async (
     c: { readonly nombre: string },
     entrada: object,
-  ): Promise<{ readonly nombre: string; readonly ok: boolean; readonly codigo: string | null }> => {
+  ): Promise<{
+    readonly nombre: string;
+    readonly ok: boolean;
+    readonly codigo: string | null;
+    readonly mensaje: string | null;
+  }> => {
     const r = (await comando(c as never, { ambito, entrada, idempotencyKey: clave() })) as {
       ok: boolean;
-      error?: { codigo: string };
+      error?: { codigo: string; mensaje?: string };
     };
-    return { nombre: c.nombre, ok: r.ok, codigo: r.ok ? null : (r.error?.codigo ?? null) };
+    return {
+      nombre: c.nombre,
+      ok: r.ok,
+      codigo: r.ok ? null : (r.error?.codigo ?? null),
+      mensaje: r.ok ? null : (r.error?.mensaje ?? null),
+    };
   };
   return [
     () => ejecutar(vaciarMesas, {}),
@@ -212,17 +222,29 @@ async function negocioMarcado() {
   return base;
 }
 
+const MENSAJE_DE_SESION_AJENA =
+  'El mantenimiento de plataforma no se hace desde una sesión delegada ni desde el espejo de la presentación.';
+
+/** Vuelve la configuración de un negocio la de un espejo (lo que lee la sesión). */
+async function comoEspejo(organizacionId: string, deQuien: string): Promise<void> {
+  await sql`update configuracion
+               set valores = valores || jsonb_build_object('presentacion_espejo_de', ${deQuien}::text)
+             where organizacion_id = ${organizacionId}`.execute(obtenerDb());
+}
+
 describe('H-032 · la plataforma se niega desde un espejo o una sesión delegada', () => {
   it('(a) un espejo de presentación con el empleo gemelo marcado: SIN_PERMISO en cada comando y el espejo no cambia', async () => {
     const { negocio, plataforma, dueno } = await negocioMarcado();
     // El espejo es el negocio cuya configuración dice de cuál es espejo (lo que lee la sesión).
-    await sql`update configuracion
-                 set valores = valores || jsonb_build_object('presentacion_espejo_de', ${randomUUID()}::text)
-               where organizacion_id = ${negocio.organizacionId}`.execute(obtenerDb());
+    await comoEspejo(negocio.organizacionId, randomUUID());
     const antes = await documentoDe(negocio.organizacionId);
     for (const intento of comandosDePlataforma(plataforma, dueno.empleoId)) {
       const r = await intento();
-      expect(r, r.nombre).toMatchObject({ ok: false, codigo: 'SIN_PERMISO' });
+      expect(r, r.nombre).toMatchObject({
+        ok: false,
+        codigo: 'SIN_PERMISO',
+        mensaje: MENSAJE_DE_SESION_AJENA,
+      });
     }
     expect(await documentoDe(negocio.organizacionId)).toBe(antes);
     expect(await leerEsDePlataforma(negocio.organizacionId, plataforma.empleoId)).toBe(false);
@@ -235,7 +257,11 @@ describe('H-032 · la plataforma se niega desde un espejo o una sesión delegada
     const antes = await documentoDe(negocio.organizacionId);
     for (const intento of comandosDePlataforma(delegada, dueno.empleoId)) {
       const r = await intento();
-      expect(r, r.nombre).toMatchObject({ ok: false, codigo: 'SIN_PERMISO' });
+      expect(r, r.nombre).toMatchObject({
+        ok: false,
+        codigo: 'SIN_PERMISO',
+        mensaje: MENSAJE_DE_SESION_AJENA,
+      });
     }
     expect(await documentoDe(negocio.organizacionId)).toBe(antes);
     // Marcarse a sí mismo tampoco es cosa de una sesión delegada.
@@ -244,7 +270,57 @@ describe('H-032 · la plataforma se niega desde un espejo o una sesión delegada
       entrada: {},
       idempotencyKey: clave(),
     });
-    expect(marca).toMatchObject({ ok: false, error: { codigo: 'SIN_PERMISO' } });
+    expect(marca).toMatchObject({
+      ok: false,
+      error: { codigo: 'SIN_PERMISO', mensaje: MENSAJE_DE_SESION_AJENA },
+    });
+  });
+
+  it('(e) E9 · `marcar_plataforma` también se niega en un espejo, y no escribe la marca', async () => {
+    const { negocio, dueno } = await negocioConDosDuenos();
+    // Un negocio recién sembrado no tiene documento de configuración: se crea antes de volverlo espejo.
+    await conTransaccion((tx) =>
+      guardarConfiguracionParcial(tx, negocio.organizacionId, { nombre_sistema: 'POS' }),
+    );
+    await comoEspejo(negocio.organizacionId, randomUUID());
+    const antes = await documentoDe(negocio.organizacionId);
+    const marca = await comando(marcarPlataforma, {
+      ambito: dueno,
+      entrada: {},
+      idempotencyKey: clave(),
+    });
+    expect(marca).toMatchObject({
+      ok: false,
+      error: { codigo: 'SIN_PERMISO', mensaje: MENSAJE_DE_SESION_AJENA },
+    });
+    expect(await documentoDe(negocio.organizacionId)).toBe(antes);
+  });
+
+  it('(f) E7 · un espejo con la clave VACÍA no es espejo: la plataforma sigue pudiendo', async () => {
+    const { negocio, plataforma } = await negocioMarcado();
+    await comoEspejo(negocio.organizacionId, '');
+    expect(await leerEsDePlataforma(negocio.organizacionId, plataforma.empleoId)).toBe(true);
+    const r = await comando(vaciarMesas, {
+      ambito: plataforma,
+      entrada: {},
+      idempotencyKey: clave(),
+    });
+    expect(r).toMatchObject({ ok: true });
+  });
+
+  it('(g) E7 · el empleo se busca EN la organización que se pregunta: otra organización dice que no', async () => {
+    const { negocio, plataforma } = await negocioMarcado();
+    const otro = await negocioConDosDuenos();
+    expect(await leerEsDePlataforma(negocio.organizacionId, plataforma.empleoId)).toBe(true);
+    expect(await leerEsDePlataforma(otro.negocio.organizacionId, plataforma.empleoId)).toBe(false);
+    // Ni con el ámbito de la otra organización y el empleo marcado de ésta.
+    const mezclado: Ambito = { ...otro.plataforma, empleoId: plataforma.empleoId };
+    const r = await comando(vaciarMesas, {
+      ambito: mezclado,
+      entrada: {},
+      idempotencyKey: clave(),
+    });
+    expect(r).toMatchObject({ ok: false, error: { codigo: 'SIN_PERMISO' } });
   });
 
   it('(c) el usuario de plataforma en su sesión directa sigue pudiendo, en los nueve comandos', async () => {
@@ -254,7 +330,8 @@ describe('H-032 · la plataforma se niega desde un espejo o una sesión delegada
       // `quitar_plataforma` de un empleo que no la tiene también es `ok` (idempotente).
       expect(r, r.nombre).toMatchObject({ ok: true });
     }
-    expect(negocio.organizacionId).toBeTruthy();
+    // Lo hizo de verdad: el último comando quitó la marca al otro dueño y no a quien la tiene.
+    expect(await leerEsDePlataforma(negocio.organizacionId, plataforma.empleoId)).toBe(true);
   });
 
   it('(d) un dueño de un negocio cliente sin la marca: SIN_PERMISO en los nueve comandos', async () => {

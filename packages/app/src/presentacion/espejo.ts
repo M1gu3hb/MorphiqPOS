@@ -9,6 +9,7 @@ import { sql } from 'kysely';
 import { resetearDemo } from '../demostracion/resetear.ts';
 import { resolverTerminal, terminalPorToken } from '../identidad/entrar.ts';
 import { comando } from '../produccion.ts';
+import { espejoDe } from './espejo-de.ts';
 import { sembrarHistorialDePresentacion } from './historial.ts';
 import { diaDeInstante, sumarDias, ZONA_DEL_HISTORIAL } from './historial-fechas.ts';
 import { DURACION_DE_LA_PRESENTACION_SEGUNDOS } from '../sesion/politica.ts';
@@ -70,10 +71,7 @@ export function modoDePresentacion(valores: unknown): ModoDePresentacion {
   };
 }
 
-export function espejoDe(valores: unknown): string | null {
-  const origen = registro(valores)?.['presentacion_espejo_de'];
-  return typeof origen === 'string' && origen !== '' ? origen : null;
-}
+export { espejoDe };
 
 function gemelosDe(valores: unknown): Readonly<Record<string, string>> {
   const mapa = registro(registro(valores)?.['presentacion_gemelos']);
