@@ -27,6 +27,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible } from '@morphiqpos/domain/venta';
 
 import {
   componerElDia,
@@ -209,6 +211,7 @@ export function MiDia({
   onAbrirCita,
 }: MiDiaProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const router = useRouter();
   const [citas, setCitas] = useState<readonly CitaDeMiDia[] | null>(citasIniciales ?? null);
   const [ganancia, setGanancia] = useState<GananciaDelDia | null>(gananciaInicial ?? null);
@@ -543,7 +546,8 @@ export function MiDia({
               )}
               <div className="flex flex-col gap-(--espacio-1)">
                 <p className="text-3xl leading-tight font-bold">
-                  {actual.clienteNombre ?? actual.folio ?? 'Sin nombre'}
+                  {actual.clienteNombre ??
+                    (folioVisible(null, actual.folio, config) || 'Sin nombre')}
                 </p>
                 <p className="flex flex-wrap items-baseline gap-x-(--espacio-2) text-base text-texto-sutil">
                   <span>{actual.servicio ?? 'Servicio'}</span>
@@ -647,7 +651,8 @@ export function MiDia({
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-base font-semibold">
-                          {renglon.cita.clienteNombre ?? renglon.cita.folio ?? 'Sin nombre'}
+                          {renglon.cita.clienteNombre ??
+                            (folioVisible(null, renglon.cita.folio, config) || 'Sin nombre')}
                         </span>
                         <span className="truncate text-sm text-texto-sutil">
                           {renglon.cita.servicio ?? 'Servicio'}

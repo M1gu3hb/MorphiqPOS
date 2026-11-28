@@ -20,6 +20,8 @@ import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { AvisoSinConexion, useEnLinea } from '~/cliente/en-linea';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible } from '@morphiqpos/domain/venta';
 import type { Vocabulario } from '@morphiqpos/domain/vocabulario';
 
 import {
@@ -174,6 +176,11 @@ interface CobroHecho {
   readonly folio: string;
 }
 
+/** Lo que responde `venta.cobrar-cita`: el folio de la cuenta, como lo sirve el servidor. */
+interface SalidaDelCobro {
+  readonly folio: string;
+}
+
 /** Las líneas vivas de una cita. Lo cancelado no se cobra ni se enseña. */
 export function lineasDe(
   servicios: readonly ServicioDeCita[],
@@ -251,6 +258,7 @@ export function Cobrar({
   onCobrado,
 }: CobrarProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const enLinea = useEnLinea();
   const router = useRouter();
   const [citas, setCitas] = useState<readonly CitaPorCobrar[] | null>(citasIniciales ?? null);
@@ -482,7 +490,7 @@ export function Cobrar({
     setEnviando(true);
     setError(null);
     try {
-      const salida = await invocarComando<{ readonly folio: string }>('/api/venta/cobrar-cita', {
+      const salida = await invocarComando<SalidaDelCobro>('/api/venta/cobrar-cita', {
         citaId: citaActual.id,
         // Los importes los pone el SERVIDOR desde los precios congelados; aquí viajan
         // el porcentaje de descuento, el reparto entre métodos y las propinas, y él
@@ -492,13 +500,15 @@ export function Cobrar({
         propinas,
       });
       setCitas((previas) => (previas ?? []).filter((fila) => fila.id !== citaActual.id));
+      // El folio se guarda tal como lo sirve el servidor; se viste al pintarlo.
+      const { folio } = salida;
       setCobrado({
         cobrado: porCobrar + propinaQueCobraElSalon(propinas),
         propinas: propinas.map((p) => ({
           nombre: nombreDe(p.profesionalId),
           centavos: p.montoCentavos,
         })),
-        folio: salida.folio,
+        folio,
       });
       elegirCita(null);
       onCobrado?.(citaActual.id);
@@ -608,7 +618,10 @@ export function Cobrar({
           )}
         </header>
         {cobrado !== null && (
-          <Aviso tono="exito" titulo={`Cobrado · folio ${cobrado.folio}`}>
+          <Aviso
+            tono="exito"
+            titulo={`Cobrado · folio ${folioVisible(null, cobrado.folio, config)}`}
+          >
             <Dinero centavos={cobrado.cobrado} tamano="lg" className="text-texto" />
             {cobrado.propinas.map((p) => (
               <span key={p.nombre} className="mt-(--espacio-1) block">
@@ -686,8 +699,10 @@ export function Cobrar({
                       {nombres.get(fila.cliente_id ?? '') ?? `Sin ${voc.singular('cliente')}`}
                     </span>
                     <span className="block text-sm text-texto-sutil">
-                      <span className="font-numeros">{fila.folio ?? 'Sin folio'}</span> ·{' '}
-                      {conceptosEnTexto(lineasDe(servicios, fila.id).length)}
+                      <span className="font-numeros">
+                        {folioVisible(null, fila.folio, config) || 'Sin folio'}
+                      </span>{' '}
+                      · {conceptosEnTexto(lineasDe(servicios, fila.id).length)}
                     </span>
                   </span>
                   <Dinero
@@ -782,7 +797,9 @@ export function Cobrar({
           <h1 className="text-xl font-bold">
             {nombres.get(cita.cliente_id ?? '') ?? `Sin ${voc.singular('cliente')}`}
           </h1>
-          <span className="font-numeros text-sm text-texto-sutil">{cita.folio ?? 'Sin folio'}</span>
+          <span className="font-numeros text-sm text-texto-sutil">
+            {folioVisible(null, cita.folio, config) || 'Sin folio'}
+          </span>
           <Button
             variant="ghost"
             size="sm"
