@@ -10,7 +10,7 @@ import { abrirNavegador, sesionDe } from '../sesion.ts';
 const entorno = leerEntorno();
 const navegador = await abrirNavegador();
 try {
-  const { pagina } = await sesionDe(navegador, entorno, 'Dueño Don Poncho', 'tableta-1024');
+  const { pagina } = await sesionDe(navegador, entorno, 'Demo', 'tableta-1024');
   ponerElDedo(pagina);
   await pagina.goto(`${entorno.appUrl}/configuracion?seccion=este-aparato`, {
     waitUntil: 'domcontentloaded',

@@ -3,7 +3,7 @@
  * aparato pedido (con el dedo si es táctil), la captura y lista lo que se puede tocar. Sólo mira.
  *
  *   node --conditions=react-server qa/simulador/parte5/explorar.ts --app … --base … --pines … --reloj …
- *     --salida … --aparato tableta-1024 --quien "Dueño Don Poncho" --ruta /inventario --nombre inventario
+ *     --salida … --aparato tableta-1024 --quien "Demo" --ruta /inventario --nombre inventario
  */
 import { join } from 'node:path';
 
@@ -20,7 +20,7 @@ const entorno = leerEntorno();
 const navegador = await abrirNavegador();
 try {
   const aparato = aparatoPedido();
-  const { pagina } = await sesionDe(navegador, entorno, arg('quien', 'Dueño Don Poncho'), aparato);
+  const { pagina } = await sesionDe(navegador, entorno, arg('quien', 'Demo'), aparato);
   if (aparato !== 'pc-1920') ponerElDedo(pagina);
   await pagina.goto(`${entorno.appUrl}${arg('ruta', '/')}`, { waitUntil: 'domcontentloaded' });
   await pagina.waitForTimeout(Number(arg('espera', '6000')));

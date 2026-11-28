@@ -63,7 +63,7 @@ async function cuentaPedida(mesa: number): Promise<{ ordenId: string; total: num
 beforeAll(async () => {
   // Tres terminales dadas de alta, y el cupo que el negocio decida.
   salon = await sembrarSalon({ nombre: 'Restaurante de dos cajas', mesas: 6, terminales: 3 });
-  duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+  duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Dueño de prueba', rol: 'dueno' });
   gerenteId = await sembrarCompanero(salon.negocio, { nombre: 'La Gerente', rol: 'gerente' });
 }, POR_COMANDOS);
 

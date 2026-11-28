@@ -159,7 +159,10 @@ export async function sembrarMundo(opciones: {
     nombre: 'El Admin',
     rol: 'administrador',
   });
-  const duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+  const duenoId = await sembrarCompanero(salon.negocio, {
+    nombre: 'Dueño de prueba',
+    rol: 'dueno',
+  });
   const meseroId = await sembrarCompanero(salon.negocio, { nombre: 'El Mesero', rol: 'mesero' });
   const conRol = (terminal: number, rol: string, empleoId: string): Ambito =>
     ({ ...ambitoDeCaja(salon, terminal), rol, empleoId }) as Ambito;

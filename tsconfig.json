@@ -11,6 +11,7 @@
     "scripts/lib/adopcion.test.ts",
     "scripts/lib/buscar-secreto.test.ts",
     "scripts/lib/clases-de-color.test.ts",
+    "scripts/lib/fuga-del-cliente.test.ts",
     "scripts/lib/huella.test.ts",
     "scripts/lib/lectura-segura.test.ts",
     "scripts/lib/plan-del-menu.test.ts",

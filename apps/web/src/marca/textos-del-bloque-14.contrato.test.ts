@@ -27,7 +27,7 @@ describe('el subtítulo de Configuración', () => {
   it('Configuracion.jsx lo usa en sus dos encabezados y ya no trae el texto fijo', () => {
     const pantalla = leer('heredado/pages/Configuracion.jsx');
     expect(pantalla.split('tituloDeLosAjustes(cfg?.nombre_negocio)')).toHaveLength(3);
-    expect(pantalla).not.toContain('Ajustes de POS Don Poncho');
+    expect(pantalla).not.toContain(`Ajustes de POS ${['Don', 'Poncho'].join(' ')}`);
     expect(pantalla).not.toContain('Ajustes de Morphiq');
   });
 });

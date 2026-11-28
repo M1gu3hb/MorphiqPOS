@@ -54,7 +54,7 @@ async function principal(): Promise<void> {
   try {
     // DP-22 · Con `--aparato tableta-1024` el día 0 se recorre con el DEDO (toques, no clics de ratón).
     const aparato = aparatoPedido();
-    const { pagina } = await sesionDe(navegador, entorno, 'Dueño Don Poncho', aparato);
+    const { pagina } = await sesionDe(navegador, entorno, 'Demo', aparato);
     if (aparato !== 'pc-1920') ponerElDedo(pagina);
     const d = crearDia0(entorno, pagina, join(entorno.salida, 'dia-0'));
     await apagarLaEspera(d);

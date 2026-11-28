@@ -42,10 +42,7 @@ test.describe('QA-1 · 03 · unir, separar y dividir', () => {
     let cobrandoUnidas = false;
     try {
       const tokens = leerEstado()['tokens'] as Record<string, string>;
-      const [duena, caja] = [
-        await j.pagina('Dueño Don Poncho', 'pc'),
-        await j.pagina('Caja', 'pc'),
-      ];
+      const [duena, caja] = [await j.pagina('Demo', 'pc'), await j.pagina('Caja', 'pc')];
       const gerente = await j.pagina('Gerente', 'tableta');
       const mesero1 = await j.pagina('Mesero 1', 'tableta');
       const cocinas = await abrirEstaciones(j);

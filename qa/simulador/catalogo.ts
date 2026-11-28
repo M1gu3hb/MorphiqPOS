@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { exigirCopiaLocal } from './candado.ts';
 import type { GrupoConocido, MesaConocida, Mundo, ProductoConocido } from './mundo.ts';
 
-const SLUG = 'don-poncho';
+const SLUG = 'demo-acople-restaurante';
 
 export interface Cliente {
   // El tipo de las filas lo pide quien consulta, como en el `Client` de `pg`.

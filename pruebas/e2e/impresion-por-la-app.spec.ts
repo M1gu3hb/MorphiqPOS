@@ -142,7 +142,7 @@ test('sin la app: Impresión dice que hay que instalarla y no ofrece nada del ap
   try {
     await page.goto('/configuracion?tab=impresion');
     await expect(
-      page.getByText('Para imprimir directo y abrir el cajón, instala la app de POS Don Poncho.'),
+      page.getByText('Para imprimir directo y abrir el cajón, instala la app de Morphiq POS.'),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Página de prueba' })).toHaveCount(0);
     await expect(page.getByText('Impresora lista ✓')).toHaveCount(0);

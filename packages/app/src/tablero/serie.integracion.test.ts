@@ -41,7 +41,10 @@ let ayer = '';
 
 beforeAll(async () => {
   salon = await sembrarSalon({ nombre: 'Fonda del Tablero', mesas: 4, terminales: 1 });
-  const duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+  const duenoId = await sembrarCompanero(salon.negocio, {
+    nombre: 'Dueño de prueba',
+    rol: 'dueno',
+  });
   const cajeroId = await sembrarCompanero(salon.negocio, { nombre: 'La Cajera', rol: 'cajero' });
   dueno = { ...ambitoDeCaja(salon), rol: 'dueno', empleoId: duenoId };
   cajero = { ...ambitoDeCaja(salon), rol: 'cajero', empleoId: cajeroId };

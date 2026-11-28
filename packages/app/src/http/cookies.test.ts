@@ -13,7 +13,7 @@ import { cookiesSeguras } from './cookies.ts';
 describe('cookiesSeguras', () => {
   it('en producción con https: Secure', () => {
     expect(
-      cookiesSeguras({ NODE_ENV: 'production', APP_URL: 'https://pos-don-poncho.vercel.app' }),
+      cookiesSeguras({ NODE_ENV: 'production', APP_URL: 'https://morphiqpos.vercel.app' }),
     ).toBe(true);
   });
 

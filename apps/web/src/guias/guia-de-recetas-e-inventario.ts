@@ -136,7 +136,7 @@ export const SECCIONES_DE_LA_GUIA: readonly SeccionDeLaGuia[] = [
       {
         archivo: 'packages/app/src/restaurante/merma-por-cancelacion.integracion.test.ts',
         contiene: [
-          'la arrachera ya LISTA sale del almacén por su receta; el guacamole sin hacer, no',
+          'el platillo ya LISTO sale del almacén por su receta; el que aún no se prepara, no',
           'nada listo: cancelar no toca el almacén',
           'la merma por cancelación lleva un motivo NO imputable',
         ],

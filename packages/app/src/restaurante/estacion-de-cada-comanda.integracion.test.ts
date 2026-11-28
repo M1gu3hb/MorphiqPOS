@@ -55,7 +55,7 @@ async function cocinaConPortal(estacionesActivas: boolean) {
         .executeTakeFirstOrThrow()
     ).id;
   const estaciones = {
-    cocina: await estacion('Cocina', '#83653f', true),
+    cocina: await estacion('Cocina', '#7a5c3e', true),
     bebidas: await estacion('Bebidas', '#0891b2'),
     postres: await estacion('Postres', '#db2777'),
   };

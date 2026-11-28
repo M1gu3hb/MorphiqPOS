@@ -142,7 +142,7 @@ describe('cada marco se dibuja', () => {
 });
 
 describe('el texto del marco', () => {
-  const PELIGROSO = `Café & <b>"Tacos"</b> 'Don Poncho'`;
+  const PELIGROSO = `Café & <b>"Tacos"</b> 'Don Pedro'`;
 
   it('sale escapado: & < > " y \' nunca llegan crudos al documento', () => {
     // Arrange · Act
@@ -150,7 +150,7 @@ describe('el texto del marco', () => {
 
     // Assert
     expect(renglones(svg)).toEqual([
-      'Café &amp; &lt;b&gt;&quot;Tacos&quot;&lt;/b&gt; &apos;Don Poncho&apos;',
+      'Café &amp; &lt;b&gt;&quot;Tacos&quot;&lt;/b&gt; &apos;Don Pedro&apos;',
     ]);
     expect(svg).not.toContain('<b>');
     expect(problemaDeXml(svg)).toBeNull();

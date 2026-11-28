@@ -155,7 +155,7 @@ describe('las zonas del negocio (DP-5)', () => {
     expect(zonasDelNegocio([], salon(1), FIJAS)).toEqual([...FIJAS, 'Salón']);
   });
 
-  it('Don Poncho: sus 10 mesas en «Salón» se ven en el mapa del mesero', () => {
+  it('un salón de 10 mesas en «Salón» se ve en el mapa del mesero', () => {
     const mesas = salon(10);
     expect(zonasConMesas(mesas, zonasDelNegocio([], mesas, FIJAS))).toEqual([
       { zona: 'Salón', cuantas: 10 },

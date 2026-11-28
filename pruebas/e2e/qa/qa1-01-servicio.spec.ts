@@ -58,7 +58,7 @@ test.describe('QA-1 · 01 · apertura y primeras mesas', () => {
     const j = new Jornada(browser, info);
     const fallos: (() => void)[] = [];
     try {
-      const duena = await j.pagina('Dueño Don Poncho', 'pc');
+      const duena = await j.pagina('Demo', 'pc');
       const [caja, gerente] = [await j.pagina('Caja', 'pc'), await j.pagina('Gerente', 'tableta')];
       const [mesero1, mesero2] = [
         await j.pagina('Mesero 1', 'tableta'),

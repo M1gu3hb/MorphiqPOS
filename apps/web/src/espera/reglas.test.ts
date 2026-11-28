@@ -49,7 +49,7 @@ describe('puestoDeEspera', () => {
       '/restaurante/portal-del-comensal',
       '/cocina-telefono/abc',
       '/login-pos',
-      '/n/don-poncho/login-pos',
+      '/n/demo-acople-restaurante/login-pos',
     ]) {
       expect(puestoDeEspera(ruta), ruta).toBeNull();
     }

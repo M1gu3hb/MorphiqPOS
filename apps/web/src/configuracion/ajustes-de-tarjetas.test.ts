@@ -35,7 +35,7 @@ describe('el RFC de «Datos del negocio»', () => {
   it('manda sólo el RFC cuando es lo único que cambió', () => {
     if (DATOS === undefined) throw new Error('falta la tarjeta');
     const guardado = {
-      nombre_negocio: 'Don Poncho',
+      nombre_negocio: 'Negocio de prueba',
       direccion: '',
       telefono: '',
       correo: '',

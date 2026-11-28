@@ -96,7 +96,7 @@ const lineaDe = async (ordenId: string, platillo: string): Promise<string> =>
   (await lineasDe(ordenId)).get(platillo)?.[0] ?? '';
 
 describe('cancelar la cuenta', () => {
-  it('la arrachera ya LISTA sale del almacén por su receta; el guacamole sin hacer, no', async () => {
+  it('el platillo ya LISTO sale del almacén por su receta; el que aún no se prepara, no', async () => {
     const salon = await salonConAlmacen('Fonda que cancela lo hecho');
     const { ordenId } = await sentarYPedir(salon, 0, [
       { platillo: 'arrachera', cantidad: '1' },

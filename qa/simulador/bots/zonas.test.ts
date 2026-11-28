@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { elegirMesaDeLaMismaZona, mismaZona, zonaDeLaMesa } from './zonas.ts';
 
-describe('las zonas del salón de Don Poncho', () => {
+describe('las zonas del salón del restaurante', () => {
   it('el Salón es de la 1 a la 10 y la Terraza de la 11 a la 20', () => {
     expect([1, 10, 11, 20].map(zonaDeLaMesa)).toEqual([0, 0, 1, 1]);
   });

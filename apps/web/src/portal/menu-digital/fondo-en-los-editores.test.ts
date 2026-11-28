@@ -30,7 +30,7 @@ describe('el fondo de la tarjeta en los editores de platillos', () => {
     );
   });
 
-  it('Recetas (con recetas, el de Don Poncho)', () => {
+  it('Recetas (con recetas, la del restaurante)', () => {
     const c = sinEspacios('heredado/components/recetas/RecetaFormDialog.jsx');
     expect(c).toContain('fondo_tarjeta:productoToEdit.fondo_tarjeta??null,');
     expect(c).toContain('fondo_tarjeta:producto.fondo_tarjeta??null,');

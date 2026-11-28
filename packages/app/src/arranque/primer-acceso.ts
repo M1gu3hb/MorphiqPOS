@@ -63,7 +63,7 @@ export async function prepararPrimerAcceso(
   if (real !== null) {
     throw new Error(
       `«${peticion.organizacionSlug}» es ${real.nombre}, un negocio REAL que cobra: aquí no se ` +
-        'crean dueños ni se rotan PIN. Su dueño lo cambia desde Configuración → Accesos.',
+        'crean dueños ni se rotan PIN. Su dueño lo cambia desde Configuración → Personas y seguridad → Usuarios POS.',
     );
   }
   if (!FORMA_PIN.test(peticion.pin)) {

@@ -84,7 +84,12 @@ vi.mock('@morphiqpos/app/mantenimiento', async () => {
   const original = await vi.importActual<typeof import('@morphiqpos/app/mantenimiento')>(
     '@morphiqpos/app/mantenimiento',
   );
-  return { ...original, leerEsDePlataforma: () => Promise.resolve(false) };
+  return {
+    ...original,
+    leerEsDePlataforma: () => Promise.resolve(false),
+    // H-009 · la ruta pregunta por el ayudante de la sesión, que lee la base por su cuenta.
+    esDePlataformaEnLaSesion: () => Promise.resolve(false),
+  };
 });
 
 vi.mock('@morphiqpos/app/negocio', async () => {

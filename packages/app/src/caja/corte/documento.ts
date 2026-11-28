@@ -557,7 +557,7 @@ export function negocioDe(
     correo: textoDe(valores['correo']),
     rfc: textoDe(valores['rfc']),
     logoUrl: textoDe(valores['logo_pdf_url']) ?? textoDe(valores['logo_url']),
-    marca: textoDe(valores['platform_brand']) ?? 'POS Don Poncho',
+    marca: textoDe(valores['platform_brand']) ?? 'MorphiqPOS',
     // DP-21 · Bloque 14: el «Texto legal o pie general» (`footer_text`) sale en el pie del corte, antes
     // del pie de los PDF.
     pie:

@@ -36,7 +36,7 @@ const VENTA = {
 };
 
 const DETALLES = [
-  { cantidad: 2, producto_nombre: 'Barbacoa de borrego en penca de maguey', subtotal: 560 },
+  { cantidad: 2, producto_nombre: 'Pechuga de pollo en salsa de chipotle', subtotal: 560 },
   { cantidad: 1, producto_nombre: 'Consomé con garbanzo y arroz', subtotal: 85 },
   {
     cantidad: 3,
@@ -70,8 +70,8 @@ function logoDePrueba() {
 
 function configuracion(caso) {
   return {
-    nombre_negocio: 'Don Poncho',
-    direccion: 'Carr. a Sta. Cecilia #1, San Lorenzo Atemoaya',
+    nombre_negocio: 'Negocio de prueba',
+    direccion: 'Calle Rosal 12, Colonia Centro',
     telefono: '55 0000 0000',
     ancho_papel_ticket: caso.papelMm,
     mensaje_ticket: '¡Gracias por tu visita! Vuelve pronto, aquí te esperamos.',

@@ -83,7 +83,7 @@ beforeAll(async () => {
     empleoId: await sembrarCompanero(salon.negocio, { nombre, rol }),
   });
   almacen = await empleo('Nacho', 'almacen');
-  dueno = await empleo('Don Poncho', 'dueno');
+  dueno = await empleo('Dueño de prueba', 'dueno');
   for (const rol of SIN_PERMISO) ambitoDe.set(rol, await empleo(`Alguien ${rol}`, rol));
   await abrirLasCajas(salon);
 }, POR_COMANDOS);

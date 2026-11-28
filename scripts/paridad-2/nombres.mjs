@@ -77,19 +77,27 @@ function verificar() {
     (ruta) => ruta.prohibida && existsSync(join(RAIZ, ruta.de.replace(/\/$/u, ''))),
   );
   for (const hallazgo of hallazgos) {
-    console.log(`✗ ${hallazgo.archivo}:${hallazgo.linea} · ${hallazgo.nombre} · ${hallazgo.texto.slice(0, 100)}`);
+    console.log(
+      `✗ ${hallazgo.archivo}:${hallazgo.linea} · ${hallazgo.nombre} · ${hallazgo.texto.slice(0, 100)}`,
+    );
   }
-  for (const ruta of rutasVivas) console.log(`✗ la ruta ${ruta.de} sigue existiendo (va a ${ruta.a})`);
+  for (const ruta of rutasVivas)
+    console.log(`✗ la ruta ${ruta.de} sigue existiendo (va a ${ruta.a})`);
   const porNombre = new Map();
   for (const hallazgo of hallazgos) {
     porNombre.set(hallazgo.nombre, (porNombre.get(hallazgo.nombre) ?? 0) + 1);
   }
   if (hallazgos.length + rutasVivas.length === 0) {
-    console.log('✓ Ningún nombre de Don Poncho (de la tabla) fuera de docs/paridad-2 y scripts/paridad-2.');
+    console.log(
+      '✓ Ningún nombre de Don Poncho (de la tabla) fuera de docs/paridad-2 y scripts/paridad-2.',
+    );
     return 0;
   }
-  console.log(`\n✗ ${hallazgos.length} nombres y ${rutasVivas.length} rutas de Don Poncho sin traducir:`);
-  for (const [nombre, n] of [...porNombre].sort((a, b) => b[1] - a[1])) console.log(`    ${n} · ${nombre}`);
+  console.log(
+    `\n✗ ${hallazgos.length} nombres y ${rutasVivas.length} rutas de Don Poncho sin traducir:`,
+  );
+  for (const [nombre, n] of [...porNombre].sort((a, b) => b[1] - a[1]))
+    console.log(`    ${n} · ${nombre}`);
   return 1;
 }
 
@@ -114,7 +122,8 @@ function comprobar() {
   const pares = [...TABLA.seguros, ...TABLA.contexto];
   for (const par of pares) {
     const enDp = existeEn(TABLA.arboles.dp, par.de);
-    const enMaestro = par.a === null || par.nuevo === true ? null : existeEn(TABLA.arboles.maestro, par.a);
+    const enMaestro =
+      par.a === null || par.nuevo === true ? null : existeEn(TABLA.arboles.maestro, par.a);
     const dpOk = enDp;
     const maestroOk = enMaestro === null ? true : enMaestro;
     // Un nombre nuevo de DP (después de la PAR-1) puede no estar en el árbol viejo: sólo se exige
@@ -125,7 +134,9 @@ function comprobar() {
       `${marca} ${par.de}  [DP ${dpOk ? 'sí' : 'NO'}]  →  ${par.a ?? '(sin par)'}  [maestro ${enMaestro === null ? '—' : enMaestro ? 'sí' : 'NO'}]`,
     );
   }
-  console.log(`\n${pares.length - malos} de ${pares.length} pares comprobados contra los dos árboles.`);
+  console.log(
+    `\n${pares.length - malos} de ${pares.length} pares comprobados contra los dos árboles.`,
+  );
   return malos === 0 ? 0 : 1;
 }
 

@@ -135,4 +135,5 @@ export async function leerSql<T extends object>(
   }
 }
 
-export const ORGANIZACION = "(select id from organizaciones where slug = 'don-poncho')";
+export const ORGANIZACION =
+  "(select id from organizaciones where slug = 'demo-acople-restaurante')";

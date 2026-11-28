@@ -1,7 +1,7 @@
 import { ROLES } from '@morphiqpos/contracts';
 import { terminosDeLaOrganizacion } from '@morphiqpos/app/configuracion';
 import { leerEstacionDeLaSesion } from '@morphiqpos/app/identidad';
-import { leerEsDePlataforma } from '@morphiqpos/app/mantenimiento';
+import { esDePlataformaEnLaSesion } from '@morphiqpos/app/mantenimiento';
 import { etiquetaDeRol, etiquetaDeRolEnElGiro, rolMH } from '@morphiqpos/app/puente';
 import { destinosDePresentacion } from '@morphiqpos/app/sesion';
 
@@ -65,7 +65,13 @@ export function GET(): Promise<Response> {
         esDuenoGeneral,
         // El restaurante se está presentando y esta sesión trabaja en su contexto (21-10).
         enPresentacion: sesion.enPresentacion,
-        es_plataforma: await leerEsDePlataforma(sesion.organizacionId, sesion.empleoId),
+        // Nunca desde el espejo de la presentación ni desde una sesión delegada (H-009): el mismo
+        // cálculo que `/api/auth/entrar`.
+        es_plataforma: await esDePlataformaEnLaSesion(
+          { enPresentacion: sesion.enPresentacion, delegada: sesion.presentador !== undefined },
+          sesion.organizacionId,
+          sesion.empleoId,
+        ),
         ...estacion,
       };
     },

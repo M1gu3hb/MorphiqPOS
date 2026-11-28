@@ -103,7 +103,7 @@ test.describe('el portal del comensal', () => {
       // 1 · El mensaje de bienvenida.
       await page.goto('/configuracion?seccion=portal', { waitUntil: 'domcontentloaded' });
       const mensaje = page.getByPlaceholder('Mensaje que verá el cliente al escanear su QR.');
-      await escribirEnCampo(page, mensaje, 'Bienvenidos a la barbacoa de Don Poncho');
+      await escribirEnCampo(page, mensaje, 'Bienvenidos a la demo');
       const respuesta = page.waitForResponse(
         (r) => r.request().method() === 'POST' && r.url().includes('/api/datos/escribir'),
       );
@@ -116,9 +116,9 @@ test.describe('el portal del comensal', () => {
       expect((await respuesta).ok()).toBe(true);
       await expect
         .poll(async () => (await configuracionDelNegocio(page))['portal_qr_mensaje_bienvenida'])
-        .toBe('Bienvenidos a la barbacoa de Don Poncho');
+        .toBe('Bienvenidos a la demo');
       await telefono.reload();
-      await expect(enElPortal('Bienvenidos a la barbacoa de Don Poncho')).toBeVisible();
+      await expect(enElPortal('Bienvenidos a la demo')).toBeVisible();
 
       // 1b · «Mostrar productos sin imagen» vale en los DOS menús (DP-D166). El catálogo de prueba no
       // trae fotos, así que apagada la casilla el comensal no ve ni un platillo; encendida, los ve todos.
@@ -143,7 +143,7 @@ test.describe('el portal del comensal', () => {
       const sinPlatillos = telefono.getByText('El menú todavía no tiene platillos.');
       await elMenuSeVe('A la carta');
       await telefono.reload();
-      await expect(enElPortal('Bienvenidos a la barbacoa de Don Poncho')).toBeVisible();
+      await expect(enElPortal('Bienvenidos a la demo')).toBeVisible();
       await expect(sinPlatillos).toHaveCount(0);
       await expect(telefono.getByRole('listitem').first()).toBeVisible();
 
@@ -166,7 +166,7 @@ test.describe('el portal del comensal', () => {
       await expect.poll(tarjetas).toBeGreaterThan(0);
       await cambiar('Mostrar productos sin imagen', false);
       await telefono.reload();
-      await expect(enElPortal('Bienvenidos a la barbacoa de Don Poncho')).toBeVisible();
+      await expect(enElPortal('Bienvenidos a la demo')).toBeVisible();
       await expect.poll(tarjetas).toBe(0);
       await cambiar('Mostrar productos sin imagen', true);
       await telefono.reload();
@@ -175,7 +175,7 @@ test.describe('el portal del comensal', () => {
       /** Lo que el comensal encuentra al tocar «Atención» (el portal recargado, como lo vería al volver). */
       async function avisosDelComensal(): Promise<string[]> {
         await telefono.reload();
-        await expect(enElPortal('Bienvenidos a la barbacoa de Don Poncho')).toBeVisible();
+        await expect(enElPortal('Bienvenidos a la demo')).toBeVisible();
         await toque(telefono, telefono.getByRole('button', { name: 'Atención' }));
         await expect(telefono.getByText('Quiero ordenar', { exact: true }).first())
           .toBeVisible({
@@ -229,7 +229,7 @@ test.describe('el portal del comensal', () => {
       expect((await borrado).ok()).toBe(true);
       await telefono.reload();
       await expect(telefono.getByRole('button', { name: 'Atención' })).toBeVisible();
-      await expect(enElPortal('Bienvenidos a la barbacoa de Don Poncho')).toHaveCount(0);
+      await expect(enElPortal('Bienvenidos a la demo')).toHaveCount(0);
     } finally {
       await aparatos.cerrar();
     }

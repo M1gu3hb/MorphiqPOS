@@ -1,6 +1,6 @@
 # Licencias de terceros
 
-Código de terceros que vive dentro de POS Don Poncho (no como dependencia de `npm`), con su
+Código de terceros que vive dentro de Morphiq POS (no como dependencia de `npm`), con su
 origen, su licencia y lo que permite. Las dependencias de `npm` traen su licencia en su paquete.
 
 | Qué                                         | Dónde                                                          | Licencia             | Archivo                                            |

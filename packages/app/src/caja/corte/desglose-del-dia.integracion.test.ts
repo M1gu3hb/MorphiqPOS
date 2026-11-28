@@ -50,7 +50,7 @@ describe('caja.hoja_del_corte · el desglose del día', () => {
         sembrarCompanero(salon.negocio, { nombre: 'Rosa', rol: 'cajero' }),
         sembrarCompanero(salon.negocio, { nombre: 'Lupe', rol: 'cajero' }),
         sembrarCompanero(salon.negocio, { nombre: 'La Gerente', rol: 'gerente' }),
-        sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' }),
+        sembrarCompanero(salon.negocio, { nombre: 'Dueño de prueba', rol: 'dueno' }),
       ]);
       const rosa: Ambito = { ...ambitoDeCaja(salon, 0), empleoId: rosaId, rol: 'cajero' };
       const lupe: Ambito = { ...ambitoDeCaja(salon, 1), empleoId: lupeId, rol: 'cajero' };

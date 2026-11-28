@@ -31,6 +31,11 @@ export {
   type ResultadoMarcarPlataforma,
 } from './plataforma.ts';
 export {
+  contextoQueMuestraMantenimiento,
+  esDePlataformaEnLaSesion,
+  type ContextoDeLaSesion,
+} from './plataforma-de-la-sesion.ts';
+export {
   quitarMarcaDeEmpleo,
   quitarPlataforma,
   type ResultadoQuitarPlataforma,

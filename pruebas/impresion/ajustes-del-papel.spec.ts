@@ -118,19 +118,19 @@ test.describe('el ticket y la precuenta', () => {
   test('nombre_negocio: encabezado del ticket; sin nombre, el de la casa', async ({ page }) => {
     const con = await ticket(page, { nombre_negocio: 'Barbacoa La Güera' });
     expect(con.texto).toContain('Barbacoa La Güera');
-    expect(con.texto).not.toContain('Don Poncho');
+    expect(con.texto).not.toContain('Negocio de prueba');
     const sin = await ticket(page, { nombre_negocio: '' });
-    expect(sin.texto).toContain('Don Poncho');
+    expect(sin.texto).toContain('Negocio de prueba');
   });
 
   test('direccion y telefono: salen en el encabezado si están escritos y no salen si están vacíos', async ({
     page,
   }) => {
     const con = await ticket(page, {
-      direccion: 'Calle Rosal 12, Atemoaya',
+      direccion: 'Calle Rosal 12, Centro',
       telefono: '55 2468 1357',
     });
-    expect(con.texto).toContain('Calle Rosal 12, Atemoaya');
+    expect(con.texto).toContain('Calle Rosal 12, Centro');
     expect(con.texto).toContain('Tel: 55 2468 1357');
     const sin = await ticket(page, { direccion: '', telefono: '' });
     expect(sin.texto).not.toContain('Calle Rosal');
@@ -183,17 +183,17 @@ test.describe('el corte en hoja y los PDF', () => {
   }) => {
     const con = await corte(page, {
       nombre_negocio: 'Barbacoa La Güera',
-      direccion: 'Calle Rosal 12, Atemoaya',
+      direccion: 'Calle Rosal 12, Centro',
       telefono: '55 2468 1357',
       correo: 'hola@laguera.example',
     });
     expect(con.texto).toContain('Barbacoa La Güera');
-    expect(con.texto).toContain('Calle Rosal 12, Atemoaya');
+    expect(con.texto).toContain('Calle Rosal 12, Centro');
     expect(con.texto).toContain('Tel: 55 2468 1357');
     expect(con.texto).toContain('hola@laguera.example');
 
     const sin = await corte(page, { nombre_negocio: '', direccion: '', telefono: '', correo: '' });
-    expect(sin.texto).toContain('Don Poncho');
+    expect(sin.texto).toContain('Negocio de prueba');
     expect(sin.texto).not.toContain('Calle Rosal');
     expect(sin.texto).not.toContain('Tel:');
     expect(sin.texto).not.toContain('@');
@@ -217,7 +217,7 @@ test.describe('el corte en hoja y los PDF', () => {
     });
     expect(propia.texto).toContain('Cocina de Doña Lupe');
     const vacia = await corte(page, { platform_brand: '', nombre_sistema: 'Sistema de la casa' });
-    expect(vacia.texto).toContain('POS Don Poncho');
+    expect(vacia.texto).toContain('Morphiq POS');
     expect(vacia.texto).not.toContain('Cocina de Doña Lupe');
   });
 
@@ -236,6 +236,6 @@ test.describe('el corte en hoja y los PDF', () => {
     const propio = await corte(page, { nombre_sistema: 'Sistema de la Güera', platform_brand: '' });
     expect(propio.texto).toContain('Documento interno · Sistema de la Güera');
     const vacio = await corte(page, { nombre_sistema: '', platform_brand: '' });
-    expect(vacio.texto).toContain('Documento interno · POS Don Poncho');
+    expect(vacio.texto).toContain('Documento interno · Morphiq POS');
   });
 });

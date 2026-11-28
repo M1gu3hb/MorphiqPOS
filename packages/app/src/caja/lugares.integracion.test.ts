@@ -94,7 +94,10 @@ async function cerrarTodas(): Promise<void> {
 beforeAll(async () => {
   // Cuatro aparatos; el salón los siembra como «Caja 1»…«Caja 4», que es como se llamaban.
   salon = await sembrarSalon({ nombre: 'Fonda de las cajas', mesas: 1, terminales: 4 });
-  const duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+  const duenoId = await sembrarCompanero(salon.negocio, {
+    nombre: 'Dueño de prueba',
+    rol: 'dueno',
+  });
   const cajeraId = await sembrarCompanero(salon.negocio, { nombre: 'La Cajera', rol: 'cajero' });
   dueno = { ...ambitoDeCaja(salon), rol: 'dueno', empleoId: duenoId };
   cajera = { ...ambitoDeCaja(salon), rol: 'cajero', empleoId: cajeraId };
