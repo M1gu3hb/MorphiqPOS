@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **27-11-2026, 22:45**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Lotes 0 y 2 hechos. Lote 5 y H-006 entregados
   en su rama y en revisión (`cola-fable`). Lote 1 todavía trabajando.
-- Modo: **DIRECTOR + cierre seguro** (5 h: 88 % a las 23:05, **reinicia 28-11 00:50**; 7 d: 43 %; 7 d Fable: 59 %). Sin agentes que cambien código hasta el reinicio.
+- Modo: **TRABAJO** desde las 00:52 del 28-11 (5 h: 0 %, la ventana nueva reinicia hacia las 05:50; 7 d: 43 %; 7 d Fable: 59 %).
 
 ## Dónde está cada cosa (laptop)
 
@@ -151,6 +151,20 @@ los mensajes de commit van en un archivo (`git commit -F`).
 - **Aviso programado:** una tarea en segundo plano despierta a la dirección a las 00:52, cuando la
   ventana de 5 horas ya se reinició.
 
+- **28-11 00:52 · La ventana se reinició (5 h en 0 %): modo TRABAJO otra vez.** Lo primero, la cola.
+- **28-11 00:55 · Lanzado el flujo `par2-cola-arreglos`** (`wf_701a989f-a9a`, tres agentes Sonnet):
+  - `h006-arreglos`, en `par2/h006-descuentos`: H-019 con el diseño de la dirección (la política
+    dice dos cosas: `siemprePidePin`, configurable, y `firmaAtadaALaCuenta`, que no es
+    configurable y vale sólo en la plantilla restaurante), las dos pruebas que faltan de H-022
+    (carrera de la firma y volver a aplicar) y el texto desfasado del cobro. **No** toca H-017 ni
+    H-018: van en un lote aparte, después de unir H-006.
+  - `l5-arreglos`, en `par2/lote-5-pantallas`: H-020, H-021, lo suyo de H-022 y H-023 (a, b, c).
+  - `l1-revisor`, sólo lectura: escribe `resumenes\rev-l1-revisor.md`.
+- **Al terminar:** la dirección lee línea por línea el núcleo de H-006
+  (`venta/politica-de-descuento.ts`, `venta/descuento-de-mostrador.ts`, `autorizacion-de-un-uso.ts`,
+  `ferreteria/nota-de-mostrador.ts`) y el commit del costo del lote 5, y une a `paridad-2` en el
+  orden lote 1 → lote 5 → H-006. Luego A-62 en `DECISIONES.md` y el lote de H-017 y H-018.
+
 ## Qué sigue (en orden)
 
 1. **Al reiniciarse la ventana (00:50) o al bajar de 65 %: modo TRABAJO, y lo primero es la cola.**
@@ -187,10 +201,12 @@ los mensajes de commit van en un archivo (`git commit -F`).
 
 ## Cambios de modo
 
-| Cuándo      | De → a             | Fase | Por qué                                                                 |
-| ----------- | ------------------ | ---- | ----------------------------------------------------------------------- |
-| 27-11 20:10 | — → TRABAJO        | 0    | 5 h en 6 %                                                              |
-| 27-11 22:38 | TRABAJO → DIRECTOR | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos) |
+| Cuándo      | De → a                              | Fase | Por qué                                                                 |
+| ----------- | ----------------------------------- | ---- | ----------------------------------------------------------------------- |
+| 27-11 20:10 | — → TRABAJO                         | 0    | 5 h en 6 %                                                              |
+| 27-11 22:38 | TRABAJO → DIRECTOR                  | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos) |
+| 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio           |
+| 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                            |
 
 ## Para Miguel (no detiene nada)
 
