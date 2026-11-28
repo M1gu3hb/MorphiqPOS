@@ -7,8 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **27-11-2026, 22:45**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Lotes 0 y 2 hechos. Lote 5 y H-006 entregados
   en su rama y en revisión (`cola-fable`). Lote 1 todavía trabajando.
-- Modo: **DIRECTOR** desde las 22:38 (5 h: 77 %, **reinicia 28-11 00:50**; 7 d: 42 %; 7 d Fable:
-  57 %). Con 90 % o más: cierre seguro, sin agentes nuevos que cambien código.
+- Modo: **DIRECTOR** desde las 22:38 (5 h: 84 % a las 22:52, **reinicia 28-11 00:50**; 7 d: 43 %; 7 d Fable: 58 %). Con 90 % o más: cierre seguro, sin agentes nuevos que cambien código.
 
 ## Dónde está cada cosa (laptop)
 
@@ -82,6 +81,42 @@ los mensajes de commit van en un archivo (`git commit -F`).
   `rev-h006-esceptico.md`, `rev-l5-revisor.md` y `rev-l5-esceptico.md`.
 - Si se cortan: relanzar el flujo con su guion y su run id (carpeta de la sesión); los que ya
   escribieron su archivo no hace falta repetirlos.
+
+## Novedades (lo más nuevo abajo; al retomar, léelas después de «Hecho»)
+
+- **22:55 · El lote 1 entregó** (`par2/lote-1-nombres`, 6 commits hasta `9cefc98`, 110 archivos,
+  árbol limpio; informe en `lotes/LOTE-1.md` de su rama). Sin unir: le falta su revisor.
+  - Nombres de Don Poncho sin traducir: de 224 a 0 (`node scripts/paridad-2/nombres.mjs --verificar`).
+    `negocio-de-prueba/` y `huella-ajena.mjs` ya no existen.
+  - Tipos en cero en `packages/*`, `pruebas`, `qa/simulador`, `qa/qa-final` y la raíz.
+  - **Integración completa contra una base desde cero en la 204: 217 archivos, 1,343 pruebas,
+    1,342 verdes.** La roja es de reloj (ver abajo). La importación no rompió ninguna prueba de
+    integración de los otros giros.
+  - Unitarias de `packages`, `scripts` y `qa`: 8 rojas de 5,234. Cuatro son de la ferretería y son
+    de la dirección: 2 por H-006 (las arregla `par2/h006-descuentos`) y 2 por DP-D115 (el almacén
+    ya no puede registrar compras en efectivo: en la ferretería del maestro sí podía → otra política
+    por giro, H-014). Cuatro son de contraste de la paleta de categorías en estilos del maestro
+    (relieve, noche, taller: no llega a 3:1) → Diseño, H-015.
+  - Arregló de paso que `configuracion.fijar_contrasena_presentacion` reescribía el documento de
+    configuración sin candado.
+  - **H-016 (para la dirección, dinero):** `costo-exacto.integracion` y `merma-en-negativo.integracion`
+    fallan por turnos porque el Postgres local va unos 4.5 ms adelante de Node y la valuación
+    (`packages/domain/src/inventario/valuacion.ts`, `diasSinMoverse`) no tolera un movimiento «en
+    el futuro». En producción la app y la base tampoco comparten reloj. Propuesta: tolerar hasta
+    1 s. Es la misma falla que Don Poncho trae en su árbol (DP-P1).
+- **22:55 · El revisor de H-006: APROBAR CON CAMBIOS** (`resumenes\rev-h006-revisor.md`).
+  - **A-1 (alto):** si un negocio de mostrador ENCIENDE «todo descuento pide PIN», ningún descuento
+    se puede aplicar: la rama «siempre» ata la firma a la cuenta y el mostrador firma sin cuenta.
+    Arreglo que decidirá la dirección: «pide PIN siempre» y «la firma va atada a la cuenta» son dos
+    cosas distintas; lo segundo depende de si el flujo tiene cuenta previa (la cuenta del
+    restaurante sí; la nota de ferretería y el cobro de tienda y cafetería no).
+  - M-3: el valor por omisión sale de la plantilla (una cafetería con servicio de sala queda en
+    «siempre»): se queda así, la plantilla es la forma de operar; se escribe en A-62.
+  - M-4: la estética descuenta por su propio camino, que no pasa por `descontarLaOrden`: el
+    interruptor no la gobierna. No se rompió nada; queda anotado para el lote 9.
+  - M-1 y M-2: las pruebas de pantalla son contratos de texto (falta una de componente) y la matriz
+    de permisos sin regenerar (lote 10).
+- **Modo:** 84 % a las 22:52. Con dos revisores en vuelo no se lanza nada más hasta el reinicio.
 
 ## Qué sigue (en orden)
 
