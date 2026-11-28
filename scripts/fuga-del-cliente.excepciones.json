@@ -176,7 +176,7 @@
     {
       "archivo": "DECISIONES.md",
       "regla": "FUGA-01",
-      "maximo": 35,
+      "maximo": 42,
       "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
     },
     {

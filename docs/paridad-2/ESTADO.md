@@ -202,6 +202,24 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
   apps del maestro: cliente `morphiq`, appId `mx.morphiq.pos.maestro`, canal `canal-morphiq`, sobre
   `origin/main` de `morphiq-pos-apps` (más el commit de DP-24 si es genérico), worktree `.work\par2\apps`.
 
+- **28-11 04:35 · Unido el lote 10 (`PAR-2.25`, `6def83b`, fusión limpia) y verificado el árbol
+  entero** contra una base desde cero (registros en `D:\mpos-tmp\par2\post-union-2\`; el guion que
+  lo hace es `.work\par2\herramientas\verificar-arbol.sh <carpeta>`, 23 minutos):
+  - `typecheck` 0, `lint` 0, `format:check` 0.
+  - **Unitarias: 8,913 verdes, 7 rojas, 3 saltadas de 8,923.** Las 7 tienen dueño:
+    `ui/tokens/categorias` ×4 (H-015, lote 6), `ferreteria/entrada` ×2 (H-014, lote 9) y
+    `venta/folio.contrato` ×1 (el folio por giro, lote 9). H-026 queda cerrado.
+  - **Integración: 1,363 de 1,363** (218 archivos). H-016 confirmado en el árbol unido.
+  - Puertas sueltas: `lecturas`, `matriz`, `cobertura`, `pruebas`, `residuos`, `escrituras`,
+    `aspecto` y `estructura` en verde. `verify:fuga` salió roja por una sola cosa: `DECISIONES.md`
+    tenía 35 menciones al cliente cuando el lote 10 fijó su excepción y hoy tiene 42 (A-62 y A-63 se
+    escribieron después). Se subió el máximo a 42 (`PAR-2.26`) y la puerta volvió a verde; el
+    arreglo de fondo (que el registro de la paridad sea un documento histórico declarado y no una
+    cuenta) va en los arreglos del lote 10.
+  - Uso: 5 h en 81 % a las 04:32. **No se lanza nada más hasta las 05:50.**
+  - Corrección de horas: las novedades fechadas «04:15» y «04:35 · Lista la tanda 3a» se
+    escribieron a las 04:02 y 04:07; el cambio a DIRECTOR fue a las 03:20, no a las 03:32.
+
 ## Qué sigue (en orden)
 
 1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
