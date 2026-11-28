@@ -161,6 +161,7 @@ import {
 } from '~/restaurante/vista-de-solicitudes';
 import { frasePorSolicitud, getAlertConfig, speak } from '@/lib/voiceAlert';
 import { sonar, sonarAntesDeHablar } from '~/sonidos/gestor';
+import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
 import { folioVisible } from '@morphiqpos/domain/venta';
 
 // Hook simple para detectar móvil
@@ -1107,11 +1108,12 @@ function Mesero() {
       }
 
       if (claveEnvioRef.current === null) claveEnvioRef.current = nuevaClave();
-      await api.comandos.ejecutar(
+      const enviado1 = await api.comandos.ejecutar(
         '/api/restaurante/enviar-pedido',
         { ordenId: ventaRef.id, lineas, notas: notaMesa || '' },
         claveEnvioRef.current,
       );
+      avisarSiSeQuitoElDescuento(enviado1);
       // Clave consumida: el siguiente tiempo que mande esta misma mesa es otro
       // hecho y necesita su propia clave.
       claveEnvioRef.current = null;

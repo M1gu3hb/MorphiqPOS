@@ -111,6 +111,7 @@ import { AgregarMesasDialog } from './unir-mesas/AgregarMesasDialog';
 import { useNumeroDeLaPrincipal } from './unir-mesas/use-numero-de-la-principal';
 import { useVocabulario } from '~/cliente/vocabulario';
 import { sonar } from '~/sonidos/gestor';
+import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
 
 /** Para cuántas personas se puede abrir, como mucho. */
 const PERSONAS_MAXIMAS = 20;
@@ -374,7 +375,10 @@ export function MesaActiva(props: MesaActivaProps) {
     const lineas = lineasDelEnvio(borrador);
     try {
       const entrada = { ordenId: orden, lineas };
-      await invocarComando('/api/restaurante/enviar-pedido', entrada, { idempotencyKey: clave });
+      const enviado1 = await invocarComando('/api/restaurante/enviar-pedido', entrada, {
+        idempotencyKey: clave,
+      });
+      avisarSiSeQuitoElDescuento(enviado1);
       sonar('enviarACocina');
       // Lo enviado cruza al bloque de arriba con identificadores provisionales;
       // los definitivos llegan con la siguiente lectura de la mesa. La línea imita

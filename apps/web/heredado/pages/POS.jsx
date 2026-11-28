@@ -39,6 +39,7 @@ import { useEscanerDelDocumento } from '~/cliente/use-escaner-del-documento';
 import { folioVisible } from '@morphiqpos/domain/venta';
 import { ordenarMenu } from '@morphiqpos/domain/catalogo';
 import { PestanasDeCategoria } from '~/restaurante/rejilla/PestanasDeCategoria';
+import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
 
 /** Centavos del servidor (llegan como cadena) a los pesos que la interfaz pinta. */
 const centavosAPesos = (valor) => (Number(valor) || 0) / 100;
@@ -320,17 +321,19 @@ export default function POS() {
           ? undefined
           : cart.find((i) => i.producto_id === product.id && !i.tipo_venta);
       if (existente) {
-        await api.comandos.ejecutar('/api/venta/cambiar-cantidad', {
+        const cambiada1 = await api.comandos.ejecutar('/api/venta/cambiar-cantidad', {
           ordenId,
           lineaId: existente.linea_id,
           cantidad: aCantidad(existente.cantidad + 1),
         });
+        avisarSiSeQuitoElDescuento(cambiada1);
       } else {
-        await api.comandos.ejecutar('/api/venta/agregar-linea', {
+        const agregada1 = await api.comandos.ejecutar('/api/venta/agregar-linea', {
           ordenId: await asegurarOrden(),
           productoId: product.id,
           cantidad: aCantidad(1),
         });
+        avisarSiSeQuitoElDescuento(agregada1);
       }
       await refrescarCarrito();
       sonar('agregar');
@@ -374,12 +377,13 @@ export default function POS() {
     setProductoConOpciones(null);
     if (!producto) return;
     try {
-      await api.comandos.ejecutar('/api/venta/agregar-linea', {
+      const agregada2 = await api.comandos.ejecutar('/api/venta/agregar-linea', {
         ordenId: await asegurarOrden(),
         productoId: producto.id,
         cantidad: aCantidad(1),
         opciones: opcionesParaElComando(eleccion),
       });
+      avisarSiSeQuitoElDescuento(agregada2);
       await refrescarCarrito();
       sonar('agregar');
     } catch (e) {
@@ -409,12 +413,13 @@ export default function POS() {
     // pide al menos un carácter y rechazaría la línea entera.
     const unidad = esPorcion ? 'porcion' : snap.unidad_variable || '';
     try {
-      await api.comandos.ejecutar('/api/venta/agregar-linea', {
+      const agregada3 = await api.comandos.ejecutar('/api/venta/agregar-linea', {
         ordenId: await asegurarOrden(),
         productoId: producto.id,
         cantidad: aCantidad(esPorcion ? snap.cantidad_porciones : snap.cantidad_variable),
         ...(unidad ? { unidad } : {}),
       });
+      avisarSiSeQuitoElDescuento(agregada3);
       await refrescarCarrito();
       sonar('agregar');
     } catch (e) {
@@ -441,11 +446,12 @@ export default function POS() {
       // El subtotal NO se reescala: el comando revalora la línea contra el
       // catálogo, porque el mayoreo cambia el precio unitario al cruzar su
       // mínimo y multiplicar el subtotal viejo se saltaría ese salto.
-      await api.comandos.ejecutar('/api/venta/cambiar-cantidad', {
+      const cambiada2 = await api.comandos.ejecutar('/api/venta/cambiar-cantidad', {
         ordenId,
         lineaId: item.linea_id,
         cantidad: aCantidad(qty),
       });
+      avisarSiSeQuitoElDescuento(cambiada2);
       await refrescarCarrito();
       sonar('cantidad');
     } catch (e) {
@@ -457,10 +463,11 @@ export default function POS() {
     const item = cart?.[idx];
     if (!item) return;
     try {
-      await api.comandos.ejecutar('/api/venta/quitar-linea', {
+      const quitada1 = await api.comandos.ejecutar('/api/venta/quitar-linea', {
         ordenId,
         lineaId: item.linea_id,
       });
+      avisarSiSeQuitoElDescuento(quitada1);
       await refrescarCarrito();
       sonar('quitar');
     } catch (e) {
@@ -478,10 +485,11 @@ export default function POS() {
   const limpiarCarrito = async () => {
     try {
       for (const item of cart) {
-        await api.comandos.ejecutar('/api/venta/quitar-linea', {
+        const quitada2 = await api.comandos.ejecutar('/api/venta/quitar-linea', {
           ordenId,
           lineaId: item.linea_id,
         });
+        avisarSiSeQuitoElDescuento(quitada2);
       }
     } catch (e) {
       toast.error(e?.message || 'No se pudo limpiar la orden.');

@@ -17,9 +17,8 @@ function sinComentarios(fuente: string): string {
 const leer = (...ruta: string[]) =>
   sinComentarios(readFileSync(join(__dirname, '..', ...ruta), 'utf8'));
 
-/** `const x = avisoDelDescuentoQuitado(r); if (x !== null) toast.warning(x);` con cualquier nombre. */
-const AVISA =
-  /const (\w+) = avisoDelDescuentoQuitado\((\w+)\);\s*if \(\1 !== null\) toast\.warning\(\1\);/;
+/** `avisarSiSeQuitoElDescuento(r);` (PAR-2 · H-029: el aviso que se queda hasta cerrarse). */
+const AVISA = /avisarSiSeQuitoElDescuento\((\w+)\);/;
 
 describe('el aviso del descuento quitado llega a la pantalla', () => {
   it('quitar un platillo: se avisa con lo que contestó el comando, antes de cerrar', () => {
@@ -32,10 +31,12 @@ describe('el aviso del descuento quitado llega a la pantalla', () => {
     expect(llamada).not.toBeNull();
     expect(anular).toMatch(
       new RegExp(
-        `const ${llamada?.[2] ?? 'x'} = await invocarComando\\('/api/restaurante/anular-linea'`,
+        `const ${llamada?.[1] ?? 'x'} = await invocarComando\\('/api/restaurante/anular-linea'`,
       ),
     );
-    expect(anular.indexOf('avisoDelDescuentoQuitado(')).toBeLessThan(anular.indexOf('onAnulada()'));
+    expect(anular.indexOf('avisarSiSeQuitoElDescuento(')).toBeLessThan(
+      anular.indexOf('onAnulada()'),
+    );
   });
 
   it.each([
@@ -45,6 +46,6 @@ describe('el aviso del descuento quitado llega a la pantalla', () => {
     const fuente = leer('restaurante', 'unir-mesas', archivo);
     const llamada = AVISA.exec(fuente);
     expect(llamada).not.toBeNull();
-    expect(llamada?.[2]).toBe('resultado');
+    expect(llamada?.[1]).toBe('resultado');
   });
 });

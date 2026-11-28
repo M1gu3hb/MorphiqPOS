@@ -21,6 +21,7 @@ import { claveDelBorrador } from '~/restaurante/borrador-del-pedido';
 import { pedidoSinTerminar } from '~/restaurante/pedido-sin-terminar';
 import { conSusOpciones } from '~/restaurante/opciones-de-los-platillos';
 import { useOpcionesDeLosPlatillos } from '~/restaurante/use-opciones-de-los-platillos';
+import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
 import {
   apartarAgotados,
   avisoDeAgotados,
@@ -149,6 +150,7 @@ export default function ParaLlevarDialog({
           { ordenId: agregarA.ordenId, lineas, paraLlevar: agregarA.paraLlevar === true },
           nuevaClave(),
         );
+        avisarSiSeQuitoElDescuento(agregado);
         pedido.vaciar();
         await onAgregado?.(agregado);
       } catch (err) {

@@ -14,11 +14,10 @@ import { Textarea } from '@morphiqpos/ui/primitivas/textarea';
 import { Aviso, Superficie } from '@morphiqpos/ui/sistema';
 import { ChefHat, Gift, NotebookPen, Undo2, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 
 import { invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
-import { avisoDelDescuentoQuitado } from '~/venta/descuento-quitado';
+import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
 import { PinDeSupervisor, type Autorizada } from '~/venta/PinDeSupervisor';
 
 import { nuncaPideElPin, pideElPinSiempre } from './ajustes-de-la-cuenta-por-rol.ts';
@@ -140,8 +139,7 @@ export function AnularLineaDialog({
         ...(autorizada === null ? {} : { autorizacion: autorizada.token }),
       });
       // H-018 · Si la cuenta se achicó y el descuento ya no cabe, el servidor lo quitó: se dice.
-      const aviso = avisoDelDescuentoQuitado(hecho);
-      if (aviso !== null) toast.warning(aviso);
+      avisarSiSeQuitoElDescuento(hecho);
       onAnulada();
       onCerrar();
     } catch (fallo) {
