@@ -362,3 +362,16 @@ el carrito compartido de una mesa, «Enviar» fallaba para TODOS (`PRODUCTO_NO_E
   dueño. El número guardado no cambia; no hay migración.
 - **Descartado:** un prefijo fijo por giro (sería una marca que nadie eligió) y exceptuar a los otros
   giros del contrato (el contrato es justo lo que impide que el folio se pinte de dos maneras).
+
+### Enmienda a A-64 · 28-nov-2026 · el cajero también es política del negocio
+
+- **Contexto (L9E-2 del escéptico):** antes de la paridad, el cajero de un giro de mostrador pagaba
+  del cajón una nota recibida (el comando no miraba el puesto). La regla del restaurante de origen
+  (sólo la gerencia paga del cajón) se lo quitó a todos los giros.
+- **Elección:** la misma política, con un segundo interruptor: `cajero_paga_del_cajon`, con el mismo
+  patrón que el del almacén (clave en la configuración, sólo por su comando, dueño o administrador,
+  auditada) y el mismo valor por omisión según la plantilla: en restaurante NO; en ferretería, tienda,
+  abarrotes, cafetería y estética SÍ, como antes. No abre nada nuevo: el cajero sólo paga del cajón en
+  los comandos de compra que su puesto ya podía ejecutar; mesero, cocina y los demás, nunca.
+- **Lo que no se toca aquí (H-043):** el pago a proveedor en efectivo que no deja movimiento de caja y
+  el retiro con motivo libre son anteriores a la paridad y piden su propio diseño (de qué cajón sale).

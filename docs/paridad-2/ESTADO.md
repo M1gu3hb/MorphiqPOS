@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **TRABAJO** desde las 05:50 del 28-11 (la ventana se reinició; a las 06:07: 5 h en 14 %, reinicia a las 10:50; 7 d: 57 %; 7 d Fable: 72 %). A DIRECTOR con 5 h en 65 % o cualquiera de las semanales en 85 %.
+- Modo: **DIRECTOR** desde las 08:14 del 28-11 (5 h en 65 %; la ventana reinicia a las 10:50; 7 d: 63 %; 7 d Fable: 77 %). Sólo dirige y delega; no une a `main` ni migra. Con 5 h en 90 %: cierre seguro (sin agentes nuevos que cambien código). Al reiniciar: TRABAJO, y primero unir lo aprobado.
 
 ## Dónde está cada cosa (laptop)
 
@@ -486,6 +486,29 @@ base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de mig
   - Pendientes que deja: B-9 (un túnel a `127.0.0.1` cuenta como local; la defensa es la lista de IDs)
     y B-10 (un real renombrado queda bloqueado: falla cerrado). Se aceptan y se anotan.
 
+- **28-11 08:16 · MODO DIRECTOR (5 h en 65 % a las 08:14; 7 d en 63 %; 7 d Fable en 77 %). Entregaron el
+  escéptico del cajón y el ingeniero del folio.**
+  - **`l9a-esceptico`: APROBAR CON CAMBIOS, 0 críticos y 0 altos** (`rev-l9a-esceptico.md`). Ningún
+    camino saca efectivo del cajón contra la política ni deja dinero a medias: los 4 comandos de compra
+    pasan por `escribirCompra`; matriz de 7 puestos × 8 negocios × 3 estados; carrera ×10; sólo dueño y
+    administrador cambian la política y el camino genérico la niega. H-036 se sostiene (todos los
+    lectores filtran por estado). Medios: L9E-1 (falta la prueba que mata el mutante del puesto) y
+    **L9E-2: antes de la paridad el CAJERO de un giro de mostrador pagaba del cajón una nota recibida;
+    ahora no puede en ningún giro.** → Enmienda de A-64 (abajo). Bajo y anterior: L9E-5 → H-043.
+  - **`lote-9b` entregó** (`par2/lote-9b-folio`, worktree `l5`): A-65 (el contrato del folio, verde sin
+    tocarlo; ~90 accesos de 22 archivos por el formateador; `entenderElFolio` acepta con y sin prefijo)
+    y H-020 (`compras.sugerir_pedido` sirve `costoExactoDmc` y Entradas lo usa). `test:unit` en su árbol:
+    6 rojas (las del cajón ×2 y la paleta ×4, ya arregladas en sus ramas). No repitió ESLint ni
+    `prettier --check` completos tras su último arreglo: lo hace su revisor.
+  - **Con `lote-9-politicas`, `lote-6-pantallas` y `lote-9b-folio` unidas, las 7 unitarias rojas quedan
+    en 0.**
+  - **Lanzados** (los dos últimos de esta ventana): `l6a-revisor` (`rev-l6a-revisor.md`) y
+    `l9b-revisor` (`rev-l9b-revisor.md`). Sigue `l8c-esceptico`.
+  - **Para la ventana de las 10:50 (TRABAJO), en este orden:** unir lo aprobado (lote 8, 9a, 6a, 9b) y
+    verificar el árbol; lanzar `l9-r2` (el cajero, tarea ya escrita en `wf-tanda-3b.js`),
+    `apps-arreglos`, la segunda vuelta del lote 10 y la del lote 4 (H-039); después lote 7 (e2e), lote
+    6b (tacto, impresión y modo compatible por giro; H-041 y H-042), lote 9c y el catálogo.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
@@ -524,6 +547,7 @@ Vacía: la dirección revisó, ajustó y unió H-017/H-018 a las 06:05 del 28-11
 | 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                            |
 | 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                           |
 | 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                            |
+| 28-11 08:14 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (tandas 3a y 3b: 9 ingenieros y 9 revisores en la ventana)  |
 
 ## Para Miguel (no detiene nada)
 
