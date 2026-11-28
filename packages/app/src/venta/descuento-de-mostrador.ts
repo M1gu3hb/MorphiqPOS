@@ -2,7 +2,6 @@ import 'server-only';
 
 import { ErrorDominio, PAQUETES_MOSTRADOR, validarEntorno } from '@morphiqpos/contracts';
 import { repoOrdenes, type Transaccion } from '@morphiqpos/data';
-import { centavos, repartirPorPesos } from '@morphiqpos/domain/dinero';
 import { evaluarDescuento, puedeAutorizar, type TopeDePuesto } from '@morphiqpos/domain/venta';
 import { z } from 'zod';
 
@@ -11,10 +10,10 @@ import { leerAutorizacion } from '../identidad/supervisor.ts';
 
 import { gastarLaAutorizacion } from './autorizacion-de-un-uso.ts';
 import { exigirBorrador } from './carrito.ts';
-import { cotizar } from './cotizar.ts';
 import { topeDe } from './descuento.ts';
 import { exigirDescuentosPermitidos } from './descuentos-permitidos.ts';
 import { politicaDeDescuento, descuentoSiemprePidePin } from './politica-de-descuento.ts';
+import { repartirElDescuento } from './revaluar-descuento.ts';
 
 /**
  * EL DESCUENTO DEL MOSTRADOR, con su tope y su supervisor (F-205, D-28 de la 2.4).
@@ -96,6 +95,7 @@ export const aplicarDescuento = definirComando<
         autorizadoRol: hecho.autorizadoRol,
         // DP-14.2 · El nonce gastado: `gastarLaAutorizacion` lo busca aquí.
         autorizacion: hecho.autorizacion,
+        pidioRol: hecho.pidioRol,
       },
     });
     return {
@@ -123,6 +123,11 @@ export interface DescuentoAplicado {
   readonly autorizadoRol: string | null;
   /** DP-14.2 · El nonce de la autorización gastada: va a la auditoría del comando. */
   readonly autorizacion: string | null;
+  /**
+   * H-018 · El puesto de quien lo pidió. Si se aplicó libre, es el que respalda el descuento cuando la
+   * cuenta cambia (`revaluar-descuento.ts`); si lo autorizó otro, respalda `autorizadoRol`.
+   */
+  readonly pidioRol: string;
 }
 
 /**
@@ -209,6 +214,8 @@ export async function descontarLaOrden(
             ? 'Todo descuento lo autoriza un gerente, administrador o dueño con su PIN.'
             : 'Ese descuento pasa de tu tope: lo autoriza un gerente, administrador o dueño con su PIN.'
           : 'La autorización venció o es de otra cuenta u otro monto: que quien autoriza teclee su PIN otra vez.',
+        // H-017 · Cuánto hay que autorizar: la pantalla pide el PIN por ESE monto.
+        { descuentoCentavos: pedido.descuentoCentavos },
       );
     }
     const topeDeQuienAutoriza = await topeDe(ctx, leida.rol);
@@ -252,40 +259,18 @@ export async function descontarLaOrden(
   });
   const autorizadoPor = carga?.supervisor ?? null;
 
-  // El reparto EXACTO entre líneas, en proporción a lo que cada una vale.
-  const partes = repartirPorPesos(
-    centavos(descuento),
-    lineas.map((l) => Number(l.subtotalCentavos)),
-  );
-  await ctx.paso('repartir', async () => {
-    for (const [i, linea] of lineas.entries()) {
-      const parte = BigInt(partes[i] ?? 0n);
-      await ctx.tx
-        .updateTable('orden_lineas')
-        .set({
-          descuento_centavos: parte,
-          total_centavos: linea.subtotalCentavos - parte,
-          updated_at: ctx.ahora,
-        })
-        .where('organizacion_id', '=', organizacionId)
-        .where('orden_id', '=', ordenId)
-        .where('id', '=', linea.id)
-        .execute();
-    }
-  });
-
-  const { totales } = await ctx.paso('recalcular', () => cotizar(ctx.tx, organizacionId, ordenId));
-  await ctx.paso('anotar_totales', () =>
-    repoOrdenes.anotarTotales(ctx.tx, organizacionId, ordenId, totales),
-  );
+  // El reparto EXACTO entre líneas, en proporción a lo que cada una vale, y los totales de `cotizar`
+  // (H-018: es el MISMO reparto con que se vuelve a valorar el descuento cuando la cuenta cambia).
+  const { totalCentavos } = await repartirElDescuento(ctx, ordenId, descuento);
 
   return {
     descuentoCentavos: descuento,
     baseCentavos: base,
-    totalCentavos: totales.totalCentavos,
+    totalCentavos,
     autorizadoPor,
     autorizadoRol: carga?.rol ?? null,
     autorizacion: carga?.n ?? null,
+    pidioRol: ctx.ambito.rol,
   };
 }
 

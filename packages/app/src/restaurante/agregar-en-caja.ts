@@ -7,6 +7,11 @@ import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
 import { cotizar } from '../venta/cotizar.ts';
+import {
+  descuentoVigenteDe,
+  revaluarElDescuento,
+  type DescuentoQuitado,
+} from '../venta/revaluar-descuento.ts';
 import { insertarComandas, insertarItems } from './comandas.ts';
 import { ordenDeMesa } from './datos.ts';
 import { agruparEnComandas } from './estaciones.ts';
@@ -61,6 +66,8 @@ export interface ResultadoAgregarEnCaja {
   readonly totalCentavos: string;
   /** La versión nueva de la cuenta: la Caja la manda al cobrar. */
   readonly version: number;
+  /** H-018 · Si la cuenta traía un descuento y con lo nuevo ya no cupo en su tope, se quitó. */
+  readonly descuentoQuitado?: DescuentoQuitado;
 }
 
 export const agregarEnCaja = definirComando<
@@ -114,6 +121,9 @@ export const agregarEnCaja = definirComando<
           comandas: resultado.comandas.length,
           estaciones: resultado.comandas.map((c) => c.estacionNombre),
           totalCentavos: resultado.totalCentavos,
+          ...(resultado.descuentoQuitado === undefined
+            ? {}
+            : { descuentoQuitado: resultado.descuentoQuitado }),
         },
       });
       return resultado;
@@ -156,9 +166,12 @@ export const agregarEnCaja = definirComando<
       ...lineaConLasOpciones(l, elegidas[i] ?? []),
       marchaEstado: 'inmediata' as const,
     }));
+    // H-018 · Lo que valía el descuento ANTES de agregar: la cuenta cambia, el descuento se revalora.
+    const descuentoAntes = await descuentoVigenteDe(ctx.tx, organizacionId, entrada.ordenId);
     await ctx.paso('escribir_lineas', () =>
       insertarLineas(ctx.tx, organizacionId, entrada.ordenId, preparadas),
     );
+    const { descuentoQuitado } = await revaluarElDescuento(ctx, entrada.ordenId, descuentoAntes);
 
     const comandas = agruparEnComandas(preparadas).map((grupo) => ({
       id: crypto.randomUUID(),
@@ -223,6 +236,7 @@ export const agregarEnCaja = definirComando<
       })),
       totalCentavos: totales.totalCentavos.toString(),
       version,
+      ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
     });
   },
 });

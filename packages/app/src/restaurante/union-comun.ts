@@ -6,6 +6,7 @@ import { medidasDeMesa, revisarUnion, type MesaEnPlano } from '@morphiqpos/domai
 import { z } from 'zod';
 
 import { cotizar } from '../venta/cotizar.ts';
+import type { DescuentoQuitado } from '../venta/revaluar-descuento.ts';
 import { mesaEnSala, unionAbiertaDeMesa, type MesaEnSala } from './sala-escrituras.ts';
 import { CUENTAS_VIVAS, type CuentaQuePaso } from './union-escrituras.ts';
 
@@ -30,6 +31,8 @@ export interface ResultadoUnion {
   readonly totalCentavos: string;
   /** DP-D226 · «La cuenta de la mesa 7 pasó a la mesa 3»: una por cada mesa que traía consumo. */
   readonly cuentasQuePasaron: readonly CuentaQuePaso[];
+  /** H-018 · Si las cuentas traían descuento y la suma ya no cupo en lo que se autorizó, se quitó. */
+  readonly descuentoQuitado?: DescuentoQuitado;
 }
 
 export const ROLES = ['mesero', 'cajero', 'gerente', 'administrador', 'dueno'] as const;

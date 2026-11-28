@@ -6,6 +6,11 @@ import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
 import { porCantidad } from '../venta/escala.ts';
+import {
+  descuentoVigenteDe,
+  revaluarElDescuento,
+  type DescuentoQuitado,
+} from '../venta/revaluar-descuento.ts';
 import { valorarLinea } from '../venta/valorar.ts';
 
 /**
@@ -70,6 +75,8 @@ export interface ResultadoBebida {
   readonly opciones: number;
   readonly precioUnitarioCentavos: string;
   readonly subtotalCentavos: string;
+  /** H-018 · Si la orden traía un descuento y con esta bebida ya no cupo, se quitó. */
+  readonly descuentoQuitado?: DescuentoQuitado;
 }
 
 interface OpcionElegida {
@@ -152,6 +159,8 @@ export const agregarBebida = definirComando<
     // `Math.round`, punto flotante en un importe (auditoría de la 2.4).
     const subtotal = porCantidad(unitario, valorada.cantidad);
 
+    // H-018 · Lo que valía el descuento ANTES de la bebida: la cuenta cambia, el descuento se revalora.
+    const descuentoAntes = await descuentoVigenteDe(ctx.tx, organizacionId, ordenId);
     const visual = await repoOrdenes.siguienteOrdenVisual(ctx.tx, organizacionId, ordenId);
     const lineaId = await ctx.paso('insertar_linea', () =>
       repoOrdenes.agregarLinea(ctx.tx, {
@@ -229,9 +238,12 @@ export const agregarBebida = definirComando<
       );
     }
 
+    const { descuentoQuitado } = await revaluarElDescuento(ctx, ordenId, descuentoAntes);
+
     ctx.auditar({
       entidadId: ordenId,
       payload: {
+        ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
         lineaId,
         productoId: producto.id,
         opciones: elegidas.map((o) => o.nombre),
@@ -246,6 +258,7 @@ export const agregarBebida = definirComando<
       opciones: elegidas.length,
       precioUnitarioCentavos: unitario.toString(),
       subtotalCentavos: subtotal.toString(),
+      ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
     };
   },
 });
