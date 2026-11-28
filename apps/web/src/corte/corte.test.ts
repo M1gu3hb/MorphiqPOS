@@ -1472,11 +1472,13 @@ describe('A-65 · los folios del corte de mostrador llevan el prefijo del negoci
     );
   };
 
-  it('con prefijo: el turno, la remisión y la cuenta por pagar lo llevan delante', () => {
+  it('con prefijo: el turno y la remisión lo llevan delante; el folio del proveedor, no', () => {
     const textos = folios(CON_PREFIJO);
     expect(textos).toContain('FERC-0002');
     expect(textos).toContain('FER-REM-4');
-    expect(textos).toContain('FER-F-9');
+    // R2 · el folio de la factura del proveedor es de otro emisor: se pinta como se capturó.
+    expect(textos).toContain('F-9');
+    expect(textos).not.toContain('FER-F-9');
   });
 
   it('sin prefijo: el folio sale idéntico al que sirve el servidor', () => {

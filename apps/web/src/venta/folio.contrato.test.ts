@@ -16,7 +16,9 @@ import { describe, expect, it } from 'vitest';
 
 const WEB = fileURLToPath(new URL('../..', import.meta.url));
 const CARPETAS = ['heredado', 'src'];
-const ACCESO = /\.folio\b|\bfolio\s*:|\[\s*['"]folio['"]\s*\]/g;
+// R5 · también el folio sacado por desestructuración: `const { folio } = x` y `({ folio }) =>`.
+const ACCESO =
+  /\.folio\b|\bfolio\s*:|\[\s*['"]folio['"]\s*\]|\{[^{}]*\bfolio\b[^{}]*\}\s*(?:=(?!=)|\)\s*=>)/g;
 
 /** Las funciones que vistan el folio (las demás lo llaman por dentro). */
 const FORMATEADORES = [
@@ -25,6 +27,8 @@ const FORMATEADORES = [
   'entenderElFolio',
   'folioDeLaHoja',
   'folioConSerie',
+  // El folio de OTRO emisor (proveedor, rótulo del rollo): se pinta tal cual, sin prefijo.
+  'folioAjeno',
   'folioDeLaVenta',
   'folioDelCorte',
 ];
@@ -213,6 +217,82 @@ const NO_PINTA: readonly { archivo: string; contiene: string; razon: string }[] 
     contiene: "key: 'folio'",
     razon: 'define la columna; Registros la pasa por columnasConFolio',
   },
+  // R5 · el contrato ahora ve el folio sacado por desestructuración: estos sólo lo pasan de mano.
+  {
+    archivo: 'src/estetica-salon/CobrosDelDia.tsx',
+    contiene: 'claveDe={({ folio, cobradaEn, totalCentavos }) =>',
+    razon: 'clave de la fila: lo guardado, no lo que se pinta',
+  },
+  {
+    archivo: 'src/ferreteria/Cotizacion.tsx',
+    contiene: 'const { cotizacionId: id, folio } = cotizacion;',
+    razon: 'guarda el folio de la cotización; cada mensaje lo viste con folioVisible',
+  },
+  {
+    archivo: 'src/estetica-salon/mi-dia.ts',
+    contiene: 'const { folio } = cita;',
+    razon: 'arma la fila del día; la pantalla la pinta con folioVisible',
+  },
+  {
+    archivo: 'src/ferreteria/TrabajosDeMostrador.tsx',
+    contiene: 'const { folio } = creada;',
+    razon: 'arma la lista surtida; la tabla la pinta con folioVisible',
+  },
+  {
+    archivo: 'src/ferreteria/TrabajosDeMostrador.tsx',
+    contiene: 'const { folio } = fila;',
+    razon: 'arma la fila de la lista; la tabla la pinta con folioVisible',
+  },
+  {
+    archivo: 'src/ferreteria/TrabajosDeMostrador.tsx',
+    contiene: 'orden: ({ folio }) => folio,',
+    razon: 'clave de orden de la tabla: ordena por lo guardado; la celda viste con folioVisible',
+  },
+  {
+    archivo: 'src/ferreteria/Mostrador.tsx',
+    contiene: 'const { folio } = nota;',
+    razon: 'guarda el folio de la nota; el aviso lo viste con folioVisible',
+  },
+  {
+    archivo: 'src/ferreteria/Cuentas.tsx',
+    contiene: 'const { folio } = remision;',
+    razon: 'arma el documento; la lista lo viste con folioVisible',
+  },
+  {
+    archivo: 'src/ferreteria/Facturacion.tsx',
+    contiene: 'const { folio } = remision;',
+    razon: 'lo usa para armar el pedido; los textos lo visten con folioVisible',
+  },
+  {
+    archivo: 'src/ferreteria/Facturacion.tsx',
+    contiene: 'orden: ({ folio }) => folio,',
+    razon: 'clave de orden de la tabla: ordena por lo guardado; la celda viste con folioVisible',
+  },
+  {
+    archivo: 'src/estetica-salon/Cobrar.tsx',
+    contiene: 'const { folio } = salida;',
+    razon: 'guarda el folio del cobro; el aviso lo viste con folioVisible',
+  },
+  {
+    archivo: 'src/ferreteria/Material.tsx',
+    contiene: 'const { folio } = salida;',
+    razon: 'guarda el folio de la nota cortada; el aviso lo viste con folioVisible',
+  },
+  {
+    archivo: 'src/ferreteria/Material.tsx',
+    contiene: 'orden: ({ folio }) => folio,',
+    razon: 'clave de orden de la tabla: ordena por lo guardado; la celda pinta con folioAjeno',
+  },
+  {
+    archivo: 'src/ferreteria/Caja.tsx',
+    contiene: 'const { serie, folio } = salida;',
+    razon: 'arma el ticket que se viste con folioVisible en la línea siguiente',
+  },
+  {
+    archivo: 'src/estetica-salon/FichaDelProfesional.tsx',
+    contiene: 'map(({ folio }) => folio)).size',
+    razon: 'sólo cuenta folios distintos (no los pinta)',
+  },
   // DP-D153 · Los cortes en la carpeta: el folio YA vestido se vuelve nombre de archivo; no se pinta.
   {
     archivo: 'heredado/components/cortes/CorteAutoDownloader.jsx',
@@ -302,6 +382,23 @@ describe('ningún papel ni pantalla pinta el folio crudo', () => {
     expect(llamadasQueEnvuelven(ok, n?.index ?? 0).some((x) => FORMATEADORES.includes(x))).toBe(
       true,
     );
+  });
+
+  it('R5 · detecta el folio sacado por desestructuración y por corchetes', () => {
+    for (const codigo of [
+      'const { folio } = venta;',
+      'const { serie, folio: numero } = venta;',
+      'const { id, folio, ...resto } = venta;',
+      'filas.map(({ folio }) => <p>{folio}</p>)',
+      'return <p>{venta["folio"]}</p>;',
+      "return <p>{venta['folio']}</p>;",
+    ]) {
+      expect([...codigo.matchAll(ACCESO)].length, codigo).toBeGreaterThan(0);
+    }
+    // No es un folio: otros campos que sólo se parecen.
+    for (const codigo of ['const { folioDeLaNota } = x;', 'const { carpeta } = x;']) {
+      expect([...codigo.matchAll(ACCESO)].length, codigo).toBe(0);
+    }
   });
 
   it('cada excepción sigue existiendo (si el código cambió, hay que decidir otra vez)', () => {

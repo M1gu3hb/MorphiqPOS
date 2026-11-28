@@ -21,7 +21,7 @@ import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
 import { useFoliosDelNegocio } from '~/venta/usar-folios';
-import { folioVisible } from '@morphiqpos/domain/venta';
+import { folioAjeno, folioVisible } from '@morphiqpos/domain/venta';
 
 import {
   areaDelCorte,
@@ -634,7 +634,7 @@ export function CorteDeMaterial({
               key={pieza.id}
               valor={pieza.id}
               activa={pieza.id === elegida.id}
-              titulo={`${nombreDePieza(pieza, tipo)} ${folioVisible(null, pieza.folio, config)}`}
+              titulo={`${nombreDePieza(pieza, tipo)} ${folioAjeno(pieza.folio)}`}
               nota={notaDePieza(pieza, material.unidad, pieza.id === elegida.id)}
             />
           ))}
@@ -723,7 +723,7 @@ export function CorteDeMaterial({
               <p className={NOTA}>
                 <Dinero centavos={precioCentavos} tamano="xs" /> / {material.unidad}
                 {tipo === 'tubular' && sugerida !== null
-                  ? ` · cabe en ${folioVisible(null, sugerida.folio, config)}`
+                  ? ` · cabe en ${folioAjeno(sugerida.folio)}`
                   : ''}
               </p>
             </div>
@@ -748,7 +748,7 @@ export function CorteDeMaterial({
           <dd className="text-right">
             <Cifra valor={descuento} decimales={2} unidad={material.unidad} tamano="sm" />
           </dd>
-          <dt className="font-semibold">Queda en {folioVisible(null, elegida.folio, config)}</dt>
+          <dt className="font-semibold">Queda en {folioAjeno(elegida.folio)}</dt>
           <dd className="flex flex-wrap items-baseline justify-end gap-x-(--espacio-2) text-right">
             <Cifra
               valor={queda}
@@ -768,7 +768,7 @@ export function CorteDeMaterial({
         {excede && (
           <Aviso
             tono="peligro"
-            titulo={`No alcanza: en ${folioVisible(null, elegida.folio, config)} sólo quedan ${metros(elegida.restante)} ${material.unidad}.`}
+            titulo={`No alcanza: en ${folioAjeno(elegida.folio)} sólo quedan ${metros(elegida.restante)} ${material.unidad}.`}
             accion={
               <Button asChild variant="outline" size="sm">
                 <a href={`/ferreteria/material?producto=${material.id}`}>Abrir otra pieza</a>

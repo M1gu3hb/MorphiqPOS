@@ -91,4 +91,33 @@ describe('A-65 · el prefijo del negocio llega al formateador del folio', () => 
       'null',
     ]);
   });
+
+  it('R2 · el folio de otro emisor (proveedor, rótulo del rollo) no pasa por `folioVisible`', () => {
+    const AJENOS = /\b(pieza|piezaDelCorte|elegida|sugerida|laRecomendada|p)\??\.folio\b/;
+    const mal: string[] = [];
+    for (const ruta of [
+      'ferreteria/Material.tsx',
+      'ferreteria/CorteDeMaterial.tsx',
+      'corte/giros-mostrador.ts',
+    ]) {
+      const codigo = archivos.find((a) => a.ruta === ruta)?.codigo ?? '';
+      expect(codigo, ruta).not.toBe('');
+      for (const args of argumentosDeLasLlamadas(codigo)) {
+        // En el corte de mostrador `c.folio` también es la cuenta por pagar: sólo ese archivo.
+        const mira = ruta.startsWith('corte/') ? /\bc\.folio\b/ : AJENOS;
+        if (mira.test(args[1] ?? '')) mal.push(`${ruta}: folioVisible(${args.join(', ')})`);
+      }
+    }
+    expect(mal).toEqual([]);
+  });
+
+  it('R2 · y se pintan con `folioAjeno`', () => {
+    for (const ruta of [
+      'ferreteria/Material.tsx',
+      'ferreteria/CorteDeMaterial.tsx',
+      'corte/giros-mostrador.ts',
+    ]) {
+      expect(archivos.find((a) => a.ruta === ruta)?.codigo ?? '', ruta).toMatch(/\bfolioAjeno\(/);
+    }
+  });
 });

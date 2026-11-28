@@ -20,7 +20,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
 import { useFoliosDelNegocio } from '~/venta/usar-folios';
-import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
+import { folioAjeno, folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
 
 /**
  * PANTALLA · ferreteria · material
@@ -237,9 +237,7 @@ function columnasDePiezas({
       celda: (p) => (
         <span className="flex flex-col gap-(--espacio-1)">
           {/* Como está escrito con plumón en la cinta: es lo que se busca en el rack. */}
-          <span className="font-numeros text-base font-bold">
-            {folioVisible(null, p.folio, config)}
-          </span>
+          <span className="font-numeros text-base font-bold">{folioAjeno(p.folio)}</span>
           <EstadoDePieza pieza={p} esLaRecomendada={recomendada === p.piezaId} />
           {/* En el teléfono no cabe la columna «Abierta» y el dato va aquí: se corta
               junto al rack, y los días dicen qué rollo conviene acabarse. */}
@@ -689,7 +687,7 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
             <p className="flex flex-wrap items-baseline gap-x-(--espacio-2) text-base">
               <span>Corta de</span>
               <span className="font-numeros text-xl font-bold">
-                {folioVisible(null, laRecomendada.folio, config)}
+                {folioAjeno(laRecomendada.folio)}
               </span>
               <span className="text-texto-sutil">· quedan</span>
               <Cifra valor={metrosDe(laRecomendada.medidaRestanteBase)} decimales={2} unidad="m" />
@@ -762,7 +760,7 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
             className="h-[calc(var(--altura-control)*1.2)] font-numeros text-lg font-bold"
             placeholder="elígela arriba"
             readOnly
-            value={folioVisible(null, piezaDelCorte?.folio, config)}
+            value={folioAjeno(piezaDelCorte?.folio)}
           />
         </div>
         <div className="grid grid-cols-2 gap-(--espacio-3)">
@@ -805,9 +803,7 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
             </dd>
             {piezaDelCorte !== undefined && quedaBase !== null && (
               <>
-                <dt className="font-semibold">
-                  Queda en {folioVisible(null, piezaDelCorte.folio, config)}
-                </dt>
+                <dt className="font-semibold">Queda en {folioAjeno(piezaDelCorte.folio)}</dt>
                 <dd className="flex flex-wrap items-baseline justify-end gap-x-(--espacio-2) text-right">
                   <Cifra
                     valor={metrosDe(quedaBase)}

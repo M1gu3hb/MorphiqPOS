@@ -26,7 +26,7 @@ import {
   type Seccion,
   type Valor,
 } from './hoja.ts';
-import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
+import { folioAjeno, folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
 
 import { cancelacionesEnUnaTabla } from './cancelaciones.ts';
 import { devolucionesDelDia } from './devoluciones.ts';
@@ -491,7 +491,7 @@ export function corteDeFerreteria(
       ],
       filas: extras.cuentasPorPagar.map((c) => [
         texto(c.proveedor),
-        texto(folioVisible(null, c.folio, config) || null),
+        texto(folioAjeno(c.folio) || null),
         fechaYHora(c.venceEn),
         dinero(c.saldoCentavos),
       ]),
