@@ -241,6 +241,20 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     nuevas, interbloqueos, la lista de respaldo). Su informe:
     `.work\par2\resumenes\rev-h017b-esceptico.md`. La lectura de la dirección, a las 05:50.
 
+- **28-11 04:45 · El escéptico del arreglo de H-017/H-018: APROBAR CON CAMBIOS, sin críticos ni altos**
+  (`.work\par2\resumenes\rev-h017b-esceptico.md`; uso 5 h en 85 %). La carrera quedó cerrada (sus tres
+  carreras 20 veces cada una y cuatro nuevas de mostrador y restaurante; ningún cobro de un total viejo;
+  uniones cruzadas sin interbloqueo; no encuentra ciclo de candados). El respaldo en lista y la auditoría,
+  cerrados. **Lo que la dirección arregla al leer el diff, en TRABAJO (05:50), antes de unir:**
+  - B-02 (reproducido): una lista de respaldo VACÍA respalda cualquier descuento (hoy nadie la escribe):
+    que falle cerrado, «sin quien lo respalde», con su prueba.
+  - B-01 (sospecha): `cafeteria.agregar_bebida` busca el borrador sin candado y no relee el estado después
+    de bloquear: releer `estado = borrador` tras el candado, con su prueba de cobro contra bebida.
+  - B-05: dos mutantes del bloqueo sobreviven (no ordenar por id, bloquear sólo la primera): su prueba.
+  - Para el lote 4, con H-034: B-06 (la cuenta madre conserva `descuento_centavos` tras dividir) y B-03
+    (`ordenes.total_centavos` viejo cuando no hay descuento; el cobro recalcula). B-04 (rendimiento: 35 ms con
+    50 mil filas de auditoría de descuentos de un negocio, sin índice) se anota; no pide migración hoy.
+
 ## Qué sigue (en orden)
 
 1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
