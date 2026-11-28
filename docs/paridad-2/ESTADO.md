@@ -160,6 +160,38 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     sin críticos ni altos, se une (la dirección ya leyó el servidor en TRABAJO); si piden cambios,
     los prepara un agente Sonnet en la misma rama y queda en `cola-fable` hasta las 05:50.
 
+- **28-11 04:15 · Terminó la revisión de la tanda 2** (flujo `wf_20a2232c-4db`, 6 Sonnet; informes en
+  `.work\par2\resumenes\rev-{h017,l8,l10}-{revisor,esceptico}.md`). Uso al leerla: 5 h 71 %.
+  **Nada se unió todavía.**
+  - **H-017/H-018 (dinero): APROBAR CON CAMBIOS los dos.** En secuencia resiste todo. Se rompe con
+    dos peticiones a la vez (H-027, alto: se cobró un 90 % con firma para el 30 %), el respaldo no
+    sobrevive a unir ni a dividir (H-028) y dos comandos no auditan el descuento quitado (H-029).
+    6 mutantes del escéptico sobreviven a las pruebas del autor.
+  - **Lote 8 (guiones): revisor APROBAR CON CAMBIOS, escéptico RECHAZAR.** Aguanta el ensayo (54
+    corridas sin una escritura) y la confirmación. Se rompe la guarda de la base (H-030, crítico:
+    lista negativa, `?port=6543`, `sembrar-demos` sin guarda) y la clase `nuevo` por descarte
+    (H-031, crítico: la organización vieja «Don Poncho» queda al alcance). **Bloquean `main` y la
+    Fase 4.**
+  - **Lote 10 (puertas): APROBAR CON CAMBIOS los dos.** El CI y la cadena `verify` conservan todo lo
+    del maestro. Abre H-032 (alto, permisos: `exigirPlataforma` no niega espejo ni sesión delegada;
+    preexistente) y H-033 (medio: `verify:fuga` y `verify:acople` se pueden burlar).
+  - **Decisión A-63** en `DECISIONES.md` (la regla del descuento que cambia y de la cotización).
+    `HALLAZGOS.md` con H-027 a H-034; `PARA-DON-PONCHO.md` con DP-P5 a DP-P8.
+  - **En curso:** flujo `par2-arreglos-h017` (`wf_ae3d83b0-66f`, un Sonnet, lanzado 04:08) sobre
+    `par2/h017-h018-tope`: H-027, H-028, H-029 (servidor), las pruebas que matan N1 a N6. Al
+    entregar queda en **`cola-fable`**.
+  - **Por el uso (71 %, y tres agentes gastan un punto por minuto) no se lanza nada más hasta el
+    reinicio de las 05:50.** Entonces, en TRABAJO y en este orden:
+    1. La dirección lee el commit de H-009 del lote 10 (`f017f1de`, permisos, pequeño) y une el
+       lote 10 a `paridad-2` tal cual (sus hallazgos se arreglan en rama aparte).
+    2. Lanza tres agentes: **arreglos del lote 8** (en su rama, trayendo antes `paridad-2` con
+       merge; además suma sus comandos a `COMANDOS_SOLO_POR_GUION` y quita de la puerta de fuga las
+       excepciones de los guiones), **arreglos del lote 10** (rama nueva
+       `par2/lote-10-arreglos` desde `paridad-2`: H-032 y H-033) y **Fase 3 · apps**.
+    3. La dirección lee línea por línea el arreglo de H-017/H-018 (`cola-fable`), lanza su revisor
+       y su escéptico cuando haya hueco, y une.
+    4. Con las tres unidas: verificación del árbol entero y la tanda de los lotes 7, 9, 6 y 4.
+
 ## Qué sigue (en orden)
 
 1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
