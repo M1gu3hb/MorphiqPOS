@@ -99,6 +99,32 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
   - Nota: la base `par2_int` no se creó a la primera (el paso de crearla falló callado dentro de la
     cadena); se creó y migró a mano antes de la integración. `migrate=1` en el resumen es de eso.
 
+- **28-11 03:25 · Entregó la tanda 2** (flujo `wf_1dc5524f-fff`; las tres ramas con el árbol limpio,
+  sobre `d080a47`). Uso al leerla: 5 h 56 %, 7 d 51 %, 7 d Fable 65 %. Sigue el modo TRABAJO.
+  - `par2/lote-8-guiones` (4 commits): H-024 cerrado según el autor. Una sola guarda
+    (`scripts/lib/guarda-de-negocio.mjs`): `--org` obligatorio, ensayo por omisión, `--aplicar
+    --confirmo <slug>`, `--negocio-id` para los que borran dinero, clases demo/nuevo/real. Valores de
+    Don Poncho fuera, a `--perfil`. Borró las librerías del menú de DP. 20 mutantes muertos.
+    Pendiente suyo: `importar-negocio.mjs` sin probar de punta a punta; `inventariar-configuracion` y
+    `generar-guia-cliente` no corren en el maestro (decide la dirección).
+  - `par2/lote-10-puertas` (7 commits): los 3 choques resueltos; `pnpm verify` 39 de 44 puertas
+    verdes (rojas: `verify:esquema` y `verify:rls`, que son de la Fase 4; `verify:acople` por lo
+    remoto y 23 líneas de vocabulario; `test:unit` 7 de 8,921 (H-014, H-015, folio);
+    `test:integracion` 1 (H-016)). Puerta nueva `verify:fuga`. H-009 cerrado. H-026 queda resuelto
+    de paso (de las 9 sin dueño, 4 eran suyas y las demás eran de entorno: se confirma al verificar
+    el árbol unido).
+  - `par2/h017-h018-tope` (6 commits): `venta/revaluar-descuento.ts` cableado en 9 comandos;
+    `convertir_en_nota` pasa por `descontarLaOrden`. 38 mutantes muertos; integración completa
+    1,394 de 1,394 en su rama. Decisiones suyas que la dirección confirma o cambia al revisar: el
+    precio bajo catálogo cuenta como descuento; unir mesas con dos autorizadores; el respaldo se lee
+    de la auditoría.
+  - **Revisión lanzada** (flujo `par2-revision-tanda-2`, `wf_20a2232c-4db`, 6 Sonnet de tres en
+    tres, sólo lectura): informes en `.work\par2\resumenes\rev-{h017,l8,l10}-{revisor,esceptico}.md`.
+    La dirección lee mientras el servidor de H-017/H-018 línea por línea.
+  - Orden de unión cuando aprueben: lote 10 → lote 8 → H-017/H-018. Al unir el lote 8 después del
+    10 hay que: sumar a `COMANDOS_SOLO_POR_GUION` los comandos que lista `LOTE-8.md` §7 y quitar de
+    la puerta de fuga las 5 excepciones de los guiones (la puerta falla si sobran).
+
 ## Qué sigue (en orden)
 
 1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
