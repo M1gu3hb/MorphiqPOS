@@ -551,6 +551,29 @@ base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de mig
     a las 10:50. **La Fase 4 sigue bloqueada hasta cerrar H-045.** Para la Fase 4: nunca
     `--emitir` sin archivo, y revisar el vínculo de la CLI antes de migrar.
 
+- **28-11 08:55 · Entregaron las segundas vueltas del folio y de la paleta, y se unieron EN LOCAL cuatro
+  ramas a `paridad-2`, sin choques** (se empujan cuando `post-union-5` salga en verde; lanzada 08:55).
+  Uso a las 08:55: 5 h en 78 %, 7 d en 65 %, 7 d Fable en 78 %.
+  - `PAR-2.46` (`53f316e8`) lote 8 (guiones y guarda única; queda H-045) · `PAR-2.47` (`15efbbd0`)
+    lote 9a (el cajón por plantilla; queda el cajero, H-044) · `PAR-2.48` (`35771bf0`) lote 6a con su
+    segunda vuelta · `PAR-2.49` (`1e5d9b04`) lote 9b con su segunda vuelta.
+  - **`l9b-r2`** (`par2/lote-9b-folio`, `PAR-2.L9B.8` a `.12`): R1 a R7 cerrados, cada uno con su
+    prueba roja y su mutante: sin prefijo nada cambia (tabla de 11 sitios × 7 configuraciones);
+    `folioAjeno` para el folio del proveedor y el rótulo del rollo; `folioVisible` no viste dos veces;
+    el contrato ve la desestructuración; el PDF del corte espera a la configuración.
+  - **`l6a-r2`** (`par2/lote-6-pantallas`, `PAR-2.L6.4` a `.8`): el contraste se mide a 8 bits con
+    margen (mínimo 3.0513:1) sobre superficie y fondo; los vecinos no se parecen más que antes; el
+    contrato del aviso recorre todas las pantallas (el archivo de ataque del revisor lo pone rojo); el
+    aviso es una alerta siempre montada, que se quita al cobrar, vaciar, cambiar de cuenta o de usuario;
+    áreas de toque mínimas de 24 px en interruptor, casilla, radio y cerrar de diálogo. No pudo probar
+    la alerta con un diálogo abierto en un navegador ni con lector de pantalla (va al lote 7 y a Miguel).
+  - Las segundas vueltas no llevan revisor propio (no cabe en esta ventana): las cubre la verificación
+    del árbol y la pasada de la Fase 5; si algo sale rojo, se arregla en su rama.
+  - **Lanzada la tercera vuelta del lote 8** (tarea `l8-r3`, rama nueva `par2/lote-8-tercera` desde
+    `paridad-2`; cierra H-045). Es seguridad en modo DIRECTOR: queda en su rama, en `cola-fable`, hasta
+    que la dirección la lea en TRABAJO (10:50) y la ataque un escéptico. Es el último agente de esta
+    ventana.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
@@ -577,7 +600,7 @@ base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de mig
 
 ## Cola para Fable (`cola-fable`)
 
-Vacía: la dirección revisó, ajustó y unió H-017/H-018 a las 06:05 del 28-11 (`PAR-2.29`).
+- `par2/lote-8-tercera` (tarea `l8-r3`, lanzada 28-11 08:56; cierra H-045): seguridad de producción. Al reiniciar la ventana: la dirección lee su diff, un escéptico la ataca y se une.
 
 ## Cambios de modo
 
