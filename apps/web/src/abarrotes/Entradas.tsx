@@ -21,9 +21,16 @@ import { Check, ClipboardList, PackageOpen, Plus, TrendingUp, Truck } from 'luci
 import { useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
-import { centavosDelCostoFino } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
 
+import {
+  CANTIDAD_CON_FORMA,
+  avisoDeCosto,
+  centavosDelImporte as aCentavos,
+  costoAnteriorDelInsumo,
+  costoAnteriorDelSugerido,
+  type AvisoDeCosto,
+} from './aviso-de-costo';
 import { AgregarDelCatalogo, type InsumoDelCatalogo } from './entradas/AgregarDelCatalogo.tsx';
 
 import {
@@ -84,12 +91,6 @@ import {
 const RUTA_RECIBIR = '/api/compras/recibir-nota';
 const RUTA_SUGERENCIA = '/api/compras/sugerencia';
 
-const IMPORTE_CON_FORMA = /^\d{1,7}(?:[.,]\d{1,2})?$/;
-const CANTIDAD_CON_FORMA = /^\d{1,6}(?:[.,]\d{1,4})?$/;
-
-/** Más de esto no es el mercado: es un renglón mal capturado. */
-const SUBIDA_QUE_AVISA = 0.05;
-
 /** `0` es domingo, como `getDay()` y `extract(dow)`. */
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const;
 
@@ -141,8 +142,8 @@ export interface LineaCapturada {
   readonly cantidad: string;
   readonly costoTotal: string;
   readonly caducaEl: string;
-  /** Lo que costaba una unidad base antes de esta nota. */
-  readonly costoAnteriorCentavos: number | null;
+  /** Lo que costaba una unidad base antes de esta nota, EXACTO: diezmilésimas de centavo (195). */
+  readonly costoAnteriorDmc: bigint | null;
   /** A cuánto se vende una unidad base hoy; `null` si el insumo no tiene producto. */
   readonly precioVentaCentavos: number | null;
 }
@@ -160,17 +161,6 @@ export interface EntradasProps {
   readonly hoy?: number;
 }
 
-/** El aviso que evita perder dinero: cuánto subió y, si se sabe, a cuánto venderlo. */
-export interface AvisoDeCosto {
-  readonly nombre: string;
-  readonly subidaPct: string;
-  /** Por unidad base, antes y ahora. */
-  readonly anteriorCentavos: number;
-  readonly nuevoCentavos: number;
-  /** `null` sin precio de venta: sin él no hay margen que conservar. */
-  readonly precioSugeridoCentavos: number | null;
-}
-
 /** Un renglón de la nota tal como lo pinta la tabla: con su posición y su aviso. */
 interface FilaDeNota {
   readonly linea: LineaCapturada;
@@ -179,13 +169,6 @@ interface FilaDeNota {
 }
 
 type Cambiar = (indice: number, cambios: Partial<LineaCapturada>) => void;
-
-function aCentavos(texto: string): number | null {
-  const limpio = texto.trim().replace(',', '.');
-  if (limpio === '' || !IMPORTE_CON_FORMA.test(limpio)) return null;
-  const [enteros = '0', decimales = ''] = limpio.split('.');
-  return Number(enteros) * 100 + Number(decimales.padEnd(2, '0'));
-}
 
 /** Una cantidad tecleada, con la MISMA forma que exige guardar; `null` si no la tiene. */
 function cantidadDe(texto: string): number | null {
@@ -233,39 +216,6 @@ function entranDe(linea: LineaCapturada): number | null {
 function diaDeVisita(proveedor: ProveedorDelDia): string {
   if (proveedor.dia_visita === null) return 'sin ruta';
   return DIAS[proveedor.dia_visita] ?? 'sin ruta';
-}
-
-/**
- * Cuánto subió el costo por unidad y, si se sabe el precio, a cuánto vender.
- *
- * El margen se conserva: si vendía al 50 % sobre costo, se sugiere el mismo
- * 50 % sobre el costo nuevo. Sugerir «costo + $2» conservaría el peso y perdería
- * el porcentaje, que es lo que de verdad paga la renta. Sin precio de venta no
- * hay margen que conservar, y suponer uno sería inventarle el precio al tendero.
- *
- * Las unidades son las de «Entran»: las mismas guardas que la columna, antes de
- * leer nada, para que un renglón a medio teclear no tire la pantalla.
- */
-export function avisoDeCosto(linea: LineaCapturada): AvisoDeCosto | null {
-  const anterior = linea.costoAnteriorCentavos;
-  if (anterior === null || anterior <= 0) return null;
-  const costoTotal = aCentavos(linea.costoTotal);
-  const unidades = entranDe(linea);
-  if (costoTotal === null || unidades === null || unidades <= 0) return null;
-
-  const nuevo = costoTotal / unidades;
-  const subida = (nuevo - anterior) / anterior;
-  if (subida < SUBIDA_QUE_AVISA) return null;
-
-  const precio = linea.precioVentaCentavos;
-  return {
-    nombre: linea.nombre,
-    subidaPct: (subida * 100).toFixed(1),
-    anteriorCentavos: anterior,
-    nuevoCentavos: Math.round(nuevo),
-    precioSugeridoCentavos:
-      precio === null || precio <= 0 ? null : Math.ceil((nuevo * (precio / anterior)) / 100) * 100,
-  };
 }
 
 /** ¿La nota se pinta como tabla? Decide el tamaño del campo de dinero de cada renglón. */
@@ -768,8 +718,8 @@ export function Entradas({ proveedoresIniciales, hoy }: EntradasProps) {
         cantidad: '',
         costoTotal: '',
         caducaEl: '',
-        // El costo exacto del insumo (195), redondeado al centavo como lo hace la base.
-        costoAnteriorCentavos: centavosDelCostoFino(insumo.costo_por_unidad_base),
+        // El costo exacto del insumo (195): no se redondea para comparar.
+        costoAnteriorDmc: costoAnteriorDelInsumo(insumo.costo_por_unidad_base),
         precioVentaCentavos: null,
       },
     ]);
@@ -787,7 +737,7 @@ export function Entradas({ proveedoresIniciales, hoy }: EntradasProps) {
         costoTotal: '',
         caducaEl: '',
         // Lo que costaba una unidad base: contra esto se mide si subió.
-        costoAnteriorCentavos: centavosEnteros(renglon.costoUnitarioCentavos),
+        costoAnteriorDmc: costoAnteriorDelSugerido(renglon.costoUnitarioCentavos),
         precioVentaCentavos:
           renglon.precioVentaCentavos === null
             ? null
