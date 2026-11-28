@@ -104,9 +104,10 @@ export async function resolverSesion(opciones: OpcionesResolver): Promise<Result
   // Revocar cualquiera de los dos cierra también los contextos que abrió.
   const origen = verificado.carga.presentador;
   let duenoGeneral = null;
+  let raizVenceEn: Date | null = null;
   if (origen !== undefined) {
-    if (!(await repoSesion.sesionActiva(db, origen.sid, origen.empleoId)))
-      return { ok: false, motivo: 'revocada' };
+    raizVenceEn = await repoSesion.vencimientoDeLaSesion(db, origen.sid, origen.empleoId, ahora);
+    if (raizVenceEn === null) return { ok: false, motivo: 'revocada' };
     duenoGeneral = await repoSesion.resolverAmbito(db, origen.identidadId, origen.empleoId);
     if (duenoGeneral === null || !(await autorizaPresentacion(duenoGeneral, fila)))
       return { ok: false, motivo: 'revocada' };
@@ -157,6 +158,23 @@ export async function resolverSesion(opciones: OpcionesResolver): Promise<Result
     await conTransaccion((tx) =>
       repoSesion.renovarSesion(tx, verificado.carga.sid, renovada, ahora),
     );
+  }
+  // PAR-2 (H-012) · Un contexto delegado USA la sesión raíz del dueño general, aunque su cookie no
+  // viaje: la raíz es de mando (30 minutos que corren con el uso) y, si sólo se renovara la del
+  // contexto, se vencería a media demostración y se llevaría el contexto con ella. Se le corre el
+  // vencimiento con la misma regla y sin pasar del tope de ESTE token, que nació con el de la raíz.
+  if (origen !== undefined && raizVenceEn !== null && duenoGeneral !== null) {
+    const raizRenovada = esRol(duenoGeneral.rol)
+      ? nuevaExpiracion({
+          rol: duenoGeneral.rol,
+          ahora,
+          expiraEn: raizVenceEn,
+          topeDelToken: new Date(verificado.carga.exp * 1000),
+        })
+      : null;
+    if (raizRenovada !== null) {
+      await conTransaccion((tx) => repoSesion.renovarSesion(tx, origen.sid, raizRenovada, ahora));
+    }
   }
 
   const ambito: Ambito = {
