@@ -77,3 +77,7 @@ supabase/.temp/
 
 # Los worktrees aislados de los agentes de desarrollo: nunca son parte de la entrega.
 .claude/worktrees/
+
+# --- Claude Code: configuracion local de cada quien y worktrees de agentes ---
+.claude/settings.local.json
+.claude/worktrees

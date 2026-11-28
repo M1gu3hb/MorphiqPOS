@@ -1,0 +1,13 @@
+# PAR-2 · HALLAZGOS
+
+Lo que se encuentra en el camino. Gravedad: **crítico** (dinero, datos o seguridad en riesgo),
+**alto** (una función no sirve), **medio**, **bajo**. Estado: abierto, arreglado (con su prueba y su
+commit), rodeado o para Miguel.
+
+| Id    | Fase | Gravedad | Qué                                                                                                                                                                             | Estado                                                                                                                                             |
+| ----- | ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H-001 | 0    | bajo     | La app de escritorio de Claude no ejecuta el «status line»: `morphiq-uso.json` no se actualiza solo.                                                                            | Rodeado: el uso se lee con `get_usage` (PAR2-D1 en `ESTADO.md`)                                                                                    |
+| H-002 | 0    | bajo     | El checkout principal del maestro tiene 7 worktrees viejos de agentes en `.claude/worktrees`; ponen roja `verify:pruebas` y alargan `verify:residuos` (ya anotado en la PAR-1). | Rodeado: se trabaja en un worktree limpio fuera del repo. Borrarlos queda para Miguel (uno guarda trabajo sin integrar: «operación entre puestos») |
+| H-003 | 0    | bajo     | `.claude/settings.local.json` no estaba en `.gitignore` (sólo en `.git/info/exclude` de una máquina).                                                                           | Arreglado en `PAR-2.1`                                                                                                                             |
+| H-004 | 1    | medio    | POS Don Poncho no comparte historia de git con el maestro (su raíz importa el árbol de `5f4534c`): `git merge` y `git cherry-pick` no encuentran la base solos.                 | Rodeado: la base se da a mano (`git merge-tree --merge-base=6ade1d9`), ADR 0002                                                                    |
+| H-005 | 1    | bajo     | De los 137 choques de la fusión, 74 no son de pruebas sino los retratos PNG de la galería, que se regeneran. Choques de texto reales: 47 archivos.                              | Anotado en `MAPA.md`                                                                                                                               |

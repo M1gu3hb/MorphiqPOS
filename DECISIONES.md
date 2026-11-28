@@ -241,3 +241,19 @@ el carrito compartido de una mesa, «Enviar» fallaba para TODOS (`PRODUCTO_NO_E
 - **Consecuencia:** el teléfono que envía ve qué se quitó; los demás ven la línea marcada y luego
   el «Pedido enviado» de siempre, sin la lista. Guardar la lista para todos pediría una columna en
   `carritos_mesa` (migración): no entra hasta que haga falta.
+
+## A-60 · 27-nov-2026 · PAR-2 · lo de Don Poncho posterior a la PAR-1 entra en bloque, con el maestro como tronco
+
+- **Elección:** una sola fusión de tres vías con base `6ade1d9` (lo que la PAR-1 ya trajo), nuestro =
+  el maestro, suyo = Don Poncho `a6c2649`. Entra como un commit de importación mecánico en la rama
+  de integración `paridad-2` (sin la historia de git de Don Poncho ni lo que es del cliente), con los
+  choques marcados y resueltos en commits posteriores. Los lotes son por zona y en orden de
+  dependencia, cada uno un PR hacia `paridad-2`; a `main` entra un solo PR con la CI completa en
+  verde y después de migrar producción. Detalle y mediciones: `docs/adr/0002-par-2-como-entra-don-poncho.md`.
+- **Alternativas descartadas:** commit por commit como la PAR-1 (107 choques en los primeros 11 de
+  58 commits de primer padre: ya son PR enteros y los archivos calientes chocan cada vez);
+  reconstruir sobre Don Poncho revirtiendo DP-2b a DP-2g (28 choques al revertir más 159 al fusionar
+  el maestro, el doble en el núcleo, y con el árbol podado de Don Poncho como tronco).
+- **Consecuencia:** 137 choques en 2,155 archivos, 74 de ellos pruebas de navegador con el cambio de
+  nombres de la PAR-1. La CI de `paridad-2` está roja hasta que cierran los lotes; cada lote declara
+  las pruebas que lo cierran en `docs/paridad-2/PLAN.md`.
