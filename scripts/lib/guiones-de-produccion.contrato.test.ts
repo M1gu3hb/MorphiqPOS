@@ -230,6 +230,11 @@ describe('PAR-2.L8 · lo que se cerró en la revisión, atado al código', () =>
     expect(quita).toBeLessThan(conecta);
   });
 
+  it('L8C-11 · la guarda de la base no se puede reemplazar por una opción de producción', () => {
+    expect(arnes).not.toMatch(/guardaDeBase/);
+    expect(arnes).toMatch(/exigirBaseQueSePuedeTocar\(process\.env\['DATABASE_URL'\]\)/);
+  });
+
   it('el arnés busca el negocio por igualdad de slug, no por prefijo', () => {
     expect(arnes).toMatch(/\.where\('slug', '=', banderas\.org\)/);
     expect(arnes).not.toMatch(/'like'|ilike/i);

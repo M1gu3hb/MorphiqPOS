@@ -89,14 +89,16 @@ describe('E-6 · el candado nombra a los proyectos ajenos, escritos como se escr
       `postgres://postgres.${conPorCiento(OTRO_CLIENTE)}@127.0.0.1:5432/qa_x`,
     ],
     ['Confetti, con %xx', `postgres://postgres.${conPorCiento(CONFETTI)}@127.0.0.1:5432/qa_x`],
-    [
-      'una codificación rota (lo ilegible cuenta como que sí)',
-      'postgres://postgres.%E0%A4%A@127.0.0.1:5432/qa_x',
-    ],
   ])('aborta con %s', (_que, databaseUrl) => {
     expect(() => {
       exigirCopiaLocal({ databaseUrl });
     }).toThrow(/proyecto real/);
+  });
+
+  it('una codificación rota aborta, y dice que no se pudo leer (no «nombra el proyecto real»)', () => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: 'postgres://postgres.%E0%A4%A@127.0.0.1:5432/qa_x' });
+    }).toThrow(/no se pudo leer: codifica la contraseña/);
   });
 });
 

@@ -212,10 +212,10 @@ describe('exigirBaseQueSePuedeTocar · los proyectos que no se tocan ni para lee
     ).toThrow(/no se toca ni para leer/);
   });
 
-  it('una codificación rota cuenta como que sí (lo ilegible falla cerrado)', () => {
+  it('una codificación rota falla cerrado y dice que no se pudo leer (no «otro cliente»)', () => {
     expect(() =>
       exigirBaseQueSePuedeTocar('postgresql://u:p%ZZ@localhost:5432/x', SIN_ENTORNO),
-    ).toThrow(/no se toca ni para leer|ilegible/);
+    ).toThrow(/no se pudo leer: codifica la contraseña/);
   });
 
   it('también lo que llega por el entorno: PGUSER con el proyecto', () => {
@@ -386,8 +386,7 @@ describe('PAR-2.L8 · segunda vuelta · B-5 · el mensaje de parámetros no repi
 
   it('una contraseña con ? sin codificar no sale en el mensaje, ni un pedazo', () => {
     const mensaje = nombra('postgres://u:CLAVE?FALSA@127.0.0.1/db');
-    expect(mensaje).toMatch(/parámetro/);
-    expect(mensaje).toContain('(otro parámetro)');
+    expect(mensaje).toMatch(/no se pudo leer: codifica la contraseña/);
     expect(mensaje).not.toContain('FALSA');
     expect(mensaje).not.toContain('CLAVE');
     expect(mensaje).not.toContain('127.0.0.1/db');

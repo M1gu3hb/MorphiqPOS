@@ -129,6 +129,23 @@ function decodificar(texto: string): string | null {
 }
 
 /**
+ * PAR-2.L8C · L8C-7 · Una cadena que no se puede leer casi siempre es una contraseña con `%`, `#`,
+ * `?` o `/` sin codificar. El mensaje lo dice así y NO repite nada de la cadena (puede llevar la
+ * contraseña), ni habla de «otro cliente».
+ */
+export function errorDeCadenaIlegible(): Error {
+  return new Error(
+    'La cadena no se pudo leer: codifica la contraseña (los % # ? / de la contraseña van como ' +
+      '%25 %23 %3F %2F).',
+  );
+}
+
+/** ¿La cadena se puede decodificar (sus `%xx` están bien formados)? */
+export function sePuedeDecodificar(cadena: string): boolean {
+  return decodificar(cadena) !== null;
+}
+
+/**
  * ¿El texto nombra ese proyecto? También con `%xx` (aun doble) o en mayúsculas: el driver decodifica
  * el usuario antes de conectar. Lo que no se puede leer cuenta como que sí: falla cerrado.
  */
@@ -181,6 +198,14 @@ export function interpretarDestino(
   if (!/^postgres(?:ql)?:\/\//i.test(texto)) {
     throw new Error(`La cadena de conexión falta o no es una URL postgres://…: ${QUE_SE_PERMITE}`);
   }
+  // Una `@` DESPUÉS del primer `?` o `#`: la contraseña traía un `?` o un `#` sin codificar.
+  const trasElCorte = /[?#]/.exec(texto);
+  if (
+    !sePuedeDecodificar(texto) ||
+    (trasElCorte !== null && texto.slice(trasElCorte.index).includes('@'))
+  ) {
+    throw errorDeCadenaIlegible();
+  }
   const sobrantes = parametrosDeLaConsulta(texto).filter((p) => !PARAMETROS_ADMITIDOS.has(p));
   if (sobrantes.length > 0) {
     const dichos = [...new Set(sobrantes.map(nombreParaDecir))];
@@ -200,7 +225,7 @@ export function interpretarDestino(
   try {
     config = leerCadenaComoElDriver(texto);
   } catch {
-    throw new Error('La cadena de conexión no se pudo leer (ilegible).');
+    throw errorDeCadenaIlegible();
   }
   const host = conValor(config.host, entorno['PGHOST']).toLocaleLowerCase('en-US');
   const puertoTexto = conValor(config.port, entorno['PGPORT']) || PUERTO_DE_SESION;
@@ -257,8 +282,7 @@ function proyectoAjenoEn(texto: string): string | undefined {
 
 function negarProyectoAjeno(): Error {
   return new Error(
-    'La cadena apunta a un proyecto de otro cliente (o no se puede leer): ese proyecto no se toca ni ' +
-      'para leer.',
+    'La cadena apunta a un proyecto de otro cliente: ese proyecto no se toca ni para leer.',
   );
 }
 
@@ -275,6 +299,7 @@ export function exigirBaseQueSePuedeTocar(
   entorno: EntornoDeConexion = process.env,
 ): DestinoPermitido {
   const texto = cadena ?? '';
+  if (!sePuedeDecodificar(texto)) throw errorDeCadenaIlegible();
   // 1. Por nombre, sobre lo que se escribió: da el mensaje claro y no deja pasar ni una cadena ilegible.
   if (proyectoAjenoEn(texto) !== undefined) throw negarProyectoAjeno();
   // 2. Lo que el driver va a usar de verdad.
