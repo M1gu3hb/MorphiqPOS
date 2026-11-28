@@ -7,7 +7,7 @@
    inventan colores. Los valores van como `matiz saturación% luminosidad%` (se usan con `hsl()`).
 
    Contraste medido (packages/ui/src/tokens/categorias.test.ts), en claro y en oscuro:
-   texto sobre fondo ≥ 4.5:1 y franja sobre la superficie ≥ 3:1. Y el color NUNCA es el único medio
+   texto sobre fondo ≥ 4.5:1 y franja sobre la superficie y el fondo ≥ 3.05:1 a 8 bits. Y el color NUNCA es el único medio
    para distinguir una categoría: la pestaña lleva su nombre y la tarjeta, el de su sección.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
@@ -61,6 +61,87 @@
   --cat-16-texto: 25 50% 16%;
 }
 
+/* ── Ajustes de la FRANJA por estilo (PAR-2 · H-015, segunda vuelta L6A-01/02/04) ─────────────
+   La paleta de arriba se midió sobre la superficie del estilo base. Cada estilo tiene su propia
+   superficie (y su fondo: la fila del orden del menú pinta la franja sobre `--fondo`), así que donde
+   la franja de un color no llega a 3.05:1 (canales a 8 bits, como lo pinta el navegador) sobre
+   ninguna de las dos, el estilo la corrige AQUÍ. Cambia la luminosidad y, donde hace falta para no
+   acercar a dos vecinos, un poco el matiz o la saturación: ningún par de vecinos queda más parecido
+   que en la paleta base (o menos de 0.08 OKLab si ya se distinguían). Lo que ya cumple no se toca.
+   Orden con intención: los de modo claro van ANTES del bloque oscuro (que los pisa) y los de modo
+   oscuro DESPUÉS (su selector es más específico). Fondo y texto no cambian: no dependen de la
+   superficie. La prueba (categorias.test.ts) mide cada estilo × tema × color. */
+/* «noche» tiene la superficie oscura también en claro: ahí la franja se aclara, no se oscurece. */
+[data-estilo='relieve'] {
+  --cat-2-franja: 23 85% 40%;
+  --cat-3-franja: 39 90% 36%;
+  --cat-4-franja: 50 85% 30%;
+  --cat-5-franja: 80 60% 34%;
+  --cat-6-franja: 125 45% 37%;
+  --cat-7-franja: 156 64% 35%;
+  --cat-8-franja: 175 73% 31%;
+  --cat-9-franja: 190 80% 36%;
+  --cat-10-franja: 205 80% 46%;
+  --cat-11-franja: 222 75% 54%;
+  --cat-14-franja: 300 60% 54%;
+  --cat-16-franja: 24 40% 49%;
+}
+
+[data-estilo='cristal'] {
+  --cat-2-franja: 23 85% 49%;
+  --cat-10-franja: 205 78% 51%;
+  --cat-16-franja: 24 40% 54%;
+}
+
+[data-estilo='taller'] {
+  --cat-2-franja: 25 89% 46%;
+  --cat-3-franja: 39 90% 38%;
+  --cat-4-franja: 51 83% 33%;
+  --cat-5-franja: 80 60% 36%;
+  --cat-6-franja: 125 45% 40%;
+  --cat-7-franja: 155 60% 35%;
+  --cat-8-franja: 175 75% 34%;
+  --cat-9-franja: 191 80% 38%;
+  --cat-10-franja: 206 80% 49%;
+  --cat-16-franja: 25 40% 51%;
+}
+
+[data-estilo='bloque'] {
+  --cat-2-franja: 24 85% 48%;
+  --cat-3-franja: 39 88% 39%;
+  --cat-4-franja: 51 85% 33%;
+  --cat-5-franja: 80 60% 36%;
+  --cat-6-franja: 125 47% 42%;
+  --cat-7-franja: 154 58% 39%;
+  --cat-8-franja: 175 73% 35%;
+  --cat-9-franja: 191 80% 39%;
+  --cat-10-franja: 206 80% 51%;
+  --cat-16-franja: 24 40% 53%;
+}
+
+[data-estilo='terminal'] {
+  --cat-2-franja: 24 83% 47%;
+  --cat-3-franja: 40 90% 37%;
+  --cat-4-franja: 50 85% 31%;
+  --cat-5-franja: 80 58% 36%;
+  --cat-6-franja: 125 47% 41%;
+  --cat-7-franja: 155 60% 37%;
+  --cat-8-franja: 175 75% 32%;
+  --cat-9-franja: 190 80% 37%;
+  --cat-10-franja: 205 80% 48%;
+  --cat-16-franja: 25 40% 51%;
+}
+
+[data-estilo='noche'] {
+  --cat-1-franja: 357 73% 63%;
+  --cat-10-franja: 200 80% 52%;
+  --cat-11-franja: 222 75% 64%;
+  --cat-12-franja: 245 65% 74%;
+  --cat-13-franja: 273 60% 65%;
+  --cat-14-franja: 300 60% 59%;
+  --cat-15-franja: 335 70% 62%;
+}
+
 [data-modo='oscuro'] {
   --cat-1-franja: 2 75% 47%;
   --cat-1-fondo: 2 50% 21%;
@@ -110,6 +191,33 @@
   --cat-16-franja: 25 40% 45%;
   --cat-16-fondo: 25 25% 21%;
   --cat-16-texto: 25 50% 90%;
+}
+
+[data-estilo='relieve'][data-modo='oscuro'] {
+  --cat-1-franja: 2 75% 49%;
+  --cat-11-franja: 223 79% 56%;
+  --cat-12-franja: 245 65% 62%;
+  --cat-13-franja: 273 60% 57%;
+  --cat-14-franja: 300 60% 47%;
+  --cat-15-franja: 335 70% 49%;
+}
+
+[data-estilo='taller'][data-modo='oscuro'] {
+  --cat-1-franja: 2 75% 48%;
+  --cat-11-franja: 222 75% 54%;
+  --cat-12-franja: 244 65% 62%;
+  --cat-13-franja: 272 60% 56%;
+  --cat-15-franja: 335 70% 48%;
+}
+
+[data-estilo='bloque'][data-modo='oscuro'] {
+  --cat-13-franja: 272 58% 54%;
+  --cat-15-franja: 335 70% 47%;
+}
+
+[data-estilo='papel'][data-modo='oscuro'] {
+  --cat-13-franja: 272 58% 54%;
+  --cat-15-franja: 335 70% 47%;
 }
 
 /* El color de UNA categoría, ya elegido:  en la pestaña o la tarjeta. */

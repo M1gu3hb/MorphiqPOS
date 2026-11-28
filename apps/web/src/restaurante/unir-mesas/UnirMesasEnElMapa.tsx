@@ -19,7 +19,7 @@ import { consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 
 import { AvisoDeMesasOcupadas, type MesaOcupada } from './AvisoDeMesasOcupadas';
-import { avisoDelDescuentoQuitado } from '~/venta/descuento-quitado';
+import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
 
 import { avisosDeLaUnion, type CuentaQuePaso } from './avisos-de-la-union';
 import { EligeElNumero } from './EligeElNumero';
@@ -283,8 +283,7 @@ export function UnirMesasEnElMapa({
       toast.success(`Mesas unidas: queda la ${String(numeroDe(elegida))}.`);
       for (const aviso of avisosDeLaUnion(resultado.cuentasQuePasaron)) toast.info(aviso);
       // H-018 · Si las cuentas traían descuento y la suma ya no cupo, el servidor lo quitó: se dice.
-      const sinDescuento = avisoDelDescuentoQuitado(resultado);
-      if (sinDescuento !== null) toast.warning(sinDescuento);
+      avisarSiSeQuitoElDescuento(resultado);
       alTerminar(true);
     } catch (error: unknown) {
       setPrincipal(null);

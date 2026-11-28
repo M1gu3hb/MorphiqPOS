@@ -104,6 +104,22 @@ export function contraste(primero: ColorHsl, segundo: ColorHsl): number {
   return (claro + 0.05) / (oscuro + 0.05);
 }
 
+/**
+ * Razon de contraste como la pinta el navegador: cada canal se cuantiza a 8 bits (0..255) antes de
+ * medir. Con canales en float un color puede dar 3.001:1 y, ya pintado, 2.988:1 (PAR-2 · L6A-01).
+ */
+export function contrasteEn8Bits(primero: ColorHsl, segundo: ColorHsl): number {
+  const aOchoBits = (color: ColorHsl): ColorRgb => {
+    const { rojo, verde, azul } = hslARgb(color);
+    const canal = (valor: number): number =>
+      Math.round(Math.min(1, Math.max(0, valor)) * 255) / 255;
+    return { rojo: canal(rojo), verde: canal(verde), azul: canal(azul) };
+  };
+  const a = luminancia(aOchoBits(primero));
+  const b = luminancia(aOchoBits(segundo));
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
 /** Redondea a un decimal, que es como se lee un informe de contraste. */
 export function contrasteLegible(primero: ColorHsl, segundo: ColorHsl): number {
   return Math.round(contraste(primero, segundo) * 10) / 10;

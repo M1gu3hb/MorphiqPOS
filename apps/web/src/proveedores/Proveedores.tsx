@@ -12,6 +12,7 @@ import type { AparienciaInicial } from '@morphiqpos/ui/hooks';
 
 import { ProveedorDeSonidos } from '~/sonidos/ProveedorDeSonidos';
 import { BarraDeImpresion } from '~/impresion/BarraDeImpresion';
+import { AvisoDeDescuentoQuitado } from '~/venta/AvisoDeDescuentoQuitado';
 
 import { ProveedorDeApariencia } from './Apariencia';
 import { ProveedorDeExperiencia, type ExperienciaDelNegocio } from './Experiencia';
@@ -90,6 +91,8 @@ export function Proveedores({
                 )}
               </ProveedorDeConsultas>
               <Toaster />
+              {/* PAR-2 · L6A-06..09: la alerta del descuento quitado, siempre montada y fuera de todo diálogo. */}
+              <AvisoDeDescuentoQuitado />
               <SonnerToaster
                 richColors
                 position="top-right"
@@ -97,6 +100,8 @@ export function Proveedores({
                 duration={3500}
                 visibleToasts={4}
                 swipeDirections={['top', 'right']}
+                containerAriaLabel="Avisos"
+                toastOptions={{ closeButtonAriaLabel: 'Cerrar aviso' }}
               />
             </POSAuthProvider>
           </ThemeProvider>

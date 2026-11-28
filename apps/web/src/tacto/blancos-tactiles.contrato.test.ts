@@ -53,6 +53,10 @@ describe('la hoja de los blancos táctiles', () => {
     expect(css).toContain('height: max(100%, var(--altura-tactil));');
   });
 
+  it('con el dedo, la variable del área mínima de las primitivas sube a 44 px (L6A-11)', () => {
+    expect(css).toContain('--area-minima-de-toque: var(--altura-tactil);');
+  });
+
   it('sólo donde hay un dedo, sólo en el POS y en `@layer base`', () => {
     const inicio = css.indexOf('@media (any-pointer: coarse)');
     expect(inicio).toBeGreaterThan(-1);

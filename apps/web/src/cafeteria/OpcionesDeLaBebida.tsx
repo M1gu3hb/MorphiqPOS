@@ -36,6 +36,7 @@ import {
   type OpcionDeBebida,
 } from './opciones-de-bebida';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
 
 /**
  * PANTALLA · cafeteria · opciones-de-la-bebida
@@ -519,6 +520,7 @@ export function OpcionesDeLaBebida({
         alergias: marcasDeAlergia,
         nota: nota.trim(),
       });
+      avisarSiSeQuitoElDescuento(datos);
       if (onAgregada === undefined) window.history.back();
       else onAgregada(datos.lineaId ?? null);
     } catch (fallo: unknown) {

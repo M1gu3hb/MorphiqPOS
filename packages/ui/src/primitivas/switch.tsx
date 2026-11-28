@@ -16,7 +16,7 @@ function Switch({
       data-slot="switch"
       data-size={size}
       className={cn(
-        "peer group/switch inline-flex shrink-0 items-center rounded-full border border-transparent shadow-1 transition-[color,background-color,border-color,box-shadow,opacity,transform] outline-none focus-visible:border-anillo focus-visible:ring-[3px] focus-visible:ring-anillo/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-[1.15rem] data-[size=default]:w-8 data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=checked]:bg-primario data-[state=unchecked]:bg-borde-fuerte oscuro:data-[state=unchecked]:bg-borde-fuerte/80",
+        "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent shadow-1 transition-[color,background-color,border-color,box-shadow,opacity,transform] outline-none focus-visible:border-anillo focus-visible:ring-[3px] focus-visible:ring-anillo/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-[1.15rem] data-[size=default]:w-8 data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=checked]:bg-primario data-[state=unchecked]:bg-borde-fuerte oscuro:data-[state=unchecked]:bg-borde-fuerte/80 after:absolute after:top-1/2 after:left-1/2 after:size-[max(100%,var(--area-minima-de-toque,1.5rem))] after:-translate-x-1/2 after:-translate-y-1/2",
         className
       )}
       {...props}

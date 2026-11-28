@@ -3,6 +3,7 @@ import type { ErrorComando, Resultado } from '@morphiqpos/contracts';
 import { crearRegistroDeIntentos } from './claves-de-intento.ts';
 import { vigilarPresentacion } from './presentacion.ts';
 import { idAlAzar } from './id-al-azar.ts';
+import { alTerminarUnComando } from '../venta/aviso-de-descuento-quitado.ts';
 
 /**
  * El único camino del navegador al servidor (F1.1-X-01).
@@ -108,7 +109,10 @@ export async function invocarComando<T>(
     throw new ErrorSinRespuesta();
   }
   if (opciones.idempotencyKey === undefined) INTENTOS.respondio(firma, respuesta.status);
-  return leerResultado<T>(respuesta);
+  const datos = await leerResultado<T>(respuesta);
+  // PAR-2 · L6A-08: el aviso de «el descuento se quitó» deja de aplicar al cobrar, vaciar o cambiar de cuenta.
+  alTerminarUnComando(ruta, entrada);
+  return datos;
 }
 
 /** Los pedidos de escritura sin respuesta definitiva, con su clave. Uno por pestaña. */
