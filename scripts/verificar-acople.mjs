@@ -271,6 +271,7 @@ function leerComandosYRutas() {
   // Lo que las rutas importan. Basta con el nombre: si una ruta lo importa y no
   // lo usa, `eslint` ya lo caza como import sin usar.
   const importados = new Set();
+  const ayudantesDeRuta = new Set();
   const pilaRutas = [join(RAIZ, 'apps', 'web', 'app')];
   while (pilaRutas.length > 0) {
     const actual = pilaRutas.pop();
@@ -286,9 +287,23 @@ function leerComandosYRutas() {
       // backspace y el regex dejo de encontrar nada. La puerta denunciaba 172
       // comandos huerfanos que si tenian ruta, que es la peor forma de fallar:
       // ruidosa y falsa.
-      for (const m of readFileSync(ruta, 'utf8').matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/g)) {
-        importados.add(m[0]);
+      const texto = readFileSync(ruta, 'utf8');
+      for (const m of texto.matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/g)) importados.add(m[0]);
+      for (const m of texto.matchAll(/~\/servidor\/([A-Za-z0-9_-]+)/g)) {
+        ayudantesDeRuta.add(m[1]);
       }
+    }
+  }
+
+  // Lo que los AYUDANTES DE SERVIDOR que una ruta importa llaman por ella (PAR-2 · lote 10):
+  // `venta.vaciar_orden` no tiene ruta propia —lo corre `~/servidor/carrito-de-mostrador` para
+  // deshacer la orden de un cobro de mostrador que falló a medias— y es tan «conectado» como
+  // los demás: lo alcanzan tres rutas. Sólo cuenta el ayudante que alguna ruta importa de verdad.
+  for (const nombre of ayudantesDeRuta) {
+    const archivo = join(RAIZ, 'apps', 'web', 'src', 'servidor', `${nombre}.ts`);
+    if (!existsSync(archivo)) continue;
+    for (const m of readFileSync(archivo, 'utf8').matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/g)) {
+      importados.add(m[0]);
     }
   }
 
