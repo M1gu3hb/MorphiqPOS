@@ -27,7 +27,7 @@ import {
   type Salon,
 } from '../restaurante/pruebas/salon-real.ts';
 import { crearOrden, vaciarOrden } from './carrito.ts';
-import { aplicarDescuento } from './descuento-de-mostrador.ts';
+import { aplicarDescuento, topeDeDescuento } from './descuento-de-mostrador.ts';
 import { fijarDescuentoSiemprePidePin } from './politica-de-descuento.ts';
 
 /**
@@ -234,6 +234,41 @@ describe('H-006 · el valor por omisión de cada giro, sin escribir nada', () =>
       expect(codigo(nota)).toBe('PUESTO_NO_OTORGABLE');
     },
   );
+});
+
+describe('H-006 · la pantalla lee la política del servidor (`venta.tope_de_descuento`)', () => {
+  const leer = async (m: Mostrador) =>
+    exigirOk(
+      await comando(topeDeDescuento, { entrada: {}, ambito: m.ambito, idempotencyKey: clave() }),
+      'venta.tope_de_descuento',
+    ).siempreConPin;
+
+  it('cada giro dice la suya sin que nadie escriba nada, y el tope es el de quien pregunta', async () => {
+    expect(await leer(tienda)).toBe(false);
+    expect(await leer(cafeteria)).toBe(false);
+    expect(await leer(estetica)).toBe(false);
+    expect(await leer(ferreteria)).toBe(false);
+    const dicho = exigirOk(
+      await comando(topeDeDescuento, {
+        entrada: {},
+        ambito: tienda.ambito,
+        idempotencyKey: clave(),
+      }),
+      'venta.tope_de_descuento',
+    );
+    expect(dicho).toMatchObject({ topeCentavos: '5000', topeBp: 1000 });
+  });
+
+  it('la de un negocio que la escribió es la escrita, y el de al lado no se entera', async () => {
+    const encendida = await sembrarMostrador('estetica', 'Estética con PIN siempre');
+    const intacta = await sembrarMostrador('estetica', 'Estética sin tocar');
+    exigirOk(await fijar(encendida, 'dueno', true), 'configuracion.descuento_siempre_pide_pin');
+    expect(await leer(encendida)).toBe(true);
+    expect(await leer(intacta)).toBe(false);
+    // Y apagarla la deja en «sobre el tope», que es lo del giro.
+    exigirOk(await fijar(encendida, 'dueno', false), 'configuracion.descuento_siempre_pide_pin');
+    expect(await leer(encendida)).toBe(false);
+  });
 });
 
 describe('H-006 · por encima del tope: el PIN, con la fila real y de un solo uso', () => {
