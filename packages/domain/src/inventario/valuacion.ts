@@ -83,6 +83,13 @@ export interface OpcionesDeValuacion {
 
 const DIAS_DORMIDO = 180;
 const MS_POR_DIA = 86_400_000;
+/**
+ * H-016 · El movimiento lo fecha el reloj de la BASE y `ahora` lo da el del SERVIDOR: nunca marcan
+ * lo mismo. Un movimiento recién hecho puede quedar unos milisegundos «adelante» y no es un dato
+ * malo: es de hace nada. Hasta cinco minutos de adelanto se leen como cero días; más que eso sí es
+ * una fecha mal puesta y la valuación se niega, como antes.
+ */
+const DESFASE_DE_RELOJES_TOLERADO_MS = 5 * 60 * 1000;
 
 /**
  * Valúa el inventario en un instante.
@@ -195,11 +202,12 @@ function valuarPeps(
 function diasSinMoverse(ultimo: Date | null, ahora: Date): number | null {
   if (ultimo === null) return null;
   const transcurrido = ahora.getTime() - ultimo.getTime();
-  if (transcurrido < 0) {
+  if (transcurrido < -DESFASE_DE_RELOJES_TOLERADO_MS) {
     throw new ErrorDominio(
       'INVENTARIO_INVALIDO',
       'El último movimiento está en el futuro: la valuación no se puede fechar.',
     );
   }
-  return Math.floor(transcurrido / MS_POR_DIA);
+  // Dentro del desfase tolerado el movimiento es «de ahorita»: cero días, nunca negativos.
+  return Math.floor(Math.max(transcurrido, 0) / MS_POR_DIA);
 }
