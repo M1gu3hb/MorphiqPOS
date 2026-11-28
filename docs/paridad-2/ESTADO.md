@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **DIRECTOR** desde las 08:14 del 28-11 (5 h en 65 %; la ventana reinicia a las 10:50; 7 d: 63 %; 7 d Fable: 77 %). Sólo dirige y delega; no une a `main` ni migra. Con 5 h en 90 %: cierre seguro (sin agentes nuevos que cambien código). Al reiniciar: TRABAJO, y primero unir lo aprobado.
+- Modo: **DIRECTOR** (semanal de Fable en 85 % a las 10:51 del 28-11; la semana reinicia el 29-11 a las 02:00; ventana de 5 h: 8 %, reinicia a las 15:50; semanal de todos los modelos: 70 %). Sólo dirige y delega; no lee diffs, no une a main, no migra. Nunca más de 50 minutos sin una llamada (la caché caduca a la hora). Al reiniciar la semana: TRABAJO, y primero la cola de la dirección.
 
 ## Dónde está cada cosa (laptop)
 
@@ -609,6 +609,26 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     `pnpm typecheck` (por paquete) no lo ve. Se arregla en la siguiente rama que toque `scripts/`.
   - Sin agentes en curso. La dirección espera el reinicio de la ventana (10:50; temporizador puesto).
 
+- **28-11 10:55 · Reinició la ventana de 5 h (8 %), pero el semanal de Fable llegó a 85 %: la dirección
+  SIGUE EN MODO DIRECTOR hasta que reinicie la semana (29-11, 02:00).** Semanal de todos los modelos: 70 %.
+  - Por qué subió: tras 73 minutos sin llamadas la caché de la conversación caducó (dura una hora) y la
+    primera llamada releyó todo el contexto a precio completo (7 puntos del semanal de Fable de golpe).
+    **Regla nueva de la dirección: nunca más de 50 minutos sin una llamada** (temporizador de 48 minutos
+    mientras se espera a los agentes) y todo en lotes: una tanda, una nota, un aviso.
+  - Consecuencias: (1) la dirección NO lee diffs ni escribe código hasta el 29-11 02:00; (2) lo que es
+    dinero, permisos o seguridad lo preparan y lo revisan dos agentes Sonnet y SE QUEDA EN SU RAMA
+    (`cola-fable`); (3) la Fase 4 (migrar producción) no empieza antes de las 02:00 del 29-11, que es
+    cuando vuelve el modo TRABAJO; (4) hasta entonces los agentes dejan listo todo lo demás.
+  - **Tanda 4 (una sola corrida, tres agentes a la vez, en este orden):** `l8d-esceptico` (ataca la
+    tercera vuelta del lote 8) · `lote-7` (las e2e: worktree `l1`, rama `par2/lote-7-e2e`) · `l9-r2` (el
+    cajero, H-044) · `apps-arreglos` · `l4-r2` (H-039, `par2/lote-4-dinero`) · `l10b-r2` (las puertas,
+    H-033 y H-046). Guion: `.work\par2\herramientas\wf-tanda-3b.js` con esas seis tareas en `args`.
+  - **Tanda 5 (ventana de las 15:50):** escépticos de `l9-r2` y `l4-r2`, revisor de las apps y de las
+    puertas, lote 6b (tacto, impresión y modo compatible por giro; H-042), lote 9c (PO-01, PO-25,
+    PO-23, generalizar `PAQUETES_RESTAURANTE`) y el catálogo de funciones.
+  - **Cola de la dirección para el 29-11 02:00 (TRABAJO):** leer y unir `par2/lote-8-tercera`, `l9-r2`
+    y `l4-r2`; verificar; PR único a `main`; Fase 4; Fase 5.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
@@ -639,15 +659,16 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
 
 ## Cambios de modo
 
-| Cuándo      | De → a                              | Fase | Por qué                                                                 |
-| ----------- | ----------------------------------- | ---- | ----------------------------------------------------------------------- |
-| 27-11 20:10 | — → TRABAJO                         | 0    | 5 h en 6 %                                                              |
-| 27-11 22:38 | TRABAJO → DIRECTOR                  | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos) |
-| 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio           |
-| 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                            |
-| 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                           |
-| 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                            |
-| 28-11 08:14 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (tandas 3a y 3b: 9 ingenieros y 9 revisores en la ventana)  |
+| Cuándo      | De → a                              | Fase | Por qué                                                                                         |
+| ----------- | ----------------------------------- | ---- | ----------------------------------------------------------------------------------------------- |
+| 27-11 20:10 | — → TRABAJO                         | 0    | 5 h en 6 %                                                                                      |
+| 27-11 22:38 | TRABAJO → DIRECTOR                  | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos)                         |
+| 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio                                   |
+| 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                                                    |
+| 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                                                   |
+| 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                                                    |
+| 28-11 08:14 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (tandas 3a y 3b: 9 ingenieros y 9 revisores en la ventana)                          |
+| 28-11 10:51 | DIRECTOR (se queda)                 | 2    | la ventana reinició (8 %), pero el semanal de Fable está en 85 %: DIRECTOR hasta el 29-11 02:00 |
 
 ## Para Miguel (no detiene nada)
 
