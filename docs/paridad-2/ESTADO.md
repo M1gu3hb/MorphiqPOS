@@ -427,6 +427,34 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     lo que la Fase 4 corre.**
   - En curso: `lote-9a`, `lote-6a`, `l8-r2` y la verificación `post-union-4`.
 
+- **28-11 07:41 · Entregaron `lote-9a` (a medias) y `lote-6a` (completo).** Uso a las 07:39: 5 h en
+  53 %, 7 d en 62 %, 7 d Fable en 76 %.
+  - **`lote-9a`** (`par2/lote-9-politicas`, `1846b419`, worktree `l9`): A-64/H-014 hecho (las 2 rojas de
+    `ferreteria/entrada.test.ts`, verdes sin tocar lo que afirman; integración de ferretería, caja y
+    compras 171 de 171; 4 mutantes muertos) y H-036 hecho (el único lector del total guardado de un
+    borrador de mostrador es `suspender.ts`, que ya lo anota; contrato). **No cerró A-65** (el contrato
+    del folio sigue rojo, 90 accesos crudos) ni el costo exacto del sugerido.
+    - **Leído por la dirección en TRABAJO** (`compras/politica-del-cajon.ts` entero y su uso en
+      `compras.ts` y `puente/configuracion.ts`): la gerencia siempre; el almacén según la política,
+      leída en la transacción; sin escribir, la plantilla; lo no reconocido, lo estricto; la cambia sólo
+      dueño o administrador por su comando, con auditoría. Correcto. Falta su escéptico para unir.
+  - **`lote-6a`** (`par2/lote-6-pantallas`, `0763246f`, worktree `l6`): H-015 (las 4 rojas de la
+    paleta, verdes ajustando los tokens; mínimo real 3.001:1; 16 pruebas nuevas) y H-029 (las 11
+    llamadas de pantalla que descartaban el aviso de «descuento quitado» ya lo muestran; contrato
+    nuevo, 3 mutantes muertos). Pendiente suyo: el interruptor (`primitivas/switch.tsx`) mide 18×32 px
+    y en modo táctil queda bajo 44 px (H-041, lote 6b). Falta su revisor para unir.
+  - **Con esas dos ramas las 7 unitarias rojas quedan en 1: la del folio.**
+  - **Decisión (A-65, folios compuestos):** el formateador vale para todo folio que ve una persona; el
+    prefijo del negocio se antepone al folio completo, sea de la serie que sea; sin prefijo sale
+    idéntico. Buscar por folio acepta con y sin prefijo.
+  - **Lanzados** (`wf` de la tanda 3b): `l9a-esceptico` (en `l9`; informe `rev-l9a-esceptico.md`) y
+    `lote-9b` (worktree `l5`, rama nueva `par2/lote-9b-folio` desde `paridad-2`: A-65 y el costo exacto
+    del sugerido; informe `docs/paridad-2/lotes/LOTE-9B.md`). Sigue `l8-r2`.
+  - **Cola, en este orden:** revisor de `lote-6a`; `apps-arreglos`; segunda vuelta del lote 10
+    (puertas); segunda vuelta del lote 4 (H-039); lote 7 (e2e); lote 6b (impresión, tacto y modo
+    compatible por giro, H-041); lote 9c (PO-01, PO-25, PO-23, generalizar `PAQUETES_RESTAURANTE`);
+    catálogo de funciones.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
