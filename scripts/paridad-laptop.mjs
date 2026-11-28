@@ -176,11 +176,17 @@ if (transporte === 'cli') {
   process.env['MORPHIQPOS_PROYECTO_VERIFICADO'] = PROYECTO;
   process.env['SUPABASE_CLI_PATH'] ??= existsSync(CLI_DE_LA_LAPTOP) ? CLI_DE_LA_LAPTOP : 'supabase';
   process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'] = PROYECTO;
-  const cli = process.env['SUPABASE_CLI_PATH'];
-  const version = spawnSync(cli, ['--version'], { encoding: 'utf8' });
-  if (version.status !== 0) {
+  const { resolverCli } = await import('../packages/data/src/verificacion/cli-supabase.ts');
+  let cli = '';
+  try {
+    cli = resolverCli(
+      process.env['SUPABASE_CLI_PATH'] === 'supabase'
+        ? undefined
+        : process.env['SUPABASE_CLI_PATH'],
+    );
+  } catch (e) {
     alto(
-      `El CLI de Supabase no responde (${cli}). En PowerShell: ` +
+      `${e instanceof Error ? e.message : String(e)} En PowerShell: ` +
         `$env:SUPABASE_CLI_PATH = '${CLI_DE_LA_LAPTOP}'`,
     );
   }
@@ -200,7 +206,7 @@ if (transporte === 'cli') {
         `& '${cli}' link --project-ref ${PROYECTO}`,
     );
   }
-  console.log(`✓ CLI ${version.stdout.trim()} vinculado a ${PROYECTO}`);
+  console.log(`✓ CLI ${cli} vinculada a ${PROYECTO}`);
 } else if (transporte === 'url') {
   // Cadena VACÍA y no `delete`: el `db:migrate` hijo carga el `.env` de la raíz con dotenv, que
   // no pisa una variable definida pero sí recarga una borrada; el `.env` de la laptop trae el

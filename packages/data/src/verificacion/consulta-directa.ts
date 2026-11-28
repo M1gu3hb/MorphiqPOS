@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 
 import pg from 'pg';
 
-import { PROYECTO_DEL_MAESTRO } from '@morphiqpos/contracts/negocios';
+import { PROYECTO_DEL_MAESTRO, PROYECTOS_AJENOS } from '@morphiqpos/contracts/negocios';
 
 import { tlsPara } from '../tls.ts';
 
@@ -90,6 +90,16 @@ export function proyectoVerificado(): string {
       `MORPHIQPOS_PROYECTO_VERIFICADO es «${valor}»: tiene que ser la referencia de un proyecto ` +
         'de Supabase (20 letras minúsculas y números).',
     );
+  }
+  // L8D-2: la CLI se lanza con `--project-ref <valor>`: ni un proyecto de otro cliente ni ninguno que
+  // no sea el del maestro (la guarda de conexión tampoco admite otro).
+  if (PROYECTOS_AJENOS.includes(valor)) {
+    throw new Error(
+      'MORPHIQPOS_PROYECTO_VERIFICADO es un proyecto de otro cliente: ese proyecto no se toca ni para leer.',
+    );
+  }
+  if (valor !== PROYECTO_DEL_MAESTRO) {
+    throw new Error('MORPHIQPOS_PROYECTO_VERIFICADO no es el del maestro.');
   }
   return valor;
 }

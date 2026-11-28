@@ -189,7 +189,8 @@ async function fuenteDesdeBase() {
   }
 
   exigirProyectoVinculadoDelMaestro(projectRef);
-  const ejecutable = process.env['SUPABASE_CLI_PATH'] ?? 'supabase';
+  const { resolverCli } = await import('../src/verificacion/cli-supabase.ts');
+  const ejecutable = resolverCli(process.env['SUPABASE_CLI_PATH']);
   const carpeta = mkdtempSync(join(tmpdir(), 'morphiqpos-tipos-'));
   const archivo = join(carpeta, 'generar-tipos.sql');
   writeFileSync(archivo, CONSULTA, 'utf8');

@@ -11,6 +11,7 @@ import {
   consultarViva,
   proyectoVerificado,
 } from '../packages/data/src/verificacion/consulta-directa.ts';
+import { resolverCli } from '../packages/data/src/verificacion/cli-supabase.ts';
 import { diferenciasDeContrato } from '../packages/data/src/verificacion/contrato-esquema.ts';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -161,7 +162,7 @@ async function leerContratoDirecto() {
 
 function leerContratoReal() {
   const proyecto = validarProyecto();
-  const cli = process.env['SUPABASE_CLI_PATH'] ?? 'supabase';
+  const cli = resolverCli(process.env['SUPABASE_CLI_PATH']);
   const carpeta = mkdtempSync(join(tmpdir(), 'morphiqpos-contrato-'));
   const archivo = join(carpeta, 'contrato.sql');
   writeFileSync(archivo, CONSULTA, 'utf8');

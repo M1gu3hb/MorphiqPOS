@@ -11,6 +11,7 @@ import {
   consultarViva,
   proyectoVerificado,
 } from '../packages/data/src/verificacion/consulta-directa.ts';
+import { resolverCli } from '../packages/data/src/verificacion/cli-supabase.ts';
 import { problemasDeSeguridad } from '../packages/data/src/verificacion/rls.ts';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -144,7 +145,7 @@ function leerEstado() {
     throw new Error(`Verificación cancelada: la referencia debe ser ${PROYECTO_MORPHIQPOS}.`);
   }
 
-  const cli = process.env['SUPABASE_CLI_PATH'] ?? 'supabase';
+  const cli = resolverCli(process.env['SUPABASE_CLI_PATH']);
   const carpeta = mkdtempSync(join(tmpdir(), 'morphiqpos-rls-'));
   const archivo = join(carpeta, 'verificar-rls.sql');
   writeFileSync(archivo, CONSULTA, 'utf8');

@@ -16,6 +16,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PROYECTO_DEL_MAESTRO, PROYECTOS_AJENOS } from '@morphiqpos/contracts/negocios';
 
+import { rutaDeLaCli } from '../verificacion/cli-supabase.ts';
+
 import { exigirVinculoDelMaestro, migrarVinculado, resolverCli } from './ejecutor.ts';
 
 /**
@@ -97,8 +99,8 @@ async function conLaCliSimulada<T>(trabajo: () => T | Promise<T>): Promise<T> {
 }
 
 describe('resolverCli · SUPABASE_CLI_PATH sólo vale si es la CLI', () => {
-  it('sin ruta, la CLI del PATH', () => {
-    expect(resolverCli(undefined)).toBe('supabase');
+  it('sin ruta, la CLI del PATH (la ruta; que conteste una versión lo prueba cli-supabase.test)', () => {
+    expect(rutaDeLaCli(undefined)).toBe('supabase');
   });
 
   it('una ruta que no existe se niega', () => {
