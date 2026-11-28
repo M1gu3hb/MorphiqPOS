@@ -257,3 +257,21 @@ el carrito compartido de una mesa, «Enviar» fallaba para TODOS (`PRODUCTO_NO_E
 - **Consecuencia:** 137 choques en 2,155 archivos, 74 de ellos pruebas de navegador con el cambio de
   nombres de la PAR-1. La CI de `paridad-2` está roja hasta que cierran los lotes; cada lote declara
   las pruebas que lo cierran en `docs/paridad-2/PLAN.md`.
+
+## A-61 · 27-nov-2026 · PAR-2 · la migración 188 de Don Poncho no entra; las demás, byte por byte
+
+- **Elección:** del 189 al 204 el maestro lleva las migraciones de POS Don Poncho con su número y
+  su contenido exactos (189 a 197, 201 y 204), fijadas por hash en
+  `packages/data/src/migraciones/paridad-2.contrato.test.ts`. La 188 no entra y su número queda
+  vacío para siempre.
+- **Por qué no la 188:** en Don Poncho apaga los tres negocios de demostración de la 042 cuando la
+  base no tiene más negocios que ésos. En una base nueva del maestro esa condición se cumple —la de
+  la CI, la de quien desarrolla, la de un cliente recién extraído— y apagaría los demos, que aquí
+  son el producto.
+- **Alternativas descartadas:** una 188 «neutra» con el mismo número (el mismo número con otro hash
+  es peor que un hueco: dos bases dirían cosas distintas de la misma versión); renumerar las
+  siguientes (rompería la igualdad de ledger con Don Poncho, que es lo que deja mudar un negocio de
+  una base a otra).
+- **Consecuencia:** el ledger del maestro salta de la 187 a la 189; el ejecutor acepta huecos (Don
+  Poncho mismo salta la 198-200, 202 y 203). El esquema que resulta es idéntico al de Don Poncho en
+  la 204. Evidencia: `docs/paridad-2/lotes/LOTE-2.md`.
