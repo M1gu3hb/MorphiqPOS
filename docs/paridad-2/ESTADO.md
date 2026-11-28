@@ -314,6 +314,21 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     sola sin esa variable, unir la rama rompería su despliegue (sería crítico y se arregla antes).
   - Uso a las 06:33: 5 h en 28 %, 7 d en 58 %, 7 d Fable en 73 %.
 
+- **28-11 06:58 · Decisiones A-64 y A-65 (`PAR-2.32`) y lista la tanda 3b.**
+  - A-64 (H-014): qué puestos pagan una compra del cajón es política por plantilla (restaurante: el
+    almacén no; los demás giros: sí, como antes). A-65: el folio se pinta siempre con el formato del
+    negocio, sin prefijo por omisión. Con eso quedan decididas 3 de las 7 unitarias rojas.
+  - **Camino crítico a la Fase 4:** unir el lote 8 (H-030, H-031), poner en verde las 7 unitarias
+    (lote 9a ×3, lote 6a ×4), unir `lote-10-arreglos` y el lote 4, las e2e del lote 7, verificar y
+    el PR único a `main`.
+  - Guion preparado: `.work\par2\herramientas\wf-tanda-3b.js`, con tareas que se eligen por `args`:
+    `l8b-esceptico` (ataca los arreglos del lote 8 en cuanto entregue), `lote-9a` (worktree `l9`,
+    rama `par2/lote-9-politicas`: A-64, A-65, H-036 y el costo exacto del sugerido) y `lote-6a`
+    (worktree `l6`, rama `par2/lote-6-pantallas`: H-015 y los avisos de «descuento quitado»). Los
+    worktrees `l9` y `l6` ya existen sobre `paridad-2` (`1b20b110`) y se les instalan dependencias.
+    Se lanzan de uno en uno, conforme se libere un lugar (máximo 3 agentes a la vez). El revisor del
+    lote 8 es la dirección (lee el diff de la guarda), para ahorrar un agente.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
