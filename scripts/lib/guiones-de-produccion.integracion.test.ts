@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { obtenerDb } from '../../packages/data/src/index.ts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+// @ts-expect-error el módulo es un .mjs sin tipos (como el resto de `scripts/lib`).
 import { correrGuion } from './guarda-de-negocio.mjs';
 import { sembrarCompanero } from '../../packages/app/src/pruebas/negocio-real.ts';
 import {

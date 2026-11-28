@@ -253,33 +253,80 @@ describe('contar y analizar', () => {
     ]);
   });
 
-  it('la historia de la paridad está exenta, y un archivo cualquiera de docs no', () => {
+  it('la historia de la paridad está exenta del nombre, y un archivo cualquiera de docs no', () => {
     const texto = `Viene de ${NOMBRE}.`;
     const hallazgos = analizar([
       { ruta: 'docs/paridad-2/ESTADO.md', texto },
-      { ruta: 'docs/adr/0002-ruta-a.md', texto },
+      { ruta: `docs/adr/0002-par-2-como-entra-${SLUG}.md`, texto },
       { ruta: 'ORIGEN-PAR2.md', texto },
       { ruta: 'scripts/paridad-2/mapa.mjs', texto },
       { ruta: 'DECISIONES.md', texto },
-      { ruta: 'docs/paridad/PARIDAD.md', texto },
+      { ruta: `docs/paridad/PARIDAD-${SLUG.toUpperCase()}.md`, texto },
+      { ruta: `docs/reports/023-par-1-paridad-${SLUG}.md`, texto },
       { ruta: 'docs/otra-cosa.md', texto },
       { ruta: 'docs/paridad-nueva.md', texto },
     ]);
     expect(hallazgos.map((h) => h.ruta)).toEqual(['docs/otra-cosa.md', 'docs/paridad-nueva.md']);
   });
 
-  it('los documentos históricos sólo quedan exentos del nombre: una URL o un proyecto sí cuentan', () => {
+  it('L10B-E6 / R-8 · los históricos son por RUTA EXACTA: un archivo nuevo en la carpeta no se libra', () => {
+    const texto = `Viene de ${NOMBRE}.`;
     const hallazgos = analizar([
-      { ruta: 'DECISIONES.md', texto: `Viene de ${NOMBRE} en ${URL_DEL_CLIENTE}.` },
+      { ruta: 'docs/paridad/otro.md', texto },
+      { ruta: 'docs/reports/023-nuevo.md', texto },
+      { ruta: 'docs/adr/0002-otro.md', texto },
+      { ruta: 'docs/adr/0003-x.md', texto },
+    ]);
+    expect(hallazgos.map((h) => h.ruta)).toEqual([
+      'docs/paridad/otro.md',
+      'docs/reports/023-nuevo.md',
+      'docs/adr/0002-otro.md',
+      'docs/adr/0003-x.md',
+    ]);
+  });
+
+  it('L10B-E6 · scripts/paridad-2 sólo está exento de FUGA-01, 02 y 06: una URL o un proyecto sí cuentan', () => {
+    const hallazgos = analizar([
+      {
+        ruta: 'scripts/paridad-2/x.mjs',
+        texto: `const n = '${NOMBRE}'; fetch('${URL_DEL_CLIENTE}'); const c = '${COLOR_DE_MARCA}';`,
+      },
     ]);
     expect(hallazgos.map((h) => h.regla)).toEqual(['FUGA-05']);
   });
 
-  it('la lista de históricos es corta, explícita y cada uno dice por qué', () => {
-    expect(HISTORICOS.length).toBeLessThanOrEqual(8);
-    for (const historico of HISTORICOS) {
-      expect(historico.porque.trim().length, String(historico.ruta)).toBeGreaterThanOrEqual(30);
-    }
+  it('L10B-E6 · el CÓDIGO dentro de docs/paridad-2 sólo está exento de FUGA-01 y 02', () => {
+    const codigo = analizar([
+      {
+        ruta: 'docs/paridad-2/x.ts',
+        texto: `const n = '${NOMBRE}'; const u = '${URL_DEL_CLIENTE}';`,
+      },
+    ]);
+    expect(codigo.map((h) => h.regla)).toEqual(['FUGA-05']);
+    const prosa = analizar([
+      { ruta: 'docs/paridad-2/x.md', texto: `Viene de ${NOMBRE}, ${URL_DEL_CLIENTE}.` },
+    ]);
+    expect(prosa).toEqual([]);
+  });
+
+  it('L10B-E6 · LA LISTA DE HISTÓRICOS sólo crece tocando esta prueba', () => {
+    const escritos = [
+      'prefijo docs/paridad-2/ (sin código) · todas',
+      'prefijo docs/paridad-2/ · FUGA-01,FUGA-02',
+      `ruta docs/adr/0002-par-2-como-entra-${SLUG}.md · todas`,
+      'ruta ORIGEN-PAR2.md · todas',
+      'prefijo scripts/paridad-2/ · FUGA-01,FUGA-02,FUGA-06',
+      'ruta scripts/fuga-del-cliente.excepciones.json · todas',
+      'ruta DECISIONES.md · FUGA-01,FUGA-02',
+      `ruta docs/paridad/PARIDAD-${SLUG.toUpperCase()}.md · FUGA-01,FUGA-02`,
+      `ruta docs/reports/023-par-1-paridad-${SLUG}.md · FUGA-01,FUGA-02`,
+    ];
+    const reales = HISTORICOS.map((h) => {
+      const donde = h.ruta === undefined ? `prefijo ${h.prefijo ?? ''}` : `ruta ${h.ruta}`;
+      const reglas = h.reglas === 'todas' ? 'todas' : h.reglas.join(',');
+      return `${donde}${h.sinCodigo === true ? ' (sin código)' : ''} · ${reglas}`;
+    });
+    expect(reales).toEqual(escritos);
   });
 
   it('la lista de excepciones está exenta por su ruta exacta, y ningún otro archivo de scripts', () => {
@@ -293,6 +340,88 @@ describe('contar y analizar', () => {
       'scripts/fuga-del-cliente.excepciones.json.bak',
       'scripts/otra-lista.json',
     ]);
+  });
+});
+
+const unir = (...partes: string[]) => partes.join('');
+
+describe('L10B-E3 / R-3 · el nombre del cliente, aunque se esconda en el formato', () => {
+  const formas: [string, string][] = [
+    ['partido por un salto de línea (markdown ajustado)', `${DON}\n${PONCHO}`],
+    ['partido por varias líneas y sangría', `${DON}\n\n   ${PONCHO}`],
+    ['entidad HTML decimal', `${unir('D&#', '111;', 'n')} ${unir('P&#', '111;', 'ncho')}`],
+    ['entidad HTML hexadecimal', `${unir('D&#x', '6f;', 'n')} ${PONCHO}`],
+    ['espacio duro con nombre', `${DON}${unir('&nb', 'sp;')}${PONCHO}`],
+    ['%20', `${DON}${unir('%', '20')}${PONCHO}`],
+    ['escape u con llaves', `${unir('D\\', 'u{6f}', 'n')} ${PONCHO}`],
+    ['escape x con dos dígitos', `${unir('D\\', 'x6f', 'n')} ${PONCHO}`],
+    ['una etiqueta entre las dos palabras', `${DON} <b>${PONCHO}</b>`],
+    ['etiqueta pegada', `${DON}<br/>${PONCHO}`],
+    ['una barra', `${DON}/${PONCHO}`],
+  ];
+  for (const [caso, texto] of formas) {
+    it(`lo ve ${caso}`, () => {
+      expect(coincide('FUGA-01', texto, 'docs/otra-cosa.md'), caso).toBe(true);
+    });
+  }
+
+  it('lo ve repartido entre la carpeta y el archivo (la ruta completa)', () => {
+    const hallazgos = analizar([
+      {
+        ruta: `apps/web/src/${DON.toLowerCase()}/${PONCHO.toLowerCase()}.ts`,
+        texto: 'export const a = 1;',
+      },
+    ]);
+    expect(hallazgos.map((h) => h.regla)).toEqual(['FUGA-01']);
+  });
+
+  it('el salto de línea no inventa nombres: otras palabras no se juntan', () => {
+    expect(coincide('FUGA-01', 'Don Pedro\n\nPoncho de lana', 'docs/otra-cosa.md')).toBe(false);
+  });
+
+  it('una etiqueta HTML no esconde FUGA-06 (el atributo data-estilo sigue a la vista)', () => {
+    const atributo = `<div ${unir('data-estil', 'o')}="${SLUG}">x</div>`;
+    expect(coincide('FUGA-06', atributo, 'apps/web/src/a.tsx')).toBe(true);
+  });
+});
+
+describe('L10B-E4 · los comentarios se QUITAN, no se saltan las líneas', () => {
+  const platillo = unir('Barbac', 'oa');
+  it('un /* */ al inicio de la línea no esconde el código que le sigue (FUGA-03 y FUGA-04)', () => {
+    expect(coincide('FUGA-03', `/* x */ const c = "${platillo}";`)).toBe(true);
+    expect(coincide('FUGA-04', "/* x */ const p = 'DP';")).toBe(true);
+  });
+
+  it('un platillo en un comentario, de línea o de varias líneas, no cuenta', () => {
+    expect(coincide('FUGA-03', `// const c = "${platillo}";`)).toBe(false);
+    expect(coincide('FUGA-03', `/*\n * const c = "${platillo}";\n */\nconst a = 1;`)).toBe(false);
+    expect(coincide('FUGA-03', `const a = 1; // "${platillo}"`)).toBe(false);
+  });
+
+  it('FUGA-03 no distingue mayúsculas', () => {
+    expect(coincide('FUGA-03', `const c = "${platillo.toUpperCase()} DE BORREGO";`)).toBe(true);
+  });
+
+  it('FUGA-03 ve un platillo como nodo JSX y dentro de una plantilla de varias líneas', () => {
+    expect(coincide('FUGA-03', `<li>${platillo} de borrego</li>`, 'apps/web/src/a.tsx')).toBe(true);
+    expect(coincide('FUGA-03', `const c = \`\n${platillo} de borrego\n\`;`)).toBe(true);
+  });
+
+  it('FUGA-03 no se confunde con una comparación ni con un identificador', () => {
+    const p = platillo.toLowerCase();
+    expect(coincide('FUGA-03', `const a = b > 1 && ${p} < 3;`)).toBe(false);
+    expect(coincide('FUGA-03', `const ${p}Lista = [];`)).toBe(false);
+  });
+});
+
+describe('R-7 · los mensajes hablan de coincidencias', () => {
+  it('el fallo dice «coincidencia(s)», no «línea(s)»', () => {
+    const fallos = juzgar(
+      [{ ruta: 'apps/web/src/a.ts', regla: 'FUGA-01', cuenta: 2, ejemplo: 'x' }],
+      [],
+    );
+    expect(fallos[0]).toMatch(/coincidencia\(s\)/);
+    expect(fallos[0]).not.toMatch(/línea/);
   });
 });
 
@@ -370,8 +499,8 @@ describe('juzgar', () => {
  * Los documentos históricos declarados (`HISTORICOS`) no entran en la cuenta: su historia crece
  * con cada decisión y está exenta de FUGA-01 con su porqué, no por número.
  */
-const MAXIMO_DE_EXCEPCIONES = 100;
-const MAXIMO_DE_COINCIDENCIAS_EXCEPTUADAS = 150;
+const MAXIMO_DE_EXCEPCIONES = 99;
+const MAXIMO_DE_COINCIDENCIAS_EXCEPTUADAS = 149;
 
 describe('E-4 · el contrato de la lista de excepciones', () => {
   const raiz = resolve(__dirname, '..', '..');
@@ -436,6 +565,10 @@ describe('verify:fuga sobre un repositorio de juguete', () => {
     cpSync(
       join(raiz, 'scripts', 'lib', 'fuga-del-cliente.mjs'),
       join(carpeta, 'scripts', 'lib', 'fuga-del-cliente.mjs'),
+    );
+    cpSync(
+      join(raiz, 'scripts', 'lib', 'comandos-conectados.mjs'),
+      join(carpeta, 'scripts', 'lib', 'comandos-conectados.mjs'),
     );
     writeFileSync(
       join(carpeta, 'scripts', 'fuga-del-cliente.excepciones.json'),

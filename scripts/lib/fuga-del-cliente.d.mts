@@ -10,7 +10,9 @@ export interface ReglaDeFuga {
 }
 
 export interface HistoricoDeFuga {
-  readonly ruta: RegExp;
+  readonly ruta?: string;
+  readonly prefijo?: string;
+  readonly sinCodigo?: boolean;
   readonly reglas: 'todas' | readonly string[];
   readonly porque: string;
 }
@@ -37,8 +39,7 @@ export interface ExcepcionDeFuga {
 export const HISTORICOS: readonly HistoricoDeFuga[];
 export const REGLAS: readonly ReglaDeFuga[];
 export function esDeProduccion(ruta: string): boolean;
-export function esLineaDeComentario(linea: string): boolean;
-export function contarCoincidencias(texto: string, regla: ReglaDeFuga): number;
+export function contarCoincidencias(texto: string, regla: ReglaDeFuga, ruta?: string): number;
 export function esSuperficieVigilada(ruta: string): boolean;
 export function normalizar(texto: string): string;
 export function analizar(

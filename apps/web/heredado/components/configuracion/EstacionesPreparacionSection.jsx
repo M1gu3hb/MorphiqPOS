@@ -349,7 +349,7 @@ export default function EstacionesPreparacionSection({ embedded = false }) {
     <div className="space-y-3">
       {!embedded && (
         <p className="text-xs text-muted-foreground">
-          Define las áreas de preparación de tu restaurante (barra, postres, barbacoa, etc.). Cada
+          Define las áreas de preparación de tu restaurante (barra, postres, parrilla, etc.). Cada
           categoría de producto puede asignarse a una estación. Las categorías sin estación van a{' '}
           <strong>Cocina general</strong>.
         </p>
@@ -481,7 +481,7 @@ export default function EstacionesPreparacionSection({ embedded = false }) {
               <Input
                 value={form.nombre}
                 onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                placeholder="Ej. Barra, Postres, Barbacoa"
+                placeholder="Ej. Barra, Postres, Parrilla"
                 disabled={saving}
               />
             </div>

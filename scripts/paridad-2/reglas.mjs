@@ -15,7 +15,7 @@ export const PUNTOS = {
   /** El maestro al empezar la PAR-2. */
   maestro: '0dabd47',
   /** POS Don Poncho al empezar la PAR-2 (DP-25). */
-  dp: 'a6c2649',
+  cliente: 'a6c2649',
 };
 
 /**
