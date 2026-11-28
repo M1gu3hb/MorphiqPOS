@@ -90,3 +90,28 @@ describe('prepararPostgres', () => {
     }
   });
 });
+
+describe('prepararPostgres y el proyecto vinculado (L8D-4, mutante A4)', () => {
+  it('con MORPHIQPOS_SUPABASE_PROJECT_REF en el maestro se niega aunque la url sea local', async () => {
+    // Una url local que no contesta: sin pasarle el vinculado a la guarda, la función se quedaría
+    // esperando 30 s a una base que no existe en lugar de negarse ya.
+    const antes = {
+      url: process.env['DATABASE_URL_PRUEBAS'],
+      ref: process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'],
+    };
+    process.env['DATABASE_URL_PRUEBAS'] = 'postgres://u:p@127.0.0.1:1/x';
+    process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'] = 'wyqmzhliurwyxuyxznpb';
+    try {
+      const { prepararPostgres } = await import('./postgres.ts');
+      await expect(prepararPostgres()).rejects.toThrow(/MORPHIQPOS_SUPABASE_PROJECT_REF/);
+    } finally {
+      for (const [clave, valor] of [
+        ['DATABASE_URL_PRUEBAS', antes.url],
+        ['MORPHIQPOS_SUPABASE_PROJECT_REF', antes.ref],
+      ] as const) {
+        if (valor === undefined) delete process.env[clave];
+        else process.env[clave] = valor;
+      }
+    }
+  });
+});

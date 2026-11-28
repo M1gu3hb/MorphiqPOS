@@ -47,6 +47,9 @@ function leerArgumentos(argumentos) {
     } else if (actual === '--ensayo') {
       ensayo = true;
     } else if (actual === '--emitir') {
+      if (emitir !== undefined) {
+        throw new Error('--emitir sólo se admite una vez.');
+      }
       const archivo = argumentos[i + 1];
       if (archivo === undefined || archivo === '' || archivo.startsWith('--')) {
         throw new Error('--emitir pide un archivo: node bin/migrar.mjs --emitir <archivo>.');
@@ -112,9 +115,12 @@ const { exigirBaseQueSePuedeTocar, exigirProyectoVinculadoDelMaestro } =
   await import('../src/verificacion/base-permitida.ts');
 const { PROYECTO_DEL_MAESTRO } = await import('@morphiqpos/contracts/negocios');
 
+/** El ref del vinculado, NORMALIZADO una sola vez por la guarda (L8D-5): es el que se dice y el que viaja. */
+let refVinculado;
+
 function decidirLaBase() {
   if (emitir === undefined && projectRef !== undefined && projectRef.length > 0) {
-    exigirProyectoVinculadoDelMaestro(projectRef);
+    refVinculado = exigirProyectoVinculadoDelMaestro(projectRef);
     return `proyecto vinculado del maestro (${PROYECTO_DEL_MAESTRO})`;
   }
   return exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']).etiqueta;
@@ -134,10 +140,10 @@ try {
   let resultado;
   if (emitir !== undefined) {
     resultado = await ejecutor.emitirTanda({ archivo: emitir, ensayo });
-  } else if (projectRef !== undefined && projectRef.length > 0) {
-    console.log(`  proyecto Supabase vinculado "${projectRef}"`);
+  } else if (refVinculado !== undefined) {
+    console.log(`  proyecto Supabase vinculado "${refVinculado}"`);
     resultado = await ejecutor.migrarVinculado({
-      projectRef,
+      projectRef: refVinculado,
       cliPath,
       ensayo,
       informar: (texto) => {

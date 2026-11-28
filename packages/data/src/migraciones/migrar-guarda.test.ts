@@ -197,3 +197,31 @@ describe('PAR-2.L8C · L8C-6 y L8C-3 · --emitir y los argumentos que el ejecuto
     expect(r.texto).not.toMatch(/proyecto vinculado/);
   });
 });
+
+describe('L8D-8 y L8D-10 · los argumentos de migrar.mjs', () => {
+  // Con el pooler (6543) la guarda niega justo DESPUÉS de leer los argumentos: si el argumento se
+  // acepta, el mensaje es el de la guarda; si no, es el del argumento.
+  const POOLER = {
+    DATABASE_URL: `postgres://postgres.${PROYECTO_DEL_MAESTRO}:p@aws-0-us-east-2.pooler.supabase.com:6543/postgres`,
+  };
+
+  it('el separador -- de pnpm se tolera (pnpm db:migrate -- --ensayo)', () => {
+    const r = correrBin('migrar.mjs', POOLER, ['--', '--ensayo']);
+    expect(r.texto).not.toMatch(/argumento que el ejecutor no conoce/);
+    exigirNegadoSinRed(r, /6543/);
+  });
+
+  it('--emitir con el archivo vacío se niega', () => {
+    exigirNegadoSinRed(
+      correrBin('migrar.mjs', POOLER, ['--emitir', '']),
+      /--emitir pide un archivo/,
+    );
+  });
+
+  it('--emitir repetido se niega: no gana el último en silencio', () => {
+    exigirNegadoSinRed(
+      correrBin('migrar.mjs', POOLER, ['--emitir', 'a.sql', '--emitir', 'b.sql']),
+      /--emitir sólo se admite una vez/,
+    );
+  });
+});

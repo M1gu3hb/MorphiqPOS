@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
   copyFileSync,
@@ -18,7 +19,7 @@ import { PROYECTO_DEL_MAESTRO, PROYECTOS_AJENOS } from '@morphiqpos/contracts/ne
 
 import { rutaDeLaCli } from '../verificacion/cli-supabase.ts';
 
-import { exigirVinculoDelMaestro, migrarVinculado, resolverCli } from './ejecutor.ts';
+import { emitirTanda, exigirVinculoDelMaestro, migrarVinculado, resolverCli } from './ejecutor.ts';
 
 /**
  * PAR-2.L8C · L8C-5 · `migrarVinculado` no confía en que la CLI «haga lo correcto»:
@@ -61,7 +62,10 @@ beforeAll(() => {
     ].join('\n'),
     'utf8',
   );
-}, 60_000);
+  // La primera ejecución de un .exe recién copiado puede tardar decenas de segundos (el antivirus lo
+  // revisa): se calienta aquí, con holgura, y no dentro de la comprobación `--version` de resolverCli.
+  spawnSync(cliSimulada, ['--version'], { timeout: 110_000 });
+}, 120_000);
 
 afterAll(() => {
   if (carpeta !== '' && carpeta.includes('morphiqpos-cli-simulada-')) {
@@ -233,5 +237,37 @@ describe('migrarVinculado con una CLI simulada', () => {
       expect(donde, String(antes)).toBeGreaterThan(-1);
       expect(donde, String(antes)).toBeLessThan(primera);
     }
+  });
+});
+
+describe('el ref del vinculado se normaliza UNA vez (L8D-5)', () => {
+  it.each([[` ${PROYECTO_DEL_MAESTRO.toUpperCase()} `], [PROYECTO_DEL_MAESTRO.toUpperCase()]])(
+    'con %j la CLI recibe el ref canónico en cada llamada y el aviso lo dice',
+    async (crudo) => {
+      const dicho: string[] = [];
+      await conLaCliSimulada(() =>
+        migrarVinculado({
+          projectRef: crudo,
+          cliPath: cliSimulada,
+          ensayo: true,
+          informar: (texto) => dicho.push(texto),
+        }),
+      );
+      const llamadas = llamadasRegistradas();
+      expect(llamadas.length).toBeGreaterThanOrEqual(2);
+      for (const argumentos of llamadas) {
+        expect(argumentos[argumentos.indexOf('--project-ref') + 1]).toBe(PROYECTO_DEL_MAESTRO);
+      }
+      expect(dicho.join(' ')).toContain(`proyecto ${PROYECTO_DEL_MAESTRO}`);
+    },
+  );
+});
+
+describe('emitirTanda no pisa un archivo que ya existe (L8D-8)', () => {
+  it('se niega ANTES de abrir ninguna conexión y deja el archivo como estaba', async () => {
+    const existente = join(carpeta, 'ya-existe.sql');
+    writeFileSync(existente, 'no me pises', 'utf8');
+    await expect(emitirTanda({ archivo: existente })).rejects.toThrow(/ya existe/);
+    expect(readFileSync(existente, 'utf8')).toBe('no me pises');
   });
 });

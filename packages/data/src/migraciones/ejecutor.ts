@@ -291,11 +291,12 @@ export function migrarVinculado(opciones: OpcionesVinculadas): ResultadoMigracio
   const ensayo = opciones.ensayo ?? false;
   // PAR-2.L8C · L8C-5 · Todo se comprueba y se DICE antes de lanzar la CLI: el ref es el del maestro,
   // el vínculo guardado también, y el ejecutable es la CLI. Cada llamada lleva `--project-ref`.
-  exigirProyectoVinculadoDelMaestro(opciones.projectRef);
+  // L8D-5: el ref se normaliza UNA vez; es el canónico el que se dice y el que recibe la CLI.
+  const projectRef = exigirProyectoVinculadoDelMaestro(opciones.projectRef);
   exigirVinculoDelMaestro(RAIZ);
   const cli = resolverCli(opciones.cliPath);
-  opciones.informar(`  CLI de Supabase: ${cli} · proyecto ${opciones.projectRef}`);
-  const conCli: OpcionesVinculadas = { ...opciones, cliPath: cli };
+  opciones.informar(`  CLI de Supabase: ${cli} · proyecto ${projectRef}`);
+  const conCli: OpcionesVinculadas = { ...opciones, projectRef, cliPath: cli };
   const salida = ejecutarConsultaVinculada(conCli, {
     sql: 'select version, nombre, hash from public._migraciones order by version',
   });
@@ -355,6 +356,12 @@ export interface OpcionesEmision {
  */
 export async function emitirTanda(opciones: OpcionesEmision): Promise<ResultadoMigracion> {
   const ensayo = opciones.ensayo ?? false;
+  // L8D-8: nunca se pisa un archivo que ya existe, y se dice antes de abrir ninguna conexión.
+  if (existsSync(opciones.archivo)) {
+    throw new Error(
+      'El archivo de --emitir ya existe: no se pisa. Elige otro nombre o bórralo tú.',
+    );
+  }
   const cliente = await obtenerPool().connect();
   try {
     const registradas = await leerLedger(cliente);
@@ -367,7 +374,10 @@ export async function emitirTanda(opciones: OpcionesEmision): Promise<ResultadoM
       return { aplicadas: [], yaEstaban: registradas.length, ensayo };
     }
 
-    writeFileSync(opciones.archivo, prepararTandaVinculada(pendientes, ensayo), 'utf8');
+    writeFileSync(opciones.archivo, prepararTandaVinculada(pendientes, ensayo), {
+      encoding: 'utf8',
+      flag: 'wx',
+    });
     return { aplicadas: pendientes.map((m) => m.archivo), yaEstaban: registradas.length, ensayo };
   } finally {
     cliente.release();

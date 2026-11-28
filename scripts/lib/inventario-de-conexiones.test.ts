@@ -128,3 +128,23 @@ describe('analizarConexiones', () => {
     ).toMatchObject({ ok: true });
   });
 });
+
+describe('analizarConexiones: las llamadas del ejecutor y comprobarConexion abren conexión (L8D-10)', () => {
+  it.each([
+    'await ejecutor.migrar({ ensayo });',
+    'await ejecutor.migrarVinculado({ projectRef });',
+    'await ejecutor.emitirTanda({ archivo });',
+    'const conexion = await cliente.comprobarConexion();',
+  ])('%s sin guarda se niega', (llamada) => {
+    expect(veredicto(llamada)).toMatchObject({ abre: true, ok: false });
+  });
+
+  it('la misma llamada con la guarda antes se aprueba', () => {
+    expect(
+      veredicto(`
+        exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']);
+        await cliente.comprobarConexion();
+      `),
+    ).toMatchObject({ abre: true, ok: true });
+  });
+});
