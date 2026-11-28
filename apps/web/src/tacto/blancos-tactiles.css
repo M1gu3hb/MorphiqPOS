@@ -25,6 +25,8 @@
   @media (any-pointer: coarse) {
     html[data-pos-tactil] :is([role='switch'], [role='checkbox']) {
       position: relative;
+      /* PAR-2 · L6A-11: el área mínima con ratón (24 px) de las primitivas sube a 44 con el dedo. */
+      --area-minima-de-toque: var(--altura-tactil);
     }
 
     html[data-pos-tactil] :is([role='switch'], [role='checkbox'])::after {

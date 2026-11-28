@@ -59,7 +59,7 @@ function sinComentarios(fuente: string): string {
 /** Todas las fuentes (no pruebas) de una carpeta, recursivo. */
 function fuentesDe(carpeta: string): string[] {
   return readdirSync(carpeta, { withFileTypes: true, recursive: true })
-    .filter((e) => e.isFile() && /\.(?:[cm]?[jt]sx?)$/.test(e.name) && !/\.test\./.test(e.name))
+    .filter((e) => e.isFile() && /\.(?:[cm]?[jt]sx?)$/.test(e.name) && !e.name.includes('.test.'))
     .map((e) => join(e.parentPath, e.name))
     .filter((ruta) => !ruta.includes('node_modules'));
 }
@@ -196,7 +196,7 @@ describe('el aviso del descuento quitado: ninguna respuesta se descarta', () => 
 
   it('un comando nuevo que devuelve descuentoQuitado obliga a poner su ruta en este contrato', () => {
     const conDescuento = readdirSync(RAIZ_APP, { withFileTypes: true, recursive: true })
-      .filter((e) => e.isFile() && e.name.endsWith('.ts') && !/\.test\./.test(e.name))
+      .filter((e) => e.isFile() && e.name.endsWith('.ts') && !e.name.includes('.test.'))
       .map((e) => join(e.parentPath, e.name))
       .filter((ruta) => sinComentarios(readFileSync(ruta, 'utf8')).includes('descuentoQuitado'))
       .map((ruta) => ruta.slice(RAIZ_APP.length + 1).replaceAll('\\', '/'))
