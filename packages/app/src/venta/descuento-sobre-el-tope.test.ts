@@ -362,3 +362,41 @@ describe('H-006 · el mesero no descuenta solo (R11)', () => {
     expect((await resultado).autorizadoPor).toBe(GERENTE);
   });
 });
+
+describe('H-006 · la rama «siempre» no se relajó: sigue atando la firma a la cuenta', () => {
+  it('una firma sin cuenta —aunque traiga el monto— no vale en un restaurante', async () => {
+    const base = baseDe({ giro: 'restaurante', valores: null });
+    const { resultado } = pedir(base, 'cajero', {
+      descuentoCentavos: 2_000,
+      autorizacion: autorizacion(),
+    });
+    expect(await fallo(resultado)).toBe('PUESTO_NO_OTORGABLE');
+    expect(base.filas('autorizaciones_descuento')).toHaveLength(0);
+  });
+
+  it('lo mismo en una tienda que lo encendió, y con la cuenta correcta sí pasa (fila con ceros)', async () => {
+    const encendida = baseDe({ valores: { descuento_siempre_pide_pin: true } });
+    const sinCuenta = pedir(encendida, 'cajero', {
+      descuentoCentavos: 2_000,
+      autorizacion: autorizacion(),
+    });
+    expect(await fallo(sinCuenta.resultado)).toBe('PUESTO_NO_OTORGABLE');
+
+    const base = baseDe({ valores: { descuento_siempre_pide_pin: true } });
+    const { resultado } = pedir(base, 'cajero', {
+      descuentoCentavos: 2_000,
+      autorizacion: autorizacion({ cuenta: CARRITO_MOSTRADOR }),
+    });
+    expect((await resultado).autorizadoPor).toBe(GERENTE);
+    expect(base.filas('autorizaciones_descuento')[0]).toMatchObject({
+      tope_centavos: 0n,
+      tope_bp: 0,
+    });
+  });
+
+  it('en «siempre» hasta $1 de la cajera pide autorización', async () => {
+    const base = baseDe({ valores: { descuento_siempre_pide_pin: true } });
+    const { resultado } = pedir(base, 'cajero', { descuentoCentavos: 100 });
+    expect(await fallo(resultado)).toBe('PUESTO_NO_OTORGABLE');
+  });
+});

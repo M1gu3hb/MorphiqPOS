@@ -338,6 +338,8 @@ describe('los permisos no cambian', () => {
       'pin-en-retiros',
       'candado-de-mando',
       'descuentos',
+      // H-006 · La política de descuento: las mismas dos puertas que «Permitir descuentos».
+      'descuento-pide-pin',
       'exportar',
       'importar',
     ];

@@ -48,8 +48,9 @@ describe('aplicar el descuento', () => {
     expect(descuento).toMatch(
       /const cubre =\s*autorizacion\?\.tope === undefined \|\| elTopeCubre\(centavos, base, autorizacion\.tope\);/,
     );
+    // H-006 · El PIN se exige cuando el descuento lo pide; lo que cabe en el tope no lo lleva.
     expect(descuento).toMatch(
-      /const listo =\s*valido && motivo\.trim\(\)\.length >= 4 && autorizacion !== null && cubre && !enviando;/,
+      /const listo =\s*valido &&\s*motivo\.trim\(\)\.length >= 4 &&\s*\(!pideElPin \|\| \(autorizacion !== null && cubre\)\) &&\s*!enviando;/,
     );
     expect(descuento).toMatch(/<Button type="submit" disabled=\{!listo\}/);
   });
@@ -57,6 +58,46 @@ describe('aplicar el descuento', () => {
   it('el envío del formulario pasa por la misma función guardada', () => {
     expect(descuento).toMatch(
       /onSubmit=\{\(evento\) => \{\s*evento\.preventDefault\(\);\s*void aplicar\(\);/,
+    );
+  });
+});
+
+describe('H-006 · los dos modos del diálogo', () => {
+  it('sin cuenta (el mostrador) no lee /api/venta/estado: la guarda va antes de la lectura', () => {
+    const efecto = descuento.slice(
+      descuento.indexOf('useEffect(() => {'),
+      descuento.indexOf("'/api/venta/estado'"),
+    );
+    expect(efecto).toMatch(/if \(ordenId === undefined\) return undefined;/);
+  });
+
+  it('el PIN va atado a la cuenta SÓLO cuando hay cuenta, y siempre por el monto', () => {
+    expect(descuento).toMatch(/\{\.\.\.\(ordenId === undefined \? \{\} : \{ ordenId \}\)\}/);
+    expect(descuento).toMatch(/para="descuento"\s*montoCentavos=\{centavos\}/);
+  });
+
+  it('pide el PIN con «siempre» o cuando pasa del tope de quien cobra; sin saber la política, lo pide', () => {
+    expect(descuento).toMatch(
+      /const pideElPin =\s*tope === null \|\|\s*descuentoPideElPin\(\s*\{\s*siempreConPin: tope\.siempreConPin,/,
+    );
+    expect(descuento).toMatch(/tope: \{ topeCentavos: tope\.topeCentavos, topeBp: tope\.topeBp \}/);
+  });
+
+  it('lo que cabe en el tope se aplica SIN firma, aunque se haya tecleado un PIN antes', () => {
+    expect(aplicar).toMatch(
+      /\.\.\.\(!pideElPin \|\| autorizacion === null\s*\? \{\}\s*: \{ autorizacion: autorizacion\.token, autorizo: autorizacion\.nombre \}\)/,
+    );
+  });
+
+  it('el aviso dice la política que el servidor dijo, no una que la pantalla adivina', () => {
+    expect(descuento).toMatch(/\{tope\.siempreConPin \? \(\s*<Aviso/);
+    expect(descuento).toMatch(/readonly siempreConPin: boolean;/);
+  });
+
+  it('la cuenta es opcional y quien aplica puede ser síncrono o devolver una promesa', () => {
+    expect(descuento).toMatch(/readonly ordenId\?: string;/);
+    expect(descuento).toMatch(
+      /readonly onAplicar: \(descuento: DescuentoElegido\) => Promise<void> \| void;/,
     );
   });
 });

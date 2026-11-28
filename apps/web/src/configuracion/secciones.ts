@@ -283,6 +283,17 @@ export const TARJETAS: readonly Tarjeta[] = [
     guarda: ['descuentos_permitidos'],
     con: 'configuracion.permitir_descuentos',
   },
+  {
+    // H-006 · La política de descuento del negocio, junto a «Permitir descuentos» y con sus mismas
+    // dos puertas: sólo el dueño o el administrador (el servidor lo exige igual).
+    id: 'descuento-pide-pin',
+    seccion: 'ventas-y-cobro',
+    titulo: 'Todo descuento pide el PIN de un supervisor',
+    componente: 'DescuentoSiemprePideElPin',
+    visiblePara: 'mando',
+    guarda: ['descuento_siempre_pide_pin'],
+    con: 'configuracion.descuento_siempre_pide_pin',
+  },
 
   {
     id: 'ticket',

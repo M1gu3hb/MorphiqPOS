@@ -37,6 +37,8 @@ describe('DP-15 · lo de mando de la Configuración', () => {
     'pin-en-retiros',
     'candado-de-mando',
     'descuentos',
+    // H-006 · La política de descuento: sólo dueño y administrador, como «Permitir descuentos».
+    'descuento-pide-pin',
   ])('la tarjeta «%s» se ve sólo con un puesto de mando', (id) => {
     expect(TARJETAS.find((t) => t.id === id)?.visiblePara).toBe('mando');
   });

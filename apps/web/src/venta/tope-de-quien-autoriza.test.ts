@@ -4,6 +4,7 @@ import { ErrorApi } from '~/cliente/api';
 
 import {
   autorizacionInservible,
+  descuentoPideElPin,
   elTopeCubre,
   hastaCuantoAutoriza,
   descuentoQueSeReemplaza,
@@ -36,6 +37,28 @@ describe('el tope cubre el descuento', () => {
   });
   it('sin base no hay nada que cubrir', () => {
     expect(elTopeCubre(100, 0, GERENTE)).toBe(false);
+  });
+});
+
+describe('H-006 · cuándo un descuento pide el PIN', () => {
+  const siempre = { siempreConPin: true, tope: CAJERO };
+  const sobreElTope = { siempreConPin: false, tope: CAJERO };
+
+  it('con «siempre» lo pide todo descuento, hasta de un centavo', () => {
+    expect(descuentoPideElPin(siempre, 1, 50_000)).toBe(true);
+    expect(descuentoPideElPin(siempre, 5_000, 50_000)).toBe(true);
+  });
+  it('«sobre el tope»: lo que cabe en el tope de quien cobra no lo pide', () => {
+    expect(descuentoPideElPin(sobreElTope, 5_000, 50_000)).toBe(false); // $50 de $500 = 10 %
+    expect(descuentoPideElPin(sobreElTope, 1, 50_000)).toBe(false);
+  });
+  it('«sobre el tope»: un centavo más del porcentaje, o de los pesos, ya lo pide', () => {
+    expect(descuentoPideElPin(sobreElTope, 5_001, 50_000)).toBe(true);
+    expect(descuentoPideElPin(sobreElTope, 5_001, 1_000_000)).toBe(true); // pasa los $50
+  });
+  it('«sobre el tope»: un puesto sin tope (mesero) lo pide siempre', () => {
+    const mesero = { siempreConPin: false, tope: { topeCentavos: '0', topeBp: 0 } };
+    expect(descuentoPideElPin(mesero, 1, 50_000)).toBe(true);
   });
 });
 
