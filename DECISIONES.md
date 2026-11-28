@@ -275,3 +275,29 @@ el carrito compartido de una mesa, «Enviar» fallaba para TODOS (`PRODUCTO_NO_E
 - **Consecuencia:** el ledger del maestro salta de la 187 a la 189; el ejecutor acepta huecos (Don
   Poncho mismo salta la 198-200, 202 y 203). El esquema que resulta es idéntico al de Don Poncho en
   la 204. Evidencia: `docs/paridad-2/lotes/LOTE-2.md`.
+
+## A-62 · 28-nov-2026 · PAR-2 · las políticas de Don Poncho son configuración del negocio, con el valor por omisión según su plantilla; la primera, los descuentos
+
+- **Elección:** lo que POS Don Poncho fijó en código como regla de SU restaurante y en otro negocio
+  puede ser distinto se vuelve configuración del negocio (`configuracion.valores`, con su comando,
+  su auditoría y su interruptor). El valor por omisión depende de la plantilla del negocio: en la
+  plantilla restaurante, el de Don Poncho; en las de mostrador y salón, el que ya tenían en el
+  maestro. Nadie cambia de comportamiento sin pedirlo.
+- **La primera, los descuentos (H-006):** `descuento_siempre_pide_pin`. Encendida (restaurante por
+  omisión, DP-D61): todo descuento, aunque sea de $1, lo firma un supervisor con su PIN. Apagada
+  (tienda, cafetería, ferretería, estética por omisión; F-205 y D-28): cada puesto descuenta solo
+  hasta su tope y, por encima, firma el supervisor. Lo decide `venta/politica-de-descuento.ts`, una
+  función pura, y lo aplica `descontarLaOrden`, el único sitio donde se descuenta.
+- **Lo que NO es configurable:** que la firma vaya atada a la cuenta. Va atada donde la cuenta existe
+  antes de pedir el PIN (plantilla restaurante); en el mostrador la orden nace después del PIN y la
+  firma lleva el monto exacto y es de un solo uso. Un negocio o una plantilla que no se reconoce cae
+  en lo estricto en las dos cosas.
+- **Alternativas descartadas:** dejar la regla de Don Poncho para todos (la tienda, la cafetería y la
+  ferretería se quedaban sin descuentos: su orden no existe cuando el supervisor teclea el PIN);
+  volver a la regla del maestro para todos (el restaurante perdería lo que Don Poncho endureció); una
+  copia de la regla por giro (la que se queda atrás el día que el tope cambie).
+- **Consecuencia:** el restaurante se comporta exactamente como en Don Poncho (sus pruebas pasan sin
+  tocarse). El cobro del salón de la estética descuenta por su propio camino (`salon/cobro.ts`) con
+  su tope: el interruptor no lo gobierna todavía. Las demás políticas (el PIN del cajero al cancelar,
+  qué puestos pagan del cajón, quién mueve una cuenta, el folio por giro) siguen esta misma decisión
+  en el lote 9. Evidencia: `docs/paridad-2/lotes/H-006.md`.
