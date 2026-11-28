@@ -71,14 +71,14 @@ export async function descuentoVigenteDe(
   organizacionId: string,
   ordenId: string,
 ): Promise<bigint> {
-  const fila = await tx
+  const lineas = await tx
     .selectFrom('orden_lineas')
-    .select(sql<string>`coalesce(sum(descuento_centavos), 0)`.as('suma'))
+    .select('descuento_centavos')
     .where('organizacion_id', '=', organizacionId)
     .where('orden_id', '=', ordenId)
     .where('anulada_en', 'is', null)
-    .executeTakeFirst();
-  return BigInt(fila?.suma ?? '0');
+    .execute();
+  return lineas.reduce((suma, l) => suma + l.descuento_centavos, 0n);
 }
 
 /**
