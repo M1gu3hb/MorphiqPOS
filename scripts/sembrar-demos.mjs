@@ -41,6 +41,18 @@ for (const linea of (existsSync('.env') ? readFileSync('.env', 'utf8') : '').spl
 }
 process.env['MORPHIQPOS_DB_POOL_MAX'] ??= '3';
 
+// PAR-2.L8 · H-030 · Lo primero: a qué base entra. Esto BORRA catálogo, inventario y ventas de las
+// demos, así que pasa por la misma guarda que todo guion que abre una conexión (sólo la base local o
+// el maestro, nunca el pooler 6543 ni el proyecto de otro cliente) y se niega con un mensaje, no con
+// una traza. Sus banderas no cambian: la CI lo corre sin ellas.
+const { exigirBaseQueSePuedeTocar } = await import('./lib/lectura-segura.mjs');
+try {
+  exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']);
+} catch (error) {
+  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+
 const { obtenerDb } = await import('../packages/data/src/cliente.ts');
 const { comando } = await import('../packages/app/src/produccion.ts');
 const { resetearDemo } = await import('../packages/app/src/demostracion/index.ts');

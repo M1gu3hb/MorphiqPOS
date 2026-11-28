@@ -19,7 +19,11 @@ import { join } from 'node:path';
 
 import { argumento, cargarArchivoDeEntorno } from './lib/guion.mjs';
 import { columnasDeLaHuella, compararHuellas, tomarHuella } from './lib/huella.mjs';
-import { exigirBaseQueSePuedeTocar, nombraAlProyecto } from './lib/lectura-segura.mjs';
+import {
+  exigirBaseQueSePuedeTocar,
+  exigirConexionDirecta,
+  nombraAlProyecto,
+} from './lib/lectura-segura.mjs';
 
 const accion = process.argv[2];
 const lista = (nombre) =>
@@ -31,7 +35,7 @@ const lista = (nombre) =>
 export { nombraAlProyecto };
 
 export async function tomar(url, { salida, como = null, solo = [], excluir = [] }) {
-  // La conexión directa o la de sesión (nunca el pooler de la app, DP-D92) y nunca Confetti (L8).
+  // La conexión directa o la de sesión (nunca el pooler de la app, DP-D92) y nunca un proyecto de otro cliente (L8).
   exigirBaseQueSePuedeTocar(url);
   const requerir = createRequire(join(process.cwd(), 'packages', 'data', 'package.json'));
   const { Client } = requerir('pg');
@@ -71,13 +75,13 @@ export async function tomar(url, { salida, como = null, solo = [], excluir = [] 
 /** De qué base es la cadena, sin decir nada de la credencial: el proyecto, o el host. */
 export function deQueBase(url) {
   try {
-    const u = new URL(url);
-    const usuario = decodeURIComponent(u.username);
+    // El destino RESULTANTE, el que el driver usa (no el que a primera vista dice la URL).
+    const destino = exigirConexionDirecta(url);
     const ref =
-      /^db\.([a-z0-9]{20})\.supabase\.co$/.exec(u.hostname)?.[1] ??
-      /^[^.]+\.([a-z0-9]{20})$/.exec(usuario)?.[1];
+      /^db\.([a-z0-9]{20})\.supabase\.co$/.exec(destino.host)?.[1] ??
+      /^[^.]+\.([a-z0-9]{20})$/.exec(destino.usuario)?.[1];
     return ref === undefined
-      ? `la base ${u.pathname.slice(1) || '(por omisión)'} de ${u.hostname}`
+      ? `la base ${destino.baseDeDatos || '(por omisión)'} de ${destino.host}`
       : `el proyecto ${ref}`;
   } catch {
     return 'una base que no se pudo leer';

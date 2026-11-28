@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { PROYECTOS_AJENOS } from '../../packages/contracts/src/negocios/index.ts';
 import { exigirCopiaLocal } from './candado.ts';
 
 const COPIA = 'postgres://morphiqpos@localhost:5460/qa_dp18_sim';
@@ -65,5 +66,36 @@ describe('el candado del simulador', () => {
     expect(() => {
       exigirCopiaLocal({ databaseUrl: COPIA, entorno: { VERCEL_ENV: 'production' } });
     }).toThrow(/Vercel/);
+  });
+});
+
+describe('E-6 · el candado nombra a los proyectos ajenos, escritos como se escriban', () => {
+  const [CONFETTI = '', OTRO_CLIENTE = ''] = PROYECTOS_AJENOS;
+  const conPorCiento = (ref: string): string =>
+    ref.replace(/^./, (c) => `%${c.charCodeAt(0).toString(16)}`);
+
+  it.each([
+    ['el proyecto del otro cliente, de frente', `postgres://u@127.0.0.1:5432/qa_${OTRO_CLIENTE}`],
+    [
+      'el proyecto del otro cliente, en el usuario',
+      `postgres://postgres.${OTRO_CLIENTE}@127.0.0.1:5432/qa_x`,
+    ],
+    [
+      'el proyecto del otro cliente, en mayúsculas',
+      `postgres://postgres.${OTRO_CLIENTE.toUpperCase()}@127.0.0.1:5432/qa_x`,
+    ],
+    [
+      'el proyecto del otro cliente, con %xx',
+      `postgres://postgres.${conPorCiento(OTRO_CLIENTE)}@127.0.0.1:5432/qa_x`,
+    ],
+    ['Confetti, con %xx', `postgres://postgres.${conPorCiento(CONFETTI)}@127.0.0.1:5432/qa_x`],
+    [
+      'una codificación rota (lo ilegible cuenta como que sí)',
+      'postgres://postgres.%E0%A4%A@127.0.0.1:5432/qa_x',
+    ],
+  ])('aborta con %s', (_que, databaseUrl) => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl });
+    }).toThrow(/proyecto real/);
   });
 });

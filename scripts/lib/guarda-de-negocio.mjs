@@ -16,11 +16,12 @@
  *   5. Un negocio que ya opera (`operacion_desde` + una cuenta posterior, DP-21 · H1) no se deja en
  *      ceros ni se le purgan ventas con ningún guion; sólo `operacion-real --quitar` lo levanta.
  *   6. Cada guion declara a qué CLASE de negocio sirve: `demo` (las cinco de `DEMOS`), `real` (las
- *      cuatro de `NEGOCIOS_REALES`) o `nuevo` (el que se dio de alta y no está en ninguna lista, es
- *      decir, un cliente que aún arranca). La regla es POSITIVA: lo que no se declara, se niega. En
- *      el maestro todos son de alguien: no hay lista de «ajenos».
- *   7. La base: conexión directa o de sesión (nunca el pooler 6543) y nunca el proyecto de Confetti
- *      (`lectura-segura.mjs`).
+ *      cuatro de `NEGOCIOS_REALES`) o `nuevo` (SÓLO el declarado por ID en `NEGOCIOS_EN_ARRANQUE` o,
+ *      en una base local, con `--negocio-en-arranque <ID>`). Lo que no está en ninguna lista es
+ *      `desconocido` y se niega en todos los guiones, también en ensayo: la clase «nuevo» no se
+ *      deduce por descarte (H-031), así que una organización vieja de otro cliente no cae en ella.
+ *   7. La base: lista POSITIVA (la local o el proyecto del maestro por la conexión directa o de
+ *      sesión) y nunca el proyecto de otro cliente (`lectura-segura.mjs`, H-030).
  *
  * Aquí hay dos capas: la DECISIÓN (`evaluarGuarda`, pura, con pruebas) y el ARNÉS (`correrGuion`,
  * que lee la base, imprime y llama a la decisión). Ningún guion recibe un PIN por argumento.
@@ -28,7 +29,10 @@
 import { argumento, cargarArchivoDeEntorno, cargarEntorno } from './guion.mjs';
 import { exigirBaseQueSePuedeTocar } from './lectura-segura.mjs';
 
-export const CLASES_DE_NEGOCIO = ['demo', 'nuevo', 'real'];
+export const CLASES_DE_NEGOCIO = ['demo', 'nuevo', 'real', 'desconocido'];
+
+/** Los parámetros que no pueden venir dos veces: con dos valores, cuál manda sería un azar. */
+const NO_SE_REPITEN = ['org', 'negocio-id', 'persona', 'perfil', 'negocio-en-arranque', 'entorno'];
 
 /** Banderas que ya no existen o que llevarían un secreto: se niegan con su motivo. */
 const PROHIBIDAS = {
@@ -73,6 +77,9 @@ export function leerBanderas(argv) {
     confirmo: valores('confirmo'),
     negocioId: uno('negocio-id'),
     persona: uno('persona'),
+    perfil: uno('perfil'),
+    negocioEnArranque: uno('negocio-en-arranque'),
+    repetidas: NO_SE_REPITEN.filter((nombre) => valores(nombre).length > 1),
     entorno: uno('entorno'),
     ayuda: argv.includes('--ayuda'),
     prohibidas: argv.filter((texto) => Object.hasOwn(PROHIBIDAS, texto)),
@@ -89,11 +96,16 @@ const normalizar = (valor) =>
  * un slug de la lista con el ID de otro, o el ID de la lista con otro slug (renombrado), es una
  * incoherencia que se niega. Ante la duda, cuenta como real.
  *
+ * `nuevo` NO se deduce por descarte: sólo si el negocio está declarado por ID en
+ * `NEGOCIOS_EN_ARRANQUE` o si, y sólo en una base local, `declarado` (el `--negocio-en-arranque`)
+ * es su ID. Lo demás es `desconocido`.
+ *
  * @param {{ id: string, slug: string }} negocio
- * @param {{ DEMOS: readonly { id: string, slug: string }[], NEGOCIOS_REALES: readonly { id: string, slug: string }[] }} listas
- * @returns {{ clase: 'demo' | 'real' | 'nuevo', incoherencia: string | null }}
+ * @param {{ DEMOS: readonly { id: string, slug: string }[], NEGOCIOS_REALES: readonly { id: string, slug: string }[], NEGOCIOS_EN_ARRANQUE?: readonly { id: string, slug: string }[] }} listas
+ * @param {{ declarado?: string | null, baseLocal?: boolean }} [declaracion]
+ * @returns {{ clase: 'demo' | 'real' | 'nuevo' | 'desconocido', incoherencia: string | null }}
  */
-export function clasificarNegocio(negocio, listas) {
+export function clasificarNegocio(negocio, listas, declaracion = {}) {
   const id = normalizar(negocio.id);
   const slug = normalizar(negocio.slug);
   const buscar = (lista) => ({
@@ -102,6 +114,7 @@ export function clasificarNegocio(negocio, listas) {
   });
   const real = buscar(listas.NEGOCIOS_REALES);
   const demo = buscar(listas.DEMOS);
+  const arranque = buscar(listas.NEGOCIOS_EN_ARRANQUE ?? []);
   const enReal = real.porId !== null || real.porSlug !== null;
   const enDemo = demo.porId !== null || demo.porSlug !== null;
 
@@ -109,6 +122,7 @@ export function clasificarNegocio(negocio, listas) {
   for (const [clase, hallado] of [
     ['real', real],
     ['demo', demo],
+    ['en arranque', arranque],
   ]) {
     if (hallado.porId === null && hallado.porSlug !== null) {
       incoherencias.push(
@@ -122,7 +136,19 @@ export function clasificarNegocio(negocio, listas) {
     }
   }
   if (enReal && enDemo) incoherencias.push('está a la vez en la lista de reales y en la de demos');
-  const clase = enReal ? 'real' : enDemo ? 'demo' : 'nuevo';
+
+  const declarado = declaracion.declarado ?? null;
+  if (declarado !== null) {
+    if (declaracion.baseLocal !== true) {
+      incoherencias.push('--negocio-en-arranque sólo vale en una base local');
+    } else if (normalizar(declarado) !== id) {
+      incoherencias.push(`--negocio-en-arranque (${declarado}) no es el ID de «${negocio.slug}»`);
+    }
+  }
+  const declaradoValido =
+    declarado !== null && declaracion.baseLocal === true && normalizar(declarado) === id;
+  const enArranque = arranque.porId !== null || declaradoValido;
+  const clase = enReal ? 'real' : enDemo ? 'demo' : enArranque ? 'nuevo' : 'desconocido';
   return { clase, incoherencia: incoherencias.length === 0 ? null : incoherencias.join('; ') };
 }
 
@@ -151,14 +177,15 @@ export function textoDeUso(guion) {
 const NOMBRE_DE_CLASE = {
   real: 'un negocio REAL que cobra',
   demo: 'una demo',
-  nuevo: 'un negocio nuevo (aún no declarado en `packages/contracts/src/negocios`)',
+  nuevo: 'un negocio en arranque',
+  desconocido: 'un negocio que no está declarado en ninguna lista',
 };
 
 /**
  * LA DECISIÓN. Pura: recibe lo ya leído y dice si se puede y en qué modo.
  *
  * @param {{
- *   guion: { nombre: string, clases: readonly string[], destruyeDinero?: boolean, exigeNegocioId?: boolean, uso?: string },
+ *   guion: { nombre: string, clases: readonly string[], destruyeDinero?: boolean, exigeNegocioId?: boolean, exigeNegocioIdEnReal?: boolean, uso?: string },
  *   banderas: ReturnType<typeof leerBanderas>,
  *   negocio: { id: string, slug: string, nombre?: string } | null,
  *   clase: string,
@@ -173,6 +200,13 @@ export function evaluarGuarda({ guion, banderas, negocio, clase, incoherencia, o
     const detalle = banderas.prohibidas.map((b) => `${b}: ${PROHIBIDAS[b]}`).join('; ');
     return no('BANDERA_PROHIBIDA', `Bandera no admitida (${detalle}).`);
   }
+  if (banderas.repetidas.length > 0) {
+    return no(
+      'PARAMETRO_REPETIDO',
+      `Parámetro repetido (${banderas.repetidas.map((n) => `--${n}`).join(', ')}): se dice una sola vez, para que no ` +
+        'haya duda de a qué negocio va.',
+    );
+  }
   if (banderas.org === null || banderas.org === '') {
     return no(
       'FALTA_ORG',
@@ -186,6 +220,21 @@ export function evaluarGuarda({ guion, banderas, negocio, clase, incoherencia, o
     return no(
       'NEGOCIO_INCOHERENTE',
       `«${negocio.slug}» no cuadra con la lista de negocios del maestro (${incoherencia}). No se toca.`,
+    );
+  }
+  if (clase === 'desconocido') {
+    return no(
+      'NEGOCIO_DESCONOCIDO',
+      '«' +
+        negocio.slug +
+        '» (ID ' +
+        negocio.id +
+        ') no es una demo, ni uno de los negocios reales, ni está declarado en arranque: un guion no ' +
+        'toca lo que no sabe de quién es. Si de verdad es un cliente que está arrancando, se declara ' +
+        'por ID en NEGOCIOS_EN_ARRANQUE (packages/contracts/src/negocios) o, sólo en una base local, ' +
+        'con --negocio-en-arranque ' +
+        negocio.id +
+        '. No se toca.',
     );
   }
   if (!guion.clases.includes(clase)) {
@@ -219,7 +268,11 @@ export function evaluarGuarda({ guion, banderas, negocio, clase, incoherencia, o
       `--confirmo no coincide con «${negocio.slug}»: se escribe exactamente el slug del negocio al que va.`,
     );
   }
-  if (guion.destruyeDinero === true || guion.exigeNegocioId === true) {
+  if (
+    guion.destruyeDinero === true ||
+    guion.exigeNegocioId === true ||
+    (guion.exigeNegocioIdEnReal === true && clase === 'real')
+  ) {
     if (banderas.negocioId === null) {
       return no(
         'FALTA_NEGOCIO_ID',
@@ -237,16 +290,6 @@ export function evaluarGuarda({ guion, banderas, negocio, clase, incoherencia, o
     }
   }
   return { ok: true, aplicar: true };
-}
-
-/** La base de la que se habla, sin credencial: el host, el puerto y el nombre. */
-export function dondeEstaLaBase(cadena) {
-  try {
-    const url = new URL(cadena);
-    return `${url.hostname}:${url.port || '5432'}${url.pathname}`;
-  } catch {
-    return '(base ilegible)';
-  }
 }
 
 /** Las líneas con las que el guion dice a quién va a tocar, antes de escribir. */
@@ -280,23 +323,27 @@ export async function correrGuion(guion, trabajo, opciones = {}) {
       guion,
       banderas,
       negocio: { id: '', slug: banderas.org ?? '' },
-      clase: guion.clases[0] ?? 'nuevo',
+      clase: guion.clases[0] ?? 'desconocido',
       incoherencia: null,
       opera: false,
     });
     // Lo que se puede decidir sin leer la base (sin --org, banderas prohibidas) se dice ya.
-    if (!previo.ok && ['FALTA_ORG', 'BANDERA_PROHIBIDA'].includes(previo.codigo)) {
+    if (
+      !previo.ok &&
+      ['FALTA_ORG', 'BANDERA_PROHIBIDA', 'PARAMETRO_REPETIDO'].includes(previo.codigo)
+    ) {
       throw new ErrorDeGuarda(previo.codigo, previo.mensaje);
     }
     if (banderas.entorno !== null) cargarArchivoDeEntorno(banderas.entorno);
     else cargarEntorno();
-    const cadena = process.env['DATABASE_URL'] ?? '';
-    exigirBaseQueSePuedeTocar(cadena);
+    // A qué base entra, decidido ANTES de abrir una conexión y sobre el destino que el driver usaría.
+    const destino = exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']);
     // Nunca el proyecto vinculado del CLI: los guiones van a ESTA base y a ninguna otra.
     delete process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'];
 
     const listas = await import('../../packages/contracts/src/negocios/index.ts');
     const { obtenerDb, cerrarDb } = await import('../../packages/data/src/cliente.ts');
+    const { ErrorDominio } = await import('../../packages/contracts/src/errores/index.ts');
     const { exigirQueNoHayaOperacionReal } =
       await import('../../packages/app/src/mantenimiento/operacion-real.ts');
     cerrar = cerrarDb;
@@ -309,19 +356,22 @@ export async function correrGuion(guion, trabajo, opciones = {}) {
       .executeTakeFirst();
     const { clase, incoherencia } =
       negocio === undefined
-        ? { clase: 'nuevo', incoherencia: null }
-        : clasificarNegocio(negocio, listas);
-    const base = dondeEstaLaBase(cadena);
+        ? { clase: 'desconocido', incoherencia: null }
+        : clasificarNegocio(negocio, listas, {
+            declarado: banderas.negocioEnArranque,
+            baseLocal: destino.origen === 'local',
+          });
+    // Lo resultante (lo que el driver usa), sin credenciales.
+    const base = destino.etiqueta;
 
     let conteos = { ventas: 0, cajas: 0, personas: 0 };
     let opera = false;
     if (negocio !== undefined) {
       conteos = await contarLoQueTiene(db, negocio.id);
-      try {
-        await exigirQueNoHayaOperacionReal(db, negocio.id, new Date());
-      } catch {
-        opera = true;
-      }
+      opera = await operaYa(
+        () => exigirQueNoHayaOperacionReal(db, negocio.id, new Date()),
+        ErrorDominio,
+      );
     }
 
     const veredicto = evaluarGuarda({
@@ -369,6 +419,24 @@ export async function correrGuion(guion, trabajo, opciones = {}) {
     }
   } finally {
     if (cerrar !== null) await cerrar();
+  }
+}
+
+/**
+ * ¿El negocio ya opera? `exigirQueNoOpere` se niega con un error de DOMINIO cuando sí; cualquier otro
+ * error (una caída, un permiso) no es un «sí»: se propaga con su mensaje, para que quien corre el
+ * guion lea la causa y no un «ya opera» que no es verdad (R12).
+ *
+ * @param {() => Promise<void>} exigirQueNoOpere
+ * @param {new (...args: never[]) => Error} claseDeDominio
+ */
+export async function operaYa(exigirQueNoOpere, claseDeDominio) {
+  try {
+    await exigirQueNoOpere();
+    return false;
+  } catch (error) {
+    if (error instanceof claseDeDominio) return true;
+    throw error;
   }
 }
 

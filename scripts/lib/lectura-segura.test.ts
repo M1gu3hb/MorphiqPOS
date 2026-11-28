@@ -3,6 +3,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import {
+  PROYECTO_DEL_MAESTRO,
+  PROYECTOS_AJENOS,
+} from '../../packages/contracts/src/negocios/index.ts';
+
+import {
   exigirBaseQueSePuedeTocar,
   exigirConexionDirecta,
   leerEnSoloLectura,
@@ -38,7 +43,7 @@ describe('exigirConexionDirecta', () => {
       ).port,
     ).toBe('5432');
     expect(
-      exigirConexionDirecta('postgresql://postgres:x@db.ref.supabase.co:5432/postgres').hostname,
+      exigirConexionDirecta('postgresql://postgres:x@db.ref.supabase.co:5432/postgres').host,
     ).toBe('db.ref.supabase.co');
     expect(exigirConexionDirecta('postgres://u:p@localhost:5436/pruebas').port).toBe('5436');
   });
@@ -94,41 +99,220 @@ describe('los guiones del repo que leen una base real', () => {
   });
 });
 
-/** PAR-2.L8 · H-024 · La base que un guion que escribe puede tocar: ni el pooler ni Confetti. */
-describe('exigirBaseQueSePuedeTocar', () => {
-  const CONFETTI = 'ivqcxdpqxwjxfohiswqb';
+/**
+ * PAR-2.L8 · H-030 · LA GUARDA DE LA BASE ES POSITIVA.
+ *
+ * Sólo se toca la base local o el proyecto del maestro (conexión directa o de sesión). Todo lo demás
+ * se niega ANTES de conectar. Los proyectos ajenos se niegan además por nombre, donde sea que
+ * aparezcan: usuario, host, opciones, en mayúsculas o con `%xx`. La cadena se interpreta como lo
+ * hace el driver (`pg-connection-string`), no con `URL`: un `?port=` o un `?host=` mandan sobre el
+ * destino de la URL y la guarda tiene que verlo.
+ */
+const [CONFETTI = '', OTRO_CLIENTE = ''] = PROYECTOS_AJENOS;
+const MAESTRO = PROYECTO_DEL_MAESTRO;
+const SIN_ENTORNO: Readonly<Record<string, string | undefined>> = {};
 
-  it('rechaza el proyecto de Confetti, escrito de frente', () => {
-    expect(() =>
-      exigirBaseQueSePuedeTocar(`postgresql://postgres:x@db.${CONFETTI}.supabase.co:5432/postgres`),
-    ).toThrow(/Confetti/);
+/** `%xx` en la primera letra del ref y el resto en mayúsculas. */
+const escondido = (ref: string): string =>
+  ref.replace(/^./, (c) => `%${c.charCodeAt(0).toString(16)}`).toUpperCase();
+
+describe('exigirBaseQueSePuedeTocar · lo que se permite', () => {
+  it.each([
+    ['la local por 127.0.0.1', 'postgres://u:p@127.0.0.1:55433/par2_l8', '127.0.0.1', '55433'],
+    [
+      'la de la CI (localhost:5433)',
+      'postgres://u:p@localhost:5433/morphiqpos_pruebas',
+      'localhost',
+      '5433',
+    ],
+    ['la local por ::1', 'postgres://u:p@[::1]:5432/x', '[::1]', '5432'],
+    [
+      'la del maestro por la conexión directa',
+      `postgresql://postgres:x@db.${MAESTRO}.supabase.co:5432/postgres`,
+      `db.${MAESTRO}.supabase.co`,
+      '5432',
+    ],
+    [
+      'la del maestro por la de sesión',
+      `postgresql://postgres.${MAESTRO}:x@aws-0-us-east-2.pooler.supabase.com:5432/postgres`,
+      'aws-0-us-east-2.pooler.supabase.com',
+      '5432',
+    ],
+    [
+      'la local con sslmode y application_name (lo único que admite la consulta)',
+      'postgres://u:p@127.0.0.1:5432/x?sslmode=disable&application_name=guion',
+      '127.0.0.1',
+      '5432',
+    ],
+  ])('acepta %s', (_que, cadena, host, puerto) => {
+    const destino = exigirBaseQueSePuedeTocar(cadena, SIN_ENTORNO);
+    expect(destino.host).toBe(host);
+    expect(destino.port).toBe(puerto);
   });
 
-  it('rechaza el proyecto de Confetti escondido con %xx o en mayúsculas', () => {
-    const escondido = CONFETTI.replace('ivq', '%69vq').toUpperCase();
-    expect(() =>
+  it('dice la base resultante, sin credenciales', () => {
+    const destino = exigirBaseQueSePuedeTocar(
+      'postgres://yo:secreta@127.0.0.1:55433/par2_l8',
+      SIN_ENTORNO,
+    );
+    expect(destino.etiqueta).toBe('127.0.0.1:55433/par2_l8');
+    expect(JSON.stringify(destino)).not.toContain('secreta');
+  });
+
+  it('dice si es local o del maestro', () => {
+    expect(exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1:5432/x', SIN_ENTORNO).origen).toBe(
+      'local',
+    );
+    expect(
       exigirBaseQueSePuedeTocar(
-        `postgresql://postgres.${escondido}:x@aws.pooler.supabase.com:5432/postgres`,
-      ),
-    ).toThrow(/Confetti/);
+        `postgres://postgres:x@db.${MAESTRO}.supabase.co:5432/postgres`,
+        SIN_ENTORNO,
+      ).origen,
+    ).toBe('maestro');
+  });
+});
+
+describe('exigirBaseQueSePuedeTocar · los proyectos que no se tocan ni para leer', () => {
+  const casos = (ref: string): readonly (readonly [string, string])[] => [
+    [
+      'en el usuario de sesión',
+      `postgres://postgres.${ref}:x@aws-0-us-east-2.pooler.supabase.com:5432/postgres`,
+    ],
+    ['en el host directo', `postgres://postgres:x@db.${ref}.supabase.co:5432/postgres`],
+    [
+      'en un host con otro sufijo (nunca llegaría a conectar)',
+      `postgres://postgres:x@db.${ref}.supabase.co.invalid:5432/postgres`,
+    ],
+    ['en mayúsculas', `postgres://postgres.${ref.toUpperCase()}:x@h.invalid:5432/postgres`],
+    ['codificado con %xx', `postgres://postgres.${escondido(ref)}:x@h.invalid:5432/postgres`],
+    ['en las opciones', `postgres://postgres:x@127.0.0.1:5432/postgres?options=project%3D${ref}`],
+    ['en el nombre de la base', `postgres://postgres:x@127.0.0.1:5432/${ref}`],
+  ];
+
+  it.each(casos(OTRO_CLIENTE))('niega al proyecto del cliente %s', (_donde, cadena) => {
+    expect(() => exigirBaseQueSePuedeTocar(cadena, SIN_ENTORNO)).toThrow(/no se toca ni para leer/);
   });
 
-  it('rechaza una cadena con una codificación rota (lo ilegible cuenta como sí)', () => {
-    expect(() => exigirBaseQueSePuedeTocar('postgresql://u:p%ZZ@localhost:5432/x')).toThrow(
-      /Confetti|ilegible/,
+  it.each(casos(CONFETTI))('niega a Confetti %s', (_donde, cadena) => {
+    expect(() => exigirBaseQueSePuedeTocar(cadena, SIN_ENTORNO)).toThrow(/no se toca ni para leer/);
+  });
+
+  it('una codificación rota cuenta como que sí (lo ilegible falla cerrado)', () => {
+    expect(() =>
+      exigirBaseQueSePuedeTocar('postgresql://u:p%ZZ@localhost:5432/x', SIN_ENTORNO),
+    ).toThrow(/no se toca ni para leer|ilegible/);
+  });
+
+  it('también lo que llega por el entorno: PGUSER con el proyecto', () => {
+    expect(() =>
+      exigirBaseQueSePuedeTocar('postgres://127.0.0.1:5432/x', {
+        PGUSER: `postgres.${OTRO_CLIENTE}`,
+      }),
+    ).toThrow(/no se toca ni para leer/);
+  });
+});
+
+describe('exigirBaseQueSePuedeTocar · se niega todo lo que no está en la lista', () => {
+  const NO = /sólo se toca|no se toca/;
+
+  it.each([
+    [
+      'el pooler de transacción (6543)',
+      'postgres://u:p@aws-0-us-east-2.pooler.supabase.com:6543/postgres',
+    ],
+    ['el pooler de transacción en la base local', 'postgres://u:p@127.0.0.1:6543/x'],
+    ['el 6543 con ceros a la izquierda', 'postgres://u:p@127.0.0.1:06543/x'],
+    [
+      'un host inventado de Supabase',
+      'postgres://postgres:x@db.zzzzzzzzzzzzzzzzzzzz.supabase.co:5432/postgres',
+    ],
+    [
+      'un pooler con el usuario de otro proyecto',
+      'postgres://postgres.zzzzzzzzzzzzzzzzzzzz:x@aws-0-us-east-2.pooler.supabase.com:5432/postgres',
+    ],
+    [
+      'el pooler con el usuario sin proyecto',
+      'postgres://postgres:x@aws-0-us-east-2.pooler.supabase.com:5432/postgres',
+    ],
+    [
+      'el del maestro por un puerto que no es el 5432',
+      `postgres://postgres:x@db.${MAESTRO}.supabase.co:5433/postgres`,
+    ],
+    ['un host cualquiera', 'postgres://u:p@h.invalid:5432/x'],
+    ['un host que sólo empieza como uno local', 'postgres://u:p@127.0.0.1.invalid:5432/x'],
+    ['un socket de unix', 'postgres://u:p@%2Fvar%2Frun%2Fpostgresql:5432/x'],
+    ['una cadena sin host', 'postgres:///x'],
+    ['una cadena en forma de pares clave=valor', 'host=h.invalid port=5432 dbname=x'],
+  ])('niega %s', (_que, cadena) => {
+    expect(() => exigirBaseQueSePuedeTocar(cadena, SIN_ENTORNO)).toThrow(NO);
+  });
+
+  it('niega la cadena vacía y la que falta, diciendo que falta', () => {
+    expect(() => exigirBaseQueSePuedeTocar('', SIN_ENTORNO)).toThrow(/falta/);
+    expect(() => exigirBaseQueSePuedeTocar(undefined, SIN_ENTORNO)).toThrow(/falta/);
+  });
+
+  it('el mensaje dice qué sí se permite', () => {
+    expect(() => exigirBaseQueSePuedeTocar('postgres://u:p@h.invalid:5432/x', SIN_ENTORNO)).toThrow(
+      /127\.0\.0\.1[\s\S]*localhost[\s\S]*6543[\s\S]*db\.<proyecto>\.supabase\.co/,
+    );
+  });
+});
+
+describe('exigirBaseQueSePuedeTocar · los parámetros de la consulta mandan sobre la URL', () => {
+  const BASE = 'postgres://u:p@127.0.0.1:5432/par2_l8';
+
+  it.each([
+    ['?port=6543 (el driver entraría por el pooler)', `${BASE}?port=6543`],
+    ['?port=55433 (el driver entraría por otro puerto)', `${BASE}?port=55433`],
+    ['?host= (el driver entraría por otro host)', 'postgres://u:p@h.invalid:5432/x?host=127.0.0.1'],
+    ['?hostaddr=', `${BASE}?hostaddr=10.0.0.1`],
+    ['?service=', `${BASE}?service=otro`],
+    ['?options=', `${BASE}?options=-c%20search_path%3Dx`],
+    ['?user=', `${BASE}?user=postgres`],
+    ['?password=', `${BASE}?password=x`],
+    ['?database=', `${BASE}?database=otra`],
+    ['?sslcert= (el driver leería un archivo)', `${BASE}?sslcert=/etc/passwd`],
+    ['un parámetro cualquiera', `${BASE}?lo_que_sea=1`],
+    ['un ?port= detrás de un ?sslmode= válido', `${BASE}?sslmode=disable&port=6543`],
+    ['?PORT= en mayúsculas', `${BASE}?PORT=6543`],
+  ])('niega %s', (_que, cadena) => {
+    expect(() => exigirBaseQueSePuedeTocar(cadena, SIN_ENTORNO)).toThrow(
+      /parámetro|no se toca|sólo se toca/,
+    );
+  });
+});
+
+describe('exigirBaseQueSePuedeTocar · las variables PG* del entorno', () => {
+  it.each([
+    ['PGHOST sin host en la cadena', 'postgres://u:p@:5432/x', { PGHOST: 'h.invalid' }],
+    [
+      'PGPORT sin puerto en la cadena (el driver usaría el del entorno)',
+      'postgres://u:p@127.0.0.1/x',
+      { PGPORT: '6543' },
+    ],
+    [
+      'PGOPTIONS (puede llevar el proyecto al que enruta el pooler)',
+      'postgres://u:p@127.0.0.1:5432/x',
+      { PGOPTIONS: 'reference=otro' },
+    ],
+    ['PGSERVICE', 'postgres://u:p@127.0.0.1:5432/x', { PGSERVICE: 'otro' }],
+    ['PGHOSTADDR', 'postgres://u:p@127.0.0.1:5432/x', { PGHOSTADDR: '10.0.0.1' }],
+  ])('niega con %s', (_que, cadena, entorno) => {
+    expect(() => exigirBaseQueSePuedeTocar(cadena, entorno)).toThrow();
+  });
+
+  it('un PGPORT que cae en la lista sí vale si la cadena no trae puerto', () => {
+    expect(exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1/x', { PGPORT: '55433' }).port).toBe(
+      '55433',
     );
   });
 
-  it('también rechaza el pooler de transacción', () => {
-    expect(() => exigirBaseQueSePuedeTocar('postgresql://u:p@host.local:6543/x')).toThrow(/6543/);
-  });
-
-  it('acepta la base local y la de sesión de la compartida', () => {
-    expect(exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1:55433/par2_l8').port).toBe('55433');
-    expect(
-      exigirBaseQueSePuedeTocar(
-        'postgresql://postgres.wyqmzhliurwyxuyxznpb:x@aws.pooler.supabase.com:5432/postgres',
-      ).port,
-    ).toBe('5432');
+  it('con la cadena completa, PGHOST y PGPORT no la cambian', () => {
+    const destino = exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1:55433/x', {
+      PGHOST: 'h.invalid',
+      PGPORT: '6543',
+    });
+    expect(destino.etiqueta).toBe('127.0.0.1:55433/x');
   });
 });

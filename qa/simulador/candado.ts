@@ -10,6 +10,7 @@
  */
 
 import { PROYECTOS_INTOCABLES } from '../../packages/contracts/src/negocios/index.ts';
+import { nombraAlProyecto } from '../../scripts/lib/lectura-segura.mjs';
 
 /** Lo que el entorno agrega a una lista del candado: valores separados por comas, en minúsculas. */
 function delEntorno(nombre: string): readonly string[] {
@@ -61,9 +62,13 @@ function url(texto: string, que: string): URL {
   }
 }
 
+/**
+ * El proyecto real que la cadena nombra, escrito como se escriba: en mayúsculas o con `%xx` (el
+ * driver decodifica el usuario). Es la misma función que usan los guiones; una codificación rota no se
+ * puede leer y cuenta como que sí (falla cerrado).
+ */
 function nombraUnProyectoReal(texto: string): string | undefined {
-  const bajo = texto.toLowerCase();
-  return PROYECTOS_REALES.find((ref) => bajo.includes(ref));
+  return PROYECTOS_REALES.find((ref) => nombraAlProyecto(texto, ref));
 }
 
 /** Lanza si algo del destino no es la copia local. No devuelve nada: o pasa o aborta. */

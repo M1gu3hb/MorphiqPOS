@@ -5,6 +5,7 @@ import {
   clasificarNegocio,
   evaluarGuarda,
   leerBanderas,
+  operaYa,
   // @ts-expect-error el módulo es un .mjs sin tipos (como el resto de `scripts/lib`).
 } from './guarda-de-negocio.mjs';
 
@@ -23,6 +24,11 @@ interface Negocio {
 interface Listas {
   readonly DEMOS: readonly Negocio[];
   readonly NEGOCIOS_REALES: readonly Negocio[];
+  readonly NEGOCIOS_EN_ARRANQUE: readonly Negocio[];
+}
+interface Declaracion {
+  readonly declarado?: string | null;
+  readonly baseLocal?: boolean;
 }
 interface Banderas {
   org: string | null;
@@ -31,6 +37,9 @@ interface Banderas {
   confirmo: string[];
   negocioId: string | null;
   persona: string | null;
+  perfil: string | null;
+  negocioEnArranque: string | null;
+  repetidas: string[];
   entorno: string | null;
   ayuda: boolean;
   prohibidas: string[];
@@ -40,6 +49,7 @@ interface Guion {
   readonly clases: readonly string[];
   readonly destruyeDinero?: boolean;
   readonly exigeNegocioId?: boolean;
+  readonly exigeNegocioIdEnReal?: boolean;
 }
 type Veredicto = { ok: true; aplicar: boolean } | { ok: false; codigo: string; mensaje: string };
 
@@ -47,6 +57,7 @@ const leer = leerBanderas as (argv: string[]) => Banderas;
 const clasificar = clasificarNegocio as (
   negocio: Negocio,
   listas: Listas,
+  declaracion?: Declaracion,
 ) => { clase: string; incoherencia: string | null };
 const evaluar = evaluarGuarda as (entrada: {
   guion: Guion;
@@ -63,8 +74,10 @@ const LISTAS: Listas = {
     { id: 'aefc918b-5303-4ae7-a1b1-7c8e03105852', slug: 'mh-restaurante' },
     { id: '10000000-0000-4000-8000-000000000003', slug: 'demo-cafe-jacaranda' },
   ],
+  NEGOCIOS_EN_ARRANQUE: [{ id: '99999999-0000-4000-8000-000000000009', slug: 'cliente-nuevo' }],
 };
 const ID_NUEVO = '99999999-0000-4000-8000-000000000009';
+const ID_SUELTO = '88888888-0000-4000-8000-000000000008';
 
 const DESTRUCTIVO: Guion = {
   nombre: 'dejar-en-ceros',
@@ -77,10 +90,12 @@ function veredicto(
   guion: Guion,
   argv: string[],
   negocio: Negocio | null,
-  extra: { opera?: boolean } = {},
+  extra: { opera?: boolean } & Declaracion = {},
 ): Veredicto {
   const clasificado =
-    negocio === null ? { clase: 'nuevo', incoherencia: null } : clasificar(negocio, LISTAS);
+    negocio === null
+      ? { clase: 'desconocido', incoherencia: null }
+      : clasificar(negocio, LISTAS, extra);
   return evaluar({
     guion,
     banderas: leer(argv),
@@ -92,6 +107,8 @@ function veredicto(
 }
 
 const NUEVO: Negocio = { id: ID_NUEVO, slug: 'cliente-nuevo' };
+/** Una organización que no está en ninguna lista: la que quedó de un cliente anterior, por ejemplo. */
+const SUELTO: Negocio = { id: ID_SUELTO, slug: 'organizacion-vieja' };
 const DEMO: Negocio = LISTAS.DEMOS[0]!;
 const REAL: Negocio = LISTAS.NEGOCIOS_REALES[0]!;
 
@@ -142,8 +159,53 @@ describe('clasificarNegocio', () => {
     expect(r.incoherencia).not.toBeNull();
   });
 
-  it('expone las tres clases', () => {
-    expect([...(CLASES_DE_NEGOCIO as readonly string[])].sort()).toEqual(['demo', 'nuevo', 'real']);
+  it('expone las clases, con la de lo que no se conoce', () => {
+    expect([...(CLASES_DE_NEGOCIO as readonly string[])].sort()).toEqual([
+      'demo',
+      'desconocido',
+      'nuevo',
+      'real',
+    ]);
+  });
+
+  it('H-031 · lo que no está en ninguna lista es DESCONOCIDO, no nuevo', () => {
+    expect(clasificar(SUELTO, LISTAS).clase).toBe('desconocido');
+    expect(clasificar(SUELTO, LISTAS, { baseLocal: true }).clase).toBe('desconocido');
+  });
+
+  it('H-031 · «nuevo» sólo si se declaró por ID en NEGOCIOS_EN_ARRANQUE', () => {
+    expect(clasificar(NUEVO, LISTAS).clase).toBe('nuevo');
+    const sinLista = { ...LISTAS, NEGOCIOS_EN_ARRANQUE: [] };
+    expect(clasificar(NUEVO, sinLista).clase).toBe('desconocido');
+  });
+
+  it('H-031 · el ID declarado cuenta aunque cambien las mayúsculas', () => {
+    const r = clasificar({ ...NUEVO, id: ID_NUEVO.toUpperCase() }, LISTAS);
+    expect(r.clase).toBe('nuevo');
+  });
+
+  it('H-031 · --negocio-en-arranque <ID> lo vuelve nuevo sólo en una base local', () => {
+    const local = clasificar(SUELTO, LISTAS, { declarado: ID_SUELTO, baseLocal: true });
+    expect(local).toEqual({ clase: 'nuevo', incoherencia: null });
+    const ajena = clasificar(SUELTO, LISTAS, { declarado: ID_SUELTO, baseLocal: false });
+    expect(ajena.clase).not.toBe('nuevo');
+    expect(ajena.incoherencia).toMatch(/base local/);
+  });
+
+  it('H-031 · --negocio-en-arranque con el ID de otro negocio no declara nada', () => {
+    const r = clasificar(SUELTO, LISTAS, { declarado: ID_NUEVO, baseLocal: true });
+    expect(r.clase).not.toBe('nuevo');
+    expect(r.incoherencia).toMatch(/--negocio-en-arranque/);
+  });
+
+  it('H-031 · --negocio-en-arranque no vuelve «nuevo» a un real ni a una demo', () => {
+    expect(clasificar(REAL, LISTAS, { declarado: REAL.id, baseLocal: true }).clase).toBe('real');
+    expect(clasificar(DEMO, LISTAS, { declarado: DEMO.id, baseLocal: true }).clase).toBe('demo');
+  });
+
+  it('el ID y el slug de las listas se comparan sin importar mayúsculas (M10)', () => {
+    const r = clasificar({ id: REAL.id.toUpperCase(), slug: REAL.slug.toUpperCase() }, LISTAS);
+    expect(r).toEqual({ clase: 'real', incoherencia: null });
   });
 });
 
@@ -246,7 +308,7 @@ describe('evaluarGuarda · quién es el negocio', () => {
       guion: SUAVE,
       banderas: leer(['--org', 'no-existe']),
       negocio: null,
-      clase: 'nuevo',
+      clase: 'desconocido',
       incoherencia: null,
       opera: false,
     });
@@ -302,5 +364,174 @@ describe('evaluarGuarda · lo que borra dinero', () => {
   it('exigeNegocioId lo pide sin que el guion borre dinero (quitar el bloqueo)', () => {
     const quitar: Guion = { nombre: 'operacion-real', clases: ['nuevo'], exigeNegocioId: true };
     expect(veredicto(quitar, base, NUEVO)).toMatchObject({ ok: false, codigo: 'FALTA_NEGOCIO_ID' });
+  });
+});
+
+/** Las clases que declara cada uno de los siete guiones (se leen de sus `GUION`; aquí, sus formas). */
+const LOS_SIETE: readonly Guion[] = [
+  { nombre: 'configurar-produccion', clases: ['demo', 'nuevo'] },
+  { nombre: 'dejar-en-ceros', clases: ['demo', 'nuevo'], destruyeDinero: true },
+  { nombre: 'dia-cero', clases: ['demo', 'nuevo'], destruyeDinero: true },
+  { nombre: 'limpiar-ventas-de-prueba', clases: ['demo', 'nuevo'], destruyeDinero: true },
+  { nombre: 'marcar-plataforma', clases: ['demo', 'nuevo', 'real'], exigeNegocioIdEnReal: true },
+  { nombre: 'operacion-real', clases: ['demo', 'nuevo', 'real'] },
+  { nombre: 'renombrar-aparatos', clases: ['demo', 'nuevo', 'real'], exigeNegocioIdEnReal: true },
+];
+
+describe('H-031 · evaluarGuarda · un negocio desconocido se niega en los siete guiones', () => {
+  it.each(LOS_SIETE)('$nombre · en ensayo', (guion) => {
+    const v = veredicto(guion, ['--org', SUELTO.slug], SUELTO);
+    expect(v).toMatchObject({ ok: false, codigo: 'NEGOCIO_DESCONOCIDO' });
+  });
+
+  it.each(LOS_SIETE)('$nombre · aplicando con todo en regla', (guion) => {
+    const completo = [
+      '--org',
+      SUELTO.slug,
+      '--aplicar',
+      '--confirmo',
+      SUELTO.slug,
+      '--negocio-id',
+      SUELTO.id,
+    ];
+    const v = veredicto(guion, completo, SUELTO);
+    expect(v).toMatchObject({ ok: false, codigo: 'NEGOCIO_DESCONOCIDO' });
+  });
+
+  it('el mensaje dice cómo se declara', () => {
+    const v = veredicto(LOS_SIETE[1]!, ['--org', SUELTO.slug], SUELTO);
+    expect(v.ok).toBe(false);
+    if (!v.ok) {
+      expect(v.mensaje).toMatch(/NEGOCIOS_EN_ARRANQUE/);
+      expect(v.mensaje).toMatch(/--negocio-en-arranque/);
+      expect(v.mensaje).toContain(SUELTO.id);
+    }
+  });
+
+  it('declarado en arranque y en base local, se sirve', () => {
+    const v = veredicto(LOS_SIETE[1]!, ['--org', SUELTO.slug], SUELTO, {
+      declarado: SUELTO.id,
+      baseLocal: true,
+    });
+    expect(v).toEqual({ ok: true, aplicar: false });
+  });
+
+  it('declarado en arranque fuera de una base local, se niega por incoherente', () => {
+    const v = veredicto(LOS_SIETE[1]!, ['--org', SUELTO.slug], SUELTO, {
+      declarado: SUELTO.id,
+      baseLocal: false,
+    });
+    expect(v).toMatchObject({ ok: false, codigo: 'NEGOCIO_INCOHERENTE' });
+  });
+});
+
+describe('H-5 · lo que se escribe sobre un negocio real exige además --negocio-id', () => {
+  const suave: Guion = {
+    nombre: 'marcar-plataforma',
+    clases: ['demo', 'nuevo', 'real'],
+    exigeNegocioIdEnReal: true,
+  };
+  const sobreReal = ['--org', REAL.slug, '--aplicar', '--confirmo', REAL.slug];
+
+  it('sobre un real, sin --negocio-id se niega', () => {
+    expect(veredicto(suave, sobreReal, REAL)).toMatchObject({
+      ok: false,
+      codigo: 'FALTA_NEGOCIO_ID',
+    });
+  });
+
+  it('sobre un real, con su --negocio-id se sirve', () => {
+    expect(veredicto(suave, [...sobreReal, '--negocio-id', REAL.id], REAL)).toEqual({
+      ok: true,
+      aplicar: true,
+    });
+  });
+
+  it('sobre un negocio que no es real no lo pide', () => {
+    const nuevo = ['--org', NUEVO.slug, '--aplicar', '--confirmo', NUEVO.slug];
+    expect(veredicto(suave, nuevo, NUEVO)).toEqual({ ok: true, aplicar: true });
+  });
+});
+
+describe('H-8 · un parámetro repetido se rechaza', () => {
+  it.each([
+    ['--org', ['--org', 'a', '--org', 'b']],
+    ['--org idéntico', ['--org', 'a', '--org', 'a']],
+    ['--negocio-id', ['--org', 'a', '--negocio-id', ID_NUEVO, '--negocio-id', REAL.id]],
+    ['--persona', ['--org', 'a', '--persona', 'X', '--persona', 'Y']],
+    ['--perfil', ['--org', 'a', '--perfil', 'p.json', '--perfil', 'q.json']],
+    [
+      '--negocio-en-arranque',
+      ['--org', 'a', '--negocio-en-arranque', ID_NUEVO, '--negocio-en-arranque', REAL.id],
+    ],
+  ])('%s', (nombre, argv) => {
+    const banderas = leer(argv as string[]);
+    expect(banderas.repetidas).toContain(String(nombre).split(' ')[0]!.replace('--', ''));
+    const v = evaluar({
+      guion: LOS_SIETE[1]!,
+      banderas,
+      negocio: NUEVO,
+      clase: 'nuevo',
+      incoherencia: null,
+      opera: false,
+    });
+    expect(v).toMatchObject({ ok: false, codigo: 'PARAMETRO_REPETIDO' });
+  });
+
+  it('un --confirmo repetido y distinto se niega (el repetido idéntico se tolera)', () => {
+    const base = ['--org', 'cliente-nuevo', '--aplicar'];
+    expect(
+      veredicto(SUAVE, [...base, '--confirmo', 'cliente-nuevo', '--confirmo', 'otro'], NUEVO),
+    ).toMatchObject({ ok: false, codigo: 'CONFIRMO_NO_COINCIDE' });
+    expect(
+      veredicto(
+        SUAVE,
+        [...base, '--confirmo', 'cliente-nuevo', '--confirmo', 'cliente-nuevo'],
+        NUEVO,
+      ),
+    ).toEqual({ ok: true, aplicar: true });
+  });
+
+  it('--negocio-en-arranque se lee como bandera', () => {
+    expect(leer(['--org', 'a', '--negocio-en-arranque', ID_NUEVO]).negocioEnArranque).toBe(
+      ID_NUEVO,
+    );
+    expect(leer(['--org', 'a']).negocioEnArranque).toBeNull();
+  });
+});
+
+describe('M8 · --org vacío se rechaza en la decisión, no sólo porque la base no lo halle', () => {
+  it('con un negocio ya leído y --org vacío, FALTA_ORG', () => {
+    const v = evaluar({
+      guion: SUAVE,
+      banderas: leer(['--org', '']),
+      negocio: NUEVO,
+      clase: 'nuevo',
+      incoherencia: null,
+      opera: false,
+    });
+    expect(v).toMatchObject({ ok: false, codigo: 'FALTA_ORG' });
+  });
+});
+
+describe('H4 · «ya opera» distingue el error de dominio de cualquier otro', () => {
+  class ErrorDeDominioDePrueba extends Error {}
+  const opera = operaYa as (
+    exigirQueNoOpere: () => Promise<void>,
+    claseDeDominio: new (...args: never[]) => Error,
+  ) => Promise<boolean>;
+
+  it('si la consulta no se niega, no opera', async () => {
+    await expect(opera(() => Promise.resolve(), ErrorDeDominioDePrueba)).resolves.toBe(false);
+  });
+
+  it('si la consulta se niega con el error de dominio, opera', async () => {
+    const niega = () => Promise.reject(new ErrorDeDominioDePrueba('ya opera'));
+    await expect(opera(niega, ErrorDeDominioDePrueba)).resolves.toBe(true);
+  });
+
+  it('cualquier otro error (una caída, un permiso) se propaga con su mensaje: no es «ya opera»', async () => {
+    const cae = () => Promise.reject(new Error('connection terminated'));
+    await expect(opera(cae, ErrorDeDominioDePrueba)).rejects.toThrow('connection terminated');
   });
 });

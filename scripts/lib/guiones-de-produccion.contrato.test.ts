@@ -39,13 +39,39 @@ const CON_GUARDA = [
 ] as const;
 
 /**
- * Los que ejecutan comandos de la aplicación y NO usan la guarda, con su razón. Una entrada nueva aquí
- * es una decisión que se explica.
+ * Los que ejecutan comandos de la aplicación y NO usan la guarda de negocio (`--org`, `--confirmo`…),
+ * con su razón. Una entrada nueva aquí es una decisión que se explica. Todos pasan, eso sí, por la guarda
+ * de la BASE (`exigirBaseQueSePuedeTocar`, más abajo).
  */
 const EXENTOS: Readonly<Record<string, string>> = {
   'sembrar-demos.mjs':
     'repone las demos con `resetear_demo` y sólo acepta lo que está en DEMOS por ID (exigirDemo); la CI lo corre sin banderas',
 };
+
+/** Los guiones que abren una conexión por su cuenta y por eso llaman a la guarda de la base. */
+const CON_GUARDA_DE_BASE = [
+  'exportar-negocio.mjs',
+  'importar-negocio.mjs',
+  'huella-de-negocios.mjs',
+  'sembrar-demos.mjs',
+] as const;
+
+/**
+ * Los que tocan una base y NO pasan por `exigirBaseQueSePuedeTocar`, con su razón: arman ellos mismos
+ * una URL que sólo puede ser local, o leen por `huella-de-negocios` (que sí la usa).
+ */
+const BASE_PROPIA: Readonly<Record<string, string>> = {
+  'base-desechable.mjs':
+    'levanta su propio contenedor y arma una URL localhost; no lee DATABASE_URL',
+  'demo-local.mjs': 'se niega si el host no es localhost o 127.0.0.1; no lee DATABASE_URL del .env',
+  'paridad-laptop.mjs': 'lee la base por huella-de-negocios (tomar), que usa la guarda de la base',
+  'verificar-mutaciones-backend.mjs': 'trabaja sobre un Postgres que él mismo levanta en 127.0.0.1',
+};
+
+const ABRE_CONEXION = /new Client\(|new Pool\(|obtenerDb|produccion\.ts/;
+const QUE_ABREN_CONEXION = readdirSync(SCRIPTS)
+  .filter((f) => f.endsWith('.mjs') && !f.startsWith('verificar-'))
+  .filter((f) => ABRE_CONEXION.test(codigo(leer(f))));
 
 const ESCRITORES_DE_BASE = readdirSync(SCRIPTS)
   .filter((f) => f.endsWith('.mjs') && !f.startsWith('verificar-'))
@@ -72,7 +98,7 @@ describe('todo guion que ejecuta comandos de la aplicación pasa por la guarda',
         expect(limpio).not.toMatch(/--org', *'/);
       });
 
-      it('no trae nada de Don Poncho: ni su slug, ni «DP», ni su lista de ajenos', () => {
+      it('no trae nada de otro cliente: ni su slug, ni su prefijo, ni su lista de ajenos', () => {
         expect(limpio).not.toMatch(/don-poncho/i);
         expect(limpio).not.toMatch(/['"«]DP['"»]/);
         expect(limpio).not.toMatch(/negocioAjeno|NEGOCIOS_DE_PRUEBA/);
@@ -129,7 +155,27 @@ describe('todo guion que ejecuta comandos de la aplicación pasa por la guarda',
 });
 
 describe('la guarda de la base se comparte', () => {
-  it('la guarda y la mudanza usan `exigirBaseQueSePuedeTocar` (pooler y Confetti)', () => {
+  it('todo guion que abre una conexión pasa por la guarda de la base, o dice por qué no', () => {
+    const conocidos = new Set<string>([
+      ...CON_GUARDA,
+      ...CON_GUARDA_DE_BASE,
+      ...Object.keys(BASE_PROPIA),
+    ]);
+    expect(QUE_ABREN_CONEXION.filter((f) => !conocidos.has(f))).toEqual([]);
+  });
+
+  it.each(CON_GUARDA_DE_BASE)(
+    '%s llama a `exigirBaseQueSePuedeTocar` antes de conectar',
+    (guion) => {
+      const limpio = codigo(leer(guion));
+      const guarda = limpio.search(/exigirBaseQueSePuedeTocar\(/);
+      const conecta = limpio.search(/new Client\(|obtenerDb\(|cliente\.ts/);
+      expect(guarda).toBeGreaterThanOrEqual(0);
+      expect(guarda).toBeLessThan(conecta);
+    },
+  );
+
+  it('la guarda y la mudanza usan `exigirBaseQueSePuedeTocar` (lista positiva y proyectos ajenos)', () => {
     for (const archivo of [
       ['lib', 'guarda-de-negocio.mjs'],
       ['exportar-negocio.mjs'],
@@ -147,7 +193,7 @@ describe('la guarda de la base se comparte', () => {
   });
 });
 
-describe('el menú de Don Poncho no se quedó sin guiones', () => {
+describe('el menú del heredado de un cliente no se quedó sin guiones', () => {
   it('no hay librerías de menú sueltas: eran de su carta', () => {
     const lib = readdirSync(join(SCRIPTS, 'lib'));
     for (const huerfano of ['plan-del-menu.mjs', 'leer-el-menu.mjs', 'menu-de-la-hoja.mjs']) {
