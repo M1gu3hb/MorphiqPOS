@@ -57,6 +57,12 @@ export interface RenglonSugerido {
   /** Lo que cuesta UNA unidad base. De aquí salen los dos importes. */
   readonly costoUnitarioCentavos: string;
   /**
+   * El mismo costo, EXACTO, en diezmilésimas de centavo (`costo_exacto_dmc`, migración 195): la
+   * leche a 2.4 ¢ el ml es «24000» aunque `costoUnitarioCentavos` diga «2». Contra este se compara
+   * lo que cuesta ahora, para que comprar al mismo precio no diga «subió».
+   */
+  readonly costoExactoDmc: string;
+  /**
    * A cuánto se vende UNA unidad base hoy, o nulo si el insumo no tiene producto de venta
    * (C.10 de la 2.4). Con él, la entrada dice «subió 5.2 %, véndelo a $48 en vez de $46»
    * conservando el margen; sin él no se inventa uno.
@@ -155,6 +161,7 @@ export const sugerenciaDePedido = definirComando<
           'unidad_compra_default as unidadCompra',
           'cantidad_por_compra_default as factorCompra',
           'costo_unitario_centavos as costoUnitario',
+          'costo_exacto_dmc as costoExacto',
           'producto_id as productoId',
         ])
         .where('organizacion_id', '=', organizacionId)
@@ -299,6 +306,7 @@ export const sugerenciaDePedido = definirComando<
         insumoId: articulo.id,
         nombre: articulo.nombre,
         costoUnitarioCentavos: costo.toString(),
+        costoExactoDmc: articulo.costoExacto.toString(),
         precioVentaCentavos: precioPorInsumo.get(articulo.id)?.toString() ?? null,
         importeCentavos: importe.toString(),
         dormidoCentavos: dormido.toString(),

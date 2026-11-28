@@ -29,8 +29,8 @@ describe('Entradas entrega el costo anterior sin tocarlo', () => {
   });
 
   it('el renglón del sugerido pasa por costoAnteriorDelSugerido, tal cual', () => {
-    expect(LINEAS).toContain(
-      'costoAnteriorDmc: costoAnteriorDelSugerido(renglon.costoUnitarioCentavos),',
+    expect(CODIGO).toMatch(
+      /costoAnteriorDmc:\s*costoAnteriorDelSugerido\(\s*renglon\.costoUnitarioCentavos,\s*renglon\.costoExactoDmc,?\s*\)/,
     );
   });
 

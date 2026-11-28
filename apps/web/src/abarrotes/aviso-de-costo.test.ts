@@ -139,6 +139,19 @@ describe('el costo anterior que llega a la nota, en diezmilésimas', () => {
     expect(costoAnteriorDelSugerido('0')).toBe(0n);
   });
 
+  it('H-020 · del sugerido: con el costo exacto que sirve el comando, leche a 2.4 ¢ no «sube»', () => {
+    // El comando sirve «2» (redondeado) y «24000» (exacto): se compara contra el exacto.
+    const anterior = costoAnteriorDelSugerido('2', '24000');
+    expect(anterior).toBe(24_000n);
+    expect(avisoDeCosto(renglon({ costoAnteriorDmc: anterior }))).toBeNull();
+  });
+
+  it('H-020 · del sugerido: sin el exacto (servidor viejo) se usa el de centavos, como antes', () => {
+    expect(costoAnteriorDelSugerido('2')).toBe(20_000n);
+    expect(costoAnteriorDelSugerido('2', undefined)).toBe(20_000n);
+    expect(costoAnteriorDelSugerido('2', 'no es un entero')).toBe(20_000n);
+  });
+
   it('del sugerido: lo que no es un entero es nulo', () => {
     expect(costoAnteriorDelSugerido('2.5')).toBeNull();
     expect(costoAnteriorDelSugerido('')).toBeNull();

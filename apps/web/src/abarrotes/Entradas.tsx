@@ -124,6 +124,8 @@ export interface RenglonSugerido {
   readonly nombre: string;
   /** Lo que cuesta UNA unidad base: es el costo anterior de la nota. */
   readonly costoUnitarioCentavos: string;
+  /** El mismo costo, exacto, en diezmilésimas de centavo; un servidor viejo no lo manda. */
+  readonly costoExactoDmc?: string;
   /** A cuánto se vende una unidad base hoy; `null` si el insumo no tiene producto. */
   readonly precioVentaCentavos: string | null;
   readonly existenciaBase: string;
@@ -737,7 +739,10 @@ export function Entradas({ proveedoresIniciales, hoy }: EntradasProps) {
         costoTotal: '',
         caducaEl: '',
         // Lo que costaba una unidad base: contra esto se mide si subió.
-        costoAnteriorDmc: costoAnteriorDelSugerido(renglon.costoUnitarioCentavos),
+        costoAnteriorDmc: costoAnteriorDelSugerido(
+          renglon.costoUnitarioCentavos,
+          renglon.costoExactoDmc,
+        ),
         precioVentaCentavos:
           renglon.precioVentaCentavos === null
             ? null
