@@ -1,3 +1,5 @@
+import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
+
 /**
  * El estado de cuenta en TEXTO, que es lo que se manda por WhatsApp (F-612; C.10 de la
  * 2.4): cada documento con su saldo y cuándo venció, el total y lo vencido.
@@ -30,11 +32,13 @@ export function estadoEnTexto(
   nombre: string,
   estado: EstadoParaMandar,
   enTexto: (centavos: number) => string,
+  config: ConFolios | null = null,
 ): string {
   return [
     `Estado de cuenta de ${nombre}`,
     ...estado.renglones.map(
-      (r) => `${r.folio} · ${enTexto(Number(r.saldoCentavos))} · ${vencimiento(r.diasVencidos)}`,
+      (r) =>
+        `${folioVisible(null, r.folio, config)} · ${enTexto(Number(r.saldoCentavos))} · ${vencimiento(r.diasVencidos)}`,
     ),
     `Total: ${enTexto(Number(estado.totalCentavos))}`,
     `Vencido: ${enTexto(Number(estado.vencidoCentavos))}`,

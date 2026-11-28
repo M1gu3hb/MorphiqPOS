@@ -16,6 +16,8 @@ import { useEffect, useState } from 'react';
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible } from '@morphiqpos/domain/venta';
 
 import { buscar, normalizar, type MaterialDeMostrador } from './buscar-material.ts';
 import {
@@ -182,6 +184,7 @@ export function SurtirLista({
   readonly alCerrar: () => void;
 }) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const [renglones, setRenglones] = useState<readonly RenglonDeLista[] | null>(null);
   const [catalogo, setCatalogo] = useState<readonly MaterialDeMostrador[]>([]);
   const [capturas, setCapturas] = useState<Readonly<Record<string, CapturaDeRenglon>>>({});
@@ -220,7 +223,7 @@ export function SurtirLista({
   const encabezado = (
     <div className="flex items-start justify-between gap-(--espacio-2)">
       <h2 id="surtir-lista" className="font-semibold">
-        Surtir la {lista.folio} · {lista.cliente}
+        Surtir la {folioVisible(null, lista.folio, config)} · {lista.cliente}
       </h2>
       <Button type="button" size="sm" variant="ghost" onClick={alCerrar}>
         Cerrar

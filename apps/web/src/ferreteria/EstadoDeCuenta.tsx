@@ -15,6 +15,9 @@ import { useEffect, useState } from 'react';
 
 import { ErrorApi, invocarComando } from '~/cliente/api';
 
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible } from '@morphiqpos/domain/venta';
+
 import { estadoEnTexto, vencimiento, whatsappDe } from './cuenta-del-cliente.ts';
 
 /**
@@ -55,6 +58,7 @@ export function EstadoDeCuenta({
   readonly nombre: string;
   readonly telefono: string | null;
 }) {
+  const config = useFoliosDelNegocio();
   const [estado, setEstado] = useState<Estado | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
 
@@ -79,7 +83,7 @@ export function EstadoDeCuenta({
     {
       clave: 'folio',
       titulo: 'Folio',
-      celda: (r) => <span className="font-numeros">{r.folio}</span>,
+      celda: (r) => <span className="font-numeros">{folioVisible(null, r.folio, config)}</span>,
     },
     {
       clave: 'vence',
@@ -140,7 +144,7 @@ export function EstadoDeCuenta({
       {estado.renglones.length > 0 && (
         <Button asChild variant="outline" size="sm">
           <a
-            href={`https://wa.me/${aWhatsapp}?text=${encodeURIComponent(estadoEnTexto(nombre, estado, (c) => dineroEnTexto(c)))}`}
+            href={`https://wa.me/${aWhatsapp}?text=${encodeURIComponent(estadoEnTexto(nombre, estado, (c) => dineroEnTexto(c), config))}`}
             target="_blank"
             rel="noopener noreferrer"
           >

@@ -108,6 +108,8 @@ import { flushSync } from 'react-dom';
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
 
 import { whatsappDe } from './cuenta-del-cliente.ts';
 import { EstadoDeCuenta } from './EstadoDeCuenta.tsx';
@@ -292,10 +294,12 @@ function porAntiguedad(a: DocumentoPorCobrar, b: DocumentoPorCobrar): number {
 
 /** La remisión del puente en la forma de la pantalla: el saldo en centavos, y sus días. */
 function aDocumento(remision: RemisionDelPuente, ahora: number): DocumentoPorCobrar {
+  // El folio viaja tal como se guardó; la lista lo viste al pintarlo.
+  const { folio } = remision;
   const entrega = instanteDe(remision.entregada_en);
   return {
     id: remision.id,
-    folio: remision.folio,
+    folio,
     obra_nombre: remision.obra_nombre,
     saldo_documento_centavos: centavosDe(
       'Remision',
@@ -667,6 +671,7 @@ function columnasDeCartera({
 function columnasDeDocumentos(
   elegidos: readonly string[],
   alCambiar: (ids: readonly string[]) => void,
+  config: ConFolios | null,
 ): readonly ColumnaDeTabla<DocumentoPorCobrar>[] {
   return [
     {
@@ -684,7 +689,9 @@ function columnasDeDocumentos(
             }}
           />
           <label htmlFor={`doc-${doc.id}`} className="flex min-w-0 cursor-pointer flex-col">
-            <span className="font-medium">{doc.folio ?? 'Sin folio'}</span>
+            <span className="font-medium">
+              {folioVisible(null, doc.folio, config) || 'Sin folio'}
+            </span>
             <span className="truncate text-xs text-texto-sutil">
               {doc.obra_nombre ?? 'Sin obra'}
             </span>
@@ -736,6 +743,7 @@ function DocumentosDeLaFicha({
   'documentos' | 'falloDeDocumentos' | 'elegidos' | 'alCambiarElegidos' | 'alReintentarDocumentos'
 >) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   if (falloDeDocumentos !== null) {
     return (
       <ErrorDePantalla
@@ -754,7 +762,7 @@ function DocumentosDeLaFicha({
   return (
     <Tabla
       etiqueta="Remisiones abiertas"
-      columnas={columnasDeDocumentos(elegidos, alCambiarElegidos)}
+      columnas={columnasDeDocumentos(elegidos, alCambiarElegidos, config)}
       filas={documentos}
       claveDe={(doc) => doc.id}
       alto="max-h-[40dvh]"
