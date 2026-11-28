@@ -53,3 +53,36 @@ Pasan (inocuos): reformular el mensaje de rechazo del arnés; añadir una línea
 - L8C-4: `proyectoEsperado` por usuario y L8C-11: la costura `guardaDeBase`, si las portó.
 - L8C-5: `migrarVinculado` sin comprobar vínculo ni nombre de la CLI.
 - `base-permitida.ts` no es portable tal cual: lleva el ref del maestro como constante.
+
+# Cuarta vuelta (PAR-2.L8C.1 a L8C.5, revisión escéptica L8D-1 a L8D-10)
+
+Rama `par2/lote-8-tercera`, primero `git merge paridad-2`. Base propia `par2_l8` (recreada y migrada desde cero). Cada punto: prueba en rojo, código mínimo, mutante, commit. Mutantes restaurados desde una copia con comprobación byte a byte.
+
+| id | qué se hizo | commit |
+|---|---|---|
+| L8D-1 (ALTO) | `paridad-laptop` decide por el destino de la guarda: `exigirQueEsLaBaseDelMaestro(url)` (CLI) o `exigirQueEsLaBaseLocal(url)` (ensayo) ANTES de `pendientes()`; `verificar-entorno` usa `proyectoAlQueEntra`. Contrato: nada fuera de su definición usa `referenciaDeLaCadena`. Razón de `CONEXION_PROPIA` corregida | L8C.1 |
+| L8D-2, L8D-6 | `proyectoVerificado()` niega ajenos y todo ref que no sea el del maestro. `resolverCli` vive en `verificacion/cli-supabase.ts` y la usan `verificar-rls`, `verificar-esquema-aplicado`, `generar-tipos`, `ensayar-restauracion` y `paridad-laptop`; corre `--version` y exige una versión (NO es frontera de seguridad, dicho en el comentario) | L8C.2 |
+| L8D-3, L8D-9 | la guarda niega más de un `@` en la autoridad; `sqlLocal` pasa `PGHOST/PGPORT/PGUSER/PGDATABASE/PGPASSWORD` (`entornoDeLibpq`) y no la URL; `jugo-mixto.spec.ts` y `reiniciar.spec.ts` usan `exigirBaseDesechable` | L8C.3 |
+| L8D-4, L8D-5, L8D-8, L8D-10 | el ref canónico es el que se dice y el que recibe la CLI; `--emitir` vacío o repetido falla; `emitirTanda` no pisa un archivo (y escribe con `wx`); pruebas para A4, E5b, E11, G3, G4, I10, I12 | L8C.4 |
+| L8D-7 | `etiquetaDeBase` (`host:puerto/base`) en lugar de la máscara con regex, con contrato | L8C.5 |
+
+## Mutantes de esta vuelta
+
+Mueren: quitar `exigirQueEsLaBaseDelMaestro` de `paridad-laptop` · `verificar-entorno` vuelve a `referenciaDeLaCadena` · quitar la comprobación de origen · `verificar-rls` y `ensayar-restauracion` leen `SUPABASE_CLI_PATH` por su cuenta · no negar ajenos / no exigir el maestro en `proyectoVerificado` · no comprobar la versión · ignorar el estado de `--version` · aceptar una carpeta (E5b) · cadena vacía sin caer al PATH (E11) · no negar dos `@` · puerto fijo / sin contraseña en `entornoDeLibpq` · `sqlLocal` sin PG* o con la URL · la regex vieja en `jugo-mixto` · `reiniciar` sin guarda · A4 · ref crudo a la CLI · pisar archivo · `--emitir` vacío (G3) · `--emitir` repetido · sin el `--` de pnpm (G4) · I10 · I12 · etiqueta con máscara · `setup` y `postgres.ts` vuelven a la regex.
+
+Pasan (inocuos): línea en blanco en `paridad-laptop`, `cli-supabase.ts` y `base-permitida.ts`.
+
+Vivos y por qué: ignorar `resolverCli.error` es equivalente (`status` ya es `null`); quitar el regex de `ejecutarConsultaVinculada` (E12) queda como SEGUNDO cerrojo —tras normalizar una vez nunca se alcanza—, y se prueba la propiedad real (la CLI recibe el ref canónico, mutante «ref crudo» muerto); el bin que pasa el ref crudo a `migrarVinculado` es equivalente (lo vuelve a normalizar); G6 de la vuelta anterior sigue siendo equivalente.
+
+## Lo que NO se cerró
+
+- `resolverCli` NO distingue una CLI real de otro binario con ese nombre que imprima una versión: es un tropiezo evitado, no una frontera. La única señal fuerte sería la huella del binario o una carpeta conocida.
+- Con la CLI simulada (copia de `node`) la versión es `v<semver>`: por eso la forma acepta una `v` delante. La CLI real no se pudo probar (no está instalada, sin red).
+- L8D-0: `db:alta-negocio` y `bootstrap` contra el maestro siguen siendo diseño declarado («local o maestro», sin confirmación): decisión de la dirección.
+- H-046 (`tsconfig.json` lista `plan-del-menu.test.ts` que no existe): es de la dirección; no se tocó.
+- `paridad-laptop` de punta a punta no se corrió (exige HEAD = PR B); L8D-1 queda probado por la función de la guarda, por el contrato (la guarda va antes de `pendientes()`) y por los mutantes.
+- No se corrieron e2e de navegador; `sqlLocal` sí se probó contra `psql` 18 real con las variables PG* (salida 0, `morphiqpos|par2_l8`).
+
+## Lo que también le aplica a Don Poncho
+
+L8D-1 y L8D-2 (si trae `paridad-laptop`, `verificar-rls`, `verificar-esquema-aplicado`, `proyectoVerificado`; su lista sería SU proyecto), L8D-3 y L8D-9 (`sqlLocal` y los e2e), L8D-6 (`resolverCli` compartido), L8D-7 y L8D-8 (`--emitir`, la máscara). `base-permitida.ts` y `cli-supabase.ts` llevan el ref del maestro como constante: no son portables tal cual.
