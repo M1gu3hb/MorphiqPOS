@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { DECLARACION_DE_COMANDO } from './lib/comandos-conectados.mjs';
 import { sinFalsosDelimitadores } from './lib/sin-prosa.mjs';
 
 const RAIZ = 'packages/app/src';
@@ -71,7 +72,7 @@ function leerRoles(desde, archivoCompleto) {
 const comandos = [];
 for (const f of archivos(RAIZ, (e) => e.endsWith('.ts') && !e.includes('.test.'))) {
   const t = readFileSync(f, 'utf8');
-  const re = /export const (\w+) = definirComando(?:Publico)?</g;
+  const re = new RegExp(DECLARACION_DE_COMANDO, 'g');
   let m;
   while ((m = re.exec(t)) !== null) {
     const desde = t.slice(m.index);

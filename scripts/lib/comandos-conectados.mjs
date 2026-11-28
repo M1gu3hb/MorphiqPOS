@@ -142,26 +142,55 @@ export function quitarComentariosYCadenas(texto) {
   return limpiar(texto, true);
 }
 
-const IMPORTACION = /\bimport\s+(type\s+)?([^;'"]*?)\s*from\s*(['"])[^'"\n]*\3\s*;?/g;
+/**
+ * LA declaración de un comando (una sola fuente: la usan `verify:acople` y el catálogo de
+ * comandos): `export const nombre = definirComando<…>(`, `definirComandoPublico<…>(` o sin
+ * genérico. Se entrega como TEXTO para que cada quien arme su expresión (una con `g` no se comparte).
+ */
+export const DECLARACION_DE_COMANDO = String.raw`export const (\w+) = definirComando(?:Publico)?\s*(?:<|\()`;
+
+/**
+ * Un `import … from '…'`. Lineal: ningún `\s+` seguido de una clase que también casa espacios
+ * (eso retrocedía sin fin con miles de espacios tras `import`): la clase se come los espacios.
+ */
+const IMPORTACION = /\bimport\b(\s+type\b(?=\s*[{*\w]))?([^;'"]*?)\bfrom\s*(['"])[^'"\n]*\3\s*;?/g;
+
+/** Lo que NO es usar un nombre: `void x`, `typeof x` (sin llamarlo) y reexportarlo con `export { x }`. */
+function sinUsosFalsos(codigo) {
+  return codigo
+    .replace(/\b(?:void|typeof)\s+[A-Za-z_$][\w$]*(?![\w$])(?!\s*[(.[])/g, ' ')
+    .replace(/\bexport\s*\{[^}]*\}(?:\s*from\s*['"]{2})?/g, ' ');
+}
+
+const escapar = (nombre) => nombre.replace(/\$/g, '\\$');
 
 /**
  * Los nombres (originales, no alias) que el archivo IMPORTA de otro y USA en su código: no cuentan
- * los `import type`, los que sólo aparecen en un comentario o en una cadena, ni los importados que
- * nadie usa.
+ * los `import type`, los que sólo aparecen en un comentario o en una cadena, los importados que
+ * nadie usa, ni los que sólo se «usan» con `void`, `typeof` o reexportándolos. Con
+ * `import * as m`, cuenta cada `m.nombre` usado.
  */
 export function nombresImportadosYUsados(texto) {
   const sinComentarios = quitarComentarios(texto);
-  const codigo = quitarComentariosYCadenas(texto).replace(IMPORTACION, ' ');
+  const codigo = sinUsosFalsos(quitarComentariosYCadenas(texto).replace(IMPORTACION, ' '));
   const usados = new Set();
   for (const m of sinComentarios.matchAll(IMPORTACION)) {
     if (m[1] !== undefined) continue;
+    const espacio = /\*\s*as\s+([A-Za-z_$][\w$]*)/.exec(m[2]);
+    if (espacio !== null) {
+      const miembro = new RegExp(
+        `(?<![\\w$.])${escapar(espacio[1])}\\s*\\.\\s*([A-Za-z_$][\\w$]*)`,
+        'g',
+      );
+      for (const uso of codigo.matchAll(miembro)) usados.add(uso[1]);
+    }
     const llaves = /\{([^}]*)\}/.exec(m[2]);
     if (llaves === null) continue;
     for (const parte of llaves[1].split(',')) {
       const especificador = parte.trim();
       if (especificador === '' || /^type\s/.test(especificador)) continue;
       const [original, local = original] = especificador.split(/\s+as\s+/);
-      if (new RegExp(`(?<![\\w$])${local.replace(/\$/g, '\\$')}(?![\\w$])`).test(codigo)) {
+      if (new RegExp(`(?<![\\w$])${escapar(local)}(?![\\w$])`).test(codigo)) {
         usados.add(original);
       }
     }
@@ -171,6 +200,8 @@ export function nombresImportadosYUsados(texto) {
 
 export function leerComandosYRutas(raiz) {
   const comandos = new Map();
+  // Cada bloque empieza tras `export const `: la misma expresión, anclada al inicio.
+  const declaracion = new RegExp(`^${DECLARACION_DE_COMANDO.replace('export const ', '')}`);
   const pila = [join(raiz, 'packages', 'app', 'src')];
   while (pila.length > 0) {
     const actual = pila.pop();
@@ -183,7 +214,7 @@ export function leerComandosYRutas(raiz) {
       if (!entrada.name.endsWith('.ts') || entrada.name.includes('.test.')) continue;
       const contenido = readFileSync(ruta, 'utf8');
       for (const bloque of contenido.split(/^export const /m).slice(1)) {
-        const nombre = /^(\w+) = definirComando</.exec(bloque)?.[1];
+        const nombre = declaracion.exec(bloque)?.[1];
         if (nombre === undefined) continue;
         if (!/^\s*escribe: true,/m.test(bloque)) continue;
         comandos.set(nombre, ruta);
@@ -203,10 +234,10 @@ export function leerComandosYRutas(raiz) {
       }
       if (entrada.name !== 'route.ts') continue;
       const texto = readFileSync(ruta, 'utf8');
-      // Sólo código: un comentario o una cadena de la ruta no la conectan con nada.
-      for (const m of quitarComentariosYCadenas(texto).matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/g)) {
-        importados.add(m[0]);
-      }
+      // Import Y uso, igual que en los ayudantes: un import sin usar, `void`, `typeof`, una
+      // reexportación o una variable local con el mismo nombre no conectan nada.
+      for (const nombreImportado of nombresImportadosYUsados(texto))
+        importados.add(nombreImportado);
       for (const m of quitarComentarios(texto).matchAll(
         /(?:\bfrom\s*|\bimport\s*\(\s*)['"]~\/servidor\/([A-Za-z0-9_-]+)['"]/g,
       )) {
