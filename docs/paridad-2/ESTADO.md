@@ -314,7 +314,7 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     sola sin esa variable, unir la rama rompería su despliegue (sería crítico y se arregla antes).
   - Uso a las 06:33: 5 h en 28 %, 7 d en 58 %, 7 d Fable en 73 %.
 
-- **28-11 06:58 · Decisiones A-64 y A-65 (`PAR-2.32`) y lista la tanda 3b.**
+- **28-11 06:49 · Decisiones A-64 y A-65 (`PAR-2.32`) y lista la tanda 3b.**
   - A-64 (H-014): qué puestos pagan una compra del cajón es política por plantilla (restaurante: el
     almacén no; los demás giros: sí, como antes). A-65: el folio se pinta siempre con el formato del
     negocio, sin prefijo por omisión. Con eso quedan decididas 3 de las 7 unitarias rojas.
@@ -328,6 +328,26 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     worktrees `l9` y `l6` ya existen sobre `paridad-2` (`1b20b110`) y se les instalan dependencias.
     Se lanzan de uno en uno, conforme se libere un lugar (máximo 3 agentes a la vez). El revisor del
     lote 8 es la dirección (lee el diff de la guarda), para ahorrar un agente.
+
+- **28-11 06:51 · Revisor de las apps: APROBAR CON CAMBIOS, 0 críticos y 0 altos**
+  (`.work\par2\resumenes\rev-apps-revisor.md`; rama `par2/cliente-morphiq`, `0c541a5`).
+  - El riesgo que la dirección pidió mirar NO existe: `origin/main` ya exigía `CLIENTE` para construir
+    la página de descargas, así que el proyecto del cliente ya la tiene; su construcción, su canal, su
+    nombre de instalador y la URL de actualización quedan idénticos. No hay flujos de GitHub en ese repo.
+  - Sin secretos en el diff (repo público); el puente sólo se expone al origen exacto (casos hostiles
+    corridos en Electron y Android); las opciones de la ventana no se aflojaron. Sus números de pruebas,
+    confirmados con los dos clientes.
+  - **Decisiones de la dirección sobre sus hallazgos** (tarea `apps-arreglos` del guion de la tanda 3b):
+    - H-2 · **La app del maestro se firma con SU PROPIA llave** (no con la del cliente): variable de
+      firma por cliente y huella pública esperada en la ficha, comprobada antes de copiar a la salida.
+      La llave la crea la dirección al publicar, en `_PRIVADO\apps`, sin imprimirla. Es lo único
+      irreversible de la Fase 3: va a la lista de Miguel (respaldarla fuera de la máquina).
+    - H-1 · la carpeta de salida es por cliente (construir uno no borra lo del otro).
+    - H-3 · una sola validación de la ficha y unicidad de id, `appId`, dominio y canal entre fichas.
+    - H-4 y H-6 · la guía: canal Y release antes de la página; sin rutas de la máquina.
+    - H-5 (bajo) · la rama trae el filtro USB del DP-24, que aún no estaba en `main` de ese repo: la
+      próxima construcción del cliente desde `main` lo llevará. Se anota para él (DP-P10) y para Miguel.
+  - Primer release del maestro: 1.0.2 (`versionCode` 4), porque `version.json` es compartido.
 
 ## Qué sigue (en orden)
 
