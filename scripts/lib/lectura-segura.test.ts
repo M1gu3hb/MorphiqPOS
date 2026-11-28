@@ -426,9 +426,13 @@ describe('PAR-2.L8 · segunda vuelta · mutantes M19, M26 y M31', () => {
 
   it('M26 · el nombre del proyecto en mayúsculas Y con %xx se reconoce', () => {
     const mezcla = `%${OTRO_CLIENTE.charCodeAt(0).toString(16).toUpperCase()}${OTRO_CLIENTE.slice(1).toUpperCase()}`;
-    expect(() =>
-      exigirBaseQueSePuedeTocar(`postgres://postgres.${mezcla}:p@127.0.0.1:5432/x`, SIN_ENTORNO),
-    ).toThrow(/otro cliente/);
+    for (const cadena of [
+      // En el usuario lo atrapa también la revisión de cada pieza; en la contraseña, sólo esta línea.
+      `postgres://postgres.${mezcla}:p@127.0.0.1:5432/x`,
+      `postgres://u:${mezcla}@127.0.0.1:5432/x`,
+    ]) {
+      expect(() => exigirBaseQueSePuedeTocar(cadena, SIN_ENTORNO)).toThrow(/otro cliente/);
+    }
   });
 
   it('M31 · la cadena con la contraseña no sale en JSON.stringify del destino, de ninguna de las dos funciones', () => {

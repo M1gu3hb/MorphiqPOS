@@ -864,6 +864,12 @@ describe('H-8 y H-9 · lo que se dice una vez y lo que se cuenta exacto', () => 
  * el CABLEADO del arnés: se inyecta el destino que la guarda de la base devolvería y se mira qué
  * clase le toca al negocio. (La función pura `clasificarNegocio` ya se prueba aparte.)
  */
+const correr = correrGuion as (
+  guion: { nombre: string; clases: string[]; uso: string },
+  trabajo: (contexto: { clase: string }) => Promise<void>,
+  opciones: { argv: string[]; guardaDeBase: () => unknown },
+) => Promise<void>;
+
 describe('G01 y G02 · el arnés pasa el origen de la base a la clasificación', () => {
   const correrConOrigen = async (origen: 'local' | 'maestro', negocioId: string, slug: string) => {
     const clasesVistas: string[] = [];
@@ -871,7 +877,7 @@ describe('G01 y G02 · el arnés pasa el origen de la base a la clasificación',
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      await correrGuion(
+      await correr(
         { nombre: 'prueba-del-arnes', clases: ['nuevo'], uso: 'prueba' },
         (contexto: { clase: string }) => {
           clasesVistas.push(contexto.clase);
@@ -900,7 +906,7 @@ describe('G01 y G02 · el arnés pasa el origen de la base a la clasificación',
   it(
     'con una base local, el ID declarado hace al negocio «nuevo»',
     async () => {
-      const viejo = await altaSuelta('don-poncho', 'Organización vieja');
+      const viejo = await altaSuelta('organizacion-anterior', 'Organización anterior');
       const r = await correrConOrigen('local', viejo.id, viejo.slug);
       expect(r.clasesVistas).toEqual(['nuevo']);
     },
@@ -910,7 +916,7 @@ describe('G01 y G02 · el arnés pasa el origen de la base a la clasificación',
   it(
     'con una base que no es local, el mismo ID declarado se niega y el trabajo no corre',
     async () => {
-      const viejo = await altaSuelta('don-poncho', 'Organización vieja');
+      const viejo = await altaSuelta('organizacion-anterior', 'Organización anterior');
       const r = await correrConOrigen('maestro', viejo.id, viejo.slug);
       expect(r.clasesVistas).toEqual([]);
       expect(r.codigo).toBe(1);

@@ -93,7 +93,9 @@ function exigirBaseLocalDeQa(
   try {
     leido = interpretarDestino(cadena, entorno);
   } catch (error) {
-    throw new Error(`Candado del simulador: la base no se acepta (${dicho(error)})`);
+    throw new Error(`Candado del simulador: la base no se acepta (${dicho(error)})`, {
+      cause: error,
+    });
   }
   if (!ANFITRIONES_LOCALES.has(leido.host)) {
     throw new Error(`Candado del simulador: la base está en ${leido.host}, no en esta máquina.`);
@@ -102,7 +104,9 @@ function exigirBaseLocalDeQa(
   try {
     destino = exigirBaseQueSePuedeTocar(cadena, entorno);
   } catch (error) {
-    throw new Error(`Candado del simulador: la base no se acepta (${dicho(error)})`);
+    throw new Error(`Candado del simulador: la base no se acepta (${dicho(error)})`, {
+      cause: error,
+    });
   }
   if (destino.origen !== 'local') {
     throw new Error(`Candado del simulador: la base está en ${destino.host}, no en esta máquina.`);

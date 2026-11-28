@@ -465,8 +465,8 @@ describe('H-8 · un parámetro repetido se rechaza', () => {
       ['--org', 'a', '--negocio-en-arranque', ID_NUEVO, '--negocio-en-arranque', REAL.id],
     ],
   ])('%s', (nombre, argv) => {
-    const banderas = leer(argv as string[]);
-    expect(banderas.repetidas).toContain(String(nombre).split(' ')[0]!.replace('--', ''));
+    const banderas = leer(argv);
+    expect(banderas.repetidas).toContain(nombre.split(' ')[0]!.replace('--', ''));
     const v = evaluar({
       guion: LOS_SIETE[1]!,
       banderas,
@@ -544,8 +544,8 @@ describe('PAR-2.L8 · segunda vuelta · B-11 y G18 · los demás parámetros con
     ['--motivo', ['--org', 'a', '--motivo', 'uno', '--motivo', 'otro']],
     ['--entorno', ['--org', 'a', '--entorno', 'a.env', '--entorno', 'b.env']],
   ])('%s repetido se niega', (nombre, argv) => {
-    const banderas = leer(argv as string[]);
-    expect(banderas.repetidas).toContain(String(nombre).replace('--', ''));
+    const banderas = leer(argv);
+    expect(banderas.repetidas).toContain(nombre.replace('--', ''));
     const v = evaluar({
       guion: LOS_SIETE[1]!,
       banderas,

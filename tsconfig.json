@@ -19,6 +19,7 @@
     "scripts/lib/guion.test.ts",
     "scripts/lib/guiones-de-produccion.contrato.test.ts",
     "scripts/lib/guiones-de-produccion.integracion.test.ts",
+    "scripts/lib/guiones-sin-red.test.ts",
     "scripts/lib/huella.test.ts",
     "scripts/lib/lectura-segura.test.ts",
     "scripts/lib/perfil-de-negocio.test.ts",

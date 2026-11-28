@@ -1,9 +1,9 @@
 /**
  * PAR-2.L8 · H-030 y H-038 · A QUÉ BASE ENTRA UN GUION: LA ÚNICA IMPLEMENTACIÓN.
  *
- * Todo lo que abre una conexión desde un guion, una verificación o el simulador decide a dónde va
+ * Todo lo que abre una conexión desde un guion, una verificación o la QA local decide a dónde va
  * AQUÍ, antes de conectar (`scripts/lib/lectura-segura.mjs`, `consulta-directa.ts`, `bin/migrar.mjs`
- * y `qa/simulador/candado.ts` lo usan; ninguno tiene su propia lectura de la cadena).
+ * y el candado de la QA local lo usan; ninguno tiene su propia lectura de la cadena).
  *
  * La regla, de una vez:
  * 1. La cadena se lee como la lee el driver (`pg-connection-string`, la misma librería de `pg`), no
@@ -104,6 +104,14 @@ const leerCadenaComoElDriver = (
   }
 ).parse;
 
+/** El primer valor que no esté vacío (el driver trata '' como ausente), o ''. */
+function conValor(...valores: readonly (string | number | null | undefined)[]): string {
+  for (const valor of valores) {
+    if (valor !== null && valor !== undefined && String(valor) !== '') return String(valor);
+  }
+  return '';
+}
+
 /** Decodifica `%xx` hasta que ya no cambie; `null` si la codificación está rota (falla cerrado). */
 function decodificar(texto: string): string | null {
   let actual = texto;
@@ -194,16 +202,16 @@ export function interpretarDestino(
   } catch {
     throw new Error('La cadena de conexión no se pudo leer (ilegible).');
   }
-  const host = (config.host || entorno['PGHOST'] || '').toLocaleLowerCase('en-US');
-  const puertoTexto = String(config.port || entorno['PGPORT'] || PUERTO_DE_SESION);
+  const host = conValor(config.host, entorno['PGHOST']).toLocaleLowerCase('en-US');
+  const puertoTexto = conValor(config.port, entorno['PGPORT']) || PUERTO_DE_SESION;
   if (host === '') {
     throw new Error(`La cadena no trae host: ${QUE_SE_PERMITE}`);
   }
   if (!/^\d{1,5}$/.test(puertoTexto)) {
     throw new Error(`El puerto «${puertoTexto}» no es un número: ${QUE_SE_PERMITE}`);
   }
-  const usuario = String(config.user || entorno['PGUSER'] || '');
-  const baseDeDatos = String(config.database || entorno['PGDATABASE'] || usuario);
+  const usuario = conValor(config.user, entorno['PGUSER']);
+  const baseDeDatos = conValor(config.database, entorno['PGDATABASE']) || usuario;
   const port = String(Number.parseInt(puertoTexto, 10));
   const destino = { host, port, usuario, baseDeDatos, etiqueta: `${host}:${port}/${baseDeDatos}` };
   // La cadena trae la contraseña: no sale en `JSON.stringify` ni en `console.log` del destino.

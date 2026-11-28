@@ -282,7 +282,7 @@ function archivosDe(carpeta: string, salida: string[] = []): string[] {
     const ruta = `${carpeta}/${entrada.name}`;
     if (entrada.isDirectory()) {
       if (entrada.name !== 'node_modules') archivosDe(ruta, salida);
-    } else if (/\.(mjs|ts)$/.test(entrada.name) && !/\.test\.ts$/.test(entrada.name)) {
+    } else if (/\.(mjs|ts)$/.test(entrada.name) && !entrada.name.endsWith('.test.ts')) {
       salida.push(ruta);
     }
   }
