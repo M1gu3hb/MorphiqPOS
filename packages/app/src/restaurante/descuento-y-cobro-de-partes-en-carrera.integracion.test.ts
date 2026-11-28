@@ -63,7 +63,8 @@ function firma(ordenId: string): string {
   );
 }
 
-const textoDe = (r: Resultado<unknown>): string => (r.ok ? 'ok' : JSON.stringify(r.error));
+const textoDe = (r: Resultado<unknown> | undefined): string =>
+  r?.ok === true ? 'ok' : JSON.stringify(r?.error ?? 'sin resultado');
 
 describe('L4-03 · descontar una parte mientras se cobra la otra', () => {
   it(
@@ -86,7 +87,7 @@ describe('L4-03 · descontar una parte mientras se cobra la otra', () => {
         const totalB = Number((await ordenPersistida(b)).total_centavos);
 
         // Act
-        const [descuento, cobro] = await enCarrera(
+        const [descuentoOk, cobroOk] = await enCarrera<Resultado<unknown>>(
           (tx) =>
             tx.selectFrom('ordenes').select('id').where('id', '=', madreId).forUpdate().execute(),
           [
@@ -104,10 +105,7 @@ describe('L4-03 · descontar una parte mientras se cobra la otra', () => {
             () => cobrarExacto(ambitoDeCaja(salon, 0), b, totalB),
           ],
         );
-        const textos = [
-          textoDe(descuento as Resultado<unknown>),
-          textoDe(cobro as Resultado<unknown>),
-        ];
+        const textos = [textoDe(descuentoOk), textoDe(cobroOk)];
         for (const t of textos) {
           if (/55P03|40P01|23514|ERROR_INTERNO/.test(t))
             fallas.push(`vuelta ${String(vuelta)}: ${t}`);
@@ -124,7 +122,7 @@ describe('L4-03 · descontar una parte mientras se cobra la otra', () => {
         if (madre.total_centavos !== partes.reduce((s, p) => s + p.total_centavos, 0n)) {
           fallas.push(`vuelta ${String(vuelta)}: descuadre madre ${String(madre.total_centavos)}`);
         }
-        exigirOk(cobro as Resultado<never>, 'cobrar la parte B');
+        expect(cobroOk?.ok).toBe(true);
         const totalA = Number((await ordenPersistida(a)).total_centavos);
         exigirOk(await cobrarExacto(ambitoDeCaja(salon), a, totalA), 'cobrar la parte A');
         if ((await mesaPersistida(mesaId)).estado !== 'limpieza')
