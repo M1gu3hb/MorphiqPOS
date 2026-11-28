@@ -168,6 +168,13 @@ export const convertirCotizacionEnNota = definirComando<
     // H-017 · EL DESCUENTO, con la regla de todos: el tope de quien convierte, la política del
     // negocio y la firma por ESE monto (`descontarLaOrden`). Si pasa, la nota nace descontada.
     const descuentoTotal = (global?.descuento_centavos ?? 0n) + rebaja;
+    // `descontarLaOrden` recibe el monto como `number`: arriba de 2^53 perdería centavos sin avisar.
+    if (descuentoTotal > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new ErrorDominio(
+        'CONFIGURACION_INVALIDA',
+        'El descuento de esa cotización es demasiado grande para convertirla en nota: revísala.',
+      );
+    }
     const descuento =
       descuentoTotal === 0n
         ? null
