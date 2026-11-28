@@ -18,6 +18,8 @@ import { exigirPermisoParaCancelar, gastarElPermisoParaCancelar } from './cancel
 import { cancelarComandasSinPlatillos, moverLaMesaTrasCancelar } from './comandas-al-cobrar.ts';
 import { ajustarLaMadreASusPartes } from './division-escrituras.ts';
 import { mermaDelPlatilloAnulado } from './merma-por-cancelacion.ts';
+import { cerrarOrdenCancelada } from './mesas-escrituras.ts';
+import { cerrarLaParteCancelada } from './parte-cancelada.ts';
 
 /**
  * `restaurante.anular_linea` — F-324.
@@ -65,6 +67,8 @@ export interface ResultadoAnulacion {
   readonly totalCentavos: string;
   readonly itemsCancelados: number;
   readonly itemsReducidos: number;
+  /** H-039 · Era la última línea viva de una parte de una cuenta dividida: la parte quedó cancelada. */
+  readonly parteCancelada?: true;
   /** H-018 · Si la cuenta traía un descuento y con lo que quedó ya no cupo en su tope, se quitó. */
   readonly descuentoQuitado?: DescuentoQuitado;
 }
@@ -277,11 +281,27 @@ export const anularLineaComando = definirComando<
 
     // H-034 · Una parte de una cuenta dividida: la madre vale lo que suman sus partes, y la base lo
     // exige al confirmar (`division_cuadra`). Sin esto, quitar un platillo de una parte reventaba.
+    // H-039 · Y si la parte se quedó sin una sola línea viva se cierra sola, por el mismo camino de
+    // «cancelar una parte» (que ya ajusta a la madre y a la mesa), con el permiso que ya se exigió.
     const madreId = orden.orden_padre_id;
+    let parteCerrada = false;
     if (madreId !== null) {
-      await ctx.paso('ajustar_la_madre', () =>
-        ajustarLaMadreASusPartes(ctx.tx, organizacionId, madreId, ctx.ahora),
-      );
+      parteCerrada = (await lineasVivas(ctx.tx, organizacionId, orden.id)) === 0;
+      if (parteCerrada) {
+        await ctx.paso('cerrar_la_parte_vacia', () =>
+          cerrarLaParteSinLineas(ctx.tx, {
+            organizacionId,
+            madreId,
+            parteId: orden.id,
+            empleoId,
+            ahora: ctx.ahora,
+          }),
+        );
+      } else {
+        await ctx.paso('ajustar_la_madre', () =>
+          ajustarLaMadreASusPartes(ctx.tx, organizacionId, madreId, ctx.ahora),
+        );
+      }
     }
 
     ctx.auditar({
@@ -295,6 +315,7 @@ export const anularLineaComando = definirComando<
         itemsCancelados: escrita.itemsCancelados,
         itemsReducidos: escrita.itemsReducidos,
         ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
+        ...(parteCerrada ? { parteCerrada: 'sin_lineas' } : {}),
         autorizadoPor,
         // DP-25 · La firma gastada: `gastarLaAutorizacion` la busca aquí y no la deja reusar.
         ...(permiso === null ? {} : { autorizacion: permiso.n }),
@@ -309,7 +330,55 @@ export const anularLineaComando = definirComando<
       totalCentavos: totales.totalCentavos.toString(),
       itemsCancelados: escrita.itemsCancelados,
       itemsReducidos: escrita.itemsReducidos,
+      ...(parteCerrada ? { parteCancelada: true } : {}),
       ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
     };
   },
 });
+
+const MOTIVO_PARTE_SIN_LINEAS = 'Parte sin líneas: se anularon todas';
+
+async function lineasVivas(
+  tx: Transaccion,
+  organizacionId: string,
+  ordenId: string,
+): Promise<number> {
+  const filas = await tx
+    .selectFrom('orden_lineas')
+    .select('id')
+    .where('organizacion_id', '=', organizacionId)
+    .where('orden_id', '=', ordenId)
+    .where('anulada_en', 'is', null)
+    .execute();
+  return filas.length;
+}
+
+/**
+ * H-039 · La parte ya no tiene líneas vivas: se cancela como al «cancelar una parte» y se ajustan
+ * la madre y la mesa. La cocina ya se movió al anular cada línea (`cerrar_comandas_vacias`).
+ */
+async function cerrarLaParteSinLineas(
+  tx: Transaccion,
+  datos: {
+    readonly organizacionId: string;
+    readonly madreId: string;
+    readonly parteId: string;
+    readonly empleoId: string;
+    readonly ahora: Date;
+  },
+): Promise<void> {
+  const filas = await cerrarOrdenCancelada(tx, {
+    organizacionId: datos.organizacionId,
+    ordenId: datos.parteId,
+    motivo: MOTIVO_PARTE_SIN_LINEAS,
+    empleoId: datos.empleoId,
+    ahora: datos.ahora,
+  });
+  if (filas !== 1) {
+    throw new ErrorDominio(
+      'ORDEN_NO_EDITABLE',
+      'Esa cuenta cambió mientras se anulaba: alguien la cobró o la canceló antes. Revísala.',
+    );
+  }
+  await cerrarLaParteCancelada(tx, datos);
+}
