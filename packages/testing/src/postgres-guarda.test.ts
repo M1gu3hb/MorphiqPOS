@@ -109,7 +109,7 @@ describe('prepararPostgres y el proyecto vinculado (L8D-4, mutante A4)', () => {
         ['DATABASE_URL_PRUEBAS', antes.url],
         ['MORPHIQPOS_SUPABASE_PROJECT_REF', antes.ref],
       ] as const) {
-        if (valor === undefined) delete process.env[clave];
+        if (valor === undefined) Reflect.deleteProperty(process.env, clave);
         else process.env[clave] = valor;
       }
     }

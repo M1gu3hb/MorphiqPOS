@@ -20,7 +20,7 @@ function sinComentarios(texto: string): string {
 
 function fuentes(carpeta: string): string[] {
   return readdirSync(join(RAIZ, carpeta), { withFileTypes: true, recursive: true })
-    .filter((e) => e.isFile() && /\.(mjs|ts)$/.test(e.name) && !/\.test\.ts$/.test(e.name))
+    .filter((e) => e.isFile() && /\.(mjs|ts)$/.test(e.name) && !e.name.endsWith('.test.ts'))
     .map((e) => join(e.parentPath, e.name))
     .filter((ruta) => !ruta.includes('node_modules'));
 }

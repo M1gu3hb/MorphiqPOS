@@ -49,7 +49,7 @@ export type PedirVersion = (cli: string) => RespuestaDeVersion;
 
 const pedirVersionALaCli: PedirVersion = (cli) => {
   const r = spawnSync(cli, ['--version'], { encoding: 'utf8', windowsHide: true, timeout: 30_000 });
-  return { error: r.error, status: r.status, stdout: r.stdout ?? '' };
+  return { error: r.error, status: r.status, stdout: r.stdout };
 };
 
 /**
