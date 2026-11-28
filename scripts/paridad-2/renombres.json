@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "descripcion": "Los nombres que POS Don Poncho cambió de «demo/demostración» a «prueba» (DP-2) y su par en el maestro. Lo lee scripts/paridad-2/nombres.mjs. Sale de .work/par2/resumenes/renombres.json, depurado: cada par se comprobó contra los dos árboles (node scripts/paridad-2/nombres.mjs --comprobar).",
+  "arboles": {
+    "dp": "donponcho/main",
+    "maestro": "0dabd474"
+  },
+  "importacion": {
+    "desde": "a812dfe6",
+    "hasta": "c21a7b67",
+    "nota": "Los archivos que trajo la importación (git diff --name-only desde hasta). El codemod aplica los «seguros» sólo ahí."
+  },
+  "excluidos": ["docs/paridad-2/", "scripts/paridad-2/"],
+  "rutas": [
+    {
+      "de": "packages/app/src/negocio-de-prueba/",
+      "a": "packages/app/src/demostracion/",
+      "prohibida": true,
+      "como": "a mano, archivo por archivo: como-nueva.ts y resetear.ts tienen versiones del maestro (cinco giros, dueño general, espejo) a las que se les llevó lo que DP cambió después de la PAR-1"
+    },
+    {
+      "de": "packages/app/src/demostracion/propina-de-prueba.test.ts",
+      "a": "packages/app/src/demostracion/propina-de-demo.test.ts",
+      "prohibida": true,
+      "como": "a mano: apunta a exportaciones de DP; se adapta al maestro (la propina elegida por la mesera es sólo de la demo de restaurante)"
+    },
+    {
+      "de": "scripts/huella-ajena.mjs",
+      "a": "scripts/huella-de-negocios.mjs",
+      "prohibida": true,
+      "como": "a mano: lo que DP le cambió después de la PAR-1 va a la versión generalizada del maestro"
+    },
+    {
+      "de": "apps/web/app/api/pruebas/resetear/route.ts",
+      "a": "apps/web/app/api/catalogo/demostracion/resetear/route.ts",
+      "prohibida": true,
+      "como": "la ruta del maestro ya existe; la de DP no entró"
+    },
+    {
+      "de": "packages/contracts/src/negocios/equipo-de-prueba.ts",
+      "a": "packages/contracts/src/negocios/equipo-demo.ts",
+      "prohibida": true,
+      "como": "la clave exports «./negocios/equipo» no cambia"
+    },
+    {
+      "de": "scripts/sembrar-pruebas.mjs",
+      "a": "scripts/sembrar-demos.mjs",
+      "prohibida": true,
+      "como": "git lo sigue solo"
+    },
+    {
+      "de": "scripts/sembrar-prueba.mjs",
+      "a": "scripts/sembrar-demo.mjs",
+      "prohibida": true,
+      "como": "git lo sigue solo"
+    }
+  ],
+  "seguros": [
+    {
+      "de": "/api/pruebas/resetear",
+      "a": "/api/catalogo/demostracion/resetear",
+      "nota": "Ruta HTTP del reseteo; 54 apariciones en 47 archivos, casi todo e2e."
+    },
+    {
+      "de": "prueba-restaurante",
+      "a": "demo-acople-restaurante",
+      "nota": "Slug del negocio de las e2e. Se revisaron las 91 apariciones: todas son el slug o prosa que lo nombra. El ID (eee9992f… ↔ 33dad5ff…) no aparece en ningún archivo que entró. `prueba-restaurante-dos` no empareja (lleva guion)."
+    },
+    {
+      "de": "@morphiqpos/app/negocio-de-prueba",
+      "a": "@morphiqpos/app/demostracion",
+      "nota": "Clave exports de packages/app/package.json."
+    },
+    {
+      "de": "packages/app/src/negocio-de-prueba",
+      "a": "packages/app/src/demostracion",
+      "nota": "Ruta completa en contratos y en la matriz."
+    },
+    {
+      "de": "negocio-de-prueba",
+      "a": "demostracion",
+      "nota": "Importaciones relativas '../negocio-de-prueba/…'."
+    },
+    {
+      "de": "configuracion.resetear_negocio_de_prueba",
+      "a": "configuracion.resetear_demo",
+      "nota": "Id de comando."
+    },
+    {
+      "de": "entradaResetearNegocioDePrueba",
+      "a": "entradaResetearDemo",
+      "nota": "El esquema del maestro añade el campo opcional `espejo`."
+    },
+    { "de": "resetearNegocioDePrueba", "a": "resetearDemo", "nota": "Comando." },
+    { "de": "exigirNegocioDePrueba", "a": "exigirDemo", "nota": "El texto del error cambia." },
+    { "de": "NoEsUnNegocioDePrueba", "a": "NoEsUnaDemo", "nota": "Clase de error." },
+    { "de": "negocioDePruebaPorId", "a": "demoPorId", "nota": "Misma firma." },
+    { "de": "negocioDePruebaPorSlug", "a": "demoPorSlug", "nota": "Misma firma." },
+    { "de": "limpiar_prueba", "a": "limpiar_demo", "nota": "Paso de auditoría del reseteo." },
+    { "de": "SemillaDePrueba", "a": "SemillaDemo", "nota": "Tipo." },
+    { "de": "RecetaDePrueba", "a": "ProductoRecetaDemo", "nota": "Tipo de la semilla." },
+    { "de": "ProveedorDePrueba", "a": "ProveedorDemo", "nota": "Tipo de la semilla." },
+    { "de": "IMPUESTO_DE_PRUEBA", "a": "IMPUESTO_DE_DEMO", "nota": "Mismo valor." },
+    { "de": "PIN_DEL_DUENO_DE_PRUEBA", "a": "PIN_DEL_DUENO_DE_DEMO", "nota": "Mismo valor." },
+    { "de": "EQUIPO_DE_PRUEBA", "a": "EQUIPO_DE_DEMO", "nota": "Tabla del equipo." },
+    { "de": "equipoDePrueba", "a": "equipoDeDemo", "nota": "Función del equipo por giro." },
+    { "de": "EmpleadoDePrueba", "a": "EmpleadoDemo", "nota": "Tipo." },
+    { "de": "darDeAltaLasPruebas", "a": "darDeAltaLasDemos", "nota": "Arranque global de las e2e." },
+    {
+      "de": "PROPINA_DE_PRUEBA",
+      "a": "PROPINA_DE_DEMO",
+      "nuevo": true,
+      "nota": "Nueva de DP-21: la casilla «la elige el mesero». En el maestro sólo la demo de restaurante la enciende."
+    },
+    { "de": "scripts/sembrar-pruebas.mjs", "a": "scripts/sembrar-demos.mjs", "nota": "Guion de siembra." },
+    { "de": "scripts/sembrar-prueba.mjs", "a": "scripts/sembrar-demo.mjs", "nota": "Guion de siembra por HTTP." },
+    { "de": "sembrar-pruebas", "a": "sembrar-demos", "nota": "Mención suelta del guion." },
+    { "de": "equipo-de-prueba", "a": "equipo-demo", "nota": "Archivo de contracts/negocios." },
+    {
+      "de": "NEGOCIOS_DE_PRUEBA",
+      "a": "DEMOS",
+      "nota": "DP: 2 restaurantes con campo giro; maestro: 5 demos de 5 giros (ID distintos). Sólo la usan guiones y el reseteo; ninguno fija un ID."
+    }
+  ],
+  "contexto": [
+    {
+      "de": "NegocioDePrueba",
+      "a": "NegocioConocido",
+      "nota": "Tipo con `giro: 'restaurante'` en DP; en el maestro el giro es de los cinco."
+    },
+    {
+      "de": "exigirRestauranteDePrueba",
+      "a": "exigirQueSeaDemo",
+      "nota": "El maestro además admite el espejo de la presentación (`exigirEspejoDePresentacion`)."
+    },
+    {
+      "de": "semillaDePrueba",
+      "a": "semillaParaPaquete",
+      "nota": "No recibía giro; la del maestro sí."
+    },
+    {
+      "de": "APARIENCIA_DE_PRUEBA",
+      "a": "APARIENCIA_DE_DEMO",
+      "nota": "Objeto en DP; Record<Giro, …> en el maestro (se indexa por giro)."
+    },
+    {
+      "de": "CAJAS_SIMULTANEAS_DE_PRUEBA",
+      "a": "cajasSimultaneasDeDemo",
+      "nota": "Constante en DP; función del giro en el maestro."
+    },
+    {
+      "de": "DUENO_DE_PRUEBA",
+      "a": "DUENO_DE_DEMO",
+      "nota": "El nombre visible también cambia: «Dueña de prueba» ↔ «Demo»."
+    },
+    { "de": "GiroDePrueba", "a": "GiroDeDemo", "nota": "DP: sólo 'restaurante'; maestro: los cinco." },
+    { "de": "esGiroDePrueba", "a": "esGiroDeDemo", "nota": "Ídem." },
+    {
+      "de": "CreditoDeMorphiq",
+      "a": "MarcaMorphiq",
+      "nota": "DP-3 cambió el componente de marca; el maestro conserva MarcaMorphiq. Sólo queda en la matriz de QA, que se regenera."
+    },
+    {
+      "de": "CREDITO_DE_LA_PLATAFORMA",
+      "a": "contenidoDeLaMarca",
+      "nota": "El maestro resuelve el texto por negocio."
+    },
+    {
+      "de": "prueba-restaurante-dos",
+      "a": null,
+      "nota": "Segundo restaurante de prueba de DP para el aislamiento. El maestro prueba el aislamiento con otras demos: se elige otra (demo-acople-cafeteria)."
+    },
+    {
+      "de": "Restaurante de prueba",
+      "a": "Restaurante MH",
+      "nota": "Nombre visible de la demo de restaurante. Ojo: donde la prueba ESCRIBE un nombre nuevo para comprobar que se guardó, no puede ser el nombre actual."
+    },
+    {
+      "de": "Dueña de prueba",
+      "a": "Demo",
+      "nota": "Nombre de la tarjeta del acceso: las e2e la buscan por ese texto."
+    },
+    {
+      "de": "NEGOCIO_DON_PONCHO",
+      "a": null,
+      "nota": "Sólo en DP: el negocio real único. En el maestro hay cuatro (NEGOCIOS_REALES) y cada guion recibe `--org`."
+    },
+    {
+      "de": "NEGOCIOS_AJENOS",
+      "a": null,
+      "nota": "Sólo en DP: la lista de los negocios de la base compartida que DP no toca. El maestro no la tiene (PROYECTOS_INTOCABLES va por la URL)."
+    },
+    {
+      "de": "negocioAjeno",
+      "a": null,
+      "nota": "Sólo en DP: guarda de 9 guiones de producción. En el maestro la guarda es `NEGOCIOS_REALES` + `DEMOS` (+ la conexión directa); el rediseño genérico (`--org` obligatorio) es del lote 8."
+    }
+  ],
+  "sinPar": [
+    {
+      "de": "ProductoDePrueba",
+      "donde": "qa/simulador/",
+      "nota": "Colisión de nombres: en DP son dos tipos. El de la semilla del reseteo (ProductoDemo en el maestro) ya no existe aquí; el del simulador de jornada (DP-18, con `unidadDeCompra`) no tiene par y NO es un renombre. Se queda."
+    },
+    {
+      "de": "InsumoDePrueba",
+      "donde": "qa/simulador/",
+      "nota": "Ídem: dato de prueba propio del simulador (DP-18)."
+    },
+    {
+      "de": "GrupoDePrueba",
+      "donde": "qa/simulador/",
+      "nota": "Tipo propio del simulador; no es GrupoDemo del maestro."
+    },
+    {
+      "de": "OpcionDePrueba",
+      "donde": "qa/simulador/",
+      "nota": "Tipo propio del simulador; no es OpcionDemo del maestro."
+    }
+  ],
+  "sinCambio": [
+    "NEGOCIOS_REALES (mismo nombre, otro contenido: DP uno, maestro cuatro; el código nuevo no puede suponer «el único real»)",
+    "MORPHIQPOS_ORG_DEMO, MORPHIQPOS_DEMO_PERSONA, MORPHIQPOS_DEMO_PIN, MORPHIQPOS_DEMOS_MATRIZ, MORPHIQPOS_DEMOS_AISLAMIENTO",
+    "exigirDemostracion, resetearLaDemo, giroDeLaDemo, demoDeLaCorrida, demo-local, generar-limpieza-de-demo.mjs, verify:limpieza",
+    "PAQUETES_RESTAURANTE, PAQUETES_OPERATIVOS, PLANTILLA_POR_GIRO, Paquete, GIROS",
+    "presentacion (de PRODUCTO: venta/presentacion.ts, abarrotes/presentaciones), no el modo presentación",
+    "resetear_demo (mismo texto en los dos lados)"
+  ],
+  "excepciones": [
+    {
+      "archivo": "docs/paridad/PARIDAD-DON-PONCHO.md",
+      "porque": "Documento de la PAR-1: cita los nombres de DP para decir a cuáles se tradujeron."
+    },
+    {
+      "archivo": "docs/adr/0002-par-2-como-entra-don-poncho.md",
+      "porque": "Registro de decisión: cita los nombres de DP como la razón del codemod."
+    },
+    {
+      "archivo": "ORIGEN-PAR2.md",
+      "porque": "Dice de dónde sale lo que entró; nombra lo de DP."
+    }
+  ]
+}
