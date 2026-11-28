@@ -1,0 +1,168 @@
+/**
+ * PAR-2.L8C · L8C-10 · EL ANALIZADOR DEL INVENTARIO DE CONEXIONES.
+ *
+ * Antes el inventario sólo preguntaba «¿el archivo menciona la guarda?». Eso deja pasar un guion que
+ * llama a la guarda DESPUÉS de conectar, o con otra cadena, o que sólo la nombra en una cadena de
+ * texto. Aquí se comprueba, sobre el código SIN comentarios, que:
+ *
+ * 1. si el archivo abre una conexión (cliente o pool propios, el cliente de `@morphiqpos/data`, o una
+ *    herramienta de base de datos lanzada con `spawn`/`execFile`: `psql`, `pg_dump`, `supabase`),
+ * 2. una guarda de la base se LLAMA antes de la primera de ellas, y
+ * 3. la guarda recibe LA MISMA cadena que se usa para conectar (la del entorno, si la conexión la
+ *    lee sola; si no, el mismo identificador reaparece después de la guarda).
+ *
+ * Es una comprobación estática razonable, no un intérprete: lo que no pueda decidir, lo niega.
+ */
+
+/** El código sin comentarios de bloque ni de línea (los comentarios cuentan su historia). */
+export function sinComentarios(texto) {
+  return texto
+    .replace(/\/\*[\s\S]*?\*\//g, (bloque) => bloque.replace(/[^\n]/g, ' '))
+    .split('\n')
+    .map((linea) => linea.replace(/^\s*\/\/.*$/, ''))
+    .join('\n');
+}
+
+const GUARDAS = [
+  /\bexigirBaseQueSePuedeTocar\s*\(/g,
+  /\bexigirBaseDesechable\s*\(/g,
+  /\bexigirProyectoVinculadoDelMaestro\s*\(/g,
+  /\bexigirCopiaLocal\s*\(/g,
+];
+
+/** Las que ya abren la conexión DENTRO de la guarda: un solo paso, no hace falta orden. */
+const DELEGADAS = /\b(consultarViva|consultarEn)\s*\(/;
+
+const CONEXION_EXPLICITA =
+  /new Client\(|new Pool\(|new pg\.Client\(|new pg\.Pool\(|\bpostgres\((?!\?)|new Kysely\(/g;
+const CONEXION_IMPLICITA =
+  /\bobtenerDb\(|\bobtenerPool\(|\bconTransaccion\(|\bcomprobarConexion\(|\bprepararPrimerAcceso\(|\bejecutor\.(?:migrar|migrarVinculado|emitirTanda)\(/g;
+const LANZA_UN_PROCESO =
+  /(?<![\w.])(?:spawn|spawnSync|execFile|execFileSync|exec|execSync)\s*\(|\b(?:child_process|cp|childProcess)\.(?:spawn|spawnSync|execFile|execFileSync|exec|execSync)\s*\(/g;
+const HERRAMIENTA_DE_BASE = /\b(?:psql|pg_dump|pg_restore|supabase)(?:\.exe)?\b/i;
+
+function primeraCoincidencia(codigo, expresion) {
+  expresion.lastIndex = 0;
+  const m = expresion.exec(codigo);
+  return m === null ? -1 : m.index;
+}
+
+/** El primer argumento de la llamada cuyo paréntesis de apertura está en `posicion`. */
+function primerArgumento(codigo, posicion) {
+  let profundidad = 0;
+  let inicio = posicion + 1;
+  for (let i = posicion; i < codigo.length; i += 1) {
+    const c = codigo[i];
+    if (c === '(' || c === '[' || c === '{') profundidad += 1;
+    else if (c === ')' || c === ']' || c === '}') {
+      profundidad -= 1;
+      if (profundidad === 0) return { texto: codigo.slice(inicio, i).trim(), fin: i + 1 };
+    } else if (c === ',' && profundidad === 1) {
+      return { texto: codigo.slice(inicio, i).trim(), fin: i + 1 };
+    }
+  }
+  return { texto: '', fin: posicion + 1 };
+}
+
+const normalizar = (texto) =>
+  texto.replace(/\s+/g, '').replace(/\bprocess\.env\.(\w+)/g, "process.env['$1']");
+
+/**
+ * La cadena que recibe la guarda llamada en `posicion` (normalizada), dónde termina la llamada y la variable
+ * que recibe su resultado (`const destino = exigir…(…)`). `exigirCopiaLocal({ databaseUrl: X })` da `X`.
+ */
+function cadenaDeLaGuarda(codigo, posicion) {
+  const parentesis = codigo.indexOf('(', posicion);
+  const argumento = primerArgumento(codigo, parentesis);
+  let texto = argumento.texto;
+  const objeto = /databaseUrl\s*:\s*([^,}]+)/.exec(texto);
+  if (objeto !== null) texto = objeto[1];
+  const antes = codigo.slice(Math.max(0, posicion - 80), posicion);
+  const resultado = /(\w+)\s*=\s*(?:await\s+)?$/.exec(antes)?.[1] ?? '';
+  // Un identificador que es un alias de la variable de entorno (`const url = process.env['DATABASE_URL']`).
+  const nombre = texto.trim();
+  const alias = /^\w+$/.test(nombre)
+    ? new RegExp(
+        String.raw`(?:const|let)\s+${nombre}\s*=\s*(process\.env(?:\.\w+|\['\w+'\]))`,
+      ).exec(codigo)?.[1]
+    : undefined;
+  return {
+    texto: normalizar(texto),
+    fin: argumento.fin,
+    resultado,
+    delEntorno: alias === undefined ? '' : normalizar(alias),
+  };
+}
+
+/**
+ * Analiza el código de UN archivo.
+ * @returns {{ abre: boolean, ok: boolean, razon: string }}
+ */
+export function analizarConexiones(fuente) {
+  const codigo = sinComentarios(fuente);
+  const explicita = primeraCoincidencia(codigo, CONEXION_EXPLICITA);
+  const implicita = primeraCoincidencia(codigo, CONEXION_IMPLICITA);
+  const proceso =
+    HERRAMIENTA_DE_BASE.test(codigo) && primeraCoincidencia(codigo, LANZA_UN_PROCESO) !== -1
+      ? primeraCoincidencia(codigo, LANZA_UN_PROCESO)
+      : -1;
+  const candidatas = [explicita, implicita, proceso].filter((i) => i !== -1);
+  const delegada = DELEGADAS.test(codigo);
+
+  if (candidatas.length === 0) {
+    return { abre: delegada, ok: true, razon: '' };
+  }
+  const primera = Math.min(...candidatas);
+
+  const guardas = GUARDAS.flatMap((expresion) => {
+    expresion.lastIndex = 0;
+    return [...codigo.matchAll(expresion)].map((m) => m.index);
+  }).sort((a, b) => a - b);
+  if (guardas.length === 0) {
+    return {
+      abre: true,
+      ok: false,
+      razon: 'abre una conexión y no llama a ninguna guarda de la base',
+    };
+  }
+  if (!guardas.some((posicion) => posicion < primera)) {
+    return {
+      abre: true,
+      ok: false,
+      razon: 'la guarda de la base se llama DESPUÉS de abrir la conexión',
+    };
+  }
+
+  // Cada tipo de conexión que el archivo abre tiene que estar cubierto por una guarda llamada ANTES
+  // de la primera de ese tipo y con SU cadena.
+  const cubierta = (posicionDeLaConexion, comoLaLee) =>
+    guardas
+      .filter((posicion) => posicion < posicionDeLaConexion)
+      .map((posicion) => cadenaDeLaGuarda(codigo, posicion))
+      .filter((cadena) => cadena.texto !== '')
+      .some((cadena) => comoLaLee(cadena, normalizar(codigo.slice(cadena.fin))));
+
+  // El cliente de la aplicación lee `DATABASE_URL`: la guarda recibe ésa, o la cadena que el guion
+  // deja puesta en `DATABASE_URL`.
+  const leeElEntorno = (cadena, resto) =>
+    /process\.env\['DATABASE_URL'\]/.test(cadena.texto + cadena.delEntorno) ||
+    new RegExp(`DATABASE_URL(?:'\])?[:=]${escapar(cadena.texto)}`).test(resto);
+  // Un cliente o una herramienta propios: el MISMO texto reaparece, ya fuera de la guarda, en lo que
+  // conecta; o se conecta con la cadena que la guarda devolvió (`destino.cadena`).
+  const mismaCadena = (cadena, resto) =>
+    resto.includes(cadena.texto) ||
+    (cadena.resultado !== '' && resto.includes(`${cadena.resultado}.cadena`));
+
+  const cubre =
+    (implicita === -1 || cubierta(implicita, leeElEntorno)) &&
+    (explicita === -1 || cubierta(explicita, mismaCadena)) &&
+    (proceso === -1 || cubierta(proceso, mismaCadena));
+  if (cubre) return { abre: true, ok: true, razon: '' };
+  return {
+    abre: true,
+    ok: false,
+    razon: 'la guarda recibe una cadena distinta de la que se usa para conectar',
+  };
+}
+
+const escapar = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);

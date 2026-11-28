@@ -10,7 +10,15 @@ const ruta =
 describe('ensayo de restauracion', () => {
   it('queda fijado al proyecto MorphiqPOS y migra sólo el destino temporal', () => {
     const fuente = readFileSync(ruta, 'utf8');
-    expect(fuente).toContain("const PROYECTO_MORPHIQPOS = 'wyqmzhliurwyxuyxznpb'");
+    // PAR-2.L8C · L8C-9: el proyecto lo decide la guarda COMÚN (no una constante propia) y se llama
+    // ANTES del primer comando que toca algo.
+    const limpio = fuente.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    expect(limpio).not.toContain('wyqmzhliurwyxuyxznpb');
+    const guarda = limpio.search(/exigirProyectoVinculadoDelMaestro\(\s*proyecto\s*\)/);
+    const primerComando = limpio.search(/spawnSync\(|ejecutar\(/);
+    expect(guarda).toBeGreaterThanOrEqual(0);
+    expect(primerComando).toBeGreaterThanOrEqual(0);
+    expect(guarda).toBeLessThan(primerComando);
     expect(fuente).toMatch(/['"]db['"],\s*['"]query/);
     expect(fuente).toContain("['db:migrate']");
     expect(fuente).toContain("MORPHIQPOS_SUPABASE_PROJECT_REF: ''");
