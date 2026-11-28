@@ -232,14 +232,14 @@ function urlDe(rutaDeArchivo) {
 }
 
 /**
- * Los comandos con `escribe: true` que ninguna ruta importa.
+ * Los comandos con `escribe: true` y los nombres que las rutas importan (la resta es lo huérfano).
  *
  * Se descubren recorriendo el árbol, no de una lista: una lista sólo contiene
  * lo que alguien recordó registrar, y un comando nuevo que se olvide de
  * registrarse pasaría la puerta sin estar conectado — que es exactamente el
  * fallo que esto existe para cazar.
  */
-function comandosDeEscrituraSinRuta() {
+function leerComandosYRutas() {
   const comandos = new Map();
   const pila = [join(RAIZ, 'packages', 'app', 'src')];
   while (pila.length > 0) {
@@ -292,36 +292,6 @@ function comandosDeEscrituraSinRuta() {
     }
   }
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-  return [...comandos.keys()].filter((nombre) => !importados.has(nombre)).sort();
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-  return { comandos, importados };
-}
-
-/** Los huérfanos que cuentan, y las filas de la declaración que sobran. */
-function comandosHuerfanos() {
-  const { comandos, importados } = comandosDeEscrituraSinRuta();
-  const modelosDelProducto = new Set(MODELOS.map((modelo) => modelo.clave));
-  const sobran = [];
-  for (const [nombre, modelos] of Object.entries(COMANDOS_DE_GIROS_QUE_ESTE_PRODUCTO_NO_TIENE)) {
-    if (!comandos.has(nombre)) sobran.push(`${nombre} ya no existe o ya no escribe`);
-    else if (importados.has(nombre)) sobran.push(`${nombre} ya tiene ruta`);
-    const presentes = modelos.filter((modelo) => modelosDelProducto.has(modelo));
-    if (presentes.length > 0) {
-      sobran.push(
-        `${nombre} sirve a ${presentes.join(', ')}, que SÍ está en MODELOS: necesita ruta`,
-      );
-    }
-  }
-  const huerfanos = [...comandos.keys()]
-    .filter((nombre) => !importados.has(nombre))
-    .filter((nombre) => {
-      const modelos = COMANDOS_DE_GIROS_QUE_ESTE_PRODUCTO_NO_TIENE[nombre];
-      return modelos === undefined || modelos.some((modelo) => modelosDelProducto.has(modelo));
-    })
-    .sort();
-  return { huerfanos, sobran };
-=======
   return { comandos, importados };
 }
 
@@ -348,21 +318,14 @@ const COMANDOS_SOLO_POR_GUION = {
     'DP-21 · `scripts/renombrar-aparatos.mjs`: «Caja N» pasa a «Aparato N» una sola vez, en la puesta en marcha.',
 };
 
-/** Los huérfanos que cuentan, y las filas de la declaración que sobran. */
+/**
+ * Los huérfanos que cuentan (de TODOS los modelos del maestro) y las filas de la declaración de
+ * «sólo por guion» que sobran. Un comando de guion NO cuenta como huérfano, pero tampoco puede
+ * tener ruta.
+ */
 function comandosHuerfanos() {
-  const { comandos, importados } = comandosDeEscrituraSinRuta();
-  const modelosDelProducto = new Set(MODELOS.map((modelo) => modelo.clave));
+  const { comandos, importados } = leerComandosYRutas();
   const sobran = [];
-  for (const [nombre, modelos] of Object.entries(COMANDOS_DE_GIROS_QUE_ESTE_PRODUCTO_NO_TIENE)) {
-    if (!comandos.has(nombre)) sobran.push(`${nombre} ya no existe o ya no escribe`);
-    else if (importados.has(nombre)) sobran.push(`${nombre} ya tiene ruta`);
-    const presentes = modelos.filter((modelo) => modelosDelProducto.has(modelo));
-    if (presentes.length > 0) {
-      sobran.push(
-        `${nombre} sirve a ${presentes.join(', ')}, que SÍ está en MODELOS: necesita ruta`,
-      );
-    }
-  }
   for (const nombre of Object.keys(COMANDOS_SOLO_POR_GUION)) {
     if (!comandos.has(nombre)) sobran.push(`${nombre} ya no existe o ya no escribe`);
     else if (importados.has(nombre)) sobran.push(`${nombre} ya tiene ruta: no debía`);
@@ -370,13 +333,8 @@ function comandosHuerfanos() {
   const huerfanos = [...comandos.keys()]
     .filter((nombre) => !importados.has(nombre))
     .filter((nombre) => COMANDOS_SOLO_POR_GUION[nombre] === undefined)
-    .filter((nombre) => {
-      const modelos = COMANDOS_DE_GIROS_QUE_ESTE_PRODUCTO_NO_TIENE[nombre];
-      return modelos === undefined || modelos.some((modelo) => modelosDelProducto.has(modelo));
-    })
     .sort();
   return { huerfanos, sobran };
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 }
 
 async function comprobarRutas(base) {
@@ -418,7 +376,11 @@ async function comprobarRutas(base) {
   // convención del proyecto es que TODAS las rutas de comando son POST
   // (`manejadorDeComando`), y los `GET`/`PATCH` de los `05-DATOS-Y-BACKEND.md`
   // son la forma REST con la que se diseñaron, no la que se implementó.
-  const huerfanos = comandosDeEscrituraSinRuta();
+  const { huerfanos, sobran: sobranPorGuion } = comandosHuerfanos();
+  exigir(
+    sobranPorGuion.length === 0,
+    `RUTAS: la lista de comandos «sólo por guion» tiene filas que sobran: ${sobranPorGuion.join(' · ')}`,
+  );
   exigir(
     huerfanos.length === 0,
     `RUTAS: ${huerfanos.length} comando(s) que ESCRIBEN y a los que no llega ninguna ruta: ` +
