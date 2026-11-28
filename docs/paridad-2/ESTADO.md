@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **27-11-2026, 22:45**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Lotes 0 y 2 hechos. Lote 5 y H-006 entregados
   en su rama y en revisión (`cola-fable`). Lote 1 todavía trabajando.
-- Modo: **DIRECTOR** desde las 22:38 (5 h: 84 % a las 22:52, **reinicia 28-11 00:50**; 7 d: 43 %; 7 d Fable: 58 %). Con 90 % o más: cierre seguro, sin agentes nuevos que cambien código.
+- Modo: **DIRECTOR + cierre seguro** (5 h: 88 % a las 23:05, **reinicia 28-11 00:50**; 7 d: 43 %; 7 d Fable: 59 %). Sin agentes que cambien código hasta el reinicio.
 
 ## Dónde está cada cosa (laptop)
 
@@ -117,6 +117,31 @@ los mensajes de commit van en un archivo (`git commit -F`).
   - M-1 y M-2: las pruebas de pantalla son contratos de texto (falta una de componente) y la matriz
     de permisos sin regenerar (lote 10).
 - **Modo:** 84 % a las 22:52. Con dos revisores en vuelo no se lanza nada más hasta el reinicio.
+
+- **23:05 · Las cuatro revisiones, entregadas** (`resumenes\rev-h006-revisor.md`,
+  `rev-h006-esceptico.md`, `rev-l5-revisor.md`, `rev-l5-esceptico.md`). Las cuatro dicen APROBAR
+  CON CAMBIOS; ninguna trae críticos. Lo alto quedó en `HALLAZGOS.md` como H-017 a H-021.
+  - **H-006, escéptico:** 40 de 42 ataques repelidos (firmas malas, reúso, firma cruzada, política
+    por negocio, montos raros). Los dos que rompieron son huecos VIEJOS del maestro: H-017 (la
+    cajera de ferretería salta el tope por cotización → nota) y H-018 (cambiar la cantidad después
+    de descontar). Dos mutantes suyos sobreviven (H-022).
+  - **Lote 5, revisor:** la sección «Presentación» la ve sólo el administrador, igual que antes, y
+    el servidor es la barrera (pide el PIN del dueño general en cada petición). El costo exacto no
+    cambia ningún importe con costos de centavos enteros. Ninguna prueba se debilitó (3,461 →
+    3,537; 5 rojas, las que declara el autor). Pide H-023.
+  - **Lote 5, escéptico:** el commit del costo no cambia importes ni unidad (rejilla contra la
+    fórmula de `0dabd47`: 0 diferencias). Quedan lecturas sin adaptar que redondean por línea:
+    H-020 (Entradas de abarrotes) y H-021 (receta de cafetería y material de estética).
+- **Lo que hay que hacer al volver a modo TRABAJO, en este orden:**
+  1. Rama `par2/h006-descuentos`: arreglar H-019 (separar «pide PIN siempre» de «firma atada a la
+     cuenta»), H-017 y H-018 (prueba primero), y las dos pruebas que faltan de H-022 (carrera de la
+     firma y volver a aplicar). Lo hace o lo revisa línea por línea la dirección. Luego A-62.
+  2. Rama `par2/lote-5-pantallas`: H-020, H-021, las dos pruebas de H-022 que le tocan y los tres
+     primeros puntos de H-023. Agente de pantallas; la dirección revisa lo del costo.
+  3. Rama `par2/lote-1-nombres`: un revisor (no lo ha tenido) y unir.
+  4. Orden de unión a `paridad-2`: lote 1 → lote 5 → H-006 (H-006 toca `Configuracion.jsx`,
+     `secciones.ts` y `puente/configuracion.ts`, que también tocaron los otros dos: habrá choques
+     chicos; se resuelven al unir).
 
 ## Qué sigue (en orden)
 
