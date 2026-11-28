@@ -22,6 +22,11 @@ const pin = leer('venta', 'PinDeSupervisor.tsx');
 const ajustes = leer('restaurante', 'AjustesDeLaCuenta.tsx');
 
 /** El cuerpo de `async function aplicar` del formulario, hasta el `return (` del componente. */
+/** El local que dice «este descuento pide PIN»: su nombre no se defiende, su uso sí. */
+const pide =
+  /const (\w+) =\s*tope === null \|\|\s*descuentoPideElPin\(/.exec(descuento)?.[1] ??
+  'NO_ENCONTRADO';
+
 const aplicar = descuento.slice(
   descuento.indexOf('async function aplicar()'),
   descuento.indexOf('return (\n    <form'),
@@ -50,7 +55,9 @@ describe('aplicar el descuento', () => {
     );
     // H-006 · El PIN se exige cuando el descuento lo pide; lo que cabe en el tope no lo lleva.
     expect(descuento).toMatch(
-      /const listo =\s*valido &&\s*motivo\.trim\(\)\.length >= 4 &&\s*\(!pideElPin \|\| \(autorizacion !== null && cubre\)\) &&\s*!enviando;/,
+      new RegExp(
+        `const listo =\\s*valido &&\\s*motivo\\.trim\\(\\)\\.length >= 4 &&\\s*\\(!${pide} \\|\\| \\(autorizacion !== null && cubre\\)\\) &&\\s*!enviando;`,
+      ),
     );
     expect(descuento).toMatch(/<Button type="submit" disabled=\{!listo\}/);
   });
@@ -77,15 +84,18 @@ describe('H-006 · los dos modos del diálogo', () => {
   });
 
   it('pide el PIN con «siempre» o cuando pasa del tope de quien cobra; sin saber la política, lo pide', () => {
+    expect(pide).not.toBe('NO_ENCONTRADO');
     expect(descuento).toMatch(
-      /const pideElPin =\s*tope === null \|\|\s*descuentoPideElPin\(\s*\{\s*siempreConPin: tope\.siempreConPin,/,
+      /const \w+ =\s*tope === null \|\|\s*descuentoPideElPin\(\s*\{\s*siempreConPin: tope\.siempreConPin,/,
     );
     expect(descuento).toMatch(/tope: \{ topeCentavos: tope\.topeCentavos, topeBp: tope\.topeBp \}/);
   });
 
   it('lo que cabe en el tope se aplica SIN firma, aunque se haya tecleado un PIN antes', () => {
     expect(aplicar).toMatch(
-      /\.\.\.\(!pideElPin \|\| autorizacion === null\s*\? \{\}\s*: \{ autorizacion: autorizacion\.token, autorizo: autorizacion\.nombre \}\)/,
+      new RegExp(
+        `\\.\\.\\.\\(!${pide} \\|\\| autorizacion === null\\s*\\? \\{\\}\\s*: \\{ autorizacion: autorizacion\\.token, autorizo: autorizacion\\.nombre \\}\\)`,
+      ),
     );
   });
 
