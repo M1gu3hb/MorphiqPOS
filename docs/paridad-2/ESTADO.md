@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **DIRECTOR** desde las 08:14 del 28-11 (5 h en 65 %; la ventana reinicia a las 10:50; 7 d: 63 %; 7 d Fable: 77 %). Sólo dirige y delega; no une a `main` ni migra. Con 5 h en 90 %: cierre seguro (sin agentes nuevos que cambien código). Al reiniciar: TRABAJO, y primero unir lo aprobado.
+- Modo: **DIRECTOR** (semanal de Fable en 85 % a las 10:51 del 28-11; la semana reinicia el 29-11 a las 02:00; ventana de 5 h: 8 %, reinicia a las 15:50; semanal de todos los modelos: 70 %). Sólo dirige y delega; no lee diffs, no une a main, no migra. Nunca más de 50 minutos sin una llamada (la caché caduca a la hora). Al reiniciar la semana: TRABAJO, y primero la cola de la dirección.
 
 ## Dónde está cada cosa (laptop)
 
@@ -551,6 +551,122 @@ base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de mig
     a las 10:50. **La Fase 4 sigue bloqueada hasta cerrar H-045.** Para la Fase 4: nunca
     `--emitir` sin archivo, y revisar el vínculo de la CLI antes de migrar.
 
+- **28-11 08:55 · Entregaron las segundas vueltas del folio y de la paleta, y se unieron EN LOCAL cuatro
+  ramas a `paridad-2`, sin choques** (se empujan cuando `post-union-5` salga en verde; lanzada 08:55).
+  Uso a las 08:55: 5 h en 78 %, 7 d en 65 %, 7 d Fable en 78 %.
+  - `PAR-2.46` (`53f316e8`) lote 8 (guiones y guarda única; queda H-045) · `PAR-2.47` (`15efbbd0`)
+    lote 9a (el cajón por plantilla; queda el cajero, H-044) · `PAR-2.48` (`35771bf0`) lote 6a con su
+    segunda vuelta · `PAR-2.49` (`1e5d9b04`) lote 9b con su segunda vuelta.
+  - **`l9b-r2`** (`par2/lote-9b-folio`, `PAR-2.L9B.8` a `.12`): R1 a R7 cerrados, cada uno con su
+    prueba roja y su mutante: sin prefijo nada cambia (tabla de 11 sitios × 7 configuraciones);
+    `folioAjeno` para el folio del proveedor y el rótulo del rollo; `folioVisible` no viste dos veces;
+    el contrato ve la desestructuración; el PDF del corte espera a la configuración.
+  - **`l6a-r2`** (`par2/lote-6-pantallas`, `PAR-2.L6.4` a `.8`): el contraste se mide a 8 bits con
+    margen (mínimo 3.0513:1) sobre superficie y fondo; los vecinos no se parecen más que antes; el
+    contrato del aviso recorre todas las pantallas (el archivo de ataque del revisor lo pone rojo); el
+    aviso es una alerta siempre montada, que se quita al cobrar, vaciar, cambiar de cuenta o de usuario;
+    áreas de toque mínimas de 24 px en interruptor, casilla, radio y cerrar de diálogo. No pudo probar
+    la alerta con un diálogo abierto en un navegador ni con lector de pantalla (va al lote 7 y a Miguel).
+  - Las segundas vueltas no llevan revisor propio (no cabe en esta ventana): las cubre la verificación
+    del árbol y la pasada de la Fase 5; si algo sale rojo, se arregla en su rama.
+  - **Lanzada la tercera vuelta del lote 8** (tarea `l8-r3`, rama nueva `par2/lote-8-tercera` desde
+    `paridad-2`; cierra H-045). Es seguridad en modo DIRECTOR: queda en su rama, en `cola-fable`, hasta
+    que la dirección la lea en TRABAJO (10:50) y la ataque un escéptico. Es el último agente de esta
+    ventana.
+
+- **28-11 09:33 · Verificado el árbol con los lotes 8, 9a, 6a y 9b unidos (`1e5d9b04`) y empujado
+  `paridad-2`. LAS UNITARIAS QUEDARON EN CERO ROJAS.** Registros en `D:\mpos-tmp\par2\post-union-5\`.
+  - `typecheck` 0 y `format:check` 0. **Unitarias: 9,445 verdes, 0 rojas, 3 saltadas** (875 archivos).
+    **Integración: 1,483 de 1,483** (232 archivos). Las nueve puertas sueltas, en verde.
+  - `lint` salió rojo por UNA cosa: el gancho sin red del lote 8 (`scripts/lib/gancho-sin-red.cjs`) no
+    estaba en ningún bloque del lint. Arreglo de configuración de la dirección (`PAR-2.51`, `0a54b11b`,
+    8 líneas en `eslint.config.mjs`: los `.cjs` de `scripts/` se tratan como los demás guiones y ahí se
+    permite `require`, la única forma de importar en un módulo que se carga con `node --require`).
+    `pnpm lint` completo, repetido: 0 (`post-union-5\lint-2.log`).
+  - Lo que queda para el `pnpm verify` final: `verify:acople` (H-042, vocabulario) y lo que pide
+    entorno (base de verificación, URL de despliegue, `gh`).
+  - Nota de la dirección: esta novedad se escribió dos veces; la primera se perdió por meter texto con
+    comillas invertidas en un comando de shell (regla propia rota). Las novedades van SIEMPRE por
+    archivo escrito con la herramienta de archivos.
+
+- **28-11 09:38 · Entregó la tercera vuelta del lote 8** (`par2/lote-8-tercera`, `cb8281b8`, commits
+  `PAR-2.L8C.1` a `.7`, worktree `l8`). **Queda en `cola-fable`: es seguridad y se entregó en modo
+  DIRECTOR; no se une hasta que la dirección la lea en TRABAJO y la ataque un escéptico.**
+  - Dice que cerró L8C-1 a L8C-11 (H-045): `db:alta-negocio`, `db:bootstrap` y el ensayo de
+    restauración con la guarda; el arnés de pruebas con lista positiva (una base de pruebas es local) y
+    `sqlLocal` por la misma guarda; `migrar.mjs --emitir` sin archivo FALLA y un argumento desconocido
+    también; `consultarViva` decide por el destino resultante; `migrarVinculado` comprueba el vínculo
+    guardado, el nombre de la CLI y el ref antes de aplicar (con una CLI simulada); el inventario de
+    conexiones ve guardas tardías, cadenas distintas y `psql`/`pg_dump`/`supabase`.
+  - Sus números: `vitest run scripts qa/simulador packages/data packages/testing
+packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los guiones 44 de 44 y de
+    mantenimiento 33 de 33 con el arnés nuevo; una base nueva migrada (130) y re-migrada (0
+    pendientes); `verify:fuga`, `lecturas`, `pruebas`, `residuos`, `matriz` verdes; `typecheck` 7 de 7.
+  - Pendientes que declara: el inventario es estático (6 archivos quedan declarados con su razón); no
+    hay CLI de Supabase para comprobar L8C-5 de verdad (se comprueba en la Fase 4, antes de migrar).
+  - **H-046 (bajo):** `tsc -p tsconfig.json` en la RAÍZ falla en `paridad-2` porque `files` lista
+    `scripts/lib/plan-del-menu.test.ts`, que no existe (quedó del choque de `tsconfig.json` al unir).
+    `pnpm typecheck` (por paquete) no lo ve. Se arregla en la siguiente rama que toque `scripts/`.
+  - Sin agentes en curso. La dirección espera el reinicio de la ventana (10:50; temporizador puesto).
+
+- **28-11 10:55 · Reinició la ventana de 5 h (8 %), pero el semanal de Fable llegó a 85 %: la dirección
+  SIGUE EN MODO DIRECTOR hasta que reinicie la semana (29-11, 02:00).** Semanal de todos los modelos: 70 %.
+  - Por qué subió: tras 73 minutos sin llamadas la caché de la conversación caducó (dura una hora) y la
+    primera llamada releyó todo el contexto a precio completo (7 puntos del semanal de Fable de golpe).
+    **Regla nueva de la dirección: nunca más de 50 minutos sin una llamada** (temporizador de 48 minutos
+    mientras se espera a los agentes) y todo en lotes: una tanda, una nota, un aviso.
+  - Consecuencias: (1) la dirección NO lee diffs ni escribe código hasta el 29-11 02:00; (2) lo que es
+    dinero, permisos o seguridad lo preparan y lo revisan dos agentes Sonnet y SE QUEDA EN SU RAMA
+    (`cola-fable`); (3) la Fase 4 (migrar producción) no empieza antes de las 02:00 del 29-11, que es
+    cuando vuelve el modo TRABAJO; (4) hasta entonces los agentes dejan listo todo lo demás.
+  - **Tanda 4 (una sola corrida, tres agentes a la vez, en este orden):** `l8d-esceptico` (ataca la
+    tercera vuelta del lote 8) · `lote-7` (las e2e: worktree `l1`, rama `par2/lote-7-e2e`) · `l9-r2` (el
+    cajero, H-044) · `apps-arreglos` · `l4-r2` (H-039, `par2/lote-4-dinero`) · `l10b-r2` (las puertas,
+    H-033 y H-046). Guion: `.work\par2\herramientas\wf-tanda-3b.js` con esas seis tareas en `args`.
+  - **Tanda 5 (ventana de las 15:50):** escépticos de `l9-r2` y `l4-r2`, revisor de las apps y de las
+    puertas, lote 6b (tacto, impresión y modo compatible por giro; H-042), lote 9c (PO-01, PO-25,
+    PO-23, generalizar `PAQUETES_RESTAURANTE`) y el catálogo de funciones.
+  - **Cola de la dirección para el 29-11 02:00 (TRABAJO):** leer y unir `par2/lote-8-tercera`, `l9-r2`
+    y `l4-r2`; verificar; PR único a `main`; Fase 4; Fase 5.
+
+- **28-11 12:35 · Entregó la tanda 4 (seis tareas, 98 minutos). Nada se une todavía: todo lo entregado
+  es dinero o seguridad sin su segunda revisión, o va a medias.** Modo DIRECTOR (semanal de Fable 87 %).
+  - **`l8d-esceptico` sobre `par2/lote-8-tercera`: APROBAR CON CAMBIOS, 0 críticos y 1 alto**
+    (`rev-l8d-esceptico.md`). Lo pedido quedó cerrado (1,038 de 1,038; el arnés, los dos `bin`, `--emitir`,
+    el vínculo de la CLI). **L8D-1 (alto):** `scripts/paridad-laptop.mjs` decide «es la misma base» por
+    el nombre del usuario y luego migra producción por la CLI. Medios: `verificar-rls` y
+    `verificar-esquema` lanzarían la CLI contra el proyecto que diga una variable de entorno, aunque
+    sea ajeno; libpq y el driver leen distinto una cadena con dos `@`. → cuarta vuelta, tarea `l8-r4`.
+    **Para la Fase 4: NO usar `paridad-laptop.mjs`; se migra con `pnpm db:migrate`.**
+  - **`lote-7` (e2e), PARCIAL** (`par2/lote-7-e2e`, `e769f1fe`, worktree `l1`): corrió en local la paridad
+    del restaurante (38 archivos: 28 verdes a la primera); arregló por causa 1 prueba y 2 defectos de
+    pantalla del aviso de «descuento quitado» (se borraba al instante en la caja; no se quitaba al
+    cobrar). Faltan: las suites de los otros 4 giros, el modo presentación, y casi todo lo que la CI
+    corre fuera de la paridad del restaurante. `jugo-mixto.spec.ts` depende de un guion de datos del
+    cliente de origen: **decisión: sale del maestro.** `next build` falló 3 veces con
+    `SecurityFatalError` y pasó al reintentar (H-047: averiguar la causa; no se sube Next).
+  - **`l9-r2`** (`par2/lote-9-politicas`, `2a5ce1b0`): el cajero entra a la política del cajón con su
+    interruptor (H-044). No pudo confirmar la integración de `caja/` (se le colgó dos veces) ni ESLint.
+    Dinero: `cola-fable`, con su escéptico en la tanda 5.
+  - **`l4-r2`** (`par2/lote-4-dinero`, `13fc50ff`): H-039 (la parte que se queda sin líneas se cancela
+    sola) y `importeAnuladoCentavos` = lo que bajó el total; integración de restaurante, venta, caja y
+    propinas 697 de 697. No probó «reabrir». Dinero: `cola-fable`, con su escéptico en la tanda 5.
+  - **`l10b-r2`** (`par2/lote-10-arreglos`, `c0818469`): las puertas (acople y fuga) con las decisiones
+    de la dirección, H-032 (los mutantes vivos, `marcar_plataforma` en un espejo, mensaje propio) y
+    H-046. Encontró y arregló fugas reales (ejemplos de platillos en el heredado de estaciones).
+    Metió un `@ts-expect-error` nuevo: lo mira su revisor en la tanda 5.
+  - **`apps-arreglos`** (repo de apps, `par2/cliente-morphiq`, `c13fead`): los cuatro arreglos del
+    revisor; el cliente de origen sale idéntico byte por byte. La huella de la llave va en el campo
+    `firmaSha256` de `clientes/morphiq.json` (vacío hasta que la dirección cree la llave).
+  - **Dos descuidos de agentes, sin daño conocido:** uno mató todos los `node.exe` de la máquina una
+    vez y otro todos los `java.exe`. Regla nueva en los encargos: sólo se mata el proceso propio, por
+    su PID.
+  - **Tanda 5, escrita y lista para las 15:51** (`wf-tanda-3b.js`, `args` en este orden): `l8-r4`,
+    `lote-7b`, `l9r2-esceptico`, `l4r2-esceptico`, `l10br2-revisor`, `lote-6b`, `catalogo`.
+    Temporizadores puestos: avisos a las 13:25, 14:18 y 15:11 (sólo para mantener la caché) y el de
+    lanzamiento a las 15:51. **Tanda 6 (20:50):** escéptico de `l8-r4`, revisor de las apps, lote 9c,
+    lo que deje el lote 7b y los revisores de los lotes 6b y 7.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
@@ -577,19 +693,20 @@ base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de mig
 
 ## Cola para Fable (`cola-fable`)
 
-Vacía: la dirección revisó, ajustó y unió H-017/H-018 a las 06:05 del 28-11 (`PAR-2.29`).
+- `par2/lote-8-tercera` (tarea `l8-r3`, lanzada 28-11 08:56; cierra H-045): seguridad de producción. Al reiniciar la ventana: la dirección lee su diff, un escéptico la ataca y se une.
 
 ## Cambios de modo
 
-| Cuándo      | De → a                              | Fase | Por qué                                                                 |
-| ----------- | ----------------------------------- | ---- | ----------------------------------------------------------------------- |
-| 27-11 20:10 | — → TRABAJO                         | 0    | 5 h en 6 %                                                              |
-| 27-11 22:38 | TRABAJO → DIRECTOR                  | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos) |
-| 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio           |
-| 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                            |
-| 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                           |
-| 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                            |
-| 28-11 08:14 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (tandas 3a y 3b: 9 ingenieros y 9 revisores en la ventana)  |
+| Cuándo      | De → a                              | Fase | Por qué                                                                                         |
+| ----------- | ----------------------------------- | ---- | ----------------------------------------------------------------------------------------------- |
+| 27-11 20:10 | — → TRABAJO                         | 0    | 5 h en 6 %                                                                                      |
+| 27-11 22:38 | TRABAJO → DIRECTOR                  | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos)                         |
+| 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio                                   |
+| 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                                                    |
+| 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                                                   |
+| 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                                                    |
+| 28-11 08:14 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (tandas 3a y 3b: 9 ingenieros y 9 revisores en la ventana)                          |
+| 28-11 10:51 | DIRECTOR (se queda)                 | 2    | la ventana reinició (8 %), pero el semanal de Fable está en 85 %: DIRECTOR hasta el 29-11 02:00 |
 
 ## Para Miguel (no detiene nada)
 

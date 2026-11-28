@@ -271,6 +271,8 @@ export default tseslint.config(
     // fuera de todo tsconfig; su forma la da `permisos-del-navegador.d.mts`.
     files: [
       'scripts/**/*.mjs',
+      // El gancho sin red de las pruebas se carga con `node --require`: tiene que ser CommonJS.
+      'scripts/**/*.cjs',
       '**/bin/*.mjs',
       '**/*.config.{mjs,js}',
       'apps/web/permisos-del-navegador.mjs',
@@ -286,6 +288,12 @@ export default tseslint.config(
   // `qa/simulador/` es una herramienta de línea de comandos que corre en la laptop contra una
   // copia (su candado lo exige): imprime su avance y su informe. Tiene su tsconfig, así que se
   // lintea con tipos como el producto; sólo `console` queda permitido.
+  {
+    // Un módulo que se carga con `node --require` es CommonJS por fuerza: ahí `require` es la única
+    // forma de importar (el gancho sin red de las pruebas de los guiones).
+    files: ['scripts/**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
   {
     files: ['qa/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
