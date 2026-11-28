@@ -230,10 +230,8 @@ describe('H-032 · la plataforma se niega desde un espejo o una sesión delegada
 
   it('(b) una sesión delegada con el empleo marcado: SIN_PERMISO en cada comando', async () => {
     const { negocio, plataforma, dueno } = await negocioMarcado();
-    const delegada: Ambito = {
-      ...plataforma,
-      presentador: { empleoId: randomUUID(), identidadId: randomUUID() },
-    };
+    const presentador = { empleoId: randomUUID(), identidadId: randomUUID() };
+    const delegada: Ambito = { ...plataforma, presentador };
     const antes = await documentoDe(negocio.organizacionId);
     for (const intento of comandosDePlataforma(delegada, dueno.empleoId)) {
       const r = await intento();
@@ -242,7 +240,7 @@ describe('H-032 · la plataforma se niega desde un espejo o una sesión delegada
     expect(await documentoDe(negocio.organizacionId)).toBe(antes);
     // Marcarse a sí mismo tampoco es cosa de una sesión delegada.
     const marca = await comando(marcarPlataforma, {
-      ambito: { ...dueno, presentador: delegada.presentador },
+      ambito: { ...dueno, presentador },
       entrada: {},
       idempotencyKey: clave(),
     });
