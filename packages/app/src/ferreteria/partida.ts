@@ -5,7 +5,7 @@ import { repoOrdenes, type Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
-import { ejecutarAgregarLinea } from '../venta/carrito.ts';
+import { ejecutarAgregarLinea, exigirBorrador } from '../venta/carrito.ts';
 
 /**
  * `ferreteria.agregar_partida` — poner la pieza de la ficha EN LA VENTA (F-061).
@@ -78,6 +78,12 @@ export const agregarPartida = definirComando<
     const abierta = await ctx.paso('buscar_borrador', () =>
       repoOrdenes.borradorDeTerminal(ctx.tx, organizacionId, terminalId),
     );
+
+    // A-01 · El borrador que ya había se toma con candado y se vuelve a mirar: un cobro simultáneo
+    // pudo cobrarlo entre la búsqueda y aquí.
+    if (abierta !== null) {
+      await exigirBorrador(ctx.tx, organizacionId, abierta.id);
+    }
 
     const ordenId =
       abierta?.id ??

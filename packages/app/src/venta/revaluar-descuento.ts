@@ -65,12 +65,43 @@ export interface Revaluacion {
   readonly descuentoQuitado: DescuentoQuitado | null;
 }
 
-/** Lo que suman los descuentos de las líneas VIVAS de la orden: léelo ANTES de cambiar las líneas. */
+/**
+ * A-01 · EL CANDADO DE LA ORDEN. Todo comando que cambia las líneas de una orden, que le aplica un
+ * descuento o que la cobra toma primero la fila de la orden `for update`, dentro de su transacción:
+ * leer el descuento vigente, cambiar las líneas y revaluar quedan atómicos. Sin él, dos comandos
+ * simultáneos leían el mismo «antes» y se pisaban (un 90 % con la firma de un 30 %, y se cobró).
+ *
+ * Con varias órdenes (unir, agregar a la unión) se toman TODAS en una sola consulta, en orden de id:
+ * dos comandos que cruzan las mismas cuentas las piden en el mismo orden y no se interbloquean.
+ * Bajo `read committed` cada lectura posterior ya ve lo que el comando anterior confirmó.
+ */
+export async function bloquearLasOrdenes(
+  tx: Transaccion,
+  organizacionId: string,
+  ordenIds: readonly (string | null)[],
+): Promise<void> {
+  const ids = [...new Set(ordenIds.filter((id): id is string => id !== null))].sort();
+  if (ids.length === 0) return;
+  await tx
+    .selectFrom('ordenes')
+    .select('id')
+    .where('organizacion_id', '=', organizacionId)
+    .where('id', 'in', ids)
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+}
+
+/**
+ * Lo que suman los descuentos de las líneas VIVAS de la orden: léelo ANTES de cambiar las líneas.
+ * Toma el candado de la orden (`bloquearLasOrdenes`): lo leído sigue valiendo hasta que el comando acaba.
+ */
 export async function descuentoVigenteDe(
   tx: Transaccion,
   organizacionId: string,
   ordenId: string,
 ): Promise<bigint> {
+  await bloquearLasOrdenes(tx, organizacionId, [ordenId]);
   const lineas = await tx
     .selectFrom('orden_lineas')
     .select('descuento_centavos')
@@ -90,6 +121,7 @@ export async function descuentoDeLasCuentas(
   organizacionId: string,
   ordenIds: readonly (string | null)[],
 ): Promise<{ readonly antes: bigint; readonly desde: readonly string[] }> {
+  await bloquearLasOrdenes(tx, organizacionId, ordenIds);
   const desde: string[] = [];
   let antes = 0n;
   for (const id of new Set(ordenIds)) {

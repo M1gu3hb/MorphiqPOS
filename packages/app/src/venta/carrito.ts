@@ -23,6 +23,7 @@ import {
 import { precioConLasOpciones } from '../restaurante/precio-de-las-opciones.ts';
 import { valorarPresentacion } from './presentacion.ts';
 import {
+  bloquearLasOrdenes,
   descuentoVigenteDe,
   revaluarElDescuento,
   type DescuentoQuitado,
@@ -511,6 +512,9 @@ export async function exigirBorrador(
   organizacionId: string,
   ordenId: string,
 ): Promise<repoOrdenes.OrdenBorrador> {
+  // A-01 · El candado de la orden ANTES de leerla: el estado que se comprueba es el que dejó el
+  // comando que iba delante (si un cobro simultáneo la dejó cobrada, éste ya no la edita).
+  await bloquearLasOrdenes(tx, organizacionId, [ordenId]);
   const orden = await repoOrdenes.ordenPorId(tx, organizacionId, ordenId);
   if (orden === null) {
     throw new ErrorDominio('ORDEN_NO_ENCONTRADA', 'Esa venta ya no existe.');
