@@ -38,3 +38,24 @@ describe('el estado de cuenta que se manda', () => {
     expect(whatsappDe(null)).toBe('');
   });
 });
+
+describe('A-65 · el estado de cuenta con el prefijo del negocio', () => {
+  const estado = {
+    renglones: [{ folio: 'REM-12', saldoCentavos: '100', diasVencidos: 0 }],
+    totalCentavos: '100',
+    vencidoCentavos: '0',
+  };
+
+  it('con prefijo, el folio de la remisión lo lleva delante', () => {
+    const texto = estadoEnTexto('Obra', estado, (c) => `${String(c)}¢`, {
+      folios: { prefijo: 'FER' },
+    });
+    expect(texto.split('\n')[1]).toBe('FER-REM-12 · 100¢ · vence hoy');
+  });
+
+  it('sin prefijo, igual que el folio guardado', () => {
+    expect(estadoEnTexto('Obra', estado, (c) => `${String(c)}¢`).split('\n')[1]).toBe(
+      'REM-12 · 100¢ · vence hoy',
+    );
+  });
+});
