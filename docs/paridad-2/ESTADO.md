@@ -532,6 +532,25 @@ base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de mig
     altos; lote 9a; lote 6a; lote 9b) y correr `verificar-arbol.sh` (no gasta ventana). Las unitarias
     rojas tienen que quedar en 0.
 
+- **28-11 08:40 · Segundo escéptico del lote 8: APROBAR CON CAMBIOS, 0 críticos y 2 altos**
+  (`.work\par2\resumenes\rev-l8c-esceptico.md`).
+  - **Lo que resiste:** ninguna cadena burla la lista positiva (139 cadenas, mismas negadas y mismas
+    aprobadas, y lo aprobado coincide con lo que ve el driver); el ejecutor de migraciones aprueba y
+    usa la MISMA base en sus tres modos, imprime «Base:» antes de aplicar y nunca repite la contraseña;
+    con la guarda negando, cero intentos de red; `quitar_bloqueo_de_operacion` se niega desde sesión
+    delegada, espejo o sin la marca; los topes de fuga bajaron a 100/150 y ninguna excepción volvió.
+  - **H-045 (alto): dos caminos que ESCRIBEN quedan fuera de la guarda** y el inventario no los ve:
+    L8C-1 `pnpm db:alta-negocio` y `pnpm db:bootstrap` (`packages/app/bin`); L8C-2 el arnés de
+    pruebas (`packages/testing`, `exigirBaseDesechable`) sigue con lista negra y las integraciones
+    hacen DDL. Medios: nadie prueba `--emitir` (y sin archivo CAE A APLICAR en vez de fallar);
+    `consultarViva` decide el proyecto por el sufijo del usuario; `migrarVinculado` confía en el
+    vínculo de la CLI y en `SUPABASE_CLI_PATH` (sospecha, sin CLI para comprobar).
+  - **Decisión:** el lote 8 SE UNE a `paridad-2` (lo entregado es correcto, lo leyó la dirección en
+    TRABAJO y dos escépticos no lo pudieron burlar; los altos son caminos que ya estaban sin guarda) y
+    se abre la tercera vuelta, tarea `l8-r3` del guion (rama nueva `par2/lote-8-tercera`), a lanzar
+    a las 10:50. **La Fase 4 sigue bloqueada hasta cerrar H-045.** Para la Fase 4: nunca
+    `--emitir` sin archivo, y revisar el vínculo de la CLI antes de migrar.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
