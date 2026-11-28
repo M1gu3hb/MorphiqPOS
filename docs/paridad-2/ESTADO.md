@@ -143,6 +143,14 @@ los mensajes de commit van en un archivo (`git commit -F`).
      `secciones.ts` y `puente/configuracion.ts`, que también tocaron los otros dos: habrá choques
      chicos; se resuelven al unir).
 
+- **23:20 · F0.4 hecha:** las cuatro skills que faltaban quedaron instaladas en el usuario
+  (`C:\Users\mighu\.claude\skills\`): `systematic-debugging`, `verification-before-completion` y
+  `test-driven-development` (obra/superpowers `22f0b46`) y `webapp-testing` (anthropics/skills
+  `e4bb5d9`). Un agente Haiku las leyó completas, con sus guiones, antes de copiarlas: sin texto
+  sospechoso. Informe: `resumenes\f0-skills.md`. Con esto la Fase 0 queda completa.
+- **Aviso programado:** una tarea en segundo plano despierta a la dirección a las 00:52, cuando la
+  ventana de 5 horas ya se reinició.
+
 ## Qué sigue (en orden)
 
 1. **Al reiniciarse la ventana (00:50) o al bajar de 65 %: modo TRABAJO, y lo primero es la cola.**
