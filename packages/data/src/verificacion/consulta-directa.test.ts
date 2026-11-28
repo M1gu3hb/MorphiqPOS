@@ -1,7 +1,12 @@
-import { PROYECTOS_AJENOS } from '@morphiqpos/contracts/negocios';
+import { PROYECTO_DEL_MAESTRO, PROYECTOS_AJENOS } from '@morphiqpos/contracts/negocios';
 import { describe, expect, it } from 'vitest';
 
-import { consultarEn, exigirQueNoSeaElPooler } from './consulta-directa.ts';
+import {
+  consultarEn,
+  consultarViva,
+  exigirQueNoSeaElPooler,
+  proyectoAlQueEntra,
+} from './consulta-directa.ts';
 
 /**
  * DP-16 (1.5) · `consultarEn` no entra por el pooler de transacción (6543), igual que
@@ -67,5 +72,58 @@ describe('consultarEn pasa por la lista positiva de las bases', () => {
     await expect(consultarEn('postgres://u:p@h.invalid:5432/x', 'select 1')).rejects.not.toThrow(
       /ENOTFOUND|ECONNREFUSED|getaddrinfo/,
     );
+  });
+});
+
+/**
+ * PAR-2.L8C · L8C-4 · `consultarViva` decide el proyecto por el DESTINO RESULTANTE de la guarda
+ * (`origen === 'maestro'`), no por el sufijo del usuario: un usuario `x.<ref del maestro>` con host
+ * LOCAL no pasa por el maestro, y la verificación «contra producción» no lee una base local.
+ */
+describe('consultarViva decide el proyecto por el destino resultante', () => {
+  const MAESTRO = PROYECTO_DEL_MAESTRO;
+
+  async function conCadena(cadena: string, esperado: string) {
+    const antes = process.env['MORPHIQPOS_DB_VERIFICACION'];
+    process.env['MORPHIQPOS_DB_VERIFICACION'] = cadena;
+    try {
+      return await consultarViva('select 1', { proyectoEsperado: esperado });
+    } finally {
+      if (antes === undefined) delete process.env['MORPHIQPOS_DB_VERIFICACION'];
+      else process.env['MORPHIQPOS_DB_VERIFICACION'] = antes;
+    }
+  }
+
+  it('un usuario x.<ref del maestro> con host LOCAL se cancela ANTES de conectar', async () => {
+    // El puerto 1 no tiene a nadie: si la verificación siguiera, el error sería ECONNREFUSED.
+    await expect(
+      conCadena(`postgres://morphiqpos.${MAESTRO}:p@127.0.0.1:1/qa_x`, MAESTRO),
+    ).rejects.toThrow(/Verificación cancelada/);
+  });
+
+  it('el proyecto del maestro por la conexión directa sí se reconoce como el maestro', () => {
+    expect(
+      proyectoAlQueEntra(`postgres://postgres:p@db.${MAESTRO}.supabase.co:5432/postgres`),
+    ).toBe(MAESTRO);
+  });
+
+  it('el maestro por el pooler de sesión (usuario postgres.<ref>) también', () => {
+    expect(
+      proyectoAlQueEntra(
+        `postgres://postgres.${MAESTRO}:p@aws-0-us-east-1.pooler.supabase.com:5432/postgres`,
+      ),
+    ).toBe(MAESTRO);
+  });
+
+  it.each([
+    ['una base local', 'postgres://u:p@127.0.0.1:55433/x'],
+    ['un usuario con el ref del maestro y host local', `postgres://x.${MAESTRO}:p@127.0.0.1:1/x`],
+    ['una cadena ilegible', 'no es una cadena'],
+    [
+      'el pooler de transacción',
+      `postgres://postgres.${MAESTRO}:p@aws-0-us-east-1.pooler.supabase.com:6543/postgres`,
+    ],
+  ])('%s no es el maestro', (_que, cadena) => {
+    expect(proyectoAlQueEntra(cadena)).toBeUndefined();
   });
 });

@@ -30,6 +30,8 @@ import { fileURLToPath } from 'node:url';
 
 import pg from 'pg';
 
+import { PROYECTO_DEL_MAESTRO } from '@morphiqpos/contracts/negocios';
+
 import { tlsPara } from '../tls.ts';
 
 import {
@@ -123,6 +125,22 @@ export function referenciaDeLaCadena(cadena: string): string | undefined {
   return undefined;
 }
 
+/**
+ * PAR-2.L8C · L8C-4 · El proyecto AL QUE ENTRA una cadena, decidido por el destino RESULTANTE de la
+ * guarda (`origen === 'maestro'`), no por el sufijo del usuario: un usuario `x.<ref>` con host local
+ * entra a una base local. `undefined` si no es el maestro o si la guarda no la admite.
+ */
+export function proyectoAlQueEntra(cadena: string): string | undefined {
+  try {
+    return exigirBaseQueSePuedeTocar(cadena).origen === 'maestro'
+      ? PROYECTO_DEL_MAESTRO
+      : undefined;
+  } catch {
+    // La guarda no admite la cadena (ilegible, ajena, pooler…): no es «el maestro».
+    return undefined;
+  }
+}
+
 export interface OpcionesConsulta {
   /** Referencia de proyecto que la cadena DEBE tener. Si no coincide, lanza. */
   readonly proyectoEsperado?: string;
@@ -147,7 +165,7 @@ export async function consultarViva(
 
   const esperado = opciones.proyectoEsperado;
   if (esperado !== undefined) {
-    const real = referenciaDeLaCadena(cadena);
+    const real = proyectoAlQueEntra(cadena);
     if (real !== esperado) {
       throw new Error(
         `Verificación cancelada: la cadena apunta a ${real ?? 'un destino irreconocible'} ` +
