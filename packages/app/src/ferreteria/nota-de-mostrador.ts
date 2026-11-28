@@ -324,6 +324,7 @@ export const crearNotaMostrador = definirComando<
               autorizadoPor: descuento.autorizadoPor,
               autorizadoRol: descuento.autorizadoRol,
               autorizacion: descuento.autorizacion,
+              pidioRol: descuento.pidioRol,
             }),
       },
     });

@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **DIRECTOR** desde las 03:32 del 28-11 (5 h en 65 %; la ventana reinicia a las 05:50; 7 d: 52 %; 7 d Fable: 66 %). Al reiniciar: TRABAJO, y primero la cola-fable.
+- Modo: **TRABAJO** desde las 05:50 del 28-11 (la ventana se reinició; a las 06:07: 5 h en 14 %, reinicia a las 10:50; 7 d: 57 %; 7 d Fable: 72 %). A DIRECTOR con 5 h en 65 % o cualquiera de las semanales en 85 %.
 
 ## Dónde está cada cosa (laptop)
 
@@ -63,19 +63,28 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
   - Lote 5 · `PAR-2.15`: Presentación (H-010), contratos (H-013), costo exacto (H-007, H-020, H-021),
     fuga del cliente en `apps/web` (H-023).
   - H-006 · `PAR-2.16` (A-62): la política de descuentos por negocio y H-019.
+  - H-016 · `PAR-2.20`: la valuación tolera el desfase de relojes (dirección).
+  - Lote 10 · `PAR-2.25`: los 3 choques que quedaban, las puertas (`verify:fuga` y demás) y H-009.
+  - H-017 y H-018 · `PAR-2.29` (A-63): el tope de descuento se vuelve a medir cada vez que cambia la
+    cuenta, con el candado de la orden y el respaldo en lista (H-027, H-028, H-029 servidor, H-035).
 - Las tres uniones entraron sin choques. Revisadas por revisor y escéptico; el servidor de los
   descuentos y las cuentas del costo, línea por línea por la dirección.
 
 ## En curso
 
-- **Verificación del árbol unido** (tarea en segundo plano, lanzada 01:25): instalar, migrar
-  `par2_int` desde cero, tipos por paquete, todas las unitarias y toda la integración. Resultado en
-  `D:\mpos-tmp\par2\post-union-1\resumen.txt`; se copia aquí como novedad.
-- **Flujo `par2-tanda-2`** (`wf_1dc5524f-fff`, tres agentes Sonnet, lanzado 01:30):
-  - `lote-8-guiones`: los guiones de producción, genéricos y seguros (H-024).
-  - `lote-10-puertas`: los 3 choques que quedan, lo generado, las cuentas, la puerta contra la fuga
-    del cliente, H-009, y el cuadro de `pnpm verify` puerta por puerta.
-  - `h017-h018-tope`: los dos huecos viejos del tope de descuento (PAR2-D8).
+- **Flujo de la tanda 3a** (`wf_d7abe854-064`, tres agentes Sonnet, lanzado 28-11 05:52; guion en
+  `.work\par2\herramientas\wf-tanda-3a.js`):
+  - `l8-arreglos` (worktree `l8`, rama `par2/lote-8-guiones`): H-030 y H-031 (la guarda de base en
+    lista positiva y la clase del negocio declarada) y los menores de su revisión.
+  - `l10-arreglos` (worktree `l10`, rama `par2/lote-10-arreglos`): H-032 (la plataforma se niega
+    desde un espejo o una sesión delegada) y H-033 (las puertas de fuga y acople).
+  - `fase-3-apps` (worktree `apps`, rama `par2/cliente-morphiq` de `morphiq-pos-apps`): el cliente
+    «morphiq». No publica nada: firmar y publicar es de la dirección.
+- **Verificación del árbol con H-017/H-018 unido** (`3d9a3fad`, lanzada 06:05, unos 23 minutos):
+  `D:\mpos-tmp\par2\post-union-3\resumen.txt`. `paridad-2` NO se empuja hasta verla en verde.
+- **Lote 4 · dinero (dirección)**, rama `par2/lote-4-dinero` en el worktree `h017` (base
+  `par2_h017`): H-034 arreglado (`cd46418d`). Falta correrle la integración de restaurante, venta
+  y caja, y unirlo.
 - Si se cortan: relanzar el flujo con su guion y su run id (carpeta de la sesión), o relanzar el
   lote sobre su misma rama.
 
@@ -255,29 +264,175 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     (`ordenes.total_centavos` viejo cuando no hay descuento; el cobro recalcula). B-04 (rendimiento: 35 ms con
     50 mil filas de auditoría de descuentos de un negocio, sin índice) se anota; no pide migración hoy.
 
+- **28-11 06:12 · Modo TRABAJO desde las 05:50 (la ventana se reinició: 2 %). Unido H-017/H-018
+  (`PAR-2.29`, `3d9a3fad`) y arreglado H-034 en su rama.** Uso a las 06:07: 5 h en 14 %, 7 d en 57 %,
+  7 d Fable en 72 % (la dirección ahorra: lee poco, delega lo que no es dinero ni seguridad).
+  - 05:52 · Lanzada la tanda 3a (`wf_d7abe854-064`): arreglos del lote 8, arreglos del lote 10 y las
+    apps de la Fase 3. A las 06:04 los tres ya tenían commits en sus ramas.
+  - La dirección leyó el diff del arreglo de H-017/H-018 (`91a341fe..a16c2ba0`) y lo ajustó en
+    `PAR-2.H017.13` (`6cd0d816`), con la prueba roja antes en cada caso:
+    - B-01, que era sospecha, se REPRODUJO: la bebida de cafetería formada detrás del cobro quedaba
+      escrita en la venta ya cobrada (`ok: true` sobre la orden cobrada). Ahora `agregar_bebida`
+      toma el borrador con `exigirBorrador` y responde `ORDEN_NO_EDITABLE`. Queda como H-035.
+    - B-02: la herencia vacía se lee como «sin respaldo» y la revaluación falla cerrado (3 pruebas).
+    - B-05: `bloquearLasOrdenes` tiene sus pruebas (toma todas, no las de otro negocio, una consulta
+      con `order by id` antes del `for update`).
+    - `pruebas/carrera.ts` gana `enFila` (las corredoras se forman en orden en el candado).
+    - Rojo 4 de 9 antes, verde 9 de 9 después; 9 mutantes, todos muertos
+      (`herramientas\mutantes-h017b.mjs`); `typecheck` 0. Registros en `.work\par2\salidas-h017\`.
+  - Unión limpia a `paridad-2` en local. Su verificación completa corre desde las 06:05
+    (`post-union-3`); **no se empuja hasta verla en verde.**
+  - Leído por la dirección el cambio de permisos del lote 10 que faltaba (`f017f1de`, H-009): es el
+    rótulo de la pantalla, más estricto que antes; la barrera del servidor llega con H-032.
+  - **H-034 (dinero, dirección), rama `par2/lote-4-dinero`, `PAR-2.L4.1` (`cd46418d`):** anular un
+    platillo en una parte de una cuenta dividida ya ajusta a la madre, y `ajustarLaMadreASusPartes`
+    toma el candado de la madre antes de sumar (vale para descontar, cancelar y cobrar una parte).
+    Rojo 3 de 4 con `23514` → verde 4 de 4, incluida la carrera de dos partes a la vez; 3 mutantes
+    muertos (`herramientas\mutantes-h034.json`). Falta su integración amplia y unirlo.
+  - B-06 no es defecto (la madre vale lo que suman sus partes); B-03 queda como H-036 (lote 9) y B-04
+    como H-037 (anotado, sin migración).
+
+- **28-11 06:46 · Verificado el árbol con H-017/H-018 unido (`3d9a3fad`) y empujado `paridad-2`.**
+  Registros en `D:\mpos-tmp\par2\post-union-3\` (40 minutos: corrió a la vez que otras suites).
+  - `typecheck` 0, `lint` 0, `format:check` 0.
+  - Unitarias: 8,929 verdes, 7 rojas, 3 saltadas de 8,939. Las 7 son las de siempre, con dueño:
+    `ui/tokens/categorias` ×4 (H-015, lote 6), `ferreteria/entrada` ×2 (H-014, lote 9) y
+    `venta/folio.contrato` ×1 (el folio por giro, lote 9).
+  - **Integración: 1,420 de 1,420** (229 archivos; eran 1,363 en 218).
+  - Puertas: `fuga`, `lecturas`, `matriz`, `cobertura`, `pruebas`, `residuos`, `escrituras`,
+    `aspecto` y `estructura` en verde (`fuga`, ya con la corrección de `PAR-2.30`).
+  - Lote 4 (`par2/lote-4-dinero`, `cd46418d`): `typecheck` 0 e integración de restaurante, venta,
+    caja, cafetería, ferretería y propinas 715 de 715 (131 archivos). Sin unir: espera a su escéptico.
+  - 06:30 · **Entregaron dos de la tanda 3a:** `par2/lote-10-arreglos` (`129692b7`, H-032 y H-033) y
+    `par2/cliente-morphiq` del repo de apps (`0c541a5`). Sigue `l8-arreglos`. La dirección leyó el
+    cambio de permisos de H-032 (`plataforma.ts`): una sola barrera, con datos de la sesión
+    (`ambito.presentador`) y de la configuración del negocio (`presentacion_espejo_de`); correcto.
+  - 06:31 · **Lanzado el flujo de revisión** (`wf_910c3cb5-ad6`, cuatro Sonnet de dos en dos; informes
+    en `.work\par2\resumenes\`): `rev-l10b-esceptico.md`, `rev-apps-revisor.md`, `rev-l10b-revisor.md`
+    y `rev-l4-esceptico.md`. Lo que la dirección pidió mirar primero en las apps: los comandos de
+    construcción ya no tienen cliente por omisión; si la página de descargas del cliente se construye
+    sola sin esa variable, unir la rama rompería su despliegue (sería crítico y se arregla antes).
+  - Uso a las 06:33: 5 h en 28 %, 7 d en 58 %, 7 d Fable en 73 %.
+
+- **28-11 06:49 · Decisiones A-64 y A-65 (`PAR-2.32`) y lista la tanda 3b.**
+  - A-64 (H-014): qué puestos pagan una compra del cajón es política por plantilla (restaurante: el
+    almacén no; los demás giros: sí, como antes). A-65: el folio se pinta siempre con el formato del
+    negocio, sin prefijo por omisión. Con eso quedan decididas 3 de las 7 unitarias rojas.
+  - **Camino crítico a la Fase 4:** unir el lote 8 (H-030, H-031), poner en verde las 7 unitarias
+    (lote 9a ×3, lote 6a ×4), unir `lote-10-arreglos` y el lote 4, las e2e del lote 7, verificar y
+    el PR único a `main`.
+  - Guion preparado: `.work\par2\herramientas\wf-tanda-3b.js`, con tareas que se eligen por `args`:
+    `l8b-esceptico` (ataca los arreglos del lote 8 en cuanto entregue), `lote-9a` (worktree `l9`,
+    rama `par2/lote-9-politicas`: A-64, A-65, H-036 y el costo exacto del sugerido) y `lote-6a`
+    (worktree `l6`, rama `par2/lote-6-pantallas`: H-015 y los avisos de «descuento quitado»). Los
+    worktrees `l9` y `l6` ya existen sobre `paridad-2` (`1b20b110`) y se les instalan dependencias.
+    Se lanzan de uno en uno, conforme se libere un lugar (máximo 3 agentes a la vez). El revisor del
+    lote 8 es la dirección (lee el diff de la guarda), para ahorrar un agente.
+
+- **28-11 06:51 · Revisor de las apps: APROBAR CON CAMBIOS, 0 críticos y 0 altos**
+  (`.work\par2\resumenes\rev-apps-revisor.md`; rama `par2/cliente-morphiq`, `0c541a5`).
+  - El riesgo que la dirección pidió mirar NO existe: `origin/main` ya exigía `CLIENTE` para construir
+    la página de descargas, así que el proyecto del cliente ya la tiene; su construcción, su canal, su
+    nombre de instalador y la URL de actualización quedan idénticos. No hay flujos de GitHub en ese repo.
+  - Sin secretos en el diff (repo público); el puente sólo se expone al origen exacto (casos hostiles
+    corridos en Electron y Android); las opciones de la ventana no se aflojaron. Sus números de pruebas,
+    confirmados con los dos clientes.
+  - **Decisiones de la dirección sobre sus hallazgos** (tarea `apps-arreglos` del guion de la tanda 3b):
+    - H-2 · **La app del maestro se firma con SU PROPIA llave** (no con la del cliente): variable de
+      firma por cliente y huella pública esperada en la ficha, comprobada antes de copiar a la salida.
+      La llave la crea la dirección al publicar, en `_PRIVADO\apps`, sin imprimirla. Es lo único
+      irreversible de la Fase 3: va a la lista de Miguel (respaldarla fuera de la máquina).
+    - H-1 · la carpeta de salida es por cliente (construir uno no borra lo del otro).
+    - H-3 · una sola validación de la ficha y unicidad de id, `appId`, dominio y canal entre fichas.
+    - H-4 y H-6 · la guía: canal Y release antes de la página; sin rutas de la máquina.
+    - H-5 (bajo) · la rama trae el filtro USB del DP-24, que aún no estaba en `main` de ese repo: la
+      próxima construcción del cliente desde `main` lo llevará. Se anota para él (DP-P10) y para Miguel.
+  - Primer release del maestro: 1.0.2 (`versionCode` 4), porque `version.json` es compartido.
+
+- **28-11 07:02 · Entregó `l8-arreglos` (`par2/lote-8-guiones`, `663e4b76`, 6 commits) y la dirección
+  leyó su guarda.** Uso a las 06:58: 5 h en 38 %, 7 d en 60 %, 7 d Fable en 75 %.
+  - Dice que cerró H-030 (lista positiva en `scripts/lib/lectura-segura.mjs`, con
+    `pg-connection-string`), H-031 (`desconocido` se niega; `nuevo` sólo declarado por ID) y los
+    menores; `vitest run scripts` 449 de 449; integración de los guiones 42 de 42; `verify:fuga` verde
+    con 101 excepciones. `PROYECTOS_AJENOS` es la lista «ni para leer»; `PROYECTOS_INTOCABLES` queda
+    como «nunca es base desechable» (maestro + ajenos): la dirección lo acepta así.
+  - Lanzado su escéptico (`wf_1902c98e-997`, tarea `l8b-esceptico`; informe
+    `.work\par2\resumenes\rev-l8b-esceptico.md`). El revisor es la dirección.
+  - **Lectura de la dirección (`lectura-segura.mjs` entero y el diff de `guarda-de-negocio.mjs`):** la
+    lista positiva decide sobre el destino resultante del mismo intérprete del driver; niega parámetros
+    de consulta fuera de `sslmode` y `application_name`, las variables que encaminan y el 6543; el
+    maestro sólo por `db.<ref>.supabase.co:5432` o por el pooler de sesión con su usuario. Correcto.
+  - **H-038 (alto, de la dirección): NO todo lo que abre conexión pasa por esa guarda.**
+    `packages/data/src/verificacion/consulta-directa.ts` tiene su propia `exigirQueNoSeaElPooler`
+    (negativa, con `URL` de WHATWG: se burla con `?port=6543` y aceptaría el proyecto de otro cliente),
+    y por ella entran `verificar-esquema-aplicado.mjs` (`verify:esquema`), `verificar-rls.mjs`,
+    `verificar-entorno.mjs`, `respaldo-logico.mjs`, `ensayo-con-datos.mjs` y `paridad-laptop.mjs`.
+    Falta comprobar también el ejecutor de migraciones (`pnpm db:migrate`), que es justo lo que corre
+    la Fase 4. Arreglo: UNA sola implementación de la lista positiva, usada por las dos capas. Va en
+    la segunda vuelta de arreglos del lote 8, junto con lo que encuentre el escéptico. **El lote 8 no
+    se une hasta cerrarlo.**
+
+- **28-11 07:16 · Terminó el flujo de revisión: los cuatro, APROBAR CON CAMBIOS, sin críticos ni altos.
+  Unidos EN LOCAL el lote 4 (`PAR-2.36`, `d7dcb899`) y los arreglos del lote 10 (`PAR-2.37`,
+  `386b29d7`); se empujan cuando `post-union-4` salga en verde** (lanzada 07:15, 25 a 40 minutos).
+  Uso: 5 h en 44 %, 7 d en 61 %, 7 d Fable en 75 %.
+  - **Lote 4** (`rev-l4-esceptico.md`): 10 carreras por pareja sin interbloqueo; madre = Σ partes en las
+    cuatro columnas; los reportes no cuentan doble (la madre queda `dividida` y los reportes filtran
+    por cobrada); los hermanos de H-034 se niegan con error de dominio. Queda **H-039 (L4-01, medio):**
+    anular TODAS las líneas de una parte la deja viva en $0 y sin poder cobrarse; la mesa se queda en
+    «cuenta solicitada» hasta que alguien cancela esa parte a mano. Segunda vuelta en
+    `par2/lote-4-dinero`: al anular la última línea viva de una parte, cerrarla con
+    `cerrarLaParteCancelada`. L4-02 (bajo, anterior): con descuento, `importeAnuladoCentavos` no es lo
+    que bajó el total (DP-P11). No comprobado: propina en una parte, cambiar o unir una cuenta dividida.
+  - **Arreglos del lote 10** (`rev-l10b-esceptico.md`, `rev-l10b-revisor.md`): H-032 resiste (el dato
+    sale sólo de la cookie firmada; los 9 comandos pasan por la barrera; dueño, administrador y gerente
+    sin marca, negados). **Decisiones para su segunda vuelta** (rama `par2/lote-10-arreglos`):
+    - `verify:acople`: exigir import Y uso también en las rutas, ver `definirComandoPublico` y
+      `definirComando(` sin genérico (la misma expresión del generador del catálogo), y quitar el
+      retroceso catastrófico de `IMPORTACION` (prueba con 5,000 espacios y tope de tiempo).
+    - `verify:fuga`: FUGA-01 sobre el texto completo (el nombre partido entre dos líneas), entidades,
+      `%20`, `\u{…}`; comentarios quitados con limpiador (no por línea); FUGA-03 sin distinguir
+      mayúsculas; los históricos por RUTA EXACTA y `scripts/paridad-2/` exento sólo de 01, 02 y 06.
+      `DECISIONES.md` sigue exento por decisión de la dirección (es el registro que nombra al cliente de
+      origen por oficio), pero por ruta exacta. Homóglifos y base64 quedan como límite declarado.
+    - H-032: pruebas para los dos mutantes vivos (el `where` de la organización del empleo y la clave
+      de espejo vacía); `marcar_plataforma` también se niega en un espejo; una sola lectura de «es
+      espejo»; mensaje propio para la sesión delegada.
+    - `quitar_bloqueo_de_operacion` sin `exigirPlataforma` en el comando (E-10): va a la segunda vuelta
+      del lote 8, que ya toca `operacion-real.ts`.
+  - **Lanzados** (`wf_71515fc2-ec2`): `lote-9a` (worktree `l9`: A-64, A-65, H-036, costo exacto del
+    sugerido) y `lote-6a` (worktree `l6`: H-015 y los avisos de «descuento quitado»). Sigue
+    `l8b-esceptico`. Al entregar el escéptico se lanza la segunda vuelta del lote 8 (H-038 + lo suyo).
+  - **El límite que manda hoy es el semanal de Fable (75 %; reinicia el 29-11 a las 02:00):** la
+    dirección agrupa llamadas, no sondea y lee sólo resúmenes y diffs de dinero o seguridad.
+
 ## Qué sigue (en orden)
 
-1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
-   se anota y se asigna.
-2. Al entregar la tanda 2: revisor y escéptico de cada rama (los de H-017/H-018, sí o sí, y la
-   dirección lee su servidor línea por línea); unir en el orden lote 10 → lote 8 → H-017/H-018.
-3. Siguiente tanda (máximo 3 a la vez; contar la ventana antes):
-   - **Fase 3 · apps** (`morphiq-pos-apps`, repo PÚBLICO: cero secretos): `clientes/morphiq.json`,
-     `canal-morphiq`, descargas por cliente, pruebas con el puente simulado. La firma del `.apk`
-     (keystore en `_PRIVADO\apps`) y publicar `morphiq-vX.Y.Z` los hace la dirección.
-   - **Lote 7 · e2e** traducidas (H-025) y las de los otros giros y el modo presentación.
+1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
+2. Lote 4 (dirección): correr la integración de restaurante, venta y caja sobre `par2/lote-4-dinero`
+   y unirlo (H-034). El costo exacto del sugerido de compras sigue pendiente en este lote.
+3. Al entregar la tanda 3a: revisor y escéptico de `l8-arreglos` y de `l10-arreglos` (seguridad y
+   permisos: la dirección lee sus diffs), unir lote 8 (cierra H-024, H-030, H-031) y
+   `par2/lote-10-arreglos` (H-032, H-033), y verificar el árbol otra vez. De las apps: revisar,
+   firmar el `.apk` (keystore en `_PRIVADO\apps`, sin imprimirlo), publicar `morphiq-vX.Y.Z` y
+   `canal-morphiq`, y la página de descargas.
+4. Siguiente tanda (máximo 3 a la vez; contar la ventana antes):
    - **Lote 9 · las otras políticas:** PO-01 (PIN del cajero al cancelar), H-014 (qué puestos pagan
      del cajón), PO-25 (el mesero mueve sólo sus cuentas: hoy la regla vive en la pantalla, contra
-     R11), el folio por giro, PO-23 (zona horaria fija en 15 archivos), y generalizar los 18
+     R11), el folio por giro, PO-23 (zona horaria fija en 15 archivos), H-036, y generalizar los 18
      comandos con `PAQUETES_RESTAURANTE` que sirven a otros giros (`propinas.*`, `marcar_agotado`).
-   - **Lote 4:** H-016 (la valuación y el reloj; dirección) y el costo del sugerido de compras.
-   - **Lote 6:** impresión, tacto y modo compatible en cada giro; H-015 (contraste de la paleta).
-4. `docs/CATALOGO-DE-FUNCIONES.md`, generado desde `scripts/paridad-2/funciones.json`.
-5. Fase 4 (producción: `lotes/LOTE-2.md` dice cómo migrar) y Fase 5 (la pasada completa).
+   - **Lote 7 · e2e** traducidas (H-025) y las de los otros giros y el modo presentación; la prueba
+     de navegador del diálogo del descuento, su interruptor y sus avisos.
+   - **Lote 6:** impresión, tacto y modo compatible en cada giro; H-015 (contraste de la paleta);
+     los avisos de «descuento quitado» que faltan en pantalla (H-029).
+5. `docs/CATALOGO-DE-FUNCIONES.md`, generado desde `scripts/paridad-2/funciones.json` (un agente
+   Haiku; ojo con `verify:fuga`: el catálogo no nombra al cliente).
+6. Fase 4 (producción: `lotes/LOTE-2.md` dice cómo migrar; bloqueada por H-030 y H-031 hasta unir
+   el lote 8) y Fase 5 (la pasada completa).
 
 ## Cola para Fable (`cola-fable`)
 
-Vacía: la dirección revisó y unió H-006 y el lote 5 a las 01:20 del 28-11.
+Vacía: la dirección revisó, ajustó y unió H-017/H-018 a las 06:05 del 28-11 (`PAR-2.29`).
 
 ## Cambios de modo
 
@@ -288,6 +443,7 @@ Vacía: la dirección revisó y unió H-006 y el lote 5 a las 01:20 del 28-11.
 | 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio           |
 | 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                            |
 | 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                           |
+| 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                            |
 
 ## Para Miguel (no detiene nada)
 

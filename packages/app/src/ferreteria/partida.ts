@@ -5,7 +5,8 @@ import { repoOrdenes, type Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
-import { ejecutarAgregarLinea } from '../venta/carrito.ts';
+import { ejecutarAgregarLinea, exigirBorrador } from '../venta/carrito.ts';
+import type { DescuentoQuitado } from '../venta/revaluar-descuento.ts';
 
 /**
  * `ferreteria.agregar_partida` — poner la pieza de la ficha EN LA VENTA (F-061).
@@ -53,6 +54,8 @@ export interface ResultadoPartida {
   readonly subtotalCentavos: string;
   /** `true` cuando la venta se abrió aquí: la ficha puede decirlo. */
   readonly ventaNueva: boolean;
+  /** H-018 · Si agregar la pieza dejó el descuento sin respaldo o fuera de tope, se quitó: aquí se dice. */
+  readonly descuentoQuitado?: DescuentoQuitado;
 }
 
 export const agregarPartida = definirComando<
@@ -78,6 +81,12 @@ export const agregarPartida = definirComando<
     const abierta = await ctx.paso('buscar_borrador', () =>
       repoOrdenes.borradorDeTerminal(ctx.tx, organizacionId, terminalId),
     );
+
+    // A-01 · El borrador que ya había se toma con candado y se vuelve a mirar: un cobro simultáneo
+    // pudo cobrarlo entre la búsqueda y aquí.
+    if (abierta !== null) {
+      await exigirBorrador(ctx.tx, organizacionId, abierta.id);
+    }
 
     const ordenId =
       abierta?.id ??
@@ -105,6 +114,9 @@ export const agregarPartida = definirComando<
         piezaId: entrada.piezaId,
         cantidad: puesta.cantidad,
         ventaNueva: abierta === null,
+        ...(puesta.descuentoQuitado === undefined
+          ? {}
+          : { descuentoQuitado: puesta.descuentoQuitado }),
       },
     });
 
@@ -113,6 +125,9 @@ export const agregarPartida = definirComando<
       lineaId: puesta.lineaId,
       subtotalCentavos: puesta.subtotalCentavos,
       ventaNueva: abierta === null,
+      ...(puesta.descuentoQuitado === undefined
+        ? {}
+        : { descuentoQuitado: puesta.descuentoQuitado }),
     };
   },
 });

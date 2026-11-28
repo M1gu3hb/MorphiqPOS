@@ -6,6 +6,11 @@ import { z } from 'zod';
 
 import { definirComando, type ContextoComando } from '../definicion.ts';
 import {
+  descuentoDeLasCuentas,
+  respaldoParaLaAuditoria,
+  revaluarElDescuento,
+} from '../venta/revaluar-descuento.ts';
+import {
   cargarPrincipalesAjenas,
   exigirGrupoVivo,
   fijarLaCuentaYLaGente,
@@ -227,6 +232,13 @@ export async function agregarALaUnion(
     );
   }
 
+  // H-018 · Los descuentos de las cuentas que se funden, ANTES de mover las líneas.
+  const descuentos = await ctx.paso('descuentos_de_las_cuentas', () =>
+    descuentoDeLasCuentas(tx, organizacionId, [
+      ordenPrincipalId,
+      ...miembros.map((m) => m.ordenId),
+    ]),
+  );
   const sumados = await ctx.paso('agregar', () =>
     sumarMiembros(tx, {
       organizacionId,
@@ -261,6 +273,12 @@ export async function agregarALaUnion(
     );
   }
 
+  // H-018 · La cuenta de ahora es otra: la suma de lo descontado tiene que caber en lo que se autorizó.
+  const { descuentoQuitado, respaldo } =
+    ordenPrincipalId === null
+      ? { descuentoQuitado: null, respaldo: [] }
+      : await revaluarElDescuento(ctx, ordenPrincipalId, descuentos.antes, descuentos.desde);
+
   const totalCentavos =
     ordenPrincipalId === null
       ? 0n
@@ -287,6 +305,8 @@ export async function agregarALaUnion(
       cuentasAbsorbidas: sumados.cuentasAbsorbidas,
       lineasMovidas: sumados.lineasMovidas,
       totalCentavos: totalCentavos.toString(),
+      ...respaldoParaLaAuditoria(ordenPrincipalId, respaldo),
+      ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
     },
   });
 
@@ -300,5 +320,6 @@ export async function agregarALaUnion(
     lineasMovidas: sumados.lineasMovidas,
     totalCentavos: totalCentavos.toString(),
     cuentasQuePasaron: avisos,
+    ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
   };
 }

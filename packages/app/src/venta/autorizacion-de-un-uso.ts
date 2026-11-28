@@ -34,6 +34,8 @@ export const COMANDOS_QUE_GASTAN_AUTORIZACION = [
   // H-006 · La nota de la ferretería descuenta en el mismo comando que la crea: su auditoría guarda
   // el nonce de la autorización que gastó, y sin esta fila la misma firma serviría en otra nota.
   'ferreteria.crear_nota_mostrador',
+  // H-017 · La cotización que se vuelve nota descuenta con la misma regla y gasta la suya.
+  'cotizacion.convertir_en_nota',
   // DP-16 · El retiro de la cajera arriba del umbral gasta la suya (`para: 'retiro'`).
   'caja.movimiento',
   // DP-21 · Abrir el cajón a mano (`para: 'cajon'`): cada apertura lleva su PIN.

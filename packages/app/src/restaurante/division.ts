@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
 import { generarCodigoCaja, origenDePropina, pedirCuentaEnMesa } from './cuenta.ts';
+import { respaldoDeLasPartes } from '../venta/revaluar-descuento.ts';
 import { mesaOperable } from './datos.ts';
 import { DIVISIBLES, escribirDivision, type PropinaDeLasPartes } from './division-escrituras.ts';
 
@@ -196,7 +197,7 @@ export const dividirCuentaComando = definirComando<
     const filas = await ctx.paso('cargar_lineas', () =>
       ctx.tx
         .selectFrom('orden_lineas')
-        .select(['id', 'cantidad', 'tipo_venta', 'total_centavos'])
+        .select(['id', 'cantidad', 'tipo_venta', 'total_centavos', 'descuento_centavos'])
         .where('orden_id', '=', orden.id)
         // Una línea anulada no se cobra, así que tampoco se reparte. Incluirla
         // haría que las partes sumaran más que la madre.
@@ -264,9 +265,22 @@ export const dividirCuentaComando = definirComando<
               }),
             );
 
+    // H-018 · Cada parte que se queda con descuento hereda el respaldo de la cuenta de donde salió.
+    const respaldoDelDescuento = filas.some((f) => f.descuento_centavos > 0n)
+      ? await ctx.paso('respaldo_del_descuento', () =>
+          respaldoDeLasPartes(
+            ctx.tx,
+            organizacionId,
+            orden.id,
+            hijas.map((h) => h.ordenId),
+          ),
+        )
+      : {};
+
     ctx.auditar({
       entidadId: orden.id,
       payload: {
+        ...(Object.keys(respaldoDelDescuento).length === 0 ? {} : { respaldoDelDescuento }),
         partes: hijas.length,
         totalCentavos: calculo.totalCentavos.toString(),
         codigos: hijas.map((h) => h.codigoCaja),

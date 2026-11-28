@@ -2,12 +2,13 @@ import 'server-only';
 
 import { ErrorDominio, PAQUETES_MOSTRADOR } from '@morphiqpos/contracts';
 import { repoOrdenes, repoVentaCatalogo, type Transaccion } from '@morphiqpos/data';
-import { centavos, repartirPorPesos } from '@morphiqpos/domain/dinero';
 import { sigueVigente } from '@morphiqpos/domain/venta';
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
 import { cotizar } from '../venta/cotizar.ts';
+import { descontarLaOrden } from '../venta/descuento-de-mostrador.ts';
+import { valorarLinea } from '../venta/valorar.ts';
 import { cargar as cargarCotizacion, ganarCotizacion } from './cotizacion.ts';
 import { abrirNotaDeMostrador, type ResultadoNotaMostrador } from './nota-de-mostrador.ts';
 
@@ -28,12 +29,25 @@ import { abrirNotaDeMostrador, type ResultadoNotaMostrador } from './nota-de-mos
  * 3 · `ganarCotizacion`: vigente, mandada y ganada con su orden, como siempre.
  *
  * La nota no cobra nada: la cobra la caja, como cualquier otra.
+ *
+ * ── H-017 · Una cotización es una propuesta; la nota es DINERO ───────────────
+ * La cotización puede llevar el descuento que se negoció —el global (`descuento_centavos`) o un
+ * precio por debajo del catálogo—, pero al volverse nota ese descuento pasa por la MISMA regla que
+ * cualquier otro (`descontarLaOrden`, la del carrito y la nota del mostrador): bajo el tope de quien
+ * la convierte, libre; por encima, la firma de un supervisor por ESE monto, de un solo uso; y con la
+ * política «siempre», toda. Antes la cajera cotizaba al 80 % y la nota nacía descontada sin PIN.
+ *
+ * Las partidas entran a su importe de CATÁLOGO cuando lo cotizado es menor (la diferencia es parte
+ * del descuento que se valora) y al cotizado cuando es mayor (lo que el cliente aprobó se honra). El
+ * total de la nota es el cotizado, al centavo.
  */
 
 const MOSTRADOR = ['cajero', 'gerente', 'administrador', 'dueno'] as const;
 
 export const entradaConvertirEnNota = z.object({
   cotizacionId: z.uuid(),
+  /** H-017 · La firma del supervisor, cuando el descuento pasa del tope de quien convierte. */
+  autorizacion: z.string().min(20).max(2_000).optional(),
 });
 
 export const convertirCotizacionEnNota = definirComando<
@@ -95,9 +109,8 @@ export const convertirCotizacionEnNota = definirComando<
       telefono: cotizacion.telefono_libre ?? undefined,
     });
 
-    // El descuento de la cotización entera, si lo llevó, repartido EXACTO entre las
-    // partidas en proporción a lo que cada una vale: la nota cobra el total cotizado.
-    const descuento = await ctx.paso('leer_descuento', () =>
+    // El descuento global de la cotización, si lo llevó.
+    const global = await ctx.paso('leer_descuento', () =>
       ctx.tx
         .selectFrom('cotizaciones')
         .select(['descuento_centavos'])
@@ -105,11 +118,10 @@ export const convertirCotizacionEnNota = definirComando<
         .where('id', '=', entrada.cotizacionId)
         .executeTakeFirst(),
     );
-    const partes = repartirPorPesos(
-      centavos(descuento?.descuento_centavos ?? 0n),
-      lineas.map((l) => Number(l.total_centavos)),
-    );
 
+    // Lo que se vuelve dinero: cada partida a su importe de catálogo si lo cotizado es menor (esa
+    // diferencia es descuento) o al cotizado si es mayor. Todo el descuento se valora junto, abajo.
+    let rebaja = 0n;
     for (const [indice, linea] of lineas.entries()) {
       const productoId = linea.producto_id;
       const producto =
@@ -126,8 +138,11 @@ export const convertirCotizacionEnNota = definirComando<
           `La partida «${linea.descripcion}» no es un material del catálogo: dala de alta o quítala de la cotización antes de convertirla.`,
         );
       }
-      const parte = BigInt(partes[indice] ?? 0n);
-      const lineaId = await ctx.paso(`insertar_partida_${String(indice)}`, () =>
+      const delCatalogo = valorarLinea(producto, linea.cantidad, linea.unidad).precio;
+      const bajoElCatalogo = delCatalogo.subtotalCentavos > linea.total_centavos;
+      const importe = bajoElCatalogo ? delCatalogo.subtotalCentavos : linea.total_centavos;
+      if (bajoElCatalogo) rebaja += delCatalogo.subtotalCentavos - linea.total_centavos;
+      await ctx.paso(`insertar_partida_${String(indice)}`, () =>
         repoOrdenes.agregarLinea(ctx.tx, {
           organizacionId,
           ordenId,
@@ -137,26 +152,37 @@ export const convertirCotizacionEnNota = definirComando<
           codigoBarras: producto.codigoBarras,
           cantidad: linea.cantidad,
           unidad: linea.unidad,
-          precioUnitarioCentavos: linea.precio_unitario_centavos,
+          precioUnitarioCentavos: bajoElCatalogo
+            ? delCatalogo.precioUnitarioCentavos
+            : linea.precio_unitario_centavos,
           costoUnitarioCentavos: producto.costoUnitarioCentavos,
-          subtotalCentavos: linea.total_centavos,
-          totalCentavos: linea.total_centavos - parte,
+          subtotalCentavos: importe,
+          totalCentavos: importe,
           esMayoreo: false,
           tipoVenta: producto.tipoVenta,
           ordenVisual: indice + 1,
         }),
       );
-      if (parte > 0n) {
-        await ctx.paso(`descontar_partida_${String(indice)}`, () =>
-          ctx.tx
-            .updateTable('orden_lineas')
-            .set({ descuento_centavos: parte })
-            .where('organizacion_id', '=', organizacionId)
-            .where('id', '=', lineaId)
-            .execute(),
-        );
-      }
     }
+
+    // H-017 · EL DESCUENTO, con la regla de todos: el tope de quien convierte, la política del
+    // negocio y la firma por ESE monto (`descontarLaOrden`). Si pasa, la nota nace descontada.
+    const descuentoTotal = (global?.descuento_centavos ?? 0n) + rebaja;
+    // `descontarLaOrden` recibe el monto como `number`: arriba de 2^53 perdería centavos sin avisar.
+    if (descuentoTotal > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new ErrorDominio(
+        'CONFIGURACION_INVALIDA',
+        'El descuento de esa cotización es demasiado grande para convertirla en nota: revísala.',
+      );
+    }
+    const descuento =
+      descuentoTotal === 0n
+        ? null
+        : await descontarLaOrden(ctx, ordenId, {
+            descuentoCentavos: Number(descuentoTotal),
+            motivo: `Descuento de la cotización ${cotizacion.folio}`,
+            autorizacion: entrada.autorizacion,
+          });
 
     // El total con la cuenta del cobro, escrito en la orden: la caja lo lee de ahí.
     const { totales } = await ctx.paso('cotizar', () => cotizar(ctx.tx, organizacionId, ordenId));
@@ -174,6 +200,18 @@ export const convertirCotizacionEnNota = definirComando<
         folio,
         cotizacion: cotizacion.folio,
         totalCentavos: totales.totalCentavos.toString(),
+        ...(descuento === null
+          ? {}
+          : {
+              descuentoCentavos: descuento.descuentoCentavos.toString(),
+              // Lo que leen el corte y el cobro de un descuento, y el NONCE gastado:
+              // `gastarLaAutorizacion` lo busca aquí para que la firma no sirva dos veces.
+              motivo: `Descuento de la cotización ${cotizacion.folio}`,
+              autorizadoPor: descuento.autorizadoPor,
+              autorizadoRol: descuento.autorizadoRol,
+              autorizacion: descuento.autorizacion,
+              pidioRol: descuento.pidioRol,
+            }),
       },
     });
     return {

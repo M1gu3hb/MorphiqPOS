@@ -20,6 +20,8 @@ import {
   posicionesAlAgregar,
   type MesaParaAgregar,
 } from './agregar-mesas';
+import { avisoDelDescuentoQuitado } from '~/venta/descuento-quitado';
+
 import { avisosDeLaUnion, type CuentaQuePaso } from './avisos-de-la-union';
 import { nombreConUnidas } from './plano-de-union';
 
@@ -94,6 +96,9 @@ export function AgregarMesasDialog(props: AgregarMesasDialogProps) {
         elegidas.length === 1 ? 'Mesa agregada al grupo.' : 'Mesas agregadas al grupo.',
       );
       for (const aviso of avisosDeLaUnion(resultado.cuentasQuePasaron)) toast.info(aviso);
+      // H-018 · Si las cuentas traían descuento y la suma ya no cupo, el servidor lo quitó: se dice.
+      const sinDescuento = avisoDelDescuentoQuitado(resultado);
+      if (sinDescuento !== null) toast.warning(sinDescuento);
       props.alHecho();
     } catch (error: unknown) {
       setFallo(error instanceof ErrorApi ? error.message : 'No se pudieron agregar las mesas.');

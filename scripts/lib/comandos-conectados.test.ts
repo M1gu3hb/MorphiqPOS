@@ -1,0 +1,180 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import {
+  leerComandosYRutas,
+  nombresImportadosYUsados,
+  quitarComentarios,
+  quitarComentariosYCadenas,
+} from './comandos-conectados.mjs';
+
+/**
+ * PAR-2 · L10B · H-033 (E-5 del escéptico, H3 del revisor) · `verify:acople`: un comando que
+ * escribe sólo cuenta como «conectado por un ayudante» si el ayudante lo IMPORTA y lo USA en
+ * código. Un comentario o una cadena no cuentan.
+ */
+
+describe('quitar comentarios y cadenas', () => {
+  it('los comentarios de línea y de bloque desaparecen, y el código queda', () => {
+    const limpio = quitarComentarios(
+      'const a = 1; // nombreEnComentario\n/* otroNombre */ const b = 2;',
+    );
+    expect(limpio).not.toContain('nombreEnComentario');
+    expect(limpio).not.toContain('otroNombre');
+    expect(limpio).toContain('const a = 1;');
+    expect(limpio).toContain('const b = 2;');
+  });
+
+  it('el contenido de una cadena desaparece, y lo de una plantilla sólo fuera de ${…}', () => {
+    const limpio = quitarComentariosYCadenas(
+      'const a = \'enCadena\'; const b = "enOtra"; const c = `texto ${enCodigo()} resto`;',
+    );
+    expect(limpio).not.toContain('enCadena');
+    expect(limpio).not.toContain('enOtra');
+    expect(limpio).not.toContain('texto');
+    expect(limpio).toContain('enCodigo');
+  });
+
+  it('un // dentro de una cadena no es un comentario', () => {
+    const limpio = quitarComentarios("const url = 'https://x.test'; const usado = 1;");
+    expect(limpio).toContain('https://x.test');
+    expect(limpio).toContain('usado');
+  });
+
+  it('una comilla dentro de una expresión regular no abre una cadena que se coma el código', () => {
+    const limpio = quitarComentariosYCadenas('const r = /[\'"]/; const visible = 1;');
+    expect(limpio).toContain('visible');
+  });
+});
+
+describe('qué nombres importa y usa un ayudante', () => {
+  it('importado y usado cuenta; importado sin usar, no; el alias cuenta por su nombre original', () => {
+    const texto = [
+      "import { usado, sinUsar, original as alias } from '@morphiqpos/app/venta';",
+      'usado(1);',
+      'alias(2);',
+    ].join('\n');
+    expect([...nombresImportadosYUsados(texto)].sort()).toEqual(['original', 'usado']);
+  });
+
+  it('un nombre que sólo aparece en un comentario o en una cadena no cuenta', () => {
+    const texto = [
+      "import { enComentario, enCadena } from '@morphiqpos/app/venta';",
+      '// enComentario(1)',
+      "const t = 'enCadena';",
+    ].join('\n');
+    expect([...nombresImportadosYUsados(texto)]).toEqual([]);
+  });
+
+  it('un nombre que sólo se nombra y no se importa no cuenta', () => {
+    expect([...nombresImportadosYUsados('// tmpHuerfano\nconst x = tmpHuerfano;\n')]).toEqual([]);
+  });
+
+  it('un import de tipo no es un uso', () => {
+    const texto = "import type { soloTipo } from '@morphiqpos/app/venta';\nlet x: soloTipo;\n";
+    expect([...nombresImportadosYUsados(texto)]).toEqual([]);
+  });
+});
+
+describe('comandos que escriben y las rutas que los alcanzan, sobre un árbol de juguete', () => {
+  function armar(archivos: Record<string, string>): string {
+    const raiz = mkdtempSync(join(tmpdir(), 'acople-'));
+    for (const [ruta, texto] of Object.entries(archivos)) {
+      const destino = join(raiz, ruta);
+      mkdirSync(dirname(destino), { recursive: true });
+      writeFileSync(destino, texto);
+    }
+    return raiz;
+  }
+
+  const COMANDO = (nombre: string) =>
+    `export const ${nombre} = definirComando<A, B, C>({\n  nombre: 'x.${nombre}',\n  escribe: true,\n});\n`;
+
+  function huerfanos(archivos: Record<string, string>): string[] {
+    const raiz = armar({
+      'packages/app/src/venta/comandos.ts': COMANDO('tmpHuerfano'),
+      'apps/web/app/api/a/route.ts':
+        "import { servir } from '~/servidor/aux';\nexport const POST = servir;\n",
+      ...archivos,
+    });
+    try {
+      const { comandos, importados } = leerComandosYRutas(raiz);
+      return [...comandos.keys()].filter((nombre) => !importados.has(nombre));
+    } finally {
+      rmSync(raiz, { recursive: true, force: true });
+    }
+  }
+
+  it('sin nadie que lo nombre, el comando es huérfano', () => {
+    expect(huerfanos({ 'apps/web/src/servidor/aux.ts': 'export const servir = 1;\n' })).toEqual([
+      'tmpHuerfano',
+    ]);
+  });
+
+  it('E-5 · el nombre en un COMENTARIO del ayudante ya no esconde al huérfano', () => {
+    expect(
+      huerfanos({
+        'apps/web/src/servidor/aux.ts':
+          '// solo un comentario: tmpHuerfano\nexport const servir = 1;\n',
+      }),
+    ).toEqual(['tmpHuerfano']);
+  });
+
+  it('E-5 · el nombre en una CADENA del ayudante tampoco', () => {
+    expect(
+      huerfanos({
+        'apps/web/src/servidor/aux.ts': "export const servir = 'tmpHuerfano';\n",
+      }),
+    ).toEqual(['tmpHuerfano']);
+  });
+
+  it('E-5 · importado y sin usar no lo conecta', () => {
+    expect(
+      huerfanos({
+        'apps/web/src/servidor/aux.ts':
+          "import { tmpHuerfano } from '@morphiqpos/app/venta';\nexport const servir = 1;\n",
+      }),
+    ).toEqual(['tmpHuerfano']);
+  });
+
+  it('el ayudante que lo importa y lo usa sí lo conecta', () => {
+    expect(
+      huerfanos({
+        'apps/web/src/servidor/aux.ts':
+          "import { tmpHuerfano } from '@morphiqpos/app/venta';\nexport const servir = () => tmpHuerfano(1);\n",
+      }),
+    ).toEqual([]);
+  });
+
+  it('un ayudante que ninguna ruta importa no cuenta, aunque lo use', () => {
+    expect(
+      huerfanos({
+        'apps/web/app/api/a/route.ts': 'export const POST = 1;\n',
+        'apps/web/src/servidor/aux.ts':
+          "import { tmpHuerfano } from '@morphiqpos/app/venta';\nexport const servir = () => tmpHuerfano(1);\n",
+      }),
+    ).toEqual(['tmpHuerfano']);
+  });
+
+  it('el ayudante que sólo se nombra en un comentario de la ruta no cuenta como importado', () => {
+    expect(
+      huerfanos({
+        'apps/web/app/api/a/route.ts': '// ver ~/servidor/aux\nexport const POST = 1;\n',
+        'apps/web/src/servidor/aux.ts':
+          "import { tmpHuerfano } from '@morphiqpos/app/venta';\nexport const servir = () => tmpHuerfano(1);\n",
+      }),
+    ).toEqual(['tmpHuerfano']);
+  });
+
+  it('la ruta que importa el comando lo conecta, y un comentario en la ruta no', () => {
+    const real =
+      "import { tmpHuerfano } from '@morphiqpos/app/venta';\nexport const POST = manejar(tmpHuerfano);\n";
+    expect(huerfanos({ 'apps/web/app/api/a/route.ts': real })).toEqual([]);
+    expect(
+      huerfanos({ 'apps/web/app/api/a/route.ts': '// tmpHuerfano\nexport const POST = 1;\n' }),
+    ).toEqual(['tmpHuerfano']);
+  });
+});

@@ -48,6 +48,7 @@ import {
 } from '../packages/data/src/verificacion/consulta-directa.ts';
 import { DICCIONARIOS } from '../packages/domain/src/vocabulario/diccionarios.ts';
 import { problemasDeSeguridad } from '../packages/data/src/verificacion/rls.ts';
+import { leerComandosYRutas } from './lib/comandos-conectados.mjs';
 import { sinFalsosDelimitadores } from './lib/sin-prosa.mjs';
 import { MODELOS, pantallasEsperadas, rutasEsperadas } from './verificar-cobertura.mjs';
 
@@ -232,85 +233,6 @@ function urlDe(rutaDeArchivo) {
 }
 
 /**
- * Los comandos con `escribe: true` y los nombres que las rutas importan (la resta es lo huérfano).
- *
- * Se descubren recorriendo el árbol, no de una lista: una lista sólo contiene
- * lo que alguien recordó registrar, y un comando nuevo que se olvide de
- * registrarse pasaría la puerta sin estar conectado — que es exactamente el
- * fallo que esto existe para cazar.
- */
-function leerComandosYRutas() {
-  const comandos = new Map();
-  const pila = [join(RAIZ, 'packages', 'app', 'src')];
-  while (pila.length > 0) {
-    const actual = pila.pop();
-    for (const entrada of readdirSyncSeguro(actual)) {
-      const ruta = join(actual, entrada.name);
-      if (entrada.isDirectory()) {
-        if (entrada.name !== 'node_modules' && entrada.name !== 'pruebas') pila.push(ruta);
-        continue;
-      }
-      if (!entrada.name.endsWith('.ts') || entrada.name.includes('.test.')) continue;
-      const contenido = readFileSync(ruta, 'utf8');
-      // El bloque de CADA comando, acotado al siguiente `export const`.
-      //
-      // Escrito como un solo regex perezoso hasta `escribe: true`, un comando de
-      // LECTURA quedaba marcado como escritor porque el `escribe: true` que
-      // encontraba era el del comando de abajo. La puerta denunciaba
-      // `inventario.piezas_abiertas` y `inventario.proximas_a_caducar` —las dos
-      // consultas— como escrituras huérfanas.
-      for (const bloque of contenido.split(/^export const /m).slice(1)) {
-        const nombre = /^(\w+) = definirComando</.exec(bloque)?.[1];
-        if (nombre === undefined) continue;
-        if (!/^\s*escribe: true,/m.test(bloque)) continue;
-        comandos.set(nombre, ruta);
-      }
-    }
-  }
-
-  // Lo que las rutas importan. Basta con el nombre: si una ruta lo importa y no
-  // lo usa, `eslint` ya lo caza como import sin usar.
-  const importados = new Set();
-  const ayudantesDeRuta = new Set();
-  const pilaRutas = [join(RAIZ, 'apps', 'web', 'app')];
-  while (pilaRutas.length > 0) {
-    const actual = pilaRutas.pop();
-    for (const entrada of readdirSyncSeguro(actual)) {
-      const ruta = join(actual, entrada.name);
-      if (entrada.isDirectory()) {
-        pilaRutas.push(ruta);
-        continue;
-      }
-      if (entrada.name !== 'route.ts') continue;
-      // La clase se escribe entera en vez de usar la secuencia de palabra: al
-      // generar este archivo esa secuencia se colo como el CARACTER de control
-      // backspace y el regex dejo de encontrar nada. La puerta denunciaba 172
-      // comandos huerfanos que si tenian ruta, que es la peor forma de fallar:
-      // ruidosa y falsa.
-      const texto = readFileSync(ruta, 'utf8');
-      for (const m of texto.matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/g)) importados.add(m[0]);
-      for (const m of texto.matchAll(/~\/servidor\/([A-Za-z0-9_-]+)/g)) {
-        ayudantesDeRuta.add(m[1]);
-      }
-    }
-  }
-
-  // Lo que los AYUDANTES DE SERVIDOR que una ruta importa llaman por ella (PAR-2 · lote 10):
-  // `venta.vaciar_orden` no tiene ruta propia —lo corre `~/servidor/carrito-de-mostrador` para
-  // deshacer la orden de un cobro de mostrador que falló a medias— y es tan «conectado» como
-  // los demás: lo alcanzan tres rutas. Sólo cuenta el ayudante que alguna ruta importa de verdad.
-  for (const nombre of ayudantesDeRuta) {
-    const archivo = join(RAIZ, 'apps', 'web', 'src', 'servidor', `${nombre}.ts`);
-    if (!existsSync(archivo)) continue;
-    for (const m of readFileSync(archivo, 'utf8').matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/g)) {
-      importados.add(m[0]);
-    }
-  }
-
-  return { comandos, importados };
-}
-
-/**
  * DP-15 · Comandos que escriben y NO deben tener ruta: se corren sólo desde un guion, en la máquina
  * de quien despliega, firmados y auditados (DP-12.1). Una ruta los abriría a cualquier sesión de
  * dueño. Como la otra lista, falla si una fila sobra: si el comando ya no existe o si una ruta lo
@@ -339,7 +261,10 @@ const COMANDOS_SOLO_POR_GUION = {
  * tener ruta.
  */
 function comandosHuerfanos() {
-  const { comandos, importados } = leerComandosYRutas();
+  // Lo que se lee del árbol vive en `lib/comandos-conectados.mjs` (con su prueba): un comando cuenta
+  // como conectado si una ruta lo importa o si un ayudante de servidor que una ruta importa lo
+  // IMPORTA y lo USA en código; un comentario o una cadena no lo conectan (H-033).
+  const { comandos, importados } = leerComandosYRutas(RAIZ);
   const sobran = [];
   for (const nombre of Object.keys(COMANDOS_SOLO_POR_GUION)) {
     if (!comandos.has(nombre)) sobran.push(`${nombre} ya no existe o ya no escribe`);

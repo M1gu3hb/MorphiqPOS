@@ -29,11 +29,17 @@ const BINARIOS =
 const TOPE_DE_BYTES = 4 * 1024 * 1024;
 
 function archivosVersionados() {
-  const salida = execFileSync('git', ['ls-files', '-z'], {
-    cwd: RAIZ,
-    encoding: 'utf8',
-    maxBuffer: 256 * 1024 * 1024,
-  });
+  // Versionados Y los nuevos que todavía no se agregan (ni los ignora `.gitignore`): una fuga no
+  // espera al `git add` para ser una fuga.
+  const salida = execFileSync(
+    'git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    {
+      cwd: RAIZ,
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+    },
+  );
   return salida.split('\0').filter((ruta) => ruta !== '' && !BINARIOS.test(ruta));
 }
 

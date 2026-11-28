@@ -5,6 +5,11 @@ import type { Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
+import {
+  descuentoDeLasCuentas,
+  respaldoParaLaAuditoria,
+  revaluarElDescuento,
+} from '../venta/revaluar-descuento.ts';
 import { aDondeVaLaUnion, type MesaDeLaUnion } from './unir-con-un-grupo-vivo.ts';
 import { agregarALaUnion } from './agregar-a-la-union.ts';
 import { cambiarDeMesa, mesaEnSala, separarMesas, unionAbiertaDeMesa } from './sala-escrituras.ts';
@@ -202,6 +207,13 @@ export const unirMesasComando = definirComando<
     }
     const ordenPrincipalId = principal.ordenActivaId;
 
+    // H-018 · Los descuentos de las cuentas que se funden, ANTES de mover las líneas.
+    const descuentos = await ctx.paso('descuentos_de_las_cuentas', () =>
+      descuentoDeLasCuentas(ctx.tx, organizacionId, [
+        ordenPrincipalId,
+        ...miembros.map((m) => m.ordenId),
+      ]),
+    );
     const escrito = await ctx.paso('unir', () =>
       unirMesas(ctx.tx, {
         organizacionId,
@@ -227,6 +239,12 @@ export const unirMesasComando = definirComando<
       }
     }
 
+    // H-018 · La cuenta de ahora es otra: la suma de lo descontado tiene que caber en lo que se autorizó.
+    const { descuentoQuitado, respaldo } =
+      ordenPrincipalId === null
+        ? { descuentoQuitado: null, respaldo: [] }
+        : await revaluarElDescuento(ctx, ordenPrincipalId, descuentos.antes, descuentos.desde);
+
     const totalCentavos =
       ordenPrincipalId === null
         ? 0n
@@ -243,6 +261,8 @@ export const unirMesasComando = definirComando<
         cuentasAbsorbidas: escrito.cuentasAbsorbidas,
         lineasMovidas: escrito.lineasMovidas,
         totalCentavos: totalCentavos.toString(),
+        ...respaldoParaLaAuditoria(ordenPrincipalId, respaldo),
+        ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
       },
     });
 
@@ -254,6 +274,7 @@ export const unirMesasComando = definirComando<
       lineasMovidas: escrito.lineasMovidas,
       totalCentavos: totalCentavos.toString(),
       cuentasQuePasaron: avisos,
+      ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
     };
   },
 });
