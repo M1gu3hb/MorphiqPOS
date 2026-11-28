@@ -589,6 +589,26 @@ base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de mig
     comillas invertidas en un comando de shell (regla propia rota). Las novedades van SIEMPRE por
     archivo escrito con la herramienta de archivos.
 
+- **28-11 09:38 · Entregó la tercera vuelta del lote 8** (`par2/lote-8-tercera`, `cb8281b8`, commits
+  `PAR-2.L8C.1` a `.7`, worktree `l8`). **Queda en `cola-fable`: es seguridad y se entregó en modo
+  DIRECTOR; no se une hasta que la dirección la lea en TRABAJO y la ataque un escéptico.**
+  - Dice que cerró L8C-1 a L8C-11 (H-045): `db:alta-negocio`, `db:bootstrap` y el ensayo de
+    restauración con la guarda; el arnés de pruebas con lista positiva (una base de pruebas es local) y
+    `sqlLocal` por la misma guarda; `migrar.mjs --emitir` sin archivo FALLA y un argumento desconocido
+    también; `consultarViva` decide por el destino resultante; `migrarVinculado` comprueba el vínculo
+    guardado, el nombre de la CLI y el ref antes de aplicar (con una CLI simulada); el inventario de
+    conexiones ve guardas tardías, cadenas distintas y `psql`/`pg_dump`/`supabase`.
+  - Sus números: `vitest run scripts qa/simulador packages/data packages/testing
+packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los guiones 44 de 44 y de
+    mantenimiento 33 de 33 con el arnés nuevo; una base nueva migrada (130) y re-migrada (0
+    pendientes); `verify:fuga`, `lecturas`, `pruebas`, `residuos`, `matriz` verdes; `typecheck` 7 de 7.
+  - Pendientes que declara: el inventario es estático (6 archivos quedan declarados con su razón); no
+    hay CLI de Supabase para comprobar L8C-5 de verdad (se comprueba en la Fase 4, antes de migrar).
+  - **H-046 (bajo):** `tsc -p tsconfig.json` en la RAÍZ falla en `paridad-2` porque `files` lista
+    `scripts/lib/plan-del-menu.test.ts`, que no existe (quedó del choque de `tsconfig.json` al unir).
+    `pnpm typecheck` (por paquete) no lo ve. Se arregla en la siguiente rama que toque `scripts/`.
+  - Sin agentes en curso. La dirección espera el reinicio de la ventana (10:50; temporizador puesto).
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
