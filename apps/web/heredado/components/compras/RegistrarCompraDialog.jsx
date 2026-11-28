@@ -533,7 +533,7 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
                       <Input
                         value={line.nuevo_nombre}
                         onChange={(e) => updateLine(idx, { nuevo_nombre: e.target.value })}
-                        placeholder="Ej: Carne de borrego"
+                        placeholder="Ej: Harina de trigo"
                       />
                     </div>
                     <div>

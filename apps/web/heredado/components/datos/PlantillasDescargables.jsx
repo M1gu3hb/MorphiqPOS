@@ -30,7 +30,7 @@ const PLANTILLAS = [
     ],
     ejemplo: [
       {
-        nombre: 'Carne de borrego',
+        nombre: 'Carne de res',
         unidad_base: 'g',
         stock_actual: 20000,
         stock_minimo: 5000,
@@ -40,7 +40,7 @@ const PLANTILLAS = [
         cantidad_por_compra_default: 1,
         costo_compra_default: 250,
         activo: 'sí',
-        notas: 'Pierna y costilla',
+        notas: 'Corte para asar',
       },
     ],
   },
@@ -85,7 +85,7 @@ const PLANTILLAS = [
     ejemplo: [
       {
         producto_nombre: 'Carne asada ½ kg',
-        ingrediente_nombre: 'Carne de borrego',
+        ingrediente_nombre: 'Carne de res',
         cantidad: 500,
         unidad: 'g',
         merma_porcentaje: 5,

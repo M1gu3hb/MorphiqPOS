@@ -38,6 +38,26 @@ const CODIGO = CARPETAS.flatMap((c) => archivosDe(join(RAIZ_WEB, c)))
     codigo: sinComentarios(readFileSync(ruta, 'utf8')),
   }));
 
+/**
+ * `public/` se sirve tal cual: un aviso de licencias que nombra al cliente sale en la web de todos.
+ * Los archivos de TEXTO se leen enteros (son prosa, no hay comentarios que quitar). Los BINARIOS
+ * no se pueden leer como texto y se declaran uno por uno por extensión: un archivo de `public/`
+ * que no sea ni lo uno ni lo otro hace fallar la prueba, para que nada entre sin que nadie lo mire.
+ */
+const TEXTO_PUBLICO = /\.(?:txt|md|json|svg|xml|webmanifest|html|css|js)$/;
+const BINARIO_PUBLICO = /\.(?:png|webp|webm|jpe?g|gif|ico|avif|woff2?|mp3|mp4|pdf)$/;
+const ARCHIVOS_PUBLICOS = archivosDe(join(RAIZ_WEB, 'public')).map((ruta) => ({
+  archivo: relative(RAIZ_WEB, ruta).split(sep).join('/'),
+  ruta,
+}));
+
+CODIGO.push(
+  ...ARCHIVOS_PUBLICOS.filter((f) => TEXTO_PUBLICO.test(f.archivo)).map((f) => ({
+    archivo: f.archivo,
+    codigo: readFileSync(f.ruta, 'utf8'),
+  })),
+);
+
 function dondeAparece(patron: RegExp): string[] {
   return CODIGO.filter((c) => patron.test(c.codigo)).map((c) => c.archivo);
 }
@@ -54,6 +74,10 @@ const PLATILLO_DEL_CLIENTE =
  */
 const PLATILLOS_PERMITIDOS: readonly string[] = [
   'src/guias/guia-de-recetas-e-inventario.ts',
+  // Las fotos de platillos con licencia libre: el maestro ya las traía (0dabd47) para sus demos de
+  // restaurante; el manifiesto y los créditos nombran el platillo de cada foto, no la carta de nadie.
+  'public/platillos/CREDITOS.md',
+  'public/platillos/manifiesto.json',
   'heredado/components/configuracion/EstacionesAyuda.jsx',
   'heredado/components/configuracion/EstacionesPreparacionSection.jsx',
   'heredado/components/productos/TipoVentaSection.jsx',
@@ -64,6 +88,15 @@ const PLATILLOS_PERMITIDOS: readonly string[] = [
 ];
 
 describe('apps/web no lleva datos de un cliente como valor fijo', () => {
+  it('public/ se lee: sus archivos de texto, o sus binarios declarados', () => {
+    expect(ARCHIVOS_PUBLICOS.length).toBeGreaterThan(10);
+    expect(CODIGO.some((c) => c.archivo.startsWith('public/licencias/'))).toBe(true);
+    const sinRevisar = ARCHIVOS_PUBLICOS.filter(
+      (f) => !TEXTO_PUBLICO.test(f.archivo) && !BINARIO_PUBLICO.test(f.archivo),
+    ).map((f) => f.archivo);
+    expect(sinRevisar).toEqual([]);
+  });
+
   it('lee código (si no leyera nada, todo lo de abajo pasaría ciego)', () => {
     expect(CODIGO.length).toBeGreaterThan(500);
   });
@@ -97,6 +130,10 @@ describe('apps/web no lleva datos de un cliente como valor fijo', () => {
       (a) => !PLATILLOS_PERMITIDOS.includes(a),
     );
     expect(donde).toEqual([]);
+  });
+
+  it('el ingrediente de su carta no está en ningún texto, ni en un ejemplo ni en un placeholder', () => {
+    expect(dondeAparece(/\b(?:borrego|carnero)\b/i)).toEqual([]);
   });
 
   it('la guía de recetas no manda a leer documentos del cliente', () => {

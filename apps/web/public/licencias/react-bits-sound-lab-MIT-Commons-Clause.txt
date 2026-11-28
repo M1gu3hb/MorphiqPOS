@@ -1,5 +1,5 @@
 React Bits · Sound Lab (DavidHDev/react-bits, commit e12c221)
-Usado dentro de POS Don Poncho: apps/web/src/sonidos/motor/ y apps/web/src/sonidos/recetas/.
+Usado dentro de Morphiq POS: apps/web/src/sonidos/motor/ y apps/web/src/sonidos/recetas/.
 
 MIT + Commons Clause License Condition v1.0
 
