@@ -23,7 +23,7 @@ import {
  * `restaurante-menu-personalizado.spec.ts`. Corre en serie (`--workers=1`): resetea la demo.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const GRUPO = 'Temperatura';
 const OPCION = 'Bien fría';
 const FONDO_CENTAVOS = 150_000;
@@ -90,7 +90,9 @@ test.describe('/pos pide las opciones obligatorias (DP-14.6-3)', () => {
     test.setTimeout(8 * 60_000);
     const duena = await new Equipo(browser, SLUG).pagina(info, 'dueno');
     const fallos = vigilarFallos(duena);
-    const reseteo = await comando(duena, '/api/pruebas/resetear', { confirmacion: 'RESETEAR' });
+    const reseteo = await comando(duena, '/api/catalogo/demostracion/resetear', {
+      confirmacion: 'RESETEAR',
+    });
     expect(reseteo.estado, 'No se pudo resetear la demo.').toBe(200);
     const productoId = await cervezaConOpcionObligatoria(duena);
 

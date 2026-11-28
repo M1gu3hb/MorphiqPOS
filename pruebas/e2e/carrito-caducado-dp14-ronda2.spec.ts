@@ -51,7 +51,7 @@ function envejecerElCarrito(): void {
       '-c',
       `update carrito_mesa_lineas set created_at = now() - interval '3 hours 10 minutes'
         where mesa_id in (select m.id from mesas m join organizaciones o on o.id = m.organizacion_id
-                           where m.numero = ${String(MESA)} and o.slug = 'prueba-restaurante')`,
+                           where m.numero = ${String(MESA)} and o.slug = 'demo-acople-restaurante')`,
     ],
     { stdio: 'pipe' },
   );
@@ -67,7 +67,7 @@ test.describe('el carrito caducado (DP-14 ronda 2, medio 9)', () => {
   test.use({ actionTimeout: 20_000, navigationTimeout: 30_000 });
 
   test.beforeAll(async ({ playwright }, info) => {
-    await exigirDemostracion(playwright, info, 'prueba-restaurante');
+    await exigirDemostracion(playwright, info, 'demo-acople-restaurante');
   });
 
   // Envejece el carrito directo en la base: sólo con `psql` y la base desechable de esta PC (la CI
@@ -81,11 +81,11 @@ test.describe('el carrito caducado (DP-14 ronda 2, medio 9)', () => {
     browser,
   }, info) => {
     test.setTimeout(6 * 60_000);
-    const equipo = new Equipo(browser, 'prueba-restaurante');
+    const equipo = new Equipo(browser, 'demo-acople-restaurante');
     const telefonos: TelefonoDelComensal[] = [];
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });
@@ -98,7 +98,7 @@ test.describe('el carrito caducado (DP-14 ronda 2, medio 9)', () => {
         envian: 'mesero',
       });
 
-      const uno = await abrirElQrDeLaMesa(browser, info, 'prueba-restaurante', token);
+      const uno = await abrirElQrDeLaMesa(browser, info, 'demo-acople-restaurante', token);
       telefonos.push(uno);
       const a = uno.page;
       await tarjetaDe(a, CARTA.cerveza.nombre).click();
@@ -131,7 +131,7 @@ test.describe('el carrito caducado (DP-14 ronda 2, medio 9)', () => {
         await uno.page.context().setOffline(false);
         await expect(a.getByText(AVISO_DEL_CADUCADO)).toBeVisible({ timeout: 30_000 });
 
-        const dos = await abrirElQrDeLaMesa(browser, info, 'prueba-restaurante', token);
+        const dos = await abrirElQrDeLaMesa(browser, info, 'demo-acople-restaurante', token);
         telefonos.push(dos);
         const b = dos.page;
         await expect(tarjetaDe(b, CARTA.cerveza.nombre)).toBeVisible();

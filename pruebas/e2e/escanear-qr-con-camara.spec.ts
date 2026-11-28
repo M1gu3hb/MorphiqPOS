@@ -18,7 +18,7 @@ import { mantenerPresionada } from './ayudantes/tacto.ts';
  * la lista de mesas, no un campo numérico. Y el globo de la mesa entra al pedido sin escanear.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 4;
 
 test.use({
@@ -76,7 +76,7 @@ test.describe('escanear el QR con cámara (DP-13.2)', () => {
     const equipo = new Equipo(browser, SLUG);
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

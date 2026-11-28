@@ -28,7 +28,7 @@ import {
  * resetea la demo.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const ORIGEN = 3;
 const DESTINO = 5;
 const PEDIDO: readonly PlatilloPedido[] = [{ nombre: CARTA.cerveza.nombre, veces: 2 }];
@@ -46,7 +46,7 @@ test.describe('cambiar de mesa sin salir del mapa (DP-21 · Bloque 10)', () => {
     test.setTimeout(6 * 60_000);
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
-    const reseteo = await duena.request.post('/api/pruebas/resetear', {
+    const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
       headers: cabecerasDeEscrituraDePrueba(),
       data: { confirmacion: 'RESETEAR' },
       timeout: 120_000,

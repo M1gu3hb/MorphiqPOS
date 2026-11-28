@@ -17,7 +17,7 @@ import { cabecerasDeEscrituraDePrueba, vigilarFallos } from './sesion.ts';
  * ve (nada) y lo que el servidor le contesta a mano, en `elMeseroNoPuede`.
  */
 
-export const SLUG = 'prueba-restaurante';
+export const SLUG = 'demo-acople-restaurante';
 export const FONDO_CENTAVOS = 150_000;
 /** Como lo dice el corte (la etiqueta del motivo) y como lo dice la tesela de quien anula. */
 export const ERROR_DEL_MESERO = 'Error del mesero al tomar la orden';
@@ -46,7 +46,7 @@ export async function empezarElDia(browser: Browser, info: TestInfo): Promise<Di
   const equipo = new Equipo(browser, SLUG);
   const duena = conTecho(await equipo.pagina(info, 'dueno'));
   if (!reseteado) {
-    const respuesta = await duena.request.post('/api/pruebas/resetear', {
+    const respuesta = await duena.request.post('/api/catalogo/demostracion/resetear', {
       headers: cabecerasDeEscrituraDePrueba(),
       data: { confirmacion: 'RESETEAR' },
     });

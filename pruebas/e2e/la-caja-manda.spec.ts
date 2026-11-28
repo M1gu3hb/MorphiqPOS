@@ -50,7 +50,7 @@ import {
  * El dinero se comprueba contra el servidor. Corre en serie (`--workers=1`): resetea la demo.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 2;
 const FONDO_CENTAVOS = 150_000;
 const PEDIDO: readonly PlatilloPedido[] = [
@@ -99,7 +99,7 @@ test.describe('la Caja manda: agregar, para llevar, quitar con PIN y propinas en
     const equipo = new Equipo(browser, SLUG);
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      const reinicio = await duena.request.post('/api/pruebas/resetear', {
+      const reinicio = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
         timeout: 120_000,

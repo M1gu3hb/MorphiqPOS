@@ -18,7 +18,7 @@ import type { Locator, Page } from '@playwright/test';
  * la pantalla confirma, y la petición al servidor (del `request` al `response`, por el reloj del
  * navegador: `request.timing()`).
  */
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const SALIDA = process.env['MORPHIQPOS_D4_SALIDA'] ?? 'qa/qa-final/informes/d4-tiempos.json';
 
 interface Muestra {

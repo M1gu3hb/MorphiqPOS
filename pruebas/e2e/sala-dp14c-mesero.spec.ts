@@ -23,7 +23,7 @@ import {
  *   · «Nueva mesa» en Configuración siempre trae una zona elegida.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 4;
 const CODIGO_DE_UN_PRODUCTO = '7501055300075';
 
@@ -67,7 +67,7 @@ test.describe('la sala del mesero (DP-14.6)', () => {
     const equipo = new Equipo(browser, SLUG);
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });
@@ -121,7 +121,7 @@ test.describe('la sala del mesero (DP-14.6)', () => {
     const equipo = new Equipo(browser, SLUG);
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

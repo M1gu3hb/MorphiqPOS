@@ -32,7 +32,7 @@ import {
  * descuento y «Cancelar la cuenta» sólo vivían en `/restaurante/cobro`, que ninguna pantalla enlaza.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const PEDIDO: readonly PlatilloPedido[] = [
   { nombre: CARTA.arrachera.nombre, veces: 1 },
   { nombre: CARTA.cerveza.nombre, veces: 1 },
@@ -71,7 +71,7 @@ test.describe('lo quitado no se cobra, y la caja descuenta y cancela', () => {
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
     const resetear = async () => {
-      const respuesta = await duena.request.post('/api/pruebas/resetear', {
+      const respuesta = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
         // Resetear la demo entera tarda: con la máquina cargada pasa de los 20 s de una acción.
@@ -145,7 +145,7 @@ test.describe('lo quitado no se cobra, y la caja descuenta y cancela', () => {
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
     const resetear = async () => {
-      const respuesta = await duena.request.post('/api/pruebas/resetear', {
+      const respuesta = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
         // Resetear la demo entera tarda: con la máquina cargada pasa de los 20 s de una acción.

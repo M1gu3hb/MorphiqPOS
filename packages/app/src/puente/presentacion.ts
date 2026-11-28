@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 import { definirComando } from '../comando.ts';
 import { hashearPin, verificarPin } from '../identidad/pin.ts';
+import { leerDocumentoConCandado } from '../configuracion/documento-con-candado.ts';
 import { guardarConfiguracionParcial } from './configuracion.ts';
 
 /**
@@ -161,11 +162,11 @@ export const fijarContrasenaPresentacion = definirComando<
     // `guardarConfiguracionParcial` RECHAZA `presentacion_password` y
     // `presentacion_password_hash` a propósito, así que este comando escribe el
     // documento por su cuenta: es el único sitio del sistema que puede.
-    const fila = await ctx.tx
-      .selectFrom('configuracion')
-      .select(['id', 'valores', 'version'])
-      .where('organizacion_id', '=', ctx.ambito.organizacionId)
-      .executeTakeFirst();
+    //
+    // CON CANDADO (DP-13.3b): lo lee y lo reescribe ENTERO, así que sin `for update` una escritura
+    // que otro confirmara entre la lectura y la escritura (la marca de plataforma, el teléfono de
+    // cocina) se perdía sin error.
+    const fila = await leerDocumentoConCandado(ctx.tx, ctx.ambito.organizacionId);
 
     const valores = { ...((fila?.valores ?? {}) as Record<string, unknown>), [CLAVE_HASH]: hash };
 

@@ -26,7 +26,7 @@ import {
  * («Para llevar») usa la misma rejilla.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 6;
 const PREPARALA = [
   { nombre: 'Michelado', precio: '15' },
@@ -51,7 +51,7 @@ test.describe('el orden y el color del menú', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       fallos.push(vigilarFallos(duena));
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });
@@ -226,7 +226,7 @@ test.describe('el orden y el color del menú', () => {
       });
 
       for (const exigirSinFallos of fallos) exigirSinFallos();
-      const limpieza = await duena.request.post('/api/pruebas/resetear', {
+      const limpieza = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

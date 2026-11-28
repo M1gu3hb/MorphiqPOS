@@ -19,7 +19,7 @@ import {
  * y separar dos. Todo se lee del SERVIDOR.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 /** El alto del mapa del mesero y del editor (`MAP_HEIGHT`). */
 const ALTO_DEL_LIENZO = 600;
 
@@ -146,7 +146,7 @@ test.describe('con 3 y con 25 mesas (DP-12.6)', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       const sinFallos = vigilarFallos(duena);
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

@@ -52,7 +52,7 @@ import {
  * El dinero de cada cobro se comprueba contra el servidor, no contra la pantalla.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const PEDIDO: readonly PlatilloPedido[] = [
   { nombre: CARTA.arrachera.nombre, veces: 1 },
   { nombre: CARTA.cerveza.nombre, veces: 2 },
@@ -125,7 +125,7 @@ test.describe('la tarjeta de cobro, con el dedo', () => {
     test.setTimeout(10 * 60_000);
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
-    const reinicio = await duena.request.post('/api/pruebas/resetear', {
+    const reinicio = await duena.request.post('/api/catalogo/demostracion/resetear', {
       headers: cabecerasDeEscrituraDePrueba(),
       data: { confirmacion: 'RESETEAR' },
       timeout: 120_000,

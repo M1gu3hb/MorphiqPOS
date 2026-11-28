@@ -41,7 +41,7 @@ const CAPTURAS = process.env['MORPHIQPOS_CAPTURAS'] ?? '';
 
 /** Cuántos bloques lisos pueden diferir en una parada, de cada mil (lo tapado no cuenta). */
 const BLOQUES_DISTINTOS_POR_MIL = 1;
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 /** DP-21 · Bloque 15: sólo las paradas de los estados de las piezas (sin sesión). */
 const SOLO_PIEZAS = process.env['MORPHIQPOS_SOLO_PIEZAS'] !== undefined;
 const SIN_PIXELES = new Set<string>(['estados-seleccion']);

@@ -14,11 +14,11 @@ import { toque } from '../arnes/toque.ts';
  * verdad para subirlo con el dedo, y las dos lecturas que no dependen de la pantalla.
  */
 
-export const SLUG = 'prueba-restaurante';
+export const SLUG = 'demo-acople-restaurante';
 
 /** El filtro de SQL que deja sólo lo de MI negocio de prueba: la base desechable trae dos. */
 export const MI_NEGOCIO =
-  "organizacion_id = (select id from organizaciones where slug = 'prueba-restaurante')";
+  "organizacion_id = (select id from organizaciones where slug = 'demo-acople-restaurante')";
 
 export function rutaDeCaptura(tema: string, aparato: string, nombre: string): string {
   return join('qa', 'qa-final', 'capturas', 'ajustes-finales', tema, aparato, `${nombre}.png`);

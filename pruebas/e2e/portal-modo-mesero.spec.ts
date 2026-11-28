@@ -25,7 +25,7 @@ import {
  * abre «Ver mesa / Ver QR de la mesa»; el QR se cierra con «Cancelar».
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 5;
 
 function tarjetaDe(telefono: Page, nombre: string) {
@@ -92,7 +92,7 @@ test.describe('el portal en modo mesero (DP-12.2)', () => {
     const fallos: (() => void)[] = [];
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

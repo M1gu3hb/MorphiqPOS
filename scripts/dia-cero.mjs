@@ -78,15 +78,14 @@ console.log(
   `Base: ${destino.hostname}:${destino.port || '5432'} · negocio «${slug}» · ${enSerio ? 'EN SERIO' : 'ensayo'}`,
 );
 
-const { NEGOCIOS_REALES, NEGOCIOS_DE_PRUEBA, negocioAjeno } =
-  await import('../packages/contracts/src/negocios/index.ts');
+const { NEGOCIOS_REALES, DEMOS } = await import('../packages/contracts/src/negocios/index.ts');
 const { obtenerDb, cerrarDb } = await import('../packages/data/src/cliente.ts');
 const { faltasParaAbrir, leerEstadoDeArranque, siguienteFolioVisible } =
   await import('./lib/estado-de-arranque.mjs');
 
-const permitido = [...NEGOCIOS_REALES, ...NEGOCIOS_DE_PRUEBA].find((n) => n.slug === slug);
-if (negocioAjeno(slug) !== null || permitido === undefined) {
-  console.error(`✗ «${slug}» no es Don Poncho ni un restaurante de prueba: no se toca.`);
+const permitido = [...NEGOCIOS_REALES, ...DEMOS].find((n) => n.slug === slug);
+if (permitido === undefined) {
+  console.error(`✗ «${slug}» no es un negocio ni una demo conocidos del maestro: no se toca.`);
   process.exit(1);
 }
 

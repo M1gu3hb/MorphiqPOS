@@ -23,7 +23,7 @@ import { VariosAparatos } from './arnes/varios-aparatos.ts';
  * su QR y con pedidos del comensal, la preparación por la API de siempre (no es lo que se prueba).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 7;
 const AVISOS = ['Quiero ordenar', 'Pedir cuenta', 'Necesito ayuda'] as const;
 

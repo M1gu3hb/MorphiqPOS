@@ -19,6 +19,7 @@ import { join } from 'node:path';
 
 import { argumento, cargarArchivoDeEntorno } from './lib/guion.mjs';
 import { columnasDeLaHuella, compararHuellas, tomarHuella } from './lib/huella.mjs';
+import { exigirConexionDirecta } from './lib/lectura-segura.mjs';
 
 const accion = process.argv[2];
 const lista = (nombre) =>
@@ -45,6 +46,9 @@ export async function tomar(url, { salida, como = null, solo = [], excluir = [] 
       'La cadena apunta a Pastelería Confetti: ese proyecto no se toca ni para leer.',
     );
   }
+  // Por la conexión directa o la de sesión, nunca por el pooler de la app (DP-D92): lo que un guion
+  // deje pegado en el pooler lo hereda la app.
+  exigirConexionDirecta(url);
   const requerir = createRequire(join(process.cwd(), 'packages', 'data', 'package.json'));
   const { Client } = requerir('pg');
   // El TLS de la aplicación (raíz de Supabase fijada, `rejectUnauthorized: true`): por este canal

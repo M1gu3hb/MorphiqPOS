@@ -51,8 +51,7 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(desde) || !/^\d+$/.test(ventas)) {
 // Nunca por el pooler de transacción: lo que un guion deje pegado lo hereda la app (DP-D92).
 exigirConexionDirecta(process.env['DATABASE_URL']);
 
-const { NEGOCIOS_REALES, NEGOCIOS_DE_PRUEBA, negocioAjeno } =
-  await import('../packages/contracts/src/negocios/index.ts');
+const { NEGOCIOS_REALES, DEMOS } = await import('../packages/contracts/src/negocios/index.ts');
 const { obtenerDb, cerrarDb } = await import('../packages/data/src/cliente.ts');
 const { comando } = await import('../packages/app/src/produccion.ts');
 const { purgarVentas, purgarSeccionDelHistorico } =
@@ -63,9 +62,9 @@ const { exigirQueNoHayaOperacionReal } =
   await import('../packages/app/src/mantenimiento/operacion-real.ts');
 const { foliosEn } = await import('../packages/app/src/configuracion/folios-del-negocio.ts');
 
-const permitido = [...NEGOCIOS_REALES, ...NEGOCIOS_DE_PRUEBA].find((n) => n.slug === slug);
-if (negocioAjeno(slug) !== null || permitido === undefined) {
-  console.error(`✗ «${slug}» no es Don Poncho ni un restaurante de prueba: no se toca.`);
+const permitido = [...NEGOCIOS_REALES, ...DEMOS].find((n) => n.slug === slug);
+if (permitido === undefined) {
+  console.error(`✗ «${slug}» no es un negocio ni una demo conocidos del maestro: no se toca.`);
   process.exit(1);
 }
 

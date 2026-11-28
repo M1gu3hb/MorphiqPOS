@@ -28,7 +28,7 @@ import {
  * dos pantallas que la piden: la mesa del administrador y la tableta del mesero.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const BLANCO_DEL_DEDO = 44;
 const N = String(100 + Math.floor(Math.random() * 900));
 const PARRILLA = `Parrilla ${N}`;
@@ -152,7 +152,7 @@ test.describe('pedir la cuenta con platillos pendientes (DP-25 · P2)', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       const sinFallos = vigilarFallos(duena);
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

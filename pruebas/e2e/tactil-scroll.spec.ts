@@ -9,7 +9,7 @@ import { dedoDe } from './ayudantes/tacto.ts';
  * con el build. Sólo corre donde hay tacto (tableta y teléfono): con ratón un arrastre no desplaza.
  *
  * LO QUE SUPONE DEL NEGOCIO DE PRUEBA (ajustar si falla al correrla):
- *   · la dueña de `prueba-restaurante` entra a `/caja`, `/registros`, `/inventario`, `/compras`,
+ *   · la dueña de `demo-acople-restaurante` entra a `/caja`, `/registros`, `/inventario`, `/compras`,
  *     `/productos` y `/configuracion` (rutas del menú heredado) y cada una es más alta que la
  *     ventana; si una cabe entera no hay qué desplazar y esa prueba se salta, no falla;
  *   · en `/caja` hay una pestaña «Movimientos» (abre con la caja abierta: la prueba la abre por la
@@ -20,7 +20,7 @@ import { dedoDe } from './ayudantes/tacto.ts';
  * la pantalla: lo que se mide es que el contenido SE MOVIÓ (la página o el contenedor que desplaza).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 /** Lo que se ha desplazado la página, o el elemento que se pasa. */
 const desplazamiento = (pagina: Page): Promise<number> =>

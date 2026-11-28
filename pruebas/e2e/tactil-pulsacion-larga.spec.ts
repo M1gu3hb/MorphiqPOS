@@ -9,7 +9,7 @@ import { mantenerPresionada } from './ayudantes/tacto.ts';
  * orquestador con el build.
  *
  * LO QUE SUPONE DEL NEGOCIO DE PRUEBA (ajustar si falla al correrla):
- *   · `prueba-restaurante` con su mesero de la demo y al menos una mesa activa en `/mesero` (la
+ *   · `demo-acople-restaurante` con su mesero de la demo y al menos una mesa activa en `/mesero` (la
  *     primera `[data-mesa-id]` de la zona que abre); no hace falta que esté libre ni ocupada;
  *   · en los proyectos con tacto (tableta, teléfono) `mantenerPresionada` es un dedo CDP de
  *     700 ms; en el escritorio es el clic derecho (no selecciona nada, pero sí dispara
@@ -17,7 +17,7 @@ import { mantenerPresionada } from './ayudantes/tacto.ts';
  *   · el globo de la mesa es `role="menu"` con `data-menu-de-la-mesa`.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 test.describe('la pulsación larga no selecciona nada (DP-21 · M4)', () => {
   test.use({ actionTimeout: 20_000, navigationTimeout: 30_000 });

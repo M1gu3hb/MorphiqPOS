@@ -44,7 +44,7 @@ import {
  * cero), por eso se usa el reseteo y no la tarjeta. Corre en serie (`--workers=1`).
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 3;
 const PEDIDO: readonly PlatilloPedido[] = [
   { nombre: CARTA.arrachera.nombre, veces: 1 },
@@ -59,7 +59,7 @@ const FOLIO_DEL_CORTE = 'DPC-0101';
 const BUSQUEDAS = ['1001', '01001', FOLIO_DE_LA_CUENTA] as const;
 
 async function resetear(duena: Page): Promise<void> {
-  const reseteo = await duena.request.post('/api/pruebas/resetear', {
+  const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
     headers: cabecerasDeEscrituraDePrueba(),
     data: { confirmacion: 'RESETEAR' },
     timeout: 120_000,

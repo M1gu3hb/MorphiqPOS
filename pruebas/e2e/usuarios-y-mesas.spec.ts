@@ -22,7 +22,7 @@ import {
  *     asignar y las ve otro mesero.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const PUESTOS = ['Dueño', 'Administrador', 'Gerente', 'Cajero', 'Mesero', 'Cocina', 'Almacén'];
 
 const aLaMedida = async (pagina: Page, info: TestInfo): Promise<void> => {
@@ -31,7 +31,7 @@ const aLaMedida = async (pagina: Page, info: TestInfo): Promise<void> => {
 };
 
 async function resetear(pagina: Page): Promise<void> {
-  const reseteo = await pagina.request.post('/api/pruebas/resetear', {
+  const reseteo = await pagina.request.post('/api/catalogo/demostracion/resetear', {
     headers: cabecerasDeEscrituraDePrueba(),
     data: { confirmacion: 'RESETEAR' },
   });
@@ -44,7 +44,7 @@ const fila = (pagina: Page, nombre: string) =>
 async function abrirUsuarios(pagina: Page): Promise<void> {
   await pagina.goto('/configuracion?tab=usuarios');
   await expect(pagina.getByRole('tab', { name: 'Personas y seguridad' })).toBeVisible();
-  await expect(fila(pagina, 'Dueña de prueba')).toBeVisible();
+  await expect(fila(pagina, 'Demo')).toBeVisible();
 }
 
 /** Teclea el NIP nuevo dos veces en el diálogo de un usuario. */
@@ -82,7 +82,7 @@ test.describe('usuarios y mesas (DP-14, ronda 2)', () => {
       await resetear(duena);
       await abrirUsuarios(duena);
 
-      await duena.getByRole('button', { name: 'Editar a Dueña de prueba' }).click();
+      await duena.getByRole('button', { name: 'Editar a Demo' }).click();
       const dialogo = duena.getByRole('dialog');
       await expect(dialogo.getByTestId('puesto-propio')).toContainText('Dueño');
       await expect(dialogo.getByRole('combobox', { name: 'Puesto' })).toHaveCount(0);
@@ -102,10 +102,10 @@ test.describe('usuarios y mesas (DP-14, ronda 2)', () => {
       // El reseteo repone el PIN pero no el nombre: se deja como estaba, por la misma pantalla.
       await duena.getByRole('button', { name: 'Editar a Doña Teresa' }).click();
       const vuelta = duena.getByRole('dialog');
-      await vuelta.getByPlaceholder('Nombre del usuario').fill('Dueña de prueba');
+      await vuelta.getByPlaceholder('Nombre del usuario').fill('Demo');
       await ponerNip(duena, '1234', true);
       await vuelta.getByRole('button', { name: 'Guardar' }).click();
-      await expect(fila(duena, 'Dueña de prueba')).toBeVisible();
+      await expect(fila(duena, 'Demo')).toBeVisible();
       sinFallos();
       await resetear(duena);
     } finally {

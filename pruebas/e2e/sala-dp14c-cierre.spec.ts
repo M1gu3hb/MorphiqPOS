@@ -35,7 +35,7 @@ import {
  * activa). Al cerrar el día ya no hay mesa pendiente: el cierre abre su formulario.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 4;
 const PEDIDO: readonly PlatilloPedido[] = [
   { nombre: CARTA.arrachera.nombre, veces: 1 },
@@ -56,7 +56,7 @@ test.describe('cancelar una parte y cerrar el día (DP-14.6)', () => {
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
     const resetear = async () => {
-      const respuesta = await duena.request.post('/api/pruebas/resetear', {
+      const respuesta = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

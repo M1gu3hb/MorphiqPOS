@@ -19,7 +19,7 @@ import { abrirCajaPorLaRuta, soltarLaCaja } from './ayudantes/sesion.ts';
  * aparato», y al traerla sigue llamándose igual.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 async function fijarCupo(page: Page, cajas: 1 | 2): Promise<void> {
   await page.goto('/configuracion?seccion=caja');

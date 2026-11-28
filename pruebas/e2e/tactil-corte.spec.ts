@@ -13,7 +13,7 @@ import {
  * DP-21 · Bloque 9 · EL CORTE AL TACTO (M23 y O6). SIN CORRER: la corre el orquestador con el build.
  *
  * LO QUE SUPONE DEL NEGOCIO DE PRUEBA (ajustar si falla al correrla):
- *   · `prueba-restaurante` con su dueño de la demo y una caja que se puede abrir por la ruta (la
+ *   · `demo-acople-restaurante` con su dueño de la demo y una caja que se puede abrir por la ruta (la
  *     prueba la abre con $1,000.00 si no estaba abierta, y la cierra cuadrada sólo si ella la abrió);
  *   · la pantalla `/restaurante/cierre-diario-y-arqueo` dice «Cierre diario», con las etiquetas
  *     «Efectivo contado físicamente» y «Dinero dejado en caja (fondo)»;
@@ -21,7 +21,7 @@ import {
  *     cajas en cualquiera, y la fila de dos columnas sólo existe de `sm:` para arriba.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const FONDO_CENTAVOS = 100_000;
 
 test.describe('el corte al tacto (DP-21 · M23/O6)', () => {

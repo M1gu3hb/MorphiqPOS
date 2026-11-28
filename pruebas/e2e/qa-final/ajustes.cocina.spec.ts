@@ -19,7 +19,7 @@ import { toque } from './arnes/toque.ts';
  *   con el reloj de Playwright, así que no se espera de verdad.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 test.describe('las alertas de espera de la cocina', () => {
   test.use({ actionTimeout: 30_000, navigationTimeout: 60_000 });

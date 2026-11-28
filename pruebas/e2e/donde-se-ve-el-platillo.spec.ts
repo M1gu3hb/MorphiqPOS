@@ -27,7 +27,7 @@ import {
  * y la Caja la ven y el portal no.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 6;
 const MESA_DEL_PORTAL = 5;
 const LIMONADA = CARTA.limonada.nombre;
@@ -51,7 +51,7 @@ test.describe('dónde se ve un platillo', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       fallos.push(vigilarFallos(duena));
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });
@@ -151,7 +151,7 @@ test.describe('dónde se ve un platillo', () => {
       });
 
       for (const exigirSinFallos of fallos) exigirSinFallos();
-      const limpieza = await duena.request.post('/api/pruebas/resetear', {
+      const limpieza = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

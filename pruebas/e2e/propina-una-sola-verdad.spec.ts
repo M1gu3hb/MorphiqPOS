@@ -46,7 +46,7 @@ import {
  * serie (`--workers=1`): resetea la demo.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const ZONA = 'Interior';
 const MESA_A = 6;
 const MESA_B = 5;
@@ -171,7 +171,7 @@ test.describe('la propina, una sola verdad (DP-21 · Bloque 4)', () => {
       const duena = await equipo.pagina(info, 'dueno');
       const fallos = [vigilarFallos(duena)];
       await test.step('reseteo de la demo y el portal encendido, sin asignación de mesas', async () => {
-        const reseteo = await duena.request.post('/api/pruebas/resetear', {
+        const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
           headers: cabecerasDeEscrituraDePrueba(),
           data: { confirmacion: 'RESETEAR' },
           timeout: 120_000,

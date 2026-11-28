@@ -40,7 +40,7 @@ import type { Page } from '@playwright/test';
  * borrado de vuelta en el `useEffect` del cierre del cobro cae A7-b.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const PERFIL_DE_LA_PRUEBA = 'tableta-800x1280';
 const PREFIJO_DEL_BORRADOR = 'morphiqpos.borrador-del-pedido.v1.';
 
@@ -87,7 +87,7 @@ test.describe('A7 · el para llevar a medias no se arrastra (tableta)', () => {
     try {
       const duena = await equipo.pagina(info, 'dueno');
       await prepararContexto(duena.context(), aparato);
-      const resetear = await duena.request.post('/api/pruebas/resetear', {
+      const resetear = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

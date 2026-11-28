@@ -26,7 +26,7 @@ const FRASE_DE_EJEMPLO =
  * comandas— ya lo prueban `modo-espera.spec.ts`, `sonidos.spec.ts` y `tactil-barra.spec.ts`.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 /** Una voz de mentira: lo que dice cada `speak()` queda en `window.__voz`. */
 function vozDeMentira(): void {

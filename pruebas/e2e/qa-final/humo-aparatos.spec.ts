@@ -17,7 +17,7 @@ import { vigilarPagina } from './arnes/vigilancia.ts';
  * y a la salida, para quien los arregle. Para exigirlos, `modo: 'estricto'`.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 
 const PANTALLAS = [
   { nombre: 'mesas-y-pedidos', ruta: '/mesero' },

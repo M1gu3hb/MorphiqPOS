@@ -33,7 +33,7 @@ import {
  * mismo. Corre en serie (`--workers=1`): resetea la demo.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const MESA = 3;
 const PEDIDO: readonly PlatilloPedido[] = [
   { nombre: CARTA.arrachera.nombre, veces: 1 },
@@ -85,7 +85,7 @@ test.describe('el papel resta el descuento (DP-14 · ronda 2)', () => {
     test.setTimeout(8 * 60_000);
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
-    const reseteo = await duena.request.post('/api/pruebas/resetear', {
+    const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
       headers: cabecerasDeEscrituraDePrueba(),
       data: { confirmacion: 'RESETEAR' },
       timeout: 120_000,

@@ -15,7 +15,7 @@ import {
  * 2. Un número que ya tiene otra mesa activa no sale como «Algo falló»: la pantalla dice cuál choca.
  */
 
-const SLUG = 'prueba-restaurante';
+const SLUG = 'demo-acople-restaurante';
 const PASOS = 25;
 
 interface Mesa {
@@ -87,7 +87,7 @@ test.describe('el editor del mapa de mesas (DP-25 · P9)', () => {
     const equipo = new Equipo(browser, SLUG);
     try {
       const duena = await equipo.pagina(info, 'dueno');
-      const reseteo = await duena.request.post('/api/pruebas/resetear', {
+      const reseteo = await duena.request.post('/api/catalogo/demostracion/resetear', {
         headers: cabecerasDeEscrituraDePrueba(),
         data: { confirmacion: 'RESETEAR' },
       });

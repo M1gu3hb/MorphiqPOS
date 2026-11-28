@@ -72,7 +72,7 @@ describe('leerEnSoloLectura', () => {
 });
 
 describe('los guiones del repo que leen una base real', () => {
-  const GUIONES = ['exportar-negocio.mjs', 'huella-ajena.mjs', 'importar-negocio.mjs'];
+  const GUIONES = ['exportar-negocio.mjs', 'huella-de-negocios.mjs', 'importar-negocio.mjs'];
 
   it.each(GUIONES)('%s exige la conexión directa y no hace SET de sesión', (guion) => {
     const texto = readFileSync(new URL(`../${guion}`, import.meta.url), 'utf8');
@@ -80,7 +80,8 @@ describe('los guiones del repo que leen una base real', () => {
     expect(texto).not.toMatch(/\bset\s+(?!local\b)(session\s+)?[a-z_]+\s*(=|to)\s/i);
   });
 
-  it.each(['exportar-negocio.mjs', 'huella-ajena.mjs'])('%s lee con leerEnSoloLectura', (guion) => {
+  // La huella del maestro reparte el trabajo: el guion se conecta y `lib/huella.mjs` lee.
+  it.each(['exportar-negocio.mjs', 'lib/huella.mjs'])('%s lee con leerEnSoloLectura', (guion) => {
     const texto = readFileSync(new URL(`../${guion}`, import.meta.url), 'utf8');
     expect(texto).toContain('leerEnSoloLectura(');
   });
