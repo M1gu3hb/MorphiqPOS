@@ -60,3 +60,41 @@ export async function leerEnSoloLectura(cliente, leer, opciones = {}) {
     });
   }
 }
+
+/** Pastelería Confetti (otro cliente, otro proyecto): no se toca ni para leer. */
+export const PROYECTO_DE_CONFETTI = 'ivqcxdpqxwjxfohiswqb';
+
+/**
+ * ¿La cadena nombra ese proyecto? También con `%xx` o en mayúsculas (el driver decodifica el usuario
+ * antes de conectar). Lo que no se puede leer cuenta como que sí: falla cerrado.
+ *
+ * @param {string} cadena
+ * @param {string} ref
+ */
+export function nombraAlProyecto(cadena, ref) {
+  const crudo = cadena.toLocaleLowerCase('en-US');
+  try {
+    return (
+      decodeURIComponent(cadena).toLocaleLowerCase('en-US').includes(ref) || crudo.includes(ref)
+    );
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * PAR-2.L8 · LA BASE QUE UN GUION PUEDE TOCAR, para leer o para escribir: por la conexión directa o
+ * la de sesión (nunca el pooler 6543) y nunca el proyecto de Confetti.
+ *
+ * @param {string | undefined} cadena
+ * @returns {URL}
+ */
+export function exigirBaseQueSePuedeTocar(cadena) {
+  const texto = cadena ?? '';
+  if (nombraAlProyecto(texto, PROYECTO_DE_CONFETTI)) {
+    throw new Error(
+      'La cadena apunta a Pastelería Confetti (o no se puede leer): ese proyecto no se toca ni para leer.',
+    );
+  }
+  return exigirConexionDirecta(texto);
+}

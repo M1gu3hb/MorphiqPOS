@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { exigirConexionDirecta, leerEnSoloLectura } from './lectura-segura.mjs';
+import {
+  exigirBaseQueSePuedeTocar,
+  exigirConexionDirecta,
+  leerEnSoloLectura,
+} from './lectura-segura.mjs';
 
 /** DP-15.1 (DP-D92) · Los guiones que leen una base real no tocan el pooler de la app. */
 
@@ -74,15 +78,57 @@ describe('leerEnSoloLectura', () => {
 describe('los guiones del repo que leen una base real', () => {
   const GUIONES = ['exportar-negocio.mjs', 'huella-de-negocios.mjs', 'importar-negocio.mjs'];
 
-  it.each(GUIONES)('%s exige la conexión directa y no hace SET de sesión', (guion) => {
-    const texto = readFileSync(new URL(`../${guion}`, import.meta.url), 'utf8');
-    expect(texto).toContain('exigirConexionDirecta(');
-    expect(texto).not.toMatch(/\bset\s+(?!local\b)(session\s+)?[a-z_]+\s*(=|to)\s/i);
-  });
+  it.each(GUIONES)(
+    '%s exige la base segura (directa y no Confetti) y no hace SET de sesión',
+    (guion) => {
+      const texto = readFileSync(new URL(`../${guion}`, import.meta.url), 'utf8');
+      expect(texto).toContain('exigirBaseQueSePuedeTocar(');
+      expect(texto).not.toMatch(/\bset\s+(?!local\b)(session\s+)?[a-z_]+\s*(=|to)\s/i);
+    },
+  );
 
   // La huella del maestro reparte el trabajo: el guion se conecta y `lib/huella.mjs` lee.
   it.each(['exportar-negocio.mjs', 'lib/huella.mjs'])('%s lee con leerEnSoloLectura', (guion) => {
     const texto = readFileSync(new URL(`../${guion}`, import.meta.url), 'utf8');
     expect(texto).toContain('leerEnSoloLectura(');
+  });
+});
+
+/** PAR-2.L8 · H-024 · La base que un guion que escribe puede tocar: ni el pooler ni Confetti. */
+describe('exigirBaseQueSePuedeTocar', () => {
+  const CONFETTI = 'ivqcxdpqxwjxfohiswqb';
+
+  it('rechaza el proyecto de Confetti, escrito de frente', () => {
+    expect(() =>
+      exigirBaseQueSePuedeTocar(`postgresql://postgres:x@db.${CONFETTI}.supabase.co:5432/postgres`),
+    ).toThrow(/Confetti/);
+  });
+
+  it('rechaza el proyecto de Confetti escondido con %xx o en mayúsculas', () => {
+    const escondido = CONFETTI.replace('ivq', '%69vq').toUpperCase();
+    expect(() =>
+      exigirBaseQueSePuedeTocar(
+        `postgresql://postgres.${escondido}:x@aws.pooler.supabase.com:5432/postgres`,
+      ),
+    ).toThrow(/Confetti/);
+  });
+
+  it('rechaza una cadena con una codificación rota (lo ilegible cuenta como sí)', () => {
+    expect(() => exigirBaseQueSePuedeTocar('postgresql://u:p%ZZ@localhost:5432/x')).toThrow(
+      /Confetti|ilegible/,
+    );
+  });
+
+  it('también rechaza el pooler de transacción', () => {
+    expect(() => exigirBaseQueSePuedeTocar('postgresql://u:p@host.local:6543/x')).toThrow(/6543/);
+  });
+
+  it('acepta la base local y la de sesión de la compartida', () => {
+    expect(exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1:55433/par2_l8').port).toBe('55433');
+    expect(
+      exigirBaseQueSePuedeTocar(
+        'postgresql://postgres.wyqmzhliurwyxuyxznpb:x@aws.pooler.supabase.com:5432/postgres',
+      ).port,
+    ).toBe('5432');
   });
 });

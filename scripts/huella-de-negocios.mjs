@@ -19,7 +19,7 @@ import { join } from 'node:path';
 
 import { argumento, cargarArchivoDeEntorno } from './lib/guion.mjs';
 import { columnasDeLaHuella, compararHuellas, tomarHuella } from './lib/huella.mjs';
-import { exigirConexionDirecta } from './lib/lectura-segura.mjs';
+import { exigirBaseQueSePuedeTocar, nombraAlProyecto } from './lib/lectura-segura.mjs';
 
 const accion = process.argv[2];
 const lista = (nombre) =>
@@ -28,27 +28,11 @@ const lista = (nombre) =>
     .map((s) => s.trim())
     .filter((s) => s !== '');
 
-/** Pastelería Confetti (otro cliente, otro proyecto): no se lee ni para una huella. */
-const CONFETTI = 'ivqcxdpqxwjxfohiswqb';
-
-/** ¿La cadena nombra ese proyecto, también con `%xx`? Lo que no se puede leer, cuenta como sí. */
-export function nombraAlProyecto(url, ref) {
-  try {
-    return decodeURIComponent(url).toLocaleLowerCase('en-US').includes(ref) || url.includes(ref);
-  } catch {
-    return true;
-  }
-}
+export { nombraAlProyecto };
 
 export async function tomar(url, { salida, como = null, solo = [], excluir = [] }) {
-  if (nombraAlProyecto(url, CONFETTI)) {
-    throw new Error(
-      'La cadena apunta a Pastelería Confetti: ese proyecto no se toca ni para leer.',
-    );
-  }
-  // Por la conexión directa o la de sesión, nunca por el pooler de la app (DP-D92): lo que un guion
-  // deje pegado en el pooler lo hereda la app.
-  exigirConexionDirecta(url);
+  // La conexión directa o la de sesión (nunca el pooler de la app, DP-D92) y nunca Confetti (L8).
+  exigirBaseQueSePuedeTocar(url);
   const requerir = createRequire(join(process.cwd(), 'packages', 'data', 'package.json'));
   const { Client } = requerir('pg');
   // El TLS de la aplicación (raíz de Supabase fijada, `rejectUnauthorized: true`): por este canal

@@ -13,3 +13,9 @@ export declare function leerEnSoloLectura<C extends ClienteQueLee, T>(
   leer: (cliente: C) => Promise<T>,
   opciones?: { readonly aislamiento?: 'read committed' | 'repeatable read' },
 ): Promise<T>;
+
+export declare const PROYECTO_DE_CONFETTI: 'ivqcxdpqxwjxfohiswqb';
+
+export declare function nombraAlProyecto(cadena: string, ref: string): boolean;
+
+export declare function exigirBaseQueSePuedeTocar(cadena: string | undefined): URL;
