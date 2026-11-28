@@ -20,9 +20,21 @@ const CONTRATO = join(RAIZ, 'packages', 'app', 'src', 'puente', 'cobertura.test.
 const LECTURAS_PERMITIDAS = [
   {
     campo: 'descripcion',
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
     cantidad: 51,
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+    cantidad: 50,
+=======
+    cantidad: 47,
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     razon:
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       'Es un nombre compartido por productos, estaciones, menús, gastos y formularios; sólo se descarta en las entidades de categoría. PAR-1 (DP-9.7 de POS Don Poncho): 51 —las dos de la página del menú del portal pasaron a `src/restaurante/menu-qr/PaginaConBotones.tsx`—.',
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+      'Es un nombre compartido por productos, estaciones, menús, gastos y formularios; sólo se descarta en las entidades de categoría. POS Don Poncho (DP-2): 52 —la que falta era del selector de modelos del Modo presentación, que se fue—. DP-9.7: 50 —las dos de la página del menú del portal pasaron a `src/restaurante/menu-qr/PaginaConBotones.tsx`—.',
+=======
+      'Es un nombre compartido por productos, estaciones, menús, gastos y formularios; sólo se descarta en las entidades de categoría. POS Don Poncho (DP-2): 52 —la que falta era del selector de modelos del Modo presentación, que se fue—. DP-9.7: 50 —las dos de la página del menú del portal pasaron a `src/restaurante/menu-qr/PaginaConBotones.tsx`—. DP-16: 47 —la tarjeta del «a la carta» heredada y `ProductoPlaceholder.jsx` se fueron; los menús del portal viven en `src/portal/menu-digital/`—.',
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   },
   {
     campo: 'fecha',
@@ -39,27 +51,26 @@ const LECTURAS_PERMITIDAS = [
   {
     campo: 'tipo_venta',
     // 41 desde DP-9.5: se fue el carrito local del portal (`CarritoQR`), que lo leía del snapshot.
-    cantidad: 41,
-    razon:
-      'Casi todas las lecturas son de ProductoTerminado y PedidoPreparacionItem, donde sí está mapeado; Venta conserva un badge opcional de compatibilidad.',
+    // 40 desde DP-12.6: se fue la pastilla de Ventas, que lo leía de una venta que nunca lo trae.
+    // 42 desde DP-16: la toma del pedido para llevar (`useArmadoDelPedido`) lee el producto.
+    // 46 desde DP-18: los dos diálogos que crean un producto (Recetas y Productos) deciden con el
+    // tipo de venta de SU formulario si mandan la unidad y los ml por porción.
+    cantidad: 46,
+    razon: 'Las lecturas son de ProductoTerminado y PedidoPreparacionItem, donde sí está mapeado.',
   },
   {
     campo: 'modificadores',
-    cantidad: 19,
+    // 22 desde DP-16: la toma del pedido para llevar (`useArmadoDelPedido`), del producto y del
+    // diálogo de opciones, como el mesero.
+    cantidad: 18,
     razon:
       'Son DTO de catálogo, selección y carrito; el producto normalizado los guarda mediante catalogo.guardar_modificadores y no como una columna.',
   },
   {
     campo: 'fecha_inicio',
-    cantidad: 7,
+    cantidad: 6,
     razon:
       'Es un campo real de PedidoPreparacion y un respaldo heredado para cortes; CorteCaja usa fecha_apertura como fuente primaria.',
-  },
-  {
-    campo: 'venta_folio',
-    cantidad: 1,
-    razon:
-      'Es una defensa opcional del detector de comandas huérfanas; venta_id y mesa_id resuelven la identidad antes de este respaldo.',
   },
   {
     campo: 'venta_ids',
@@ -74,25 +85,7 @@ const LECTURAS_PERMITIDAS = [
       'Es una proyección de presentación calculada sobre el movimiento y no una columna que se espere recibir del ledger.',
   },
   {
-    campo: 'costo_total_linea_snapshot',
-    cantidad: 1,
-    razon:
-      'El ticket acepta esta propiedad opcional dentro de su DTO de impresión; la venta real conserva costo unitario y cantidad.',
-  },
-  {
-    campo: 'costo_total_estimado',
-    cantidad: 1,
-    razon:
-      'Pertenece al DTO calculado del reporte de corte y no a la fila persistida de CorteCaja.',
-  },
-  {
     campo: 'diferencia_apertura',
-    cantidad: 1,
-    razon:
-      'Pertenece al DTO calculado del reporte de corte y no a la fila persistida de CorteCaja.',
-  },
-  {
-    campo: 'diferencia_efectivo',
     cantidad: 1,
     razon:
       'Pertenece al DTO calculado del reporte de corte y no a la fila persistida de CorteCaja.',
@@ -129,7 +122,7 @@ const LECTURAS_PERMITIDAS = [
   },
   {
     campo: 'total_general',
-    cantidad: 9,
+    cantidad: 7,
     razon:
       'Pertenece a resúmenes y DTO de impresión derivados de ventas; no se guarda como segunda verdad en CorteCaja.',
   },
@@ -152,14 +145,8 @@ const LECTURAS_PERMITIDAS = [
       'Pertenece a resúmenes y DTO de impresión derivados de pagos; no se guarda como segunda verdad en CorteCaja.',
   },
   {
-    campo: 'utilidad_bruta_total',
-    cantidad: 3,
-    razon:
-      'Pertenece al DTO calculado del reporte de corte y se deriva de ventas, sin incluir propinas.',
-  },
-  {
     campo: 'utilidad_neta_estimada',
-    cantidad: 2,
+    cantidad: 1,
     razon:
       'Pertenece al DTO calculado del reporte de corte y se deriva de utilidad bruta menos gastos.',
   },

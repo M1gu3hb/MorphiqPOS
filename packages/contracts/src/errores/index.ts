@@ -17,6 +17,8 @@ export const CODIGOS_ERROR = {
   PUENTE_ENTIDAD_DESCONOCIDA: 'PUENTE_ENTIDAD_DESCONOCIDA',
   /** Campo que no existe, o que lo calcula el servidor y no se acepta. */
   PUENTE_CAMPO_INVALIDO: 'PUENTE_CAMPO_INVALIDO',
+  /** DP-13.5 (QA2-002) · Un filtro que no es del tipo de su campo: un id que no es uuid, etc. */
+  PUENTE_FILTRO_INVALIDO: 'PUENTE_FILTRO_INVALIDO',
   /** El rol no puede leer o escribir esa entidad. */
   PUENTE_SIN_PERMISO: 'PUENTE_SIN_PERMISO',
   /** No existe — o es de otra organización, que se ve igual. */
@@ -49,10 +51,23 @@ export const CODIGOS_ERROR = {
   VENTA_SIN_TERMINAL: 'VENTA_SIN_TERMINAL',
   /** El producto no existe, esta archivado, o es de otra organizacion. */
   PRODUCTO_NO_ENCONTRADO: 'PRODUCTO_NO_ENCONTRADO',
+  /** DP-15 · El platillo está marcado agotado del día: hoy no entra a ninguna cuenta. */
+  PRODUCTO_AGOTADO: 'PRODUCTO_AGOTADO',
+  /**
+   * DP-18 · M6 · Una opción que resta dejaría el platillo en $0 o menos: se rechaza al guardar el
+   * grupo, al asignarlo y, si el precio del platillo bajó después, al vender.
+   */
+  OPCION_DEJA_SIN_PRECIO: 'OPCION_DEJA_SIN_PRECIO',
   ORDEN_NO_ENCONTRADA: 'ORDEN_NO_ENCONTRADA',
   /** La orden ya se cobro o se cancelo. R14: no hay `update` libre de estado. */
   ORDEN_NO_EDITABLE: 'ORDEN_NO_EDITABLE',
   ORDEN_VACIA: 'ORDEN_VACIA',
+  /**
+   * DP-25 · Pedir la cuenta con platillos que no se han entregado. NO es un fallo: es el aviso que
+   * el servidor da ANTES de pedirla, con la lista por estación en `datos.pendientes`. Se pide de
+   * todos modos reenviando la confirmación explícita (`aunConPendientes`).
+   */
+  CUENTA_CON_PENDIENTES: 'CUENTA_CON_PENDIENTES',
   /**
    * F-321 · La división de una cuenta no reparte exactamente lo que había.
    *
@@ -71,6 +86,11 @@ export const CODIGOS_ERROR = {
   TOTAL_DESACTUALIZADO: 'TOTAL_DESACTUALIZADO',
   CAJA_CERRADA: 'CAJA_CERRADA',
   CAJA_YA_ABIERTA: 'CAJA_YA_ABIERTA',
+  /**
+   * DP-15.1 · Ese tipo de movimiento del cajón no es de este rol (la cajera sólo saca retiros;
+   * el gasto, el depósito y el ajuste son de gerencia, administración y dueño).
+   */
+  MOVIMIENTO_NO_PERMITIDO: 'MOVIMIENTO_NO_PERMITIDO',
   /** El corte no existe, o es de otra organización, que se ve igual. */
   CORTE_NO_ENCONTRADO: 'CORTE_NO_ENCONTRADO',
   /**
@@ -95,12 +115,23 @@ export const CODIGOS_ERROR = {
    * abierta» y no como un 500 sin explicación.
    */
   MESA_YA_ABIERTA: 'MESA_YA_ABIERTA',
+  /**
+   * DP-25 · Parte 9 · Crear o editar una mesa con el número de otra mesa activa.
+   * Lo impone `mesas_numero_unico` (183); el puente traduce ese 23505 en vez de dejarlo en 500.
+   */
+  MESA_NUMERO_REPETIDO: 'MESA_NUMERO_REPETIDO',
   /** Se intentó liberar una mesa cuya venta todavía no se ha cobrado. */
   MESA_NO_LIBERABLE: 'MESA_NO_LIBERABLE',
   /** DP-9.6 · Las mesas de la unión no quedaron pegadas, son de otra zona, o son medio salón. */
   UNION_DE_MESAS_INVALIDA: 'UNION_DE_MESAS_INVALIDA',
   /** DP-9.6 · Liberar la principal de una unión pide decidir: ¿separar o dejarlas unidas? */
   MESA_UNIDA_SIN_DECISION: 'MESA_UNIDA_SIN_DECISION',
+  /** DP-15.1 · La zona no existe o es de otro negocio (se ven igual). */
+  ZONA_NO_ENCONTRADA: 'ZONA_NO_ENCONTRADA',
+  /** DP-15.1 · No se desactiva una zona con mesas ocupadas, con cuenta abierta o unidas. */
+  ZONA_CON_MESAS_OCUPADAS: 'ZONA_CON_MESAS_OCUPADAS',
+  /** DP-15.1 · Reactivar la zona chocaría con otra zona activa o con el número de una mesa. */
+  ZONA_NO_REACTIVABLE: 'ZONA_NO_REACTIVABLE',
   COMANDA_NO_ENCONTRADA: 'COMANDA_NO_ENCONTRADA',
   /** El estado pedido no sigue a la tabla de transiciones, o retrocede. */
   TRANSICION_INVALIDA: 'TRANSICION_INVALIDA',
@@ -139,6 +170,11 @@ export const CODIGOS_ERROR = {
   PLANTILLA_NO_ENCONTRADA: 'PLANTILLA_NO_ENCONTRADA',
   /** Se intentó liquidar una propina que ya está liquidada. */
   PROPINA_YA_LIQUIDADA: 'PROPINA_YA_LIQUIDADA',
+  /**
+   * DP-21 · Esa pantalla no elige la propina en este negocio (Configuración → Ventas y cobro →
+   * Propinas: «¿Quién puede elegir la propina?»).
+   */
+  PROPINA_NO_PERMITIDA: 'PROPINA_NO_PERMITIDA',
   /** El rango no tiene propinas pendientes, o está al revés. */
   LIQUIDACION_INVALIDA: 'LIQUIDACION_INVALIDA',
 
@@ -157,6 +193,24 @@ export const CODIGOS_ERROR = {
   QR_LINEA_AJENA: 'QR_LINEA_AJENA',
   /** DP-9.5 · El carrito de la mesa llegó a su tope de líneas. */
   QR_CARRITO_LLENO: 'QR_CARRITO_LLENO',
+  /** DP-12.2 · Sólo el mesero manda a cocina: el comensal lo llama para confirmar. */
+  QR_SOLO_EL_MESERO_ENVIA: 'QR_SOLO_EL_MESERO_ENVIA',
+  /** DP-12.2 · Los comensales envían, pero la mesa está cerrada y no la pueden abrir. */
+  QR_PIDE_QUE_TE_ATIENDAN: 'QR_PIDE_QUE_TE_ATIENDAN',
+  /** DP-12.2 · No hay nada en el carrito que confirmar. */
+  QR_CARRITO_VACIO: 'QR_CARRITO_VACIO',
+  /** DP-12.2 · El mesero envía el carrito de una mesa sin cuenta: primero se abre. */
+  CARRITO_SIN_CUENTA: 'CARRITO_SIN_CUENTA',
+  /** DP-12.2 · Esa línea ya no está en el carrito de la mesa (otro la quitó o ya salió). */
+  CARRITO_LINEA_NO_ENCONTRADA: 'CARRITO_LINEA_NO_ENCONTRADA',
+  /** DP-13.3 · El id del teléfono no lo firmó el servidor: la pantalla pide uno y reintenta. */
+  QR_TELEFONO_NO_RECONOCIDO: 'QR_TELEFONO_NO_RECONOCIDO',
+  /** DP-13.3 · La cuenta ya se pidió: el comensal no envía, su mesero lo revisa (un estado, no un fallo). */
+  QR_CUENTA_PEDIDA: 'QR_CUENTA_PEDIDA',
+  /** DP-13.3 · El mesero quiere enviar a una cuenta ya pedida sin reabrirla expresamente. */
+  CARRITO_CUENTA_PEDIDA: 'CARRITO_CUENTA_PEDIDA',
+  /** DP-13.3 · La cuenta pedida ya tiene pagos: no se reabre para mandarle más platillos. */
+  CARRITO_CUENTA_CON_PAGOS: 'CARRITO_CUENTA_CON_PAGOS',
   /**
    * El aviso no existe, o es de otra organización, que se ve igual.
    *
@@ -190,6 +244,22 @@ export const CODIGOS_ERROR = {
   PUESTO_NO_OTORGABLE: 'PUESTO_NO_OTORGABLE',
   /** El puesto que llegó no es ninguno de los siete del sistema. */
   PUESTO_INVALIDO: 'PUESTO_INVALIDO',
+  /** DP-14.2 · El negocio apagó los descuentos (Configuración → Descuentos). */
+  DESCUENTOS_APAGADOS: 'DESCUENTOS_APAGADOS',
+  /**
+   * DP-14.2 · La autorización con PIN ya se usó: sirve para UN descuento, y otro necesita que
+   * el supervisor teclee su PIN otra vez.
+   */
+  AUTORIZACION_USADA: 'AUTORIZACION_USADA',
+
+  /** DP-14.6 · Un platillo con un grupo de opciones obligatorio llegó sin su elección. */
+  OPCION_OBLIGATORIA: 'OPCION_OBLIGATORIA',
+  /** DP-14.6 · La elección trae una opción o un grupo que no es del platillo, o repetida. */
+  OPCION_NO_VALIDA: 'OPCION_NO_VALIDA',
+  /** DP-14 · ronda 2 · Otra terminal de la sucursal ya se llama así (Configuración → Caja). */
+  TERMINAL_NOMBRE_REPETIDO: 'TERMINAL_NOMBRE_REPETIDO',
+  /** DP-14 · ronda 2 · Esa terminal no es de esta sucursal (o no existe). */
+  TERMINAL_NO_ENCONTRADA: 'TERMINAL_NO_ENCONTRADA',
 
   // --- andamiaje de pruebas ---
   /** Se pidio interrumpir despues de un paso que no existe (inyeccion de fallos). */

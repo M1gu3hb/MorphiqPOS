@@ -4,6 +4,7 @@ import { ErrorDominio, PAQUETES_MOSTRADOR } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 import { repoOrdenes, repoVentaCatalogo } from '@morphiqpos/data';
 
+import { exigirNoAgotados } from '../catalogo/agotado.ts';
 import { definirComando, type ContextoComando } from '../definicion.ts';
 import {
   entradaAgregarLinea,
@@ -12,6 +13,14 @@ import {
   entradaQuitarLinea,
   entradaVaciarOrden,
 } from './esquemas.ts';
+import {
+  guardarLosModificadores,
+  instantaneaDeLasOpciones,
+  prepararLasOpciones,
+  textoDeLasOpciones,
+  type EleccionPedida,
+} from '../restaurante/opciones-de-la-linea.ts';
+import { precioConLasOpciones } from '../restaurante/precio-de-las-opciones.ts';
 import { valorarPresentacion } from './presentacion.ts';
 import { valorarLinea } from './valorar.ts';
 
@@ -130,6 +139,8 @@ export async function ejecutarAgregarLinea(
     // propiedad» de «la propiedad en undefined», y quien llama tiene la segunda.
     readonly unidad?: string | undefined;
     readonly presentacionId?: string | undefined;
+    /** DP-14.6-3 · La elección de opciones del platillo (estructurada). */
+    readonly opciones?: readonly EleccionPedida[] | undefined;
   },
 ): Promise<{ lineaId: string; subtotalCentavos: string; cantidad: string }> {
   const { organizacionId } = ctx.ambito;
@@ -142,12 +153,46 @@ export async function ejecutarAgregarLinea(
   if (producto === null) {
     throw new ErrorDominio('PRODUCTO_NO_ENCONTRADO', 'Ese producto no está disponible.');
   }
+  // DP-15 · El agotado del día tampoco se vende en el mostrador.
+  const marca = await ctx.paso('agotado_del_dia', () =>
+    ctx.tx
+      .selectFrom('productos')
+      .select('agotado_hasta')
+      .where('organizacion_id', '=', organizacionId)
+      .where('id', '=', producto.id)
+      .executeTakeFirst(),
+  );
+  exigirNoAgotados(
+    [{ nombre: producto.nombre, agotadoHasta: marca?.agotado_hasta ?? null }],
+    ctx.ahora,
+  );
 
   if (entrada.presentacionId !== undefined) {
     return agregarPresentacion(ctx, ordenId, producto, entrada.presentacionId, entrada.cantidad);
   }
 
-  const valorada = valorarLinea(producto, entrada.cantidad, entrada.unidad);
+  const sinOpciones = valorarLinea(producto, entrada.cantidad, entrada.unidad);
+  // DP-14.6-3 · Un platillo con un grupo obligatorio sin su elección no entra a la cuenta.
+  const [elegidas = []] = await ctx.paso('opciones', () =>
+    prepararLasOpciones(ctx.tx, organizacionId, [
+      {
+        productoId: producto.id,
+        productoNombre: producto.nombre,
+        notas: '',
+        opciones: entrada.opciones ?? [],
+      },
+    ]),
+  );
+  // DP-16 · Y lo que cuestan las opciones, del catálogo, como en el mesero.
+  const valorada = {
+    ...sinOpciones,
+    precio: precioConLasOpciones(
+      producto.tipoVenta,
+      sinOpciones.cantidad,
+      sinOpciones.precio,
+      elegidas,
+    ),
+  };
   const visual = await repoOrdenes.siguienteOrdenVisual(ctx.tx, organizacionId, ordenId);
 
   const lineaId = await ctx.paso('insertar_linea', () =>
@@ -169,6 +214,20 @@ export async function ejecutarAgregarLinea(
       ordenVisual: visual,
     }),
   );
+
+  if (elegidas.length > 0) {
+    await ctx.paso('guardar_opciones', async () => {
+      await guardarLosModificadores(ctx.tx, [{ lineaId, elegidas }]);
+      // Además de la forma consultable, el texto en `notas`: lo que ya leen la cuenta, el ticket y
+      // la reimpresión sin saber de opciones.
+      await ctx.tx
+        .updateTable('orden_lineas')
+        .set({ opciones: instantaneaDeLasOpciones(elegidas), notas: textoDeLasOpciones(elegidas) })
+        .where('organizacion_id', '=', organizacionId)
+        .where('id', '=', lineaId)
+        .execute();
+    });
+  }
 
   return {
     lineaId,
@@ -354,7 +413,24 @@ export const cambiarCantidad = definirComando<
       throw new ErrorDominio('PRODUCTO_NO_ENCONTRADO', 'Ese producto ya no está disponible.');
     }
 
-    const valorada = valorarLinea(producto, entrada.cantidad, linea.unidad);
+    // DP-16 · Con lo que cuestan las opciones que ya trae la línea (firmado, de su instantánea).
+    const opciones = await ctx.paso('cargar_opciones', () =>
+      ctx.tx
+        .selectFrom('orden_linea_modificadores')
+        .select('delta_precio_centavos as deltaCentavos')
+        .where('orden_linea_id', '=', entrada.lineaId)
+        .execute(),
+    );
+    const sinOpciones = valorarLinea(producto, entrada.cantidad, linea.unidad);
+    const valorada = {
+      ...sinOpciones,
+      precio: precioConLasOpciones(
+        producto.tipoVenta,
+        sinOpciones.cantidad,
+        sinOpciones.precio,
+        opciones,
+      ),
+    };
 
     await ctx.paso('actualizar_linea', () =>
       repoOrdenes.actualizarImportesDeLinea(ctx.tx, organizacionId, entrada.lineaId, {

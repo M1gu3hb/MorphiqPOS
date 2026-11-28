@@ -21,8 +21,12 @@ import {
   Printer,
   Trash2,
   Heart,
+  Ban,
+  HardDriveDownload,
+  FolderOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { AYUDA_DE_LA_CARPETA, useCarpetaDeCortes } from '~/corte/carpeta/use-carpeta-de-cortes';
 import CorteViewerDialog from '@/components/cortes/CorteViewerDialog';
 import TicketViewerDialog from '@/components/tickets/TicketViewerDialog';
 import ResumenPeriodo from '@/components/registros/ResumenPeriodo';
@@ -39,6 +43,7 @@ import {
   COLUMNS_DETALLES_VENTA,
 } from '@/lib/exportColumns';
 import { exportToCSV } from '@/lib/exportUtils';
+import { sinColumnaDeIvaEnCeros } from '~/venta/se-menciona-el-iva';
 import { useConfig } from '@/lib/ConfigContext';
 import { canAccessModule } from '@/lib/packageConfig';
 import { printDocument } from '@/lib/print';
@@ -47,6 +52,34 @@ import PropinasRegistros from '@/components/propinas/PropinasRegistros';
 import { tipsEnabled } from '@/utils/tipsUtils';
 import { useLocation } from '@/enrutado';
 import { claves } from '~/cliente/claves-de-consulta';
+import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
+import { invocarComando } from '~/cliente/api';
+import { CancelacionesRegistradas } from '~/corte/CancelacionesRegistradas';
+import { AuditoriaReciente } from '~/registros/AuditoriaReciente';
+import { LoMasVendido } from '~/registros/LoMasVendido';
+import { usePuesto } from '@/components/configuracion/usePuesto';
+import { puedeEliminarCortes } from '@/components/configuracion/puestos';
+import { esDeMando } from '@/components/configuracion/puestos';
+import { grupoDelCanal, referenciaParaLlevar } from '~/corte/canales';
+import { primeroElFolioExacto } from '~/registros/folio-exacto';
+import { peticionDelResumen } from '~/registros/resumen-del-servidor';
+import { Aviso } from '@morphiqpos/ui/sistema';
+import {
+  avisoDelTopeDeRegistros,
+  rangoDelPeriodo,
+} from '~/registros/periodo-de-registros';
+import {
+  CAMPO_DEL_PERIODO,
+  OPCIONES_DE_LECTURA,
+  leerCortesDelPeriodo,
+  leerDelPeriodo,
+  leerVentasDelPeriodo,
+} from '~/registros/lecturas-de-registros';
+import { folioVisible } from '@morphiqpos/domain/venta';
+import { columnasConFolio } from '~/exportacion/columnas-con-folio';
+
+// Tarjetas que se pintan a la vez (las demás siguen en la búsqueda y en el CSV).
+const TOPE_EN_PANTALLA = 200;
 
 export default function Registros() {
   const { config, paquete_modo } = useConfig();
@@ -54,11 +87,30 @@ export default function Registros() {
   const showOperativos = canAccessModule('compras', paquete_modo); // compras, movimientos, gastos
   const showPropinas = tipsEnabled(config);
   const { posUser } = usePOSAuth();
-  const isAdmin = posUser?.rol === 'administrador';
+  const miPuesto = usePuesto();
+  // DP-21 · Bloque 20: el botón «Eliminar corte» sale sólo a quien el comando deja (el dueño), con el
+  // puesto REAL; `posUser.rol` junta dueño, administrador y gerente en «administrador».
+  const puedeEliminar = puedeEliminarCortes(miPuesto);
   const queryClient = useQueryClient();
   const location = useLocation();
   const [search, setSearch] = useState('');
+  // DP-18 · El periodo es de la página: el resumen y todas las listas piden al servidor el mismo.
+  const [periodo, setPeriodo] = useState('today');
+  const [desde, setDesde] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [hasta, setHasta] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const range = useMemo(() => rangoDelPeriodo(periodo, desde, hasta), [periodo, desde, hasta]);
+  const desdeIso = range.from.toISOString();
+  const hastaIso = range.to.toISOString();
+  // DP-16 · Ventas de las mesas, pedidos para llevar, o todas.
+  const [canal, setCanal] = useState('todos');
   const [verCorte, setVerCorte] = useState(null);
+  // DP-D153: con la app 1.0.2, «Guardar en la carpeta» de una fila abre el visor y lo guarda solo.
+  const [guardarCorte, setGuardarCorte] = useState(null);
+  const { archivos: carpetaDeCortes, abrirCarpeta } = useCarpetaDeCortes();
+  const abrirLaCarpeta = async () => {
+    const r = await abrirCarpeta();
+    if (!r.ok) toast.error(r.mensaje);
+  };
   const [verVenta, setVerVenta] = useState(null);
   const [pdfData, setPdfData] = useState(null);
 
@@ -67,7 +119,12 @@ export default function Registros() {
     try {
       const sp = new URLSearchParams(location.search);
       const t = sp.get('tab');
-      if (t && ['cortes', 'ventas', 'propinas', 'compras', 'movimientos', 'gastos'].includes(t))
+      if (
+        t &&
+        ['cortes', 'ventas', 'cancelaciones', 'propinas', 'compras', 'movimientos', 'gastos'].includes(
+          t,
+        )
+      )
         return t;
     } catch (_) {
       /* noop */
@@ -80,7 +137,12 @@ export default function Registros() {
     try {
       const sp = new URLSearchParams(location.search);
       const t = sp.get('tab');
-      if (t && ['cortes', 'ventas', 'propinas', 'compras', 'movimientos', 'gastos'].includes(t)) {
+      if (
+        t &&
+        ['cortes', 'ventas', 'cancelaciones', 'propinas', 'compras', 'movimientos', 'gastos'].includes(
+          t,
+        )
+      ) {
         setActiveTab(t);
       }
     } catch (_) {
@@ -95,8 +157,8 @@ export default function Registros() {
     // QUEDA porque sirve para no enseñar un botón que va a fallar —es
     // presentación—, pero la que manda es la del comando: `caja.eliminar_corte`
     // es de DUEÑO, y el rol sale de la cookie de sesión, no de aquí.
-    if (!isAdmin) return;
-    if (!confirm(`¿Eliminar corte ${c.folio}? Esta acción no se puede deshacer.`)) return;
+    if (!puedeEliminar) return;
+    if (!confirm(`¿Eliminar corte ${folioVisible(c.serie, c.folio, config, 'numero')}? Esta acción no se puede deshacer.`)) return;
     try {
       await api.comandos.ejecutar('/api/caja/eliminar-corte', { corteId: c.id });
       queryClient.invalidateQueries({ queryKey: ['registros_cortes'] });
@@ -116,44 +178,74 @@ export default function Registros() {
 
   // Sin initialData:[] — distinguimos "primer fetch" (loading) de "vacío real".
   // Antes mostraba "Sin registros" mientras cargaba la primera vez.
-  // placeholderData mantiene los datos previos durante invalidaciones sin parpadeo.
+  // DP-18 · Sin «datos anteriores» de relleno: al cambiar de periodo no se enseña el anterior bajo el rótulo nuevo.
+  // DP-18 · Cada pestaña pide el PERIODO al servidor (con ventanas si pasa del tope por petición)
+  // y devuelve `{ filas, truncada }`: si algo quedó sin traer, la pantalla lo dice.
+  const delPeriodo = { desde: desdeIso, hasta: hastaIso };
+  const lectura = (entidad, { campo, tipo }) => ({
+    queryFn: () => leerDelPeriodo(api.entidades[entidad], campo, tipo, range),
+    ...OPCIONES_DE_LECTURA,
+  });
   const { data: cortesRaw, isPending: cortesLoading } = useQuery({
-    queryKey: ['registros_cortes'],
-    queryFn: () => api.entidades.CorteCaja.list('-created_date', 200),
-    placeholderData: (prev) => prev,
-    staleTime: 5000,
+    queryKey: ['registros_cortes', delPeriodo],
+    queryFn: () => leerCortesDelPeriodo(api.entidades.CorteCaja, range),
+    ...OPCIONES_DE_LECTURA,
   });
   const { data: ventasRaw, isPending: ventasLoading } = useQuery({
-    queryKey: claves.registrosVentas.porOrden('-created_date', 1000),
-    queryFn: () => api.entidades.Venta.list('-created_date', 1000),
-    placeholderData: (prev) => prev,
-    staleTime: 5000,
+    queryKey: claves.registrosVentas.delPeriodo(desdeIso, hastaIso),
+    queryFn: () => leerVentasDelPeriodo(api.entidades.Venta, range),
+    ...OPCIONES_DE_LECTURA,
   });
   const { data: comprasRaw, isPending: comprasLoading } = useQuery({
-    queryKey: ['registros_compras'],
-    queryFn: () => api.entidades.CompraInsumo.list('-created_date', 300),
-    placeholderData: (prev) => prev,
-    staleTime: 5000,
+    queryKey: ['registros_compras', delPeriodo],
+    ...lectura('CompraInsumo', CAMPO_DEL_PERIODO.compras),
   });
   const { data: movimientosRaw, isPending: movimientosLoading } = useQuery({
-    queryKey: ['registros_movimientos'],
-    queryFn: () => api.entidades.MovimientoInventario.list('-created_date', 500),
-    placeholderData: (prev) => prev,
-    staleTime: 5000,
+    queryKey: ['registros_movimientos', delPeriodo],
+    ...lectura('MovimientoInventario', CAMPO_DEL_PERIODO.movimientos),
   });
   const { data: gastosRaw, isPending: gastosLoading } = useQuery({
-    queryKey: ['registros_gastos'],
-    queryFn: () => api.entidades.GastoOperativo.list('-created_date', 300),
-    placeholderData: (prev) => prev,
-    staleTime: 5000,
+    queryKey: ['registros_gastos', delPeriodo],
+    ...lectura('GastoOperativo', CAMPO_DEL_PERIODO.gastos),
+  });
+  // H3 · El RESUMEN no sale de sumar las filas de arriba (el puente topa cada lectura): lo suma el
+  // servidor sobre el periodo entero, en centavos enteros, con los mismos días que las listas.
+  const peticion = peticionDelResumen(range);
+  const {
+    data: resumenDelServidor,
+    isPending: resumenLoading,
+    isError: resumenFallo,
+    refetch: releerElResumen,
+  } = useQuery({
+    queryKey: ['registros_resumen', peticion],
+    queryFn: ({ signal }) => invocarComando('/api/registros/resumen', peticion, { signal }),
+    ...OPCIONES_DE_LECTURA,
   });
 
   // Normalización defensiva (nunca undefined a .filter/.map).
-  const cortes = Array.isArray(cortesRaw) ? cortesRaw : [];
-  const ventas = Array.isArray(ventasRaw) ? ventasRaw : [];
-  const compras = Array.isArray(comprasRaw) ? comprasRaw : [];
-  const movimientos = Array.isArray(movimientosRaw) ? movimientosRaw : [];
-  const gastos = Array.isArray(gastosRaw) ? gastosRaw : [];
+  const filasDe = (lecturaDe) => (Array.isArray(lecturaDe?.filas) ? lecturaDe.filas : []);
+  const cortes = filasDe(cortesRaw);
+  const ventas = filasDe(ventasRaw);
+  const compras = filasDe(comprasRaw);
+  const movimientos = filasDe(movimientosRaw);
+  const gastos = filasDe(gastosRaw);
+  // Se pintan las más recientes; la búsqueda y la exportación usan todas las cargadas.
+  const avisoDeLoListado = (total) => {
+    if (total <= TOPE_EN_PANTALLA) return null;
+    const texto = `Se listan las ${TOPE_EN_PANTALLA} más recientes de ${total}; la búsqueda y la exportación incluyen las ${total}.`;
+    return <Aviso tono="info" titulo={texto} />;
+  };
+  // DP-18 · Si una lectura llegó al techo, lo que falta se AVISA (antes desaparecía sin decir).
+  // H3 · `datos.resumenCuenta`: el resumen de arriba suma ESTAS filas en el servidor, sin tope.
+  const avisoDe = (nombre, lecturaDe, datos) => {
+    const texto = avisoDelTopeDeRegistros(
+      nombre,
+      filasDe(lecturaDe).length,
+      lecturaDe?.truncada === true,
+      datos,
+    );
+    return texto === null ? null : <Aviso tono="atencion" titulo={texto} />;
+  };
 
   // Flags de "primera carga aún en curso": NO mostrar empty mientras esté true.
   const cortesFirstLoad = cortesLoading && !cortesRaw;
@@ -167,9 +259,11 @@ export default function Registros() {
 
   const ventasFiltradas = useMemo(
     () =>
-      ventas.filter(
+      // DP-18 · Un folio buscado va primero: «2» coincide con casi todo (fechas, totales, mesas).
+      primeroElFolioExacto(ventas.filter(
         (v) =>
-          filterFn(v.folio) ||
+          (canal === 'todos' || grupoDelCanal(v.canal) === canal) &&
+          (filterFn(folioVisible(v.serie, v.folio, config, 'numero')) ||
           filterFn(v.codigo_caja) ||
           filterFn(v.cliente_nombre) ||
           filterFn(v.usuario_cajero_nombre) ||
@@ -178,16 +272,17 @@ export default function Registros() {
           filterFn(v.metodo_pago) ||
           filterFn(v.estado) ||
           filterFn(v.fecha_apertura?.slice(0, 10)) ||
-          filterFn(v.fecha_cierre?.slice(0, 10)),
-      ),
-    [ventas, q],
+          filterFn(v.fecha_cierre?.slice(0, 10)) ||
+          filterFn(v.nombre_pedido)),
+      ), q, config),
+    [ventas, q, canal, config],
   );
 
   const cortesFiltrados = useMemo(
     () =>
       cortes.filter(
         (c) =>
-          filterFn(c.folio) ||
+          filterFn(folioVisible(c.serie, c.folio, config, 'numero')) ||
           filterFn(c.usuario_cajero_nombre) ||
           filterFn(c.estado) ||
           filterFn(c.fecha_cierre?.slice(0, 10)),
@@ -248,12 +343,30 @@ export default function Registros() {
 
       {/* Resumen general con periodos y PDF */}
       <ResumenPeriodo
+        periodo={periodo}
+        desde={desde}
+        hasta={hasta}
+        range={range}
+        onPeriodo={setPeriodo}
+        onDesde={setDesde}
+        onHasta={setHasta}
+        resumen={resumenDelServidor}
         ventas={ventas}
         compras={compras}
         gastos={gastos}
         onPDF={handlePDF}
-        cargando={ventasFirstLoad || (showOperativos && (comprasFirstLoad || gastosFirstLoad))}
+        cargando={resumenLoading && !resumenDelServidor}
+        fallo={resumenFallo}
+        onReintentar={() => releerElResumen()}
       />
+
+      <p className="text-xs text-muted-foreground">
+        Las listas de abajo muestran el periodo de arriba:{' '}
+        {format(range.from, 'd MMM', { locale: es })} – {format(range.to, 'd MMM yyyy', { locale: es })}.
+      </p>
+
+      {/* DP-22 · Lo más vendido del periodo (por platillo y por mesero), sumado en el servidor. */}
+      <LoMasVendido peticion={peticion} />
 
       {/* Buscador universal */}
       <div className="relative">
@@ -274,7 +387,19 @@ export default function Registros() {
           </TabsTrigger>
           <TabsTrigger value="ventas" className="gap-1">
             <Receipt className="w-3 h-3" />
-            Ventas ({ventasFiltradas.length})
+            {/* DP-15 · La lista trae TODAS (también canceladas y divididas); arriba se cuentan las
+                cobradas. Cada número dice qué cuenta. */}
+            Ventas ({ventasFiltradas.length}
+            {ventasFiltradas.some((v) => v?.estado !== 'pagada')
+              ? ` · ${ventasFiltradas.filter((v) => v?.estado === 'pagada').length} cobradas`
+              : ''}
+            )
+          </TabsTrigger>
+          {/* DP-12.4 · Las cuentas canceladas y los platillos anulados, con quién, cuándo, por qué,
+              cuánto y si ya estaban preparados (pérdida). Del servidor, como el corte. */}
+          <TabsTrigger value="cancelaciones" className="gap-1">
+            <Ban className="w-3 h-3" />
+            Cancelaciones
           </TabsTrigger>
           {showPropinas && (
             <TabsTrigger value="propinas" className="gap-1">
@@ -300,7 +425,18 @@ export default function Registros() {
               Gastos ({gastosFiltrados.length})
             </TabsTrigger>
           )}
+          {/* DP-15 · Lo que se cambió, quién y cuándo (la caja renombrada, un PIN, un agotado…). */}
+          {esDeMando(miPuesto) && (
+            <TabsTrigger value="auditoria" className="gap-1">
+              Auditoría
+            </TabsTrigger>
+          )}
         </TabsList>
+
+        {/* CANCELACIONES (DP-12.4) */}
+        <TabsContent value="cancelaciones" className="mt-4 space-y-3">
+          <CancelacionesRegistradas busqueda={search} />
+        </TabsContent>
 
         {/* PROPINAS */}
         {showPropinas && (
@@ -311,14 +447,22 @@ export default function Registros() {
 
         {/* CORTES */}
         <TabsContent value="cortes" className="mt-4 space-y-3">
+          {avisoDe('cortes', cortesRaw)}
           <div className="flex justify-end gap-2">
             <ExportarSeccionButton
               rows={(q ? cortesFiltrados : cortes).filter((c) => c.estado === 'cerrado')}
-              columns={COLUMNS_CORTES}
+              columns={columnasConFolio(COLUMNS_CORTES, config)}
+              disabled={cortesFirstLoad}
               filename="cortes-caja"
             />
             <LimpiarSeccionButton seccion="cortes" />
+            {carpetaDeCortes && (
+              <Button size="sm" variant="outline" className="min-h-11" onClick={abrirLaCarpeta}>
+                <FolderOpen className="w-4 h-4 mr-1" /> Abrir carpeta
+              </Button>
+            )}
           </div>
+          {carpetaDeCortes && <p className="text-xs text-muted-foreground">{AYUDA_DE_LA_CARPETA}</p>}
           {cortesFirstLoad ? (
             <LoadingRow label="Cargando cortes…" />
           ) : (
@@ -332,7 +476,7 @@ export default function Registros() {
                     (tipo === 'turno' && c?.estado === 'registrado')
                   );
                 })
-                .slice(0, 200);
+                .slice(0, TOPE_EN_PANTALLA);
               if (items.length === 0) return <Empty />;
               return (
                 <div className="space-y-2">
@@ -341,7 +485,8 @@ export default function Registros() {
                       key={c.id}
                       corte={c}
                       onView={setVerCorte}
-                      onDelete={isAdmin ? eliminarCorte : null}
+                      onSave={carpetaDeCortes ? setGuardarCorte : null}
+                      onDelete={puedeEliminar ? eliminarCorte : null}
                     />
                   ))}
                 </div>
@@ -352,16 +497,40 @@ export default function Registros() {
 
         {/* VENTAS */}
         <TabsContent value="ventas" className="mt-4 space-y-3">
-          <div className="flex justify-end gap-2 flex-wrap">
+          {avisoDe('ventas', ventasRaw, { resumenCuenta: true })}
+          {avisoDeLoListado(ventasFiltradas.length)}
+          <div className="flex justify-between gap-2 flex-wrap">
+            <div className="flex gap-1.5" role="group" aria-label="Filtrar por canal">
+              {[
+                ['todos', 'Todas'],
+                ['mesas', 'Mesas'],
+                ['llevar', 'Para llevar'],
+              ].map(([valor, nombre]) => (
+                <button
+                  key={valor}
+                  type="button"
+                  aria-pressed={canal === valor}
+                  onClick={() => setCanal(valor)}
+                  className={`min-h-9 px-3 rounded-full text-sm font-medium border ${
+                    canal === valor ? 'bg-primary text-primario-texto border-primary' : 'bg-superficie'
+                  }`}
+                >
+                  {nombre}
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 flex-wrap">
             <ExportarSeccionButton
               rows={ventasFiltradas}
-              columns={COLUMNS_VENTAS}
+              columns={columnasConFolio(sinColumnaDeIvaEnCeros(COLUMNS_VENTAS, ventasFiltradas), config)}
+              disabled={ventasFirstLoad}
               filename="ventas"
             />
             {/* 6B / 1.I — Export granular por producto (líneas de venta).
                 Distingue cantidad lógica vs cantidad variable (500 g / 4 shots). */}
-            <ExportarDetallesButton ventas={ventasFiltradas} />
+            <ExportarDetallesButton ventas={ventasFiltradas} disabled={ventasFirstLoad} />
             <LimpiarSeccionButton seccion="ventas" />
+            </div>
           </div>
           <div className="space-y-2">
             {ventasFirstLoad ? (
@@ -370,14 +539,14 @@ export default function Registros() {
               <Empty />
             ) : null}
             {!ventasFirstLoad &&
-              ventasFiltradas.slice(0, 200).map((v) => (
+              ventasFiltradas.slice(0, TOPE_EN_PANTALLA).map((v) => (
                 <Card
                   key={v.id}
                   className="premium-sheen p-3 flex items-center gap-3 flex-wrap bg-superficie/70 backdrop-blur-sm"
                 >
                   <div className="flex-1 min-w-[180px]">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-mono font-bold text-sm">{v.folio}</p>
+                      <p className="font-mono font-bold text-sm">{folioVisible(v.serie, v.folio, config, 'numero')}</p>
                       {/* Valoración del comensal (Prompt 6C). Solo lectura. */}
                       {v.satisfaccion_score && v.satisfaccion_emoji && (
                         <span
@@ -393,7 +562,11 @@ export default function Registros() {
                       {v.fecha_apertura
                         ? format(new Date(v.fecha_apertura), 'd MMM yyyy, HH:mm', { locale: es })
                         : ''}
-                      {v.mesa_numero ? ` · Mesa ${v.mesa_numero}` : ''}
+                      {grupoDelCanal(v.canal) === 'llevar'
+                        ? ` · ${referenciaParaLlevar(v.numero_pedido, v.nombre_pedido)}`
+                        : v.mesa_numero
+                          ? ` · Mesa ${v.mesa_numero}`
+                          : ''}
                       {v.usuario_cajero_nombre ? ` · ${v.usuario_cajero_nombre}` : ''}
                     </p>
                     {v.satisfaccion_comentario && (
@@ -421,10 +594,15 @@ export default function Registros() {
 
         {/* COMPRAS */}
         <TabsContent value="compras" className="mt-4 space-y-3">
+          {avisoDe('compras', comprasRaw, {
+            resumenCuenta: true,
+            total: resumenDelServidor?.compras.cantidad,
+          })}
           <div className="flex justify-end gap-2">
             <ExportarSeccionButton
               rows={comprasFiltradas}
               columns={COLUMNS_COMPRAS}
+              disabled={comprasFirstLoad}
               filename="compras"
             />
             <LimpiarSeccionButton seccion="compras" />
@@ -463,10 +641,12 @@ export default function Registros() {
 
         {/* MOVIMIENTOS — con paginación */}
         <TabsContent value="movimientos" className="mt-4 space-y-3">
+          {avisoDe('movimientos', movimientosRaw)}
           <div className="flex justify-end gap-2">
             <ExportarSeccionButton
               rows={movimientosFiltrados}
               columns={COLUMNS_MOVIMIENTOS}
+              disabled={movimientosFirstLoad}
               filename="movimientos-inventario"
             />
             <LimpiarSeccionButton seccion="movimientos" />
@@ -480,10 +660,15 @@ export default function Registros() {
 
         {/* GASTOS */}
         <TabsContent value="gastos" className="mt-4 space-y-3">
+          {avisoDe('gastos', gastosRaw, {
+            resumenCuenta: true,
+            total: resumenDelServidor?.gastos.cantidad,
+          })}
           <div className="flex justify-end gap-2">
             <ExportarSeccionButton
               rows={gastosFiltrados}
               columns={COLUMNS_GASTOS}
+              disabled={gastosFirstLoad}
               filename="gastos-operativos"
             />
             <LimpiarSeccionButton seccion="gastos" />
@@ -519,9 +704,20 @@ export default function Registros() {
               ))}
           </div>
         </TabsContent>
+        {esDeMando(miPuesto) && (
+          <TabsContent value="auditoria" className="mt-4">
+            <AuditoriaReciente />
+          </TabsContent>
+        )}
       </Tabs>
 
       <CorteViewerDialog corte={verCorte} open={!!verCorte} onClose={() => setVerCorte(null)} />
+      <CorteViewerDialog
+        corte={guardarCorte}
+        open={!!guardarCorte}
+        onClose={() => setGuardarCorte(null)}
+        guardarAlCargar
+      />
       <TicketViewerDialog venta={verVenta} open={!!verVenta} onClose={() => setVerVenta(null)} />
 
       {/* PDF de periodo (solo visible al imprimir) */}
@@ -570,7 +766,8 @@ function LoadingRow({ label = 'Cargando…' }) {
  * Distingue cantidad lógica (líneas) vs cantidad variable real (g, ml, shots).
  * Para productos precio_fijo, las columnas variables salen vacías (no NaN).
  */
-function ExportarDetallesButton({ ventas }) {
+function ExportarDetallesButton({ ventas, disabled = false }) {
+  const { config } = useConfig();
   const [busy, setBusy] = useState(false);
   const run = async () => {
     const lista = Array.isArray(ventas) ? ventas : [];
@@ -605,7 +802,7 @@ function ExportarDetallesButton({ ventas }) {
           (Array.isArray(arr) ? arr : []).forEach((d) => {
             detalles.push({
               ...d,
-              venta_id: venta?.folio || d?.venta_id, // mostramos folio en el CSV
+              venta_id: folioVisible(venta?.serie, venta?.folio, config, 'numero') || d?.venta_id, // mostramos folio en el CSV
             });
           });
         });
@@ -615,7 +812,7 @@ function ExportarDetallesButton({ ventas }) {
         setBusy(false);
         return;
       }
-      const stamp = new Date().toISOString().slice(0, 10);
+      const stamp = hoyDelNegocio();
       exportToCSV(detalles, COLUMNS_DETALLES_VENTA, `productos-vendidos-${stamp}`);
       toast.success(`Exportadas ${detalles.length} líneas de venta`);
     } catch (err) {
@@ -624,14 +821,21 @@ function ExportarDetallesButton({ ventas }) {
     setBusy(false);
   };
   return (
-    <Button size="sm" variant="outline" disabled={busy} onClick={run} className="gap-1.5">
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={busy || disabled}
+      onClick={run}
+      className="gap-1.5"
+    >
       <FileText className="w-4 h-4" />
       {busy ? 'Exportando…' : 'Exportar productos'}
     </Button>
   );
 }
 
-function CorteRow({ corte, onView, onDelete }) {
+function CorteRow({ corte, onView, onDelete, onSave }) {
+  const { config } = useConfig();
   const tipo = corte?.tipo_corte === 'turno' ? 'turno' : 'cierre_diario';
   const esCierreDiario = tipo === 'cierre_diario';
   const tipoLabel = esCierreDiario ? 'Cierre diario' : 'Corte de turno';
@@ -642,7 +846,7 @@ function CorteRow({ corte, onView, onDelete }) {
     <Card className="p-3 flex items-center gap-3 flex-wrap bg-superficie/70 backdrop-blur-sm">
       <div className="flex-1 min-w-[180px]">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="font-heading font-bold text-sm">{corte.folio}</p>
+          <p className="font-heading font-bold text-sm">{folioVisible(corte.serie, corte.folio, config, 'numero')}</p>
           <span
             className={`px-1.5 py-0.5 rounded-full border text-[10px] font-semibold ${tipoCls}`}
           >
@@ -666,6 +870,11 @@ function CorteRow({ corte, onView, onDelete }) {
       ) : (
         <Button size="sm" variant="ghost" onClick={() => onView(corte)}>
           Ver detalle
+        </Button>
+      )}
+      {onSave && (
+        <Button size="sm" variant="outline" className="min-h-11" onClick={() => onSave(corte)}>
+          <HardDriveDownload className="w-4 h-4 mr-1" /> Guardar en la carpeta
         </Button>
       )}
       {onDelete && (

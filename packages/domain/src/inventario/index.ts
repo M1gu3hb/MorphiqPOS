@@ -25,6 +25,7 @@ export {
 export {
   alertasDeMinimo,
   diasHastaLaVisita,
+  existenciaConSigno,
   sugerirPedido,
   type Alerta,
   type ArticuloParaAlerta,
@@ -45,6 +46,14 @@ export {
 } from './corte.ts';
 
 export { deEscalaCompleta, enEscalaCompleta } from './escala.ts';
+
+export {
+  ESCALA_COSTO,
+  centavosDelCosto,
+  costoExactoDeCentavos,
+  valorDeLaCantidad,
+  valorDeLoAcumulado,
+} from './costo-exacto.ts';
 
 export { resumirKardex, type RenglonKardex, type ResumenKardex } from './kardex.ts';
 

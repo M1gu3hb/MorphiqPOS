@@ -12,7 +12,17 @@
  *       margen, y no se inventa un cero.
  */
 
+import { RENGLON_DE_COMPRAS_Y_GASTOS } from '@morphiqpos/domain/gastos';
+import { folioVisible } from '@morphiqpos/domain/venta';
 import { nombreVisibleDelNegocio } from '../marca/nombre-visible.ts';
+import { NOMBRE_DEL_CANAL } from './canales.ts';
+import { textoDeLaLinea } from './linea-de-venta.ts';
+import {
+  RECETA_INCOMPLETA,
+  SIN_RECETA,
+  notaDeLasVentasConRecetaIncompleta,
+  notaDeLasVentasSinReceta,
+} from '../restaurante/margen-de-las-ventas.ts';
 
 // ── Lo que llega del servidor (importes en centavos, como texto de bigint) ──────────
 
@@ -20,6 +30,11 @@ export interface SesionDeLaHoja {
   readonly id: string;
   readonly serie: string;
   readonly folio: string | null;
+  /**
+   * DP-21 · El folio ya como se lee, con el prefijo del negocio («CC-2» o «DPC-0102»): lo arma el
+   * servidor con `folioVisible`, igual que los folios de todas las filas de la hoja.
+   */
+  readonly folioVisible?: string | null;
   readonly estado: string;
   readonly turno: string | null;
   readonly abiertaEn: string;
@@ -58,11 +73,58 @@ export interface NegocioDeLaHoja {
   readonly comisionTerminalBp: number | null;
 }
 
+/** DP-17 · Las cuentas del día por canal: `llevar` es para llevar; lo demás, mesas. */
+export interface CanalDelDia {
+  readonly grupo: 'mesas' | 'llevar';
+  readonly cuentas: number;
+  readonly totalCentavos: string;
+}
+
+/** «Mesas (12)», «Para llevar (2)»: la etiqueta del canal con sus cuentas. */
+export const etiquetaDelCanal = (c: CanalDelDia): string =>
+  `${c.grupo === 'llevar' ? 'Para llevar' : 'Mesas'} (${String(c.cuentas)})`;
+
+/** DP-25 · Un pago de una venta del corte, como lo manda el servidor (`detalleDeVentas`). */
+export interface PagoDeLaHoja {
+  readonly id: string;
+  readonly metodo: string;
+  readonly montoCentavos: string;
+  readonly propinaCentavos: string;
+  readonly recibidoCentavos: string | null;
+  readonly cambioCentavos: string;
+  readonly estado: string;
+  readonly creadoEn: string;
+}
+
 export interface HojaDelServidor {
   readonly verCostos: boolean;
   readonly negocio: NegocioDeLaHoja;
   readonly sesion: SesionDeLaHoja;
   readonly movimientos: readonly { tipo: string; montoCentavos: string; cuantos: number }[];
+  /** DP-15.1 · Cada ajuste del cajón, con su motivo y quién lo hizo (`consultas.ajustesDelCorte`). */
+  readonly ajustes: readonly {
+    movimientoId: string;
+    montoCentavos: string;
+    motivo: string | null;
+    quien: string | null;
+    registradoEn: string;
+  }[];
+  /** DP-16 · Los retiros que llevaron el PIN de un gerente (`retirosConPinDelCorte`). */
+  readonly retirosConPin?: readonly {
+    movimientoId: string;
+    montoCentavos: string;
+    motivo: string | null;
+    quien: string | null;
+    autorizo: string | null;
+    registradoEn: string;
+  }[];
+  /** DP-16 · Las opciones cobradas (`opcionesVendidas`); un servidor viejo no las manda. */
+  readonly opciones?: readonly {
+    grupo: string;
+    opcion: string;
+    veces: string;
+    importeCentavos: string;
+  }[];
   readonly conteo: readonly { denominacionCentavos: string; piezas: number }[];
   readonly metodos: readonly {
     metodo: string;
@@ -70,24 +132,55 @@ export interface HojaDelServidor {
     propinasCentavos: string;
     pagos: number;
   }[];
+  /** DP-15 (QA, J-H6) · Sólo en el corte que cierra el día: las ventas de todas sus cajas. */
+  readonly ventasDelDia?: {
+    readonly cajas: number;
+    readonly tickets: number;
+    readonly totalCentavos: string;
+    readonly propinasCentavos: string;
+    readonly metodos: readonly {
+      metodo: string;
+      ventasCentavos: string;
+      propinasCentavos: string;
+      pagos: number;
+    }[];
+    /** DP-17 · Mesas y para llevar, opciones y retiros con PIN del DÍA (un servidor viejo no). */
+    readonly canales?: readonly CanalDelDia[];
+    readonly opciones?: HojaDelServidor['opciones'];
+    readonly retirosConPin?: HojaDelServidor['retirosConPin'];
+  } | null;
   readonly resumen: {
     readonly tickets: number;
     readonly totalCentavos: string;
     readonly descuentoCentavos: string;
     readonly impuestosCentavos: string;
     readonly costoCentavos: string | null;
+    /**
+     * DP-13.2 · La base del margen, del servidor (`caja/corte/costo-conocido.ts`): lo vendido y lo
+     * que costó en las cuentas con costo completo, y cuántas quedaron fuera.
+     */
+    readonly ventaConCostoCentavos: string;
+    readonly costoConocidoCentavos: string | null;
+    readonly ventasSinReceta: number;
+    readonly ventasRecetaIncompleta: number;
   };
   readonly ventas: readonly {
     folio: string | null;
     cobradaEn: string | null;
     mesa: string | null;
     nombrePedido: string | null;
+    /** DP-16 · El número del pedido para llevar (un servidor viejo no lo manda). */
+    numeroPedido?: number | null;
     cliente: string | null;
     canal: string;
     productos: string | null;
+    /** DP-15 · Las líneas con su peso vendido: el detalle las dice igual que el visor. */
+    lineas?: readonly LineaDeLaVenta[] | null;
     totalCentavos: string;
     pago: string | null;
     atendio: string | null;
+    /** DP-25 · Cada pago, por separado y en el orden del cobro (un servidor viejo no los manda). */
+    pagos?: readonly PagoDeLaHoja[] | null;
   }[];
   readonly productos: readonly ProductoDeLaHoja[];
   readonly porPersona: readonly {
@@ -103,6 +196,21 @@ export interface HojaDelServidor {
     metodo: string;
     montoCentavos: string;
   }[];
+  /**
+   * DP-21 · Bloque 11 · Cada gasto y compra de contado que salió del cajón (de los mismos
+   * movimientos que el efectivo esperado), con lo que salió en positivo.
+   */
+  readonly pagadosDeLaCaja: readonly {
+    origen: 'gasto' | 'compra' | 'movimiento';
+    categoria: string | null;
+    descripcion: string;
+    montoCentavos: string;
+  }[];
+  /**
+   * Las cuentas canceladas y los platillos anulados, con QUIÉN canceló (no quien cobraba) y
+   * `perdida` si ya estaban preparados o entregados (DP-12.4). `perdidaCentavos` es lo que valía
+   * lo ya hecho, nada más (DP-13.2). Las pinta `cancelaciones.ts`.
+   */
   readonly cancelaciones: readonly {
     tipo: 'orden' | 'linea';
     folio: string | null;
@@ -111,7 +219,26 @@ export interface HojaDelServidor {
     motivo: string | null;
     producto: string | null;
     montoCentavos: string;
+    mesa: string | null;
+    perdidaCentavos: string;
+    perdida: boolean;
+    /** DP-D179 · Quién la autorizó con su PIN; nulo si no hizo falta (o un servidor viejo). */
+    autorizo?: string | null;
   }[];
+  /**
+   * DP-14.6 · TODAS las cancelaciones del corte, contadas y sumadas en SQL. La lista de arriba tiene
+   * tope de filas: si no cupieron, el corte lo dice. Opcional por las hojas de antes.
+   */
+  readonly cancelacionesTotal?: {
+    cuantas: number;
+    montoCentavos: string;
+    perdidaCentavos: string;
+  };
+  /** DP-13.2 · Hasta cuándo cuenta: el cierre o, con la caja abierta, la hora de la lectura. */
+  readonly corteHasta: string;
+  readonly parcial: boolean;
+  /** DP-13.2 · Las cancelaciones de las cuentas de esta caja, o todas las del día (Cierre). */
+  readonly alcanceDeCancelaciones: 'caja' | 'dia';
   readonly descuentosPorUsuario: readonly {
     usuario: string | null;
     ventas: number;
@@ -175,6 +302,10 @@ export interface ProductoDeLaHoja {
   readonly unidad: string;
   readonly totalCentavos: string;
   readonly costoCentavos: string | null;
+  /** DP-13.2 · Cuántas de sus líneas se vendieron sin costo: sin receta, o receta incompleta. */
+  readonly lineasSinCosto: number;
+  /** DP-14.6-2 · De ésas, las que no tienen receta del todo (el resto: un insumo en cero). */
+  readonly lineasSinReceta: number;
   readonly esServicio: boolean;
   readonly familia: string | null;
   readonly linea: string | null;
@@ -419,6 +550,8 @@ export type Seccion =
       readonly filas: readonly (readonly Valor[])[];
       readonly total?: readonly Valor[];
       readonly nota?: string;
+      /** `perdida`: la tabla se pinta resaltada, porque son pesos que no volverán (DP-12.4). */
+      readonly tono?: 'perdida';
     }
   | {
       readonly tipo: 'cascada';
@@ -426,6 +559,33 @@ export type Seccion =
       readonly pasos: readonly { readonly etiqueta: string; readonly centavos: number }[];
       readonly resultado: { readonly etiqueta: string; readonly centavos: number | null };
     };
+
+/** Una línea de una venta, como la sirve `caja.hoja_del_corte` (`consultas.detalleDeVentas`). */
+export interface LineaDeLaVenta {
+  readonly nombre: string;
+  readonly cantidad: string | number;
+  readonly unidad: string | null;
+  readonly tipoVenta: string | null;
+  readonly cantidadVariable: string | number | null;
+  readonly unidadVariable: string | null;
+}
+
+/** Los productos de una venta en una celda: con el formato del visor; sin líneas, el texto del servidor. */
+export function productosDeLaVenta(venta: HojaDelServidor['ventas'][number]): string | null {
+  const lineas = venta.lineas;
+  if (lineas === undefined || lineas === null || lineas.length === 0) return venta.productos;
+  return lineas
+    .map((l) =>
+      textoDeLaLinea({
+        nombre: l.nombre,
+        cantidad: l.cantidad,
+        tipo_venta_snapshot: l.tipoVenta,
+        cantidad_variable_snapshot: l.cantidadVariable,
+        unidad_variable_snapshot: l.unidadVariable,
+      }),
+    )
+    .join(', ');
+}
 
 export interface DocumentoDelCorte {
   /** «CORTE DE CAJA», «CORTE DE TURNO», «CORTE DEL DÍA»: lo que dice arriba a la derecha. */
@@ -496,7 +656,7 @@ const MOVIMIENTO: Readonly<Record<string, string>> = {
   abono: 'Abonos de cuenta',
   anticipo_cita: 'Anticipos de cita',
   retiro: 'Retiros',
-  gasto: 'Gastos pagados del cajón',
+  gasto: RENGLON_DE_COMPRAS_Y_GASTOS,
   devolucion: 'Devoluciones',
   ajuste: 'Ajustes',
 };
@@ -504,7 +664,8 @@ const MOVIMIENTO: Readonly<Record<string, string>> = {
 // ── Las secciones comunes ───────────────────────────────────────────────────
 
 export function folioDe(sesion: SesionDeLaHoja): string {
-  return sesion.folio === null ? 'sin folio' : `${sesion.serie}-${sesion.folio}`;
+  if (sesion.folio === null) return 'sin folio';
+  return sesion.folioVisible ?? folioVisible(sesion.serie, sesion.folio, null);
 }
 
 export function datosDelCorte(hoja: HojaDelServidor, tipo: string): Seccion {
@@ -519,6 +680,10 @@ export function datosDelCorte(hoja: HojaDelServidor, tipo: string): Seccion {
     { etiqueta: 'Estado', valor: texto(s.estado === 'cerrada' ? 'Cerrado' : 'Abierto') },
     { etiqueta: 'Tipo', valor: texto(tipo) },
   ];
+  // DP-13.2 · Con la caja abierta, el corte cuenta hasta que se leyó: leído después, cambia.
+  if (hoja.parcial) {
+    celdas.push({ etiqueta: 'Corte parcial · hasta', valor: fechaYHora(hoja.corteHasta) });
+  }
   if (s.turno !== null) celdas.push({ etiqueta: 'Turno', valor: texto(s.turno) });
   if (s.notasApertura !== null) {
     celdas.push({ etiqueta: 'Notas de apertura', valor: texto(s.notasApertura) });
@@ -541,6 +706,37 @@ export function entradasDeCambio(hoja: HojaDelServidor): number {
     .reduce((suma, m) => suma + centavos(m.montoCentavos), 0);
 }
 
+/** Lo que los ajustes sumaron (o restaron) al efectivo que el corte espera. */
+export function totalDeAjustes(hoja: HojaDelServidor): number {
+  return hoja.ajustes.reduce((suma, a) => suma + centavos(a.montoCentavos), 0);
+}
+
+/**
+ * DP-15.1 · Los ajustes, uno por uno. Cambian lo que el corte espera sin que haya pasado dinero;
+ * si sólo estuvieran dentro del «efectivo esperado», la diferencia de la noche saldría limpia sin
+ * que nadie supiera por qué. Un ajuste sin motivo (no debería existir) se dice con todas sus letras.
+ */
+export function ajustesDeCaja(hoja: HojaDelServidor): readonly Seccion[] {
+  return tablaSiHay({
+    tipo: 'tabla',
+    titulo: 'Ajustes de caja · quién y por qué',
+    columnas: [
+      { titulo: 'Hora' },
+      { titulo: 'Quién' },
+      { titulo: 'Motivo' },
+      { titulo: 'Monto', numerica: true },
+    ],
+    filas: hoja.ajustes.map((a) => [
+      hora(a.registradoEn),
+      texto(a.quien ?? 'Sin registrar'),
+      texto(a.motivo === null || a.motivo.trim() === '' ? 'SIN MOTIVO' : a.motivo),
+      dinero(a.montoCentavos),
+    ]),
+    total: [texto('TOTAL'), texto(''), texto(''), dinero(totalDeAjustes(hoja))],
+    nota: 'Suman al efectivo esperado aunque no hayan movido dinero: revísalos junto con la diferencia.',
+  });
+}
+
 /**
  * El arqueo: primero el fondo —el faltante que ya venía de anoche no es el de hoy—, luego
  * el efectivo, y en negritas lo que se deja, que es el fondo de mañana.
@@ -552,9 +748,9 @@ export function arqueo(
 ): readonly Seccion[] {
   const s = hoja.sesion;
   const cambio = entradasDeCambio(hoja);
-  // El fondo esperado SUBE con cada entrada de cambio; la diferencia de apertura se mide
-  // contra lo que se esperaba AL ABRIR.
-  const esperadoAlAbrir = centavos(s.fondoEsperadoCentavos) - cambio;
+  // El fondo esperado es el de la APERTURA (lo que se dejó anoche): las entradas de cambio no lo
+  // tocan (DP-15, QA J-H7); entran al efectivo esperado por su movimiento.
+  const esperadoAlAbrir = centavos(s.fondoEsperadoCentavos);
   const celdas: Celda[] = [
     { etiqueta: 'Fondo esperado', valor: dinero(esperadoAlAbrir) },
     { etiqueta: 'Fondo contado', valor: dinero(s.fondoInicialCentavos) },
@@ -573,6 +769,18 @@ export function arqueo(
     );
   }
   if (cambio > 0) celdas.push({ etiqueta: 'Entradas de cambio', valor: dinero(cambio) });
+  // DP-15.1 · A la vista, antes del esperado: lo que un ajuste mueve no es dinero que pasó.
+  // (El «cajón abierto sin venta» también se anota como ajuste, pero de CERO: no mueve el esperado,
+  // y un renglón en ceros en el arqueo sólo estorba. En la sección de abajo sí sale.)
+  if (hoja.ajustes.some((a) => centavos(a.montoCentavos) !== 0)) {
+    celdas.push({ etiqueta: 'Ajustes de caja', valor: dinero(totalDeAjustes(hoja)) });
+  }
+  // DP-21 · Bloque 11: lo que los gastos y las compras en efectivo sacaron del cajón, a la vista
+  // antes del esperado (es una de las cuentas que lo explican; la cascada de abajo las suma todas).
+  const pagado = totalPagadoDeLaCaja(hoja);
+  if (pagado > 0) {
+    celdas.push({ etiqueta: RENGLON_DE_COMPRAS_Y_GASTOS, valor: dinero(-pagado) });
+  }
   celdas.push(
     { etiqueta: 'Efectivo esperado', valor: dinero(s.esperadoCentavos) },
     { etiqueta: 'Efectivo contado', valor: dinero(s.contadoCentavos) },
@@ -618,6 +826,36 @@ export function cascada(hoja: HojaDelServidor): readonly Seccion[] {
       },
     },
   ];
+}
+
+/** Lo que salió del cajón por gastos y compras de contado, en centavos y en positivo. */
+export const totalPagadoDeLaCaja = (hoja: HojaDelServidor): number =>
+  hoja.pagadosDeLaCaja.reduce((suma, p) => suma + centavos(p.montoCentavos), 0);
+
+const ORIGEN_DEL_PAGO: Readonly<Record<string, string>> = {
+  gasto: 'Gasto',
+  compra: 'Compra',
+  movimiento: 'Salida a mano',
+};
+
+/**
+ * DP-21 · Bloque 11 · «Compras y gastos pagados de la caja»: cada uno, con su total, que es el MISMO
+ * renglón de la cascada del efectivo esperado. Es lo que explica el efectivo; los «Gastos
+ * operativos» de más abajo son los gastos vistos para la utilidad: no se restan dos veces.
+ */
+export function comprasYGastosPagadosDeLaCaja(hoja: HojaDelServidor): readonly Seccion[] {
+  return tablaSiHay({
+    tipo: 'tabla',
+    titulo: RENGLON_DE_COMPRAS_Y_GASTOS,
+    columnas: [{ titulo: 'Qué' }, { titulo: 'Descripción' }, { titulo: 'Monto', numerica: true }],
+    filas: hoja.pagadosDeLaCaja.map((p) => [
+      texto(ORIGEN_DEL_PAGO[p.origen] ?? p.origen),
+      texto(p.descripcion),
+      dinero(p.montoCentavos),
+    ]),
+    total: [texto('TOTAL'), texto(''), dinero(totalPagadoDeLaCaja(hoja))],
+    nota: 'Salió del cajón: está dentro del efectivo esperado. Los gastos operativos de abajo son los mismos gastos vistos para la utilidad; no se restan dos veces.',
+  });
 }
 
 export const totalDeGastos = (hoja: HojaDelServidor): number =>
@@ -671,23 +909,120 @@ export function resumenFinanciero(
   if (centavos(r.descuentoCentavos) > 0) {
     celdas.push({ etiqueta: 'Descuentos', valor: dinero(r.descuentoCentavos) });
   }
-  if (r.costoCentavos !== null) {
+  if (r.costoCentavos !== null) celdas.push(...margenDelCorte(hoja, total, estimados));
+  return { tipo: 'celdas', titulo, celdas };
+}
+
+/**
+ * DP-15 (QA, J-H6) · El Cierre del día con dos cajas: cada corte cuenta SUS cuentas (DP-D50) y el
+ * del día, además, las de todas las cajas de su ventana. Sin esto la dueña que leía el Cierre creía
+ * que el día vendió lo de la última caja.
+ */
+export function ventasDelDia(hoja: HojaDelServidor): readonly Seccion[] {
+  const d = hoja.ventasDelDia;
+  if (d === undefined || d === null) return [];
+  return [
+    {
+      tipo: 'celdas',
+      titulo: 'Ventas del día · todas las cajas',
+      celdas: [
+        { etiqueta: 'Total ventas', valor: dinero(d.totalCentavos), fuerte: true },
+        { etiqueta: 'Nº de tickets', valor: texto(d.tickets) },
+        { etiqueta: 'Cajas', valor: texto(d.cajas) },
+        ...d.metodos.map((m) => ({
+          etiqueta: nombreDelMetodo(m.metodo),
+          valor: dinero(m.ventasCentavos),
+        })),
+        { etiqueta: 'Propinas', valor: dinero(d.propinasCentavos) },
+        // DP-17 · Mesas y para llevar del DÍA, no sólo de la caja que cierra.
+        ...(d.canales ?? []).map((c) => ({
+          etiqueta: etiquetaDelCanal(c),
+          valor: dinero(c.totalCentavos),
+        })),
+      ],
+    },
+  ];
+}
+
+/** El título del resumen: en el Cierre del día con varias cajas, dice que es el de ESTA caja. */
+export function tituloDelResumen(hoja: HojaDelServidor): string {
+  return hoja.ventasDelDia === undefined || hoja.ventasDelDia === null
+    ? 'Resumen financiero (sin propinas)'
+    : 'Resumen de esta caja (sin propinas)';
+}
+
+/**
+ * DP-13.2 · El costo, la utilidad y el margen, SÓLO de las cuentas con costo completo. Una cuenta
+ * sin receta (o con receta incompleta) se cobró con costo cero en esa parte, y sumarla inflaba el
+ * margen: queda fuera y se dice cuántas. Si ninguna tiene costo completo, no hay margen que dar.
+ */
+function margenDelCorte(
+  hoja: HojaDelServidor,
+  total: number,
+  estimados: readonly { readonly etiqueta: string; readonly centavos: number }[],
+): readonly Celda[] {
+  const r = hoja.resumen;
+  const gastos = totalDeGastos(hoja);
+  const estimado = estimados.reduce((s, e) => s + e.centavos, 0);
+  const deLosGastos: Celda[] = [
+    { etiqueta: 'Gastos operativos', valor: dinero(gastos) },
+    ...estimados.map((e) => ({ etiqueta: e.etiqueta, valor: dinero(e.centavos) })),
+  ];
+  const sinReceta = r.ventasSinReceta;
+  const incompletas = r.ventasRecetaIncompleta;
+  if (sinReceta + incompletas === 0) {
     const costo = centavos(r.costoCentavos) - costoDevuelto(hoja);
-    const gastos = totalDeGastos(hoja);
-    celdas.push(
+    return [
       { etiqueta: 'Costo de ventas', valor: dinero(costo) },
       { etiqueta: 'Utilidad bruta', valor: dinero(total - costo) },
       { etiqueta: 'Margen', valor: porcentaje(total - costo, total) },
-      { etiqueta: 'Gastos operativos', valor: dinero(gastos) },
-      ...estimados.map((e) => ({ etiqueta: e.etiqueta, valor: dinero(e.centavos) })),
+      ...deLosGastos,
       {
         etiqueta: 'Utilidad neta estimada',
-        valor: dinero(total - costo - gastos - estimados.reduce((s, e) => s + e.centavos, 0)),
+        valor: dinero(total - costo - gastos - estimado),
         fuerte: true,
       },
-    );
+    ];
   }
-  return { tipo: 'celdas', titulo, celdas };
+  const base = centavos(r.ventaConCostoCentavos);
+  if (base === 0) {
+    const desconocido = texto(sinReceta > 0 ? SIN_RECETA : RECETA_INCOMPLETA);
+    return [
+      { etiqueta: 'Costo de ventas', valor: desconocido },
+      { etiqueta: 'Utilidad bruta', valor: desconocido },
+      { etiqueta: 'Margen', valor: desconocido },
+      ...deLosGastos,
+      { etiqueta: 'Utilidad neta estimada', valor: desconocido, fuerte: true },
+    ];
+  }
+  const costo = centavos(r.costoConocidoCentavos);
+  const fuera = [
+    sinReceta > 0 ? notaDeLasVentasSinReceta(sinReceta) : '',
+    incompletas > 0 ? notaDeLasVentasConRecetaIncompleta(incompletas) : '',
+  ]
+    .filter((parte) => parte !== '')
+    .join(' · ');
+  return [
+    { etiqueta: 'Costo de ventas (con costo)', valor: dinero(costo) },
+    { etiqueta: 'Utilidad bruta (con costo)', valor: dinero(base - costo) },
+    { etiqueta: 'Margen (con costo)', valor: porcentaje(base - costo, base) },
+    { etiqueta: 'Fuera del margen', valor: texto(fuera) },
+    ...deLosGastos,
+    {
+      etiqueta: 'Utilidad neta estimada (con costo)',
+      valor: dinero(base - costo - gastos - estimado),
+      fuerte: true,
+    },
+  ];
+}
+
+/** DP-13.2 · El costo de un producto se sabe sólo si TODAS sus líneas lo traían. */
+function costoDelProducto(p: ProductoDeLaHoja): readonly Valor[] {
+  if (p.lineasSinCosto > 0) {
+    const desconocido = texto(p.lineasSinReceta >= p.lineas ? SIN_RECETA : RECETA_INCOMPLETA);
+    return [desconocido, desconocido];
+  }
+  return [dinero(p.costoCentavos), dinero(centavos(p.totalCentavos) - centavos(p.costoCentavos))];
 }
 
 /** El IVA que la terminal cobra SOBRE su comisión, en puntos base. */
@@ -754,7 +1089,10 @@ export function detalleDeVentas(
     readonly de: (v: HojaDelServidor['ventas'][number]) => string | null;
   },
   conCanal = false,
+  /** DP-16 · Otra lista y otro título (las mesas y los pedidos para llevar van aparte). */
+  parte?: { readonly titulo: string; readonly ventas: HojaDelServidor['ventas'] },
 ): readonly Seccion[] {
+  const ventas = parte?.ventas ?? hoja.ventas;
   const columnas: Columna[] = [
     { titulo: 'Folio' },
     { titulo: 'Hora' },
@@ -764,26 +1102,22 @@ export function detalleDeVentas(
   columnas.push({ titulo: 'Productos' }, { titulo: 'Total', numerica: true }, { titulo: 'Pago' });
   return tablaSiHay({
     tipo: 'tabla',
-    titulo: `Detalle de ventas (${String(hoja.ventas.length)})`,
+    titulo: `${parte?.titulo ?? 'Detalle de ventas'} (${String(ventas.length)})`,
     columnas,
-    filas: hoja.ventas.map((v) => [
+    filas: ventas.map((v) => [
       texto(v.folio),
       hora(v.cobradaEn),
       texto(referencia.de(v)),
       ...(conCanal ? [texto(CANAL[v.canal] ?? v.canal)] : []),
-      texto(v.productos),
+      texto(productosDeLaVenta(v)),
       dinero(v.totalCentavos),
       texto(v.pago === null ? null : v.pago.split(' + ').map(nombreDelMetodo).join(' + ')),
     ]),
   });
 }
 
-export const CANAL: Readonly<Record<string, string>> = {
-  aqui: 'En taza',
-  llevar: 'Para llevar',
-  plataforma: 'Plataforma',
-  anticipado: 'Anticipado',
-};
+/** DP-16 · «Aquí», no «En taza»: el mismo nombre en el corte, Registros y el CSV. */
+export const CANAL: Readonly<Record<string, string>> = NOMBRE_DEL_CANAL;
 
 /** Productos vendidos: líneas y cantidad real, y costo y utilidad si se ven costos. */
 export function productosVendidos(
@@ -809,9 +1143,7 @@ export function productosVendidos(
       texto(p.lineas),
       texto(`${p.cantidad} ${p.unidad}`),
       dinero(p.totalCentavos),
-      ...(conCostos
-        ? [dinero(p.costoCentavos), dinero(centavos(p.totalCentavos) - centavos(p.costoCentavos))]
-        : []),
+      ...(conCostos ? costoDelProducto(p) : []),
     ]),
   });
 }
@@ -888,37 +1220,6 @@ export function inventarioBajo(
   return tablaSiHay({ tipo: 'tabla', titulo, columnas, filas: alertas.map(fila) });
 }
 
-/** Cancelaciones, siempre con usuario: la señal más clara de un problema de caja. */
-export function cancelaciones(
-  hoja: HojaDelServidor,
-  titulo = 'Cancelaciones',
-  extra: readonly (readonly Valor[])[] = [],
-): readonly Seccion[] {
-  return tablaSiHay({
-    tipo: 'tabla',
-    titulo,
-    columnas: [
-      { titulo: 'Folio' },
-      { titulo: 'Hora' },
-      { titulo: 'Qué' },
-      { titulo: 'Usuario' },
-      { titulo: 'Motivo' },
-      { titulo: 'Monto', numerica: true },
-    ],
-    filas: [
-      ...hoja.cancelaciones.map((c) => [
-        texto(c.folio),
-        hora(c.hora),
-        texto(c.tipo === 'orden' ? 'Cuenta completa' : (c.producto ?? 'Producto')),
-        texto(c.usuario),
-        texto(c.motivo),
-        dinero(c.montoCentavos),
-      ]),
-      ...extra,
-    ],
-  });
-}
-
 export function descuentosPorUsuario(hoja: HojaDelServidor): readonly Seccion[] {
   return tablaSiHay({
     tipo: 'tabla',
@@ -970,15 +1271,43 @@ export function ventaPorCategoria(
   titulo: string,
   rotulo: string,
 ): readonly Seccion[] {
-  const porCategoria = new Map<string, { venta: number; costo: number }>();
+  // DP-13.2: un producto vendido sin costo no suma costo cero; la categoría lo dice.
+  const porCategoria = new Map<
+    string,
+    { venta: number; costo: number; conCosto: number; sinCosto: number; conReceta: number }
+  >();
   for (const p of hoja.productos) {
     const clave = p.categoria ?? 'Sin categoría';
-    const actual = porCategoria.get(clave) ?? { venta: 0, costo: 0 };
+    const actual = porCategoria.get(clave) ?? {
+      venta: 0,
+      costo: 0,
+      conCosto: 0,
+      sinCosto: 0,
+      conReceta: 0,
+    };
+    const conocido = p.lineasSinCosto === 0;
     porCategoria.set(clave, {
       venta: actual.venta + centavos(p.totalCentavos),
-      costo: actual.costo + centavos(p.costoCentavos),
+      costo: actual.costo + (conocido ? centavos(p.costoCentavos) : 0),
+      conCosto: actual.conCosto + (conocido ? 1 : 0),
+      sinCosto: actual.sinCosto + (conocido ? 0 : 1),
+      // Un producto desconocido que SÍ tiene receta (con un insumo en cero) no es «sin receta».
+      conReceta: actual.conReceta + (!conocido && p.lineasSinReceta < p.lineas ? 1 : 0),
     });
   }
+  const costoYMargen = (c: {
+    venta: number;
+    costo: number;
+    conCosto: number;
+    sinCosto: number;
+    conReceta: number;
+  }) => {
+    if (c.sinCosto === 0) return [dinero(c.costo), porcentaje(c.venta - c.costo, c.venta)];
+    const desconocido = texto(
+      c.conCosto === 0 && c.conReceta === 0 ? SIN_RECETA : RECETA_INCOMPLETA,
+    );
+    return [desconocido, desconocido];
+  };
   const total = centavos(hoja.resumen.totalCentavos);
   const conCostos = hoja.verCostos;
   const columnas: Columna[] = [{ titulo: rotulo }, { titulo: 'Venta', numerica: true }];
@@ -991,11 +1320,11 @@ export function ventaPorCategoria(
     columnas,
     filas: [...porCategoria.entries()]
       .sort((a, b) => b[1].venta - a[1].venta)
-      .map(([nombre, { venta, costo }]) => [
+      .map(([nombre, categoria]) => [
         texto(nombre),
-        dinero(venta),
-        ...(conCostos ? [dinero(costo), porcentaje(venta - costo, venta)] : []),
-        porcentaje(venta, total),
+        dinero(categoria.venta),
+        ...(conCostos ? costoYMargen(categoria) : []),
+        porcentaje(categoria.venta, total),
       ]),
   });
 }

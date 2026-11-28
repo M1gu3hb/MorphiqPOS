@@ -3,6 +3,10 @@ import 'server-only';
 import type { Transaccion } from '@morphiqpos/data';
 import { sql } from 'kysely';
 
+import type { AlcanceDelCorte } from './alcance-del-corte.ts';
+import { estadoDelCostoDe, lineaSinCosto, lineaSinCostoCompleto } from './costo-conocido.ts';
+import { folioVisibleDeLaSesion, foliosParaVestir, vestirFolios } from './folios-vestidos.ts';
+
 /**
  * LO QUE TODO CORTE LLEVA, leído de la base en la transacción del documento (C.6 de la 2.4).
  *
@@ -20,15 +24,19 @@ import { sql } from 'kysely';
 /** Tope de filas de las tablas largas del documento: un día de restaurante lleno cabe. */
 export const TOPE_DE_FILAS = 500;
 
-/** La ventana de una sesión: desde que se abrió hasta que se cerró (o hasta ahora). */
+/**
+ * La ventana de una sesión: desde que se abrió hasta que se cerró. Con la caja abierta, quien la
+ * lee pone el «hasta» (`ctx.ahora`, el `alcance` del corte): DP-13.2, nada lee su propio reloj.
+ */
 export type Ventana = Pick<SesionDelCorte, 'sucursalId' | 'abiertaEn' | 'cerradaEn'>;
-export const hastaDe = (sesion: Ventana): Date => sesion.cerradaEn ?? new Date();
 
 export interface SesionDelCorte {
   readonly id: string;
   readonly sucursalId: string;
   readonly serie: string;
   readonly folio: string | null;
+  /** DP-21 · El folio como se lee (con el prefijo del negocio): «CC-2» o «DPC-0102». */
+  readonly folioVisible: string | null;
   readonly estado: string;
   readonly turno: string | null;
   readonly abiertaEn: Date;
@@ -60,7 +68,7 @@ export async function leerSesion(
   organizacionId: string,
   sesionCajaId: string,
 ): Promise<SesionDelCorte | null> {
-  const { rows } = await sql<SesionDelCorte>`
+  const { rows } = await sql<Omit<SesionDelCorte, 'folioVisible'>>`
     select s.id                                   as "id",
            s.sucursal_id                          as "sucursalId",
            s.serie                                as "serie",
@@ -83,7 +91,15 @@ export async function leerSesion(
            s.bote_contado_centavos::text          as "boteContadoCentavos",
            s.saldo_recargas_apertura_centavos::text as "saldoRecargasAperturaCentavos",
            s.saldo_recargas_cierre_centavos::text as "saldoRecargasCierreCentavos",
-           t.nombre                               as "terminal",
+           -- DP-21 · La caja es un lugar con nombre («Caja principal»), no el aparato; el aparato
+           -- va después. Una sesión anterior a la 193 (sin lugar) se llama como su aparato.
+           case
+             when s.lugar is null then t.nombre
+             else coalesce(
+                    nullif(btrim(cfg.valores -> 'nombres_de_cajas' ->> (s.lugar - 1)), ''),
+                    'Caja ' || s.lugar::text
+                  ) || coalesce(' · ' || t.nombre, '')
+           end                                    as "terminal",
            su.nombre                              as "sucursal",
            su.direccion                           as "sucursalDireccion",
            su.telefono                            as "sucursalTelefono",
@@ -92,12 +108,16 @@ export async function leerSesion(
       from sesiones_caja s
       join sucursales su on su.id = s.sucursal_id and su.organizacion_id = s.organizacion_id
       left join terminales t on t.id = s.terminal_id and t.organizacion_id = s.organizacion_id
+      left join configuracion cfg on cfg.organizacion_id = s.organizacion_id
       left join empleados_visibles ea on ea.id = s.empleado_abre_id
       left join empleados_visibles ec on ec.id = s.empleado_cierra_id
      where s.organizacion_id = ${organizacionId}
        and s.id = ${sesionCajaId}
   `.execute(tx);
-  return rows[0] ?? null;
+  const fila = rows[0];
+  if (fila === undefined) return null;
+  const folios = await foliosParaVestir(tx, organizacionId);
+  return { ...fila, folioVisible: folioVisibleDeLaSesion(fila.serie, fila.folio, folios) };
 }
 
 export interface NegocioCrudo {
@@ -140,6 +160,46 @@ export async function movimientosPorTipo(
        and m.sesion_caja_id = ${sesionCajaId}
      group by m.tipo
      order by min(m.created_at)
+  `.execute(tx);
+  return rows;
+}
+
+/**
+ * DP-15.1 · Un AJUSTE del cajón, con su motivo y quién lo hizo.
+ *
+ * El agrupado de arriba sólo dice «Ajustes: +$55». Un ajuste cambia lo que el corte espera sin que
+ * haya pasado dinero, así que es el único movimiento capaz de tapar un faltante: el corte lo enseña
+ * uno por uno para que la diferencia de la noche no salga limpia sin que nadie sepa por qué.
+ */
+export interface AjusteDelCorte {
+  readonly movimientoId: string;
+  /** Con signo: a la baja es negativo. */
+  readonly montoCentavos: string;
+  readonly motivo: string | null;
+  /** Quién lo registró (no necesariamente quien tiene la caja). */
+  readonly quien: string | null;
+  readonly registradoEn: string;
+}
+
+export async function ajustesDelCorte(
+  tx: Transaccion,
+  organizacionId: string,
+  sesionCajaId: string,
+): Promise<readonly AjusteDelCorte[]> {
+  const { rows } = await sql<AjusteDelCorte>`
+    select m.id::text                          as "movimientoId",
+           m.monto_centavos::text              as "montoCentavos",
+           m.motivo                            as "motivo",
+           ev.nombre                           as "quien",
+           to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+                                               as "registradoEn"
+      from movimientos_caja m
+      left join empleados_visibles ev on ev.id = m.empleado_id
+     where m.organizacion_id = ${organizacionId}
+       and m.sesion_caja_id = ${sesionCajaId}
+       and m.tipo = 'ajuste'
+     order by m.created_at, m.id
+     limit ${TOPE_DE_FILAS}
   `.execute(tx);
   return rows;
 }
@@ -199,6 +259,14 @@ export interface ResumenDeVentas {
   readonly descuentoCentavos: string;
   readonly impuestosCentavos: string;
   readonly costoCentavos: string;
+  /**
+   * DP-13.2 · La base del margen (`costo-conocido.ts`): lo vendido y lo que costó en las cuentas
+   * con costo conocido, y cuántas quedaron fuera por no tener receta o tenerla incompleta.
+   */
+  readonly ventaConCostoCentavos: string;
+  readonly costoConocidoCentavos: string;
+  readonly ventasSinReceta: number;
+  readonly ventasRecetaIncompleta: number;
 }
 
 /**
@@ -229,8 +297,15 @@ export async function resumenDeVentas(
            coalesce(sum(o.total_centavos), 0)::text       as "totalCentavos",
            coalesce(sum(o.descuento_centavos), 0)::text   as "descuentoCentavos",
            coalesce(sum(o.impuestos_centavos), 0)::text   as "impuestosCentavos",
-           coalesce(sum(o.costo_total_centavos), 0)::text as "costoCentavos"
+           coalesce(sum(o.costo_total_centavos), 0)::text as "costoCentavos",
+           coalesce(sum(o.total_centavos) filter (where e.estado = 'conocido'), 0)::text
+                                                          as "ventaConCostoCentavos",
+           coalesce(sum(o.costo_total_centavos) filter (where e.estado = 'conocido'), 0)::text
+                                                          as "costoConocidoCentavos",
+           (count(*) filter (where e.estado = 'sin_receta'))::int        as "ventasSinReceta",
+           (count(*) filter (where e.estado = 'receta_incompleta'))::int as "ventasRecetaIncompleta"
       from ordenes o
+      cross join lateral (select ${estadoDelCostoDe('o')} as estado) e
      where o.organizacion_id = ${organizacionId}
        and o.sesion_caja_id = ${sesionCajaId}
        and ${ORDEN_VENDIDA}
@@ -242,6 +317,10 @@ export async function resumenDeVentas(
       descuentoCentavos: '0',
       impuestosCentavos: '0',
       costoCentavos: '0',
+      ventaConCostoCentavos: '0',
+      costoConocidoCentavos: '0',
+      ventasSinReceta: 0,
+      ventasRecetaIncompleta: 0,
     }
   );
 }
@@ -251,17 +330,50 @@ export interface VentaDelDetalle {
   readonly cobradaEn: Date | null;
   readonly mesa: string | null;
   readonly nombrePedido: string | null;
+  /** DP-16 · «Pedido para llevar N»; nulo en las mesas. */
+  readonly numeroPedido: number | null;
   readonly cliente: string | null;
   readonly canal: string;
   readonly productos: string | null;
+  /** DP-15 · Las líneas con su peso vendido, para que el documento las diga como el visor. */
+  readonly lineas: readonly LineaDelDetalle[] | null;
   readonly totalCentavos: string;
   readonly pago: string | null;
   readonly atendio: string | null;
+  /**
+   * DP-25 · Cada pago de la venta, por separado y en el orden en que se cobró: el documento lista
+   * «Tarjeta 1», «Tarjeta 2» y «Efectivo» (con lo recibido y el cambio) en vez de «Mixto».
+   */
+  readonly pagos: readonly PagoDelDetalle[] | null;
+}
+
+export interface PagoDelDetalle {
+  readonly id: string;
+  readonly metodo: string;
+  readonly montoCentavos: string;
+  readonly propinaCentavos: string;
+  readonly recibidoCentavos: string | null;
+  readonly cambioCentavos: string;
+  readonly estado: string;
+  readonly creadoEn: string;
+}
+
+export interface LineaDelDetalle {
+  readonly nombre: string;
+  readonly cantidad: string;
+  readonly unidad: string | null;
+  readonly tipoVenta: string | null;
+  readonly cantidadVariable: string | null;
+  readonly unidadVariable: string | null;
 }
 
 /**
  * El detalle de ventas. La referencia que se RECUERDA —la mesa, el nombre del pedido, la
  * clienta— va con el folio, y los productos con su cantidad real («0.5 kg × Arrachera»).
+ *
+ * DP-15 · Las cantidades salen con trim_scale, no con to_char('FM999999990.###'): en to_char el «#»
+ * no es un dígito, así que ese patrón REDONDEABA a entero (½ kg salía «1 kg», ¼ kg «0») en el detalle,
+ * en «Productos vendidos» y en las existencias del inventario bajo.
  */
 export async function detalleDeVentas(
   tx: Transaccion,
@@ -274,19 +386,41 @@ export async function detalleDeVentas(
            case when m.id is null then null
                 else coalesce(m.nombre, 'Mesa ' || m.numero::text) end as "mesa",
            o.nombre_pedido                                    as "nombrePedido",
+           o.numero_pedido                                    as "numeroPedido",
            coalesce(c.nombre, o.cliente_nombre)               as "cliente",
            o.canal                                            as "canal",
            (select string_agg(
-                     rtrim(to_char(l.cantidad::numeric, 'FM999999990.###'), '.') || ' ' || l.unidad
+                     trim_scale(l.cantidad::numeric)::text || ' ' || l.unidad
                        || ' × ' || l.producto_nombre, ', ' order by l.orden_visual)
               from orden_lineas l
              where l.orden_id = o.id and l.organizacion_id = o.organizacion_id
                and l.anulada_en is null)                      as "productos",
+           (select json_agg(json_build_object(
+                     'nombre', l.producto_nombre,
+                     'cantidad', trim_scale(l.cantidad::numeric)::text,
+                     'unidad', l.unidad,
+                     'tipoVenta', l.tipo_venta,
+                     'cantidadVariable', trim_scale(l.cantidad_variable::numeric)::text,
+                     'unidadVariable', l.unidad_variable) order by l.orden_visual)
+              from orden_lineas l
+             where l.orden_id = o.id and l.organizacion_id = o.organizacion_id
+               and l.anulada_en is null)                      as "lineas",
            o.total_centavos::text                             as "totalCentavos",
            (select string_agg(distinct p.metodo, ' + ')
               from pagos p
              where p.orden_id = o.id and p.organizacion_id = o.organizacion_id
                and p.estado = 'confirmado')                   as "pago",
+           (select json_agg(json_build_object(
+                     'id', p.id,
+                     'metodo', p.metodo,
+                     'montoCentavos', p.monto_centavos::text,
+                     'propinaCentavos', p.propina_centavos::text,
+                     'recibidoCentavos', p.recibido_centavos::text,
+                     'cambioCentavos', p.cambio_centavos::text,
+                     'estado', p.estado,
+                     'creadoEn', p.created_at) order by p.created_at, p.id)
+              from pagos p
+             where p.orden_id = o.id and p.organizacion_id = o.organizacion_id) as "pagos",
            ev.nombre                                          as "atendio"
       from ordenes o
       left join mesas m on m.id = o.mesa_id and m.organizacion_id = o.organizacion_id
@@ -299,7 +433,7 @@ export async function detalleDeVentas(
      order by coalesce(o.cobrada_en, o.cerrada_en, o.updated_at)
      limit ${TOPE_DE_FILAS}
   `.execute(tx);
-  return rows;
+  return vestirFolios(rows, await foliosParaVestir(tx, organizacionId));
 }
 
 export interface ProductoVendido {
@@ -310,6 +444,13 @@ export interface ProductoVendido {
   readonly unidad: string;
   readonly totalCentavos: string;
   readonly costoCentavos: string;
+  /**
+   * DP-13.2 / DP-14.6-2 · Cuántas de sus líneas NO tienen el costo completo (`costo-conocido.ts`):
+   * sin receta, o con un insumo en cero.
+   */
+  readonly lineasSinCosto: number;
+  /** De ésas, las que no tienen receta del todo (el resto es «receta incompleta»). */
+  readonly lineasSinReceta: number;
   /** Es un SERVICIO del salón (tiene fila en `servicios`), no producto de anaquel. */
   readonly esServicio: boolean;
   /** `bebida`, `alimento`, `grano` u `otro`: lo que la cafetería cuenta como bebidas. */
@@ -332,10 +473,17 @@ export async function productosVendidos(
     select l.producto_nombre                                   as "nombre",
            max(cat.nombre)                                     as "categoria",
            count(*)::int                                       as "lineas",
-           rtrim(to_char(sum(l.cantidad::numeric), 'FM999999990.###'), '.') as "cantidad",
-           max(l.unidad)                                       as "unidad",
+           -- DP-15 · Lo que se vende por peso cuenta su PESO (cantidad_variable), no la pieza de la línea.
+           trim_scale((sum(case when l.tipo_venta = 'variable_medida'
+                                  then coalesce(l.cantidad_variable, l.cantidad)
+                                  else l.cantidad end::numeric))::numeric)::text as "cantidad",
+           max(case when l.tipo_venta = 'variable_medida'
+                    then coalesce(l.unidad_variable, l.unidad)
+                    else l.unidad end)                         as "unidad",
            sum(l.total_centavos)::text                         as "totalCentavos",
            sum(l.total_centavos - l.utilidad_centavos)::text   as "costoCentavos",
+           (count(*) filter (where ${lineaSinCostoCompleto('l')}))::int as "lineasSinCosto",
+           (count(*) filter (where ${lineaSinCosto('l')}))::int as "lineasSinReceta",
            bool_or(sv.producto_id is not null)                 as "esServicio",
            max(pr.familia)                                     as "familia",
            max(li.nombre)                                      as "linea",
@@ -418,61 +566,53 @@ export async function gastosDelCorte(
   return rows;
 }
 
-export interface Cancelacion {
-  readonly tipo: 'orden' | 'linea';
-  readonly folio: string | null;
-  readonly hora: Date | null;
-  readonly usuario: string | null;
-  readonly motivo: string | null;
-  readonly producto: string | null;
+/**
+ * DP-21 · Bloque 11 · «Compras y gastos pagados de la caja»: CADA salida de efectivo del cajón por
+ * un gasto o una compra de contado, con lo que se pagó. Sale de los MISMOS movimientos que el
+ * efectivo esperado (`tipo = 'gasto'`), no de `gastos` + `compras` por separado: la suma de esta
+ * lista ES el renglón de la cascada, y por eso nunca se cuenta doble ni se queda una salida fuera.
+ * `origen`: `gasto` (Compras y gastos o la Caja), `compra` (de contado) o `movimiento` (una salida
+ * a mano de la caja, sin gasto detrás).
+ */
+export interface PagadoDeLaCaja {
+  readonly origen: 'gasto' | 'compra' | 'movimiento';
+  readonly categoria: string | null;
+  readonly descripcion: string;
+  /** Positivo: lo que salió. */
   readonly montoCentavos: string;
 }
 
-/**
- * Las cancelaciones de la ventana de la sesión, SIEMPRE con usuario: una orden cancelada
- * entera y un platillo anulado de una cuenta viva. Una cancelada que nunca se cobró no
- * tiene sesión, así que se busca por su hora y su sucursal.
- */
-export async function cancelacionesDelCorte(
+export async function pagadosDeLaCaja(
   tx: Transaccion,
   organizacionId: string,
-  sesion: Pick<SesionDelCorte, 'sucursalId' | 'abiertaEn' | 'cerradaEn'>,
-): Promise<readonly Cancelacion[]> {
-  const hasta = sesion.cerradaEn ?? new Date();
-  const { rows } = await sql<Cancelacion>`
-    select 'orden'                            as "tipo",
-           o.serie || '-' || coalesce(o.folio::text, '—') as "folio",
-           o.cancelada_en                     as "hora",
-           ev.nombre                          as "usuario",
-           o.motivo_cancelacion               as "motivo",
-           null::text                         as "producto",
-           o.total_centavos::text             as "montoCentavos"
-      from ordenes o
-      left join empleados_visibles ev on ev.id = o.cancelada_por
-     where o.organizacion_id = ${organizacionId}
-       and o.sucursal_id = ${sesion.sucursalId}
-       and o.estado = 'cancelada'
-       and o.cancelada_en between ${sesion.abiertaEn} and ${hasta}
-    union all
-    select 'linea',
-           o.serie || '-' || coalesce(o.folio::text, '—'),
-           l.anulada_en,
-           ev.nombre,
-           l.motivo_anulacion,
-           l.producto_nombre,
-           l.total_centavos::text
-      from orden_lineas l
-      join ordenes o on o.id = l.orden_id and o.organizacion_id = l.organizacion_id
-      left join empleados_visibles ev on ev.id = l.empleado_anula_id
-     where l.organizacion_id = ${organizacionId}
-       and o.sucursal_id = ${sesion.sucursalId}
-       and o.estado <> 'cancelada'
-       and l.anulada_en between ${sesion.abiertaEn} and ${hasta}
-     order by 3
+  sesionCajaId: string,
+): Promise<readonly PagadoDeLaCaja[]> {
+  const { rows } = await sql<PagadoDeLaCaja>`
+    select case when m.referencia_tipo = 'gasto' and g.id is not null then 'gasto'
+                when m.referencia_tipo = 'pago_proveedor' and c.id is not null then 'compra'
+                else 'movimiento' end                        as "origen",
+           g.categoria                                       as "categoria",
+           coalesce(g.descripcion,
+                    case when c.id is not null
+                         then 'Compra a ' || coalesce(c.proveedor_nombre, 'proveedor') end,
+                    m.motivo, 'Salida de la caja')           as "descripcion",
+           (-m.monto_centavos)::text                         as "montoCentavos"
+      from movimientos_caja m
+      left join gastos g on m.referencia_tipo = 'gasto' and g.id = m.referencia_id
+      left join compras c on m.referencia_tipo = 'pago_proveedor' and c.id = m.referencia_id
+     where m.organizacion_id = ${organizacionId}
+       and m.sesion_caja_id = ${sesionCajaId}
+       and m.tipo = 'gasto'
+     order by m.created_at
      limit ${TOPE_DE_FILAS}
   `.execute(tx);
   return rows;
 }
+
+// Las cancelaciones salieron a su propio archivo (DP-12.4): las leen la hoja del corte, la lectura
+// del corte heredado y Registros, y el archivo ya pasaba de 600 líneas.
+export { cancelacionesDelCorte, type Cancelacion } from './cancelaciones.ts';
+export { alcanceDelCorte, type AlcanceDelCorte } from './alcance-del-corte.ts';
 
 export interface DescuentoDeUsuario {
   readonly usuario: string | null;
@@ -564,16 +704,16 @@ export async function alertasDeInventario(
        group by m.insumo_id
     )
     select i.nombre                                                             as "nombre",
-           rtrim(to_char(coalesce(s.cantidad, 0), 'FM999999990.###'), '.')      as "existencia",
-           rtrim(to_char(i.stock_minimo::numeric, 'FM999999990.###'), '.')      as "minimo",
-           rtrim(to_char(i.stock_critico::numeric, 'FM999999990.###'), '.')     as "critico",
+           trim_scale(coalesce(s.cantidad, 0)::numeric)::text      as "existencia",
+           trim_scale(i.stock_minimo::numeric)::text      as "minimo",
+           trim_scale(i.stock_critico::numeric)::text     as "critico",
            i.unidad_base                                                        as "unidad",
            p.nombre                                                             as "proveedor",
            p.dia_visita                                                         as "diaVisita",
-           rtrim(to_char(coalesce(v.catorce, 0), 'FM999999990.###'), '.')       as "ventaDeCatorceDias",
-           rtrim(to_char(coalesce(v.noventa, 0), 'FM999999990.###'), '.')       as "ventaDeNoventaDias",
+           trim_scale(coalesce(v.catorce, 0)::numeric)::text       as "ventaDeCatorceDias",
+           trim_scale(coalesce(v.noventa, 0)::numeric)::text       as "ventaDeNoventaDias",
            i.costo_unitario_centavos::text                                      as "costoUnitarioCentavos",
-           rtrim(to_char(coalesce(d.diario, 0), 'FM999999990.###'), '.')        as "consumoDelMismoDia",
+           trim_scale(coalesce(d.diario, 0)::numeric)::text        as "consumoDelMismoDia",
            i.unidad_compra_default                                              as "unidadCompra",
            i.cantidad_por_compra_default::text                                  as "factorCompra"
       from insumos i
@@ -614,11 +754,11 @@ export async function insumosConsumidos(
 ): Promise<readonly InsumoConsumido[]> {
   const { rows } = await sql<InsumoConsumido>`
     select i.nombre                                                             as "nombre",
-           rtrim(to_char(sum(-m.cantidad::numeric), 'FM999999990.###'), '.')          as "cantidad",
+           trim_scale(sum(-m.cantidad::numeric))::text          as "cantidad",
            max(m.unidad)                                                        as "unidad",
-           round(sum(-m.cantidad::numeric * m.costo_unitario_centavos)
+           round(sum(-m.cantidad::numeric * m.costo_exacto_dmc) / 10000
                  / nullif(sum(-m.cantidad::numeric), 0))::bigint::text         as "costoUnitarioCentavos",
-           round(sum(-m.cantidad::numeric * m.costo_unitario_centavos))::bigint::text as "costoCentavos",
+           round(sum(-m.cantidad::numeric * m.costo_exacto_dmc) / 10000)::bigint::text as "costoCentavos",
            max(i.tipo_insumo)                                                   as "tipoInsumo"
       from movimientos_stock m
       join ordenes o on o.id = m.referencia_id and o.organizacion_id = m.organizacion_id
@@ -628,7 +768,7 @@ export async function insumosConsumidos(
        and m.referencia_tipo = 'orden'
        and o.sesion_caja_id = ${sesionCajaId}
      group by i.id, i.nombre
-     order by sum(-m.cantidad::numeric * m.costo_unitario_centavos) desc
+     order by sum(-m.cantidad::numeric * m.costo_exacto_dmc) desc
      limit ${TOPE_DE_FILAS}
   `.execute(tx);
   return rows;
@@ -644,29 +784,48 @@ export interface SalidaSinVenta {
   readonly quien: string | null;
 }
 
-/** Merma y consumo de la casa en la ventana de la sesión: el dinero que salió sin venta. */
+/**
+ * DP-13.3 · La merma de lo cancelado ya hecho (`restaurante/merma-por-cancelacion.ts`) se guarda
+ * con una clave del catálogo global y se reconoce por su referencia: el corte la dice así.
+ */
+const motivoDeLaSalida = sql`case when m.tipo = 'merma' and m.referencia_tipo in ('orden', 'anulacion')
+                                  then 'Por cancelación' else m.motivo end`;
+
+/**
+ * Merma y consumo de la casa: el dinero que salió sin venta.
+ *
+ * Con el MISMO alcance que las cancelaciones (DP-D50; QA2-004 de DP-13.5): el corte de una caja
+ * trae lo que sacó del almacén quien la abrió mientras estaba abierta, y el Cierre del día todo lo
+ * de la sucursal desde el Cierre anterior. Antes se leía por la ventana de cada caja y de toda la
+ * organización: con dos cajas abiertas las dos hojas traían la misma merma, y el Cierre del día no
+ * veía lo de antes de que abriera la última.
+ */
 export async function salidasSinVenta(
   tx: Transaccion,
   organizacionId: string,
-  sesion: Pick<SesionDelCorte, 'abiertaEn' | 'cerradaEn'>,
+  alcance: AlcanceDelCorte,
 ): Promise<readonly SalidaSinVenta[]> {
-  const hasta = sesion.cerradaEn ?? new Date();
+  const { sucursalId, abreId, cierraElDia, desde, hasta } = alcance;
   const { rows } = await sql<SalidaSinVenta>`
     select m.tipo                                                            as "tipo",
-           m.motivo                                                          as "motivo",
+           ${motivoDeLaSalida}                                               as "motivo",
            i.nombre                                                          as "nombre",
-           rtrim(to_char(sum(-m.cantidad::numeric), 'FM999999990.###'), '.')       as "cantidad",
+           trim_scale(sum(-m.cantidad::numeric))::text       as "cantidad",
            max(m.unidad)                                                     as "unidad",
-           round(sum(-m.cantidad::numeric * m.costo_unitario_centavos))::bigint::text as "costoCentavos",
+           round(sum(-m.cantidad::numeric * m.costo_exacto_dmc) / 10000)::bigint::text as "costoCentavos",
            max(ev.nombre)                                                    as "quien"
       from movimientos_stock m
+      join almacenes a on a.id = m.almacen_id and a.organizacion_id = m.organizacion_id
       join insumos i on i.id = m.insumo_id and i.organizacion_id = m.organizacion_id
       left join empleados_visibles ev on ev.id = m.empleado_id
      where m.organizacion_id = ${organizacionId}
+       and a.sucursal_id = ${sucursalId}
        and m.tipo in ('merma', 'salida_consumo_interno')
-       and m.created_at between ${sesion.abiertaEn} and ${hasta}
-     group by m.tipo, m.motivo, i.id, i.nombre
-     order by m.tipo, sum(-m.cantidad::numeric * m.costo_unitario_centavos) desc
+       and m.created_at > ${desde}
+       and m.created_at <= ${hasta}
+       and (${cierraElDia}::boolean or m.empleado_id = ${abreId})
+     group by m.tipo, ${motivoDeLaSalida}, i.id, i.nombre
+     order by m.tipo, sum(-m.cantidad::numeric * m.costo_exacto_dmc) desc
      limit ${TOPE_DE_FILAS}
   `.execute(tx);
   return rows;

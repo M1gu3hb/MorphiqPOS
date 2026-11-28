@@ -5,7 +5,7 @@ import type { ZodType } from 'zod';
 
 import { negocioDelTokenDeMesa } from '../negocio/despliegue.ts';
 import { cuerpoDentroDelLimite } from '../http/limite-cuerpo.ts';
-import { correlationIdDe, registrar } from '../observabilidad.ts';
+import { claseDelFallo, correlationIdDe, registrar } from '../observabilidad.ts';
 import { ejecutarComandoPublico } from './comando-publico.ts';
 import type { ComandoPublico } from './definicion-publica.ts';
 import { payloadDelPortal, type PayloadPortal } from './consulta.ts';
@@ -55,6 +55,14 @@ const ESTADO_POR_REGLA: Readonly<Record<string, number>> = {
   QR_CARRITO_SIN_CONFIRMAR: 409,
   QR_LINEA_AJENA: 403,
   QR_CARRITO_LLENO: 422,
+  // DP-12.2: quién manda a cocina. No es un fallo: el teléfono enseña el botón de llamar.
+  QR_SOLO_EL_MESERO_ENVIA: 409,
+  QR_PIDE_QUE_TE_ATIENDAN: 409,
+  QR_CARRITO_VACIO: 422,
+  // DP-13.3: la cuenta ya se pidió (un estado, no un fallo) y el teléfono no se reconoce (la pantalla
+  // se vuelve a conectar sola con el id que le emite el servidor).
+  QR_CUENTA_PEDIDA: 409,
+  QR_TELEFONO_NO_RECONOCIDO: 409,
   // El teléfono de una estación de cocina (DP-9.4): mismo trato que el QR de la mesa.
   TELEFONO_DE_COCINA_INVALIDO: 404,
   TELEFONO_DEMASIADAS_PETICIONES: 429,
@@ -254,7 +262,7 @@ export function respuestaDeError(
     modulo: 'portal_http',
     correlationId,
     organizacionId: contexto.organizacionId ?? null,
-    mensaje: `${donde} fallo.`,
+    mensaje: `${donde} fallo. ${claseDelFallo(error)}`,
   });
   return respuesta(
     ESTADO_HTTP.ERROR_INTERNO,

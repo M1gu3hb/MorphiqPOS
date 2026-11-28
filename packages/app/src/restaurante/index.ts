@@ -23,6 +23,11 @@ export {
 export type { ResultadoCancelacion } from './cancelacion.ts';
 
 export { abrirMesa, liberarMesa } from './mesas.ts';
+export {
+  entradaFijarZonaActiva,
+  fijarZonaActiva,
+  type ResultadoZonaActiva,
+} from './zona-activa.ts';
 export type { ResultadoAbrirMesa, ResultadoLiberarMesa } from './mesas.ts';
 
 export { enviarPedido } from './pedido.ts';
@@ -32,6 +37,30 @@ export type { ComandaEmitida, ResultadoEnviarPedido } from './pedido.ts';
 export { entradaEnviarPedido, entradaSolicitarCuenta } from './esquemas.ts';
 
 export { entregarPedidos, transicionarPedido } from './preparacion.ts';
+export { moverPlatillos, type ResultadoMoverPlatillos } from './mover-platillos.ts';
+export {
+  avisosDeListo,
+  type AvisoDeListo,
+  type PlatilloDelAviso,
+  type ResultadoAvisosDeListo,
+} from './avisos-de-listo.ts';
+export {
+  armarParaLlevar,
+  descartarParaLlevar,
+  entradaArmarParaLlevar,
+  type ResultadoArmarParaLlevar,
+} from './para-llevar.ts';
+export { entregarParaLlevar } from './para-llevar-entregar.ts';
+export {
+  agregarEnCaja,
+  entradaAgregarEnCaja,
+  type ResultadoAgregarEnCaja,
+} from './agregar-en-caja.ts';
+export {
+  paraLlevarDelDia,
+  type EstadoParaLlevar,
+  type PedidoParaLlevar,
+} from './para-llevar-del-dia.ts';
 export type { ResultadoEntrega, ResultadoTransicion } from './preparacion.ts';
 
 export { solicitarCuenta } from './cuenta.ts';
@@ -89,6 +118,12 @@ export {
 } from './solicitudes.ts';
 
 export {
+  entradaRepartirMesas,
+  repartirMesas,
+  type ResultadoRepartirMesas,
+} from './repartir-mesas.ts';
+
+export {
   crearEstacion,
   entradaCrearEstacion,
   type ResultadoCrearEstacion,
@@ -128,7 +163,14 @@ export {
   type ResultadoUnion,
 } from './union-de-mesas.ts';
 
-export { separarMesas, unionAbiertaDeMesa, unirMesas } from './sala-escrituras.ts';
+export {
+  agregarALaUnionComando,
+  entradaAgregarALaUnion,
+  type ResultadoAgregado,
+} from './agregar-a-la-union.ts';
+
+export { separarMesas, unionAbiertaDeMesa } from './sala-escrituras.ts';
+export { unirMesas } from './union-escrituras.ts';
 
 export {
   entradaRotacion,
@@ -169,3 +211,22 @@ export {
   type CuentaRelevada,
   type ResultadoRelevo,
 } from './relevo.ts';
+
+export {
+  cambiarEnElCarrito,
+  enviarElCarritoDeLaMesa,
+  quitarDelCarritoDeLaMesa,
+  vaciarElCarrito,
+  type ResultadoDelEnvioDelMesero,
+} from './carrito-del-mesero.ts';
+export {
+  leerElCarritoParaElMesero,
+  qrDeLaMesaParaElPersonal,
+  type CarritoParaElMesero,
+  type MesaDelCarritoDelMesero,
+} from './carrito-del-mesero-lectura.ts';
+export {
+  opcionesDeLosPlatillos,
+  type GrupoDelPlatillo,
+  type OpcionDelPlatillo,
+} from './opciones-de-los-platillos.ts';

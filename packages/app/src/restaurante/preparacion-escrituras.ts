@@ -4,7 +4,12 @@ import { ErrorDominio } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 
 import { mesaOperable, quedanComandasActivas } from './datos.ts';
-import { mesaTrasComanda, type EstadoComanda } from './transiciones.ts';
+import {
+  ESTADOS_COMANDA_ACTIVOS,
+  ESTADOS_COMANDA_PENDIENTES,
+  mesaTrasComanda,
+  type EstadoComanda,
+} from './transiciones.ts';
 import { sellarTransicionDeMesa } from './sala-escrituras.ts';
 
 /**
@@ -90,22 +95,44 @@ interface DatosDeSincronia {
   readonly ahora: Date;
 }
 
+/** La mesa de la cuenta (en una unión, la principal); la de la comanda sólo si la cuenta no dice. */
+async function mesaDeLaCuenta(
+  tx: Transaccion,
+  organizacionId: string,
+  ordenId: string,
+  respaldo: string | null,
+): Promise<string | null> {
+  const orden = await tx
+    .selectFrom('ordenes')
+    .select('mesa_id')
+    .where('organizacion_id', '=', organizacionId)
+    .where('id', '=', ordenId)
+    .executeTakeFirst();
+  return orden?.mesa_id ?? respaldo;
+}
+
 /** Mueve la mesa si la tabla de F1-04 §8.2 dice que le toca. */
 export async function sincronizarMesa(
   tx: Transaccion,
   datos: DatosDeSincronia,
 ): Promise<string | null> {
-  const mesaId = datos.mesaId;
+  // DP-25 · P4: la mesa que cambia es la de la CUENTA, no la de la comanda. Al unir mesas las
+  // comandas de la absorbida pasan a la cuenta de la principal pero conservan su `mesa_id`; con
+  // él la cocina movía una mesa que el mapa no enseña y la principal nunca avanzaba.
+  const mesaId = await mesaDeLaCuenta(tx, datos.organizacionId, datos.ordenId, datos.mesaId);
   if (mesaId === null) return null;
 
   const mesa = await mesaOperable(tx, datos.organizacionId, mesaId);
   // Las comandas que se acaban de mover se excluyen: dentro de la transacción
   // ya no están activas, pero preguntarlo así deja explícito el porqué.
+  // Al pasar a «listo» sólo importan las que faltan por terminar: las demás `listo` ya esperan al
+  // mesero (DP-15 · F1, M1). Al entregar o cancelar sí cuenta todo lo vivo.
   const quedan = await quedanComandasActivas(
     tx,
     datos.organizacionId,
     datos.ordenId,
     datos.comandasMovidas,
+    datos.estadoComanda === 'listo' ? ESTADOS_COMANDA_PENDIENTES : ESTADOS_COMANDA_ACTIVOS,
   );
 
   const destino = mesaTrasComanda(mesa.estado, datos.estadoComanda, quedan);

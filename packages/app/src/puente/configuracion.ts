@@ -2,11 +2,30 @@ import 'server-only';
 
 import { ErrorDominio, plantillaDeOrganizacion } from '@morphiqpos/contracts';
 import { leyendoConReintento, obtenerDb, type Transaccion } from '@morphiqpos/data';
+import { esRfcValido } from '@morphiqpos/domain/venta';
 import { z } from 'zod';
 
+import { leerDocumentoConCandado } from '../configuracion/documento-con-candado.ts';
+import {
+  CLAVE_DEL_IMPUESTO,
+  esquemaDelImpuesto,
+  impuestoEn,
+} from '../configuracion/impuesto-del-negocio.ts';
+import {
+  CLAVE_PAPEL_A_TU_GUSTO,
+  esquemaPapelATuGusto,
+  papelATuGustoEn,
+} from '../caja/papel-a-tu-gusto.ts';
 import { CLAVE_DE_EXPERIENCIA, EXPERIENCIA } from '../configuracion/experiencia.ts';
+import {
+  CLAVE_DE_FOLIOS,
+  CLAVE_DE_OPERACION_DESDE,
+  esquemaDeFolios,
+  foliosEn,
+} from '../configuracion/folios-del-negocio.ts';
 import { BOTONES_DEL_MENU, CLAVE_DE_BOTONES } from '../portal/botones-del-menu.ts';
 import { CLAVE_DE_QR_DE_MESAS, QR_DE_MESAS } from '../portal/qr-de-mesas.ts';
+import { QUIEN_ENVIA } from '../portal/quien-envia.ts';
 import { CLAVE_DEL_TEMA, TEMA_DEL_PORTAL } from '../portal/tema-del-portal.ts';
 
 /**
@@ -46,7 +65,6 @@ export const CONFIG_POR_OMISION = {
   color_acento: '#38bdf8',
   moneda: 'MXN',
   simbolo_moneda: '$',
-  iva_porcentaje: 0,
   usa_mesas: true,
   usa_cocina: true,
   usa_barra: true,
@@ -54,6 +72,8 @@ export const CONFIG_POR_OMISION = {
   mostrar_costos_a_caja: false,
   mostrar_logo_ticket: true,
   mensaje_ticket: '¡Gracias por tu visita!',
+  // DP-15 · El rollo de la impresora térmica: 58 u 80 mm. Sin escribir, 80 (el de siempre).
+  ancho_papel_ticket: 80,
   ticket_footer: '',
   pdf_footer: '',
   footer_text: '',
@@ -72,35 +92,29 @@ export const CONFIG_POR_OMISION = {
   // La tasa de la terminal bancaria, en puntos base SIN IVA (360 = 3.6 %). Nula = no se
   // declaró, y la comisión estimada del corte se dice «sin tasa» en vez de inventarse.
   comision_terminal_bp: null,
+  // DP-14.2 · «Permitir descuentos». Sin escribir, SÍ: es lo que decidió Miguel para Don Poncho
+  // (y lo que hacía todo negocio antes). Se escribe sólo con `configuracion.permitir_descuentos`.
+  descuentos_permitidos: true,
 } as const;
 
 /**
- * Lo ÚNICO que puede ver quien escanea un QR sin haber entrado.
+ * Lo ÚNICO que puede ver quien escanea un QR sin haber entrado: lo que el portal del comensal
+ * de verdad lee (`negocioPublico`, portal/lista-blanca.ts), que es su único consumidor sin
+ * sesión. Nombre del negocio y sus dos logos. Nada más: ni colores, ni moneda, ni el IVA
+ * (DP-21), ni interruptores; los del portal se leen y se resuelven en el servidor.
  *
- * Nombre, logo y colores para que el menú se vea del negocio; moneda e IVA
- * para que los precios cuadren; y los interruptores que cambian lo que el
- * comensal puede pedir. Nada más.
- *
- * Fuera, explícitamente: `presentacion_password`, cualquier identificador de
+ * Una clave aquí que el portal no lee es una fuga esperando; `lo-publico.test.ts` ata las dos
+ * listas. Fuera, explícitamente: `presentacion_password`, cualquier identificador de
  * integración, `mostrar_costos_a_caja` y `paquete_modo`.
  */
-export const PUBLICOS = [
-  'nombre_negocio',
-  'nombre_sistema',
-  'logo_url',
-  'background_image_url',
-  'background_logo_url',
-  'background_fit',
-  'background_opacity',
-  'color_primario',
-  'color_secundario',
-  'color_acento',
-  'moneda',
-  'simbolo_moneda',
-  'iva_porcentaje',
-  'mensaje_ticket',
-  'usa_mesas',
-] as const;
+export const PUBLICOS = ['nombre_negocio', 'logo_url', 'background_logo_url'] as const;
+
+/** Lo visible, recortado a `PUBLICOS`: esas claves y ninguna otra. */
+export function recortarALoPublico(visible: Readonly<Record<string, unknown>>): Registro {
+  const recortada: Registro = {};
+  for (const campo of PUBLICOS) recortada[campo] = visible[campo];
+  return recortada;
+}
 
 /**
  * Campos que NO salen nunca por ningún camino, ni siquiera con sesión.
@@ -116,6 +130,9 @@ const NUNCA_SALEN = new Set([
   // DP-9.4: la versión vigente del teléfono de cada estación de cocina. No es secreta —el token
   // va firmado—, pero es del servidor: ni se lee ni se escribe por el camino genérico.
   'telefonos_de_cocina',
+  // DP-12.1: los empleos de plataforma (`mantenimiento/plataforma.ts`). Si el dueño la pudiera
+  // escribir aquí, se pondría a sí mismo los botones que borran en masa.
+  'plataforma',
 ]);
 
 /**
@@ -128,12 +145,66 @@ const NUNCA_SALEN = new Set([
  * `presentacion_ultimo_acceso` lo pone el servidor al desbloquear: aceptarlo
  * del cliente permitiría falsificar el registro de quién entró.
  */
-const SOLO_POR_COMANDO = new Set(['paquete_modo', 'presentacion_ultimo_acceso']);
+const SOLO_POR_COMANDO = new Set([
+  'paquete_modo',
+  'presentacion_ultimo_acceso',
+  // DP-14.2 · Lo cambian sólo el dueño o el administrador, con su comando y su auditoría.
+  'descuentos_permitidos',
+  // DP-16 · Pedir PIN de gerente en retiros mayores a $X: sólo dueño o administrador.
+  'retiro_pin_arriba_de_centavos',
+  // DP-20 · Copias del ticket, la precuenta y el corte: sólo dueño o administrador.
+  'copias_de_impresion',
+  // DP-21 · Bloque 20 · Si el cajero ve costos en su corte y la comisión de la terminal: sólo dueño o
+  // administrador (`caja.fijar_ajustes_del_corte`), no un gerente por el camino genérico.
+  'mostrar_costos_a_caja',
+  'comision_terminal_bp',
+  // DP-21 · Bloque 12 · Qué renglones salen en la precuenta y en el ticket: sólo dueño o administrador
+  // (`caja.fijar_papel_a_tu_gusto`).
+  CLAVE_PAPEL_A_TU_GUSTO,
+  // DP-21 · El IVA cambia el total de toda cuenta posterior: `configuracion.fijar_impuesto`.
+  CLAVE_DEL_IMPUESTO,
+  // DP-21 · Bloque 6 · El prefijo y el primer folio: `configuracion.fijar_folios` (sólo el dueño).
+  CLAVE_DE_FOLIOS,
+  // DP-21 · Bloque 6 · Desde cuándo opera de verdad el negocio (H1): la escriben los comandos de
+  // `mantenimiento/operacion-real.ts`; ninguna pantalla la manda.
+  CLAVE_DE_OPERACION_DESDE,
+  // DP-21 · A los cuántos minutos sin uso se cierra la pantalla del mando: sólo dueño o
+  // administrador (`configuracion.fijar_candado_de_mando`).
+  'candado_de_mando_min',
+  // DP-21 · Quién puede elegir la propina (el mesero y la Caja): sólo dueño o administrador
+  // (`configuracion.fijar_quien_elige_la_propina`). La de los comensales ya era del portal.
+  'propina_la_elige_mesero',
+  'propina_la_elige_caja',
+  // DP-21 · El nombre de cada lugar de caja («Caja principal»): `caja.nombrar_cajas`.
+  'nombres_de_cajas',
+]);
+
+/**
+ * Claves RETIRADAS (DP-21): ni se leen ni se escriben.
+ *
+ * `iva_porcentaje` era el campo «IVA / Impuesto (%)» de la pantalla. Nadie lo leía: el servidor
+ * cobra con `impuesto`. Si quedó guardado en el documento de algún negocio, no sale al leer; y
+ * si llega en el parche de una pantalla que se quedó abierta de antes, se IGNORA en vez de
+ * rechazar todo el guardado (esa pantalla lo manda junto con el teléfono o el mensaje del
+ * ticket, que sí deben guardarse).
+ */
+const RETIRADAS = new Set(['iva_porcentaje']);
 
 const MAX_BYTES_CONFIGURACION = 64 * 1024;
 
 /** Campos que las pantallas existentes administran en este documento. */
 const CLAVES_EDITABLES = new Set([
+  'descuentos_permitidos',
+  'retiro_pin_arriba_de_centavos',
+  'copias_de_impresion',
+  CLAVE_PAPEL_A_TU_GUSTO,
+  CLAVE_DEL_IMPUESTO,
+  CLAVE_DE_FOLIOS,
+  CLAVE_DE_OPERACION_DESDE,
+  'candado_de_mando_min',
+  'propina_la_elige_mesero',
+  'propina_la_elige_caja',
+  'nombres_de_cajas',
   'nombre_negocio',
   'nombre_sistema',
   'platform_brand',
@@ -149,7 +220,6 @@ const CLAVES_EDITABLES = new Set([
   'color_acento',
   'moneda',
   'simbolo_moneda',
-  'iva_porcentaje',
   'usa_mesas',
   'usa_cocina',
   'usa_barra',
@@ -157,6 +227,7 @@ const CLAVES_EDITABLES = new Set([
   'mostrar_costos_a_caja',
   'mostrar_logo_ticket',
   'mensaje_ticket',
+  'ancho_papel_ticket',
   'ticket_footer',
   'pdf_footer',
   'footer_text',
@@ -167,6 +238,8 @@ const CLAVES_EDITABLES = new Set([
   'direccion',
   'telefono',
   'correo',
+  // DP-21 · Bloque 20 · El RFC que el corte imprime («RFC: …»): 12 o 13 caracteres, en mayúsculas.
+  'rfc',
   'propinas_activas',
   'propina_porcentajes_sugeridos',
   'asignacion_mesas_activa',
@@ -185,6 +258,9 @@ const CLAVES_EDITABLES = new Set([
   'portal_qr_permitir_pedidos_cliente',
   'portal_qr_cuenta_modo',
   'portal_qr_mensaje_bienvenida',
+  // DP-12.2: quién manda a cocina y si los comensales abren su mesa, validados al guardar.
+  'portal_qr_envia_a_cocina',
+  'portal_qr_comensales_abren_mesa',
   // DP-9.7: los botones sobre las páginas del menú y el aspecto del portal, validados al guardar.
   'portal_qr_botones',
   'portal_qr_tema',
@@ -195,6 +271,9 @@ const CLAVES_EDITABLES = new Set([
   'presentacion_ultimo_acceso',
   'bascula_etiqueta',
   'comision_terminal_bp',
+  // DP-16 · Desde cuántos minutos esperando la pantalla de cocina pinta ámbar y rojo.
+  'cocina_alerta_ambar_min',
+  'cocina_alerta_roja_min',
 ]);
 
 /**
@@ -235,6 +314,36 @@ const BASCULA = z
  * La tasa de la terminal: entero de 0 a 1000 puntos base (0 a 10 %). El mercado va del 2 al
  * 4 %; un 36 tecleado donde iba 3.6 cobraría una comisión diez veces mayor en cada corte.
  */
+/** Los porcentajes de propina que se sugieren: hasta 6 (la tarjeta lo promete; aquí se cumple). */
+export const MAXIMO_DE_PORCENTAJES_DE_PROPINA = 6;
+function exigirPorcentajesDePropina(valor: unknown): void {
+  if (valor === null) return;
+  const partes =
+    typeof valor === 'string'
+      ? valor
+          .split(',')
+          .map((p) => p.trim())
+          .filter((p) => p !== '')
+      : null;
+  if (partes === null || partes.length > MAXIMO_DE_PORCENTAJES_DE_PROPINA) {
+    throw new ErrorDominio(
+      'PUENTE_CAMPO_INVALIDO',
+      `Los porcentajes de propina son hasta ${String(MAXIMO_DE_PORCENTAJES_DE_PROPINA)}, separados por coma.`,
+    );
+  }
+}
+
+/** El RFC: vacío (o `null`) lo quita; si hay, 12 o 13 caracteres en mayúsculas (`@morphiqpos/domain/venta`). */
+function exigirRfc(valor: unknown): void {
+  if (valor === null || valor === '') return;
+  if (typeof valor !== 'string' || !esRfcValido(valor)) {
+    throw new ErrorDominio(
+      'PUENTE_CAMPO_INVALIDO',
+      'El RFC lleva 12 caracteres (persona moral) o 13 (persona física), en mayúsculas y sin espacios.',
+    );
+  }
+}
+
 function exigirTasaDeTerminal(valor: unknown): void {
   if (valor === null) return;
   if (typeof valor !== 'number' || !Number.isInteger(valor) || valor < 0 || valor > 1000) {
@@ -261,6 +370,30 @@ function exigirBascula(valor: unknown): void {
     throw new ErrorDominio(
       'PUENTE_CAMPO_INVALIDO',
       leido.error.issues[0]?.message ?? 'La báscula no tiene forma de etiqueta EAN-13.',
+    );
+  }
+}
+
+/**
+ * DP-16 · Las alertas de espera de la cocina: enteros de 1 a 240 minutos, y el rojo después del
+ * ámbar. Un ámbar mayor que el rojo pintaría la alerta al revés; se rechaza al guardar (la
+ * pantalla, además, nunca lo usaría: vuelve a los de siempre).
+ */
+function exigirAlertasDeCocina(parche: Readonly<Record<string, unknown>>): void {
+  const minutos = z.number().int().min(1).max(240);
+  const dicen = {
+    cocina_alerta_ambar_min: 'Los minutos del ámbar van de 1 a 240.',
+    cocina_alerta_roja_min: 'Los minutos del rojo van de 1 a 240.',
+  } as const;
+  for (const [clave, mensaje] of Object.entries(dicen)) {
+    if (clave in parche) exigirForma(minutos, parche[clave], mensaje);
+  }
+  const ambar = parche['cocina_alerta_ambar_min'];
+  const rojo = parche['cocina_alerta_roja_min'];
+  if (typeof ambar === 'number' && typeof rojo === 'number' && rojo <= ambar) {
+    throw new ErrorDominio(
+      'PUENTE_CAMPO_INVALIDO',
+      'El rojo tiene que quedar después del ámbar (más minutos).',
     );
   }
 }
@@ -340,6 +473,14 @@ export async function leerConfiguracion(
     // El nombre vive en `organizaciones`, no en el documento: es el mismo que
     // usa la facturación y no puede divergir.
     nombre_negocio: fila.nombreNegocio,
+    // DP-21 · El IVA sale ya completo (tasa y si va incluido), con lo de un negocio nuevo donde
+    // no haya nada guardado: la pantalla enseña lo MISMO con lo que el servidor cobra.
+    [CLAVE_DEL_IMPUESTO]: impuestoEn(guardados),
+    // DP-21 · Bloque 6 · El prefijo y el primer folio, completos: sin escribir, un negocio lee su
+    // folio como siempre (sin prefijo, desde 1).
+    [CLAVE_DE_FOLIOS]: foliosEn(guardados),
+    // DP-21 · Bloque 12 · Los renglones del papel, completos: sin escribir, sale todo (el de siempre).
+    [CLAVE_PAPEL_A_TU_GUSTO]: papelATuGustoEn(guardados),
     // Su `Configuracion.jsx` depende de `updated_date` para volver a hidratar
     // los formularios; sin él los interruptores se quedan con el valor viejo.
     id: fila.configId ?? organizacionId,
@@ -351,14 +492,13 @@ export async function leerConfiguracion(
   // clave que no existe y no pase nada, en silencio.
   const visible: Registro = {};
   for (const [clave, valor] of Object.entries(completa)) {
+    if (RETIRADAS.has(clave)) continue;
     if (!NUNCA_SALEN.has(clave)) visible[clave] = valor;
   }
 
   if (opciones.publica !== true) return visible;
 
-  const recortada: Registro = { id: visible['id'] };
-  for (const campo of PUBLICOS) recortada[campo] = visible[campo];
-  return recortada;
+  return recortarALoPublico(visible);
 }
 
 /**
@@ -370,9 +510,14 @@ export async function leerConfiguracion(
 export async function guardarConfiguracionParcial(
   tx: Transaccion,
   organizacionId: string,
-  parche: Readonly<Record<string, unknown>>,
+  parcheRecibido: Readonly<Record<string, unknown>>,
   opciones: { readonly desdeComando?: boolean } = {},
 ): Promise<Registro> {
+  // Las claves retiradas no entran al documento, vengan de donde vengan (ver `RETIRADAS`).
+  const parche: Record<string, unknown> = {};
+  for (const [clave, valor] of Object.entries(parcheRecibido)) {
+    if (!RETIRADAS.has(clave)) parche[clave] = valor;
+  }
   for (const prohibido of NUNCA_SALEN) {
     if (prohibido in parche) {
       throw new ErrorDominio(
@@ -427,6 +572,97 @@ export async function guardarConfiguracionParcial(
     );
   }
   if ('comision_terminal_bp' in parche) exigirTasaDeTerminal(parche['comision_terminal_bp']);
+  if ('rfc' in parche) exigirRfc(parche['rfc']);
+  if ('propina_porcentajes_sugeridos' in parche) {
+    exigirPorcentajesDePropina(parche['propina_porcentajes_sugeridos']);
+  }
+  if ('ancho_papel_ticket' in parche) {
+    exigirForma(
+      z.union([z.literal(58), z.literal(80)]),
+      parche['ancho_papel_ticket'],
+      'El papel del ticket es de 58 o de 80 mm.',
+    );
+  }
+  exigirAlertasDeCocina(parche);
+  if ('portal_qr_envia_a_cocina' in parche) {
+    exigirForma(
+      z.enum(QUIEN_ENVIA),
+      parche['portal_qr_envia_a_cocina'],
+      'Quién manda a cocina: el mesero o también los comensales.',
+    );
+  }
+  if ('descuentos_permitidos' in parche) {
+    exigirForma(z.boolean(), parche['descuentos_permitidos'], '«Permitir descuentos» es sí o no.');
+  }
+  if ('retiro_pin_arriba_de_centavos' in parche) {
+    exigirForma(
+      z.number().int().min(1).max(1_000_000_000).nullable(),
+      parche['retiro_pin_arriba_de_centavos'],
+      'El monto del retiro con PIN es un importe en pesos, o vacío.',
+    );
+  }
+  if ('copias_de_impresion' in parche) {
+    const copias = z.number().int().min(1).max(3);
+    exigirForma(
+      z.object({ ticket: copias, precuenta: copias, corte: copias }),
+      parche['copias_de_impresion'],
+      'Las copias de impresión van de 1 a 3.',
+    );
+  }
+  for (const casilla of ['propina_la_elige_mesero', 'propina_la_elige_caja'] as const) {
+    if (casilla in parche) {
+      exigirForma(z.boolean(), parche[casilla], 'Quién puede elegir la propina es sí o no.');
+    }
+  }
+  if ('nombres_de_cajas' in parche) {
+    exigirForma(
+      z.array(z.string().max(40).nullable()).max(4),
+      parche['nombres_de_cajas'],
+      'Los nombres de las cajas son hasta cuatro, de 40 letras como mucho.',
+    );
+  }
+  if ('candado_de_mando_min' in parche) {
+    exigirForma(
+      z.number().int().min(5).max(30),
+      parche['candado_de_mando_min'],
+      'El candado de los puestos de mando va de 5 a 30 minutos.',
+    );
+  }
+  if (CLAVE_PAPEL_A_TU_GUSTO in parche) {
+    exigirForma(
+      esquemaPapelATuGusto,
+      parche[CLAVE_PAPEL_A_TU_GUSTO],
+      'El papel lleva los dos (precuenta y ticket) con todos sus renglones en sí o no.',
+    );
+  }
+  if (CLAVE_DEL_IMPUESTO in parche) {
+    exigirForma(
+      esquemaDelImpuesto,
+      parche[CLAVE_DEL_IMPUESTO],
+      'El IVA es sin IVA, 8 % o 16 %, y dice si va incluido en el precio.',
+    );
+  }
+  if (CLAVE_DE_FOLIOS in parche) {
+    exigirForma(
+      esquemaDeFolios,
+      parche[CLAVE_DE_FOLIOS],
+      'Los folios llevan un prefijo de 2 a 4 letras (o ninguno) y el primer folio de las cuentas y de los cortes.',
+    );
+  }
+  if (CLAVE_DE_OPERACION_DESDE in parche) {
+    exigirForma(
+      z.iso.datetime({ offset: true }),
+      parche[CLAVE_DE_OPERACION_DESDE],
+      'La fecha desde la que opera el negocio va en ISO 8601 con zona, o vacía.',
+    );
+  }
+  if ('portal_qr_comensales_abren_mesa' in parche) {
+    exigirForma(
+      z.boolean(),
+      parche['portal_qr_comensales_abren_mesa'],
+      '«Los comensales pueden abrir su mesa» es sí o no.',
+    );
+  }
 
   const nombreNuevo = parche['nombre_negocio'];
   let nombreNormalizado: string | null = null;
@@ -444,15 +680,11 @@ export async function guardarConfiguracionParcial(
     nombreNormalizado = nombre;
   }
 
-  // `for update`: este guardado lee el documento y lo escribe ENTERO. Sin el cerrojo, una
-  // escritura del servidor entre las dos (DP-9.4: conectar el teléfono de una estación sube su
-  // versión) se perdería y el código revocado volvería a valer.
-  const actual = await tx
-    .selectFrom('configuracion')
-    .select(['id', 'valores', 'version'])
-    .where('organizacion_id', '=', organizacionId)
-    .forUpdate()
-    .executeTakeFirst();
+  // Con candado (`for update`): este guardado lee el documento y lo escribe ENTERO. Sin el
+  // cerrojo, una escritura del servidor entre las dos (DP-9.4: conectar el teléfono de una
+  // estación sube su versión; DP-12.1: la marca de plataforma) se perdería y el código revocado
+  // volvería a valer.
+  const actual = await leerDocumentoConCandado(tx, organizacionId);
 
   // `id` y `updated_date` los pone el servidor: si llegan en el parche, se
   // ignoran en vez de guardarse como campos del documento.
@@ -479,7 +711,9 @@ export async function guardarConfiguracionParcial(
     const previa = anteriores[CLAVE_DE_EXPERIENCIA];
     resto[CLAVE_DE_EXPERIENCIA] = { ...(esObjeto(previa) ? previa : {}), ...experienciaNueva };
   }
-  const valores = { ...anteriores, ...resto };
+  const valores: Record<string, unknown> = { ...anteriores, ...resto };
+  // Lo retirado que hubiera quedado guardado de antes se va con el primer guardado.
+  for (const retirada of RETIRADAS) Reflect.deleteProperty(valores, retirada);
   const valoresSerializados = serializarConfiguracion(valores);
 
   if (actual === undefined) {

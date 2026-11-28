@@ -5,6 +5,11 @@ import type { Transaccion } from '@morphiqpos/data';
 import type { z } from 'zod';
 
 import { cerrarAvisosDeLaMesa } from './avisos-de-la-mesa.ts';
+import {
+  caducarElCarritoAlAbrir,
+  olvidarElCarritoDeLaCuenta,
+  olvidarElCarritoDeLaMesa,
+} from './carrito-del-salon.ts';
 import { esViolacionDeUnicidad } from './datos.ts';
 import type { entradaAbrirMesa } from './esquemas.ts';
 import { sellarTransicionDeMesa } from './sala-escrituras.ts';
@@ -159,6 +164,8 @@ export async function atarMesaAOrden(tx: Transaccion, datos: DatosDeAtadura): Pr
     ordenId: datos.ordenId,
     ahora: datos.ahora,
   });
+  // Revisión de DP-13: lo que una mesa sin cuenta dejó hace horas no es de la gente nueva.
+  await caducarElCarritoAlAbrir(tx, datos.organizacionId, datos.mesaId, datos.ahora);
 }
 
 /** ¿Consumió algo esta cuenta? Una fila basta: no hace falta contarlas todas. */
@@ -222,7 +229,12 @@ export async function cerrarOrdenCancelada(
     .where('estado', 'not in', [...ORDEN_YA_CERRADA])
     .executeTakeFirst();
 
-  return Number(resultado.numUpdatedRows);
+  const filas = Number(resultado.numUpdatedRows);
+  // DP-12.2: la cuenta se cerró (cancelada, o vacía al liberar): lo que quedó sin enviar en el
+  // carrito del portal de su mesa ya no es de nadie.
+  if (filas === 1)
+    await olvidarElCarritoDeLaCuenta(tx, datos.organizacionId, datos.ordenId, datos.ahora);
+  return filas;
 }
 
 export async function cancelarOrdenVacia(
@@ -246,6 +258,25 @@ export async function cancelarOrdenVacia(
       'La cuenta de esa mesa cambió mientras se liberaba. Vuelve a intentarlo.',
     );
   }
+}
+
+/**
+ * DP-14.1-3 · El momento en que la mesa pasó a limpieza por última vez (el sello de su ledger,
+ * `eventos_mesa`), o `undefined` si no hay.
+ */
+async function cierreDeLaCuenta(
+  tx: Transaccion,
+  organizacionId: string,
+  mesaId: string,
+): Promise<Date | undefined> {
+  const fila = await tx
+    .selectFrom('eventos_mesa')
+    .select((eb) => eb.fn.max('ocurrido_en').as('cuando'))
+    .where('organizacion_id', '=', organizacionId)
+    .where('mesa_id', '=', mesaId)
+    .where('estado_nuevo', '=', 'limpieza')
+    .executeTakeFirst();
+  return fila?.cuando == null ? undefined : new Date(fila.cuando);
 }
 
 export interface SelloDeLiberacion {
@@ -291,8 +322,17 @@ export async function limpiarMesa(
     .where('id', '=', mesaId)
     .execute();
 
+  // DP-14.1-3 · Con la mesa en limpieza, lo que se arma DESPUÉS del cierre de la cuenta es de la
+  // familia nueva: se borra sólo lo anterior. Sin cierre que leer, todo (como siempre).
+  const cierre =
+    sello.estadoAnterior === 'limpieza'
+      ? await cierreDeLaCuenta(tx, organizacionId, mesaId)
+      : undefined;
   // Los avisos del comensal que se fue se van con él: ver `avisos-de-la-mesa.ts`.
-  await cerrarAvisosDeLaMesa(tx, organizacionId, mesaId, sello.ahora);
+  await cerrarAvisosDeLaMesa(tx, organizacionId, mesaId, sello.ahora, cierre);
+  // DP-13.2: y su carrito. Lo que el teléfono de la familia que se fue agregó con la mesa en
+  // limpieza le aparecía a la siguiente.
+  await olvidarElCarritoDeLaMesa(tx, organizacionId, mesaId, sello.ahora, cierre);
 
   await sellarTransicionDeMesa(tx, {
     organizacionId,
@@ -379,6 +419,9 @@ export async function pasarMesaCobradaALimpieza(
     empleadoId: quien.empleoId,
     ahora: quien.ahora,
   });
+
+  // DP-12.2: la cuenta se cobró; lo que quedó sin enviar en el carrito del portal se va con ella.
+  await olvidarElCarritoDeLaMesa(tx, organizacionId, mesa.id, quien.ahora);
 
   // Si era la principal de un grupo, el grupo entero se recoge con ella.
   await llevarElGrupoConLaPrincipal(tx, organizacionId, mesa.id, {

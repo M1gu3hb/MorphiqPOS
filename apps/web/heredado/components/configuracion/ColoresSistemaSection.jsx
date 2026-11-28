@@ -1,10 +1,16 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '@/api/cliente';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
+import {
+  hayCambios,
+  leidoDe,
+  parcheDeLaSeccion,
+  ponerAlDia,
+} from '~/configuracion/parche-de-la-seccion';
 import { Save, RotateCcw, Palette } from 'lucide-react';
 import { BRAND_DEFAULTS, buildBrandPalette } from '@/lib/brandColors';
 
@@ -25,14 +31,36 @@ export default function ColoresSistemaSection({ cfg }) {
   const [primario, setPrimario] = useState(BRAND_DEFAULTS.color_primario);
   const [acento, setAcento] = useState(BRAND_DEFAULTS.color_acento);
   const [saving, setSaving] = useState(false);
+  // DP-18: los colores que se leyeron; al guardar sólo viaja el que cambió.
+  const leido = useRef({});
+  const alLlenar = useRef(null);
 
   // HOTFIX persistencia: solo hidratar cuando cfg viene real del backend.
   // Antes con `cfg = {}` en el primer render se pisaban los colores con default.
   // También respondemos a updated_date para reflejar cambios remotos.
   useEffect(() => {
     if (!cfg?.id) return;
-    setPrimario(cfg.color_primario || BRAND_DEFAULTS.color_primario);
-    setAcento(cfg.color_acento || BRAND_DEFAULTS.color_acento);
+    const desdeLaConfig = {
+      color_primario: cfg.color_primario || BRAND_DEFAULTS.color_primario,
+      color_acento: cfg.color_acento || BRAND_DEFAULTS.color_acento,
+    };
+    // Contra lo GUARDADO (crudo): lo nunca guardado viaja la primera vez; lo no tocado, no.
+    leido.current = leidoDe(cfg, Object.keys(desdeLaConfig));
+    // DP-21 · Bloque 21: otra tarjeta que guarda no borra el color que aquí se está probando.
+    const antes = alLlenar.current;
+    alLlenar.current = desdeLaConfig;
+    setPrimario(
+      (enPantalla) =>
+        ponerAlDia({ color_primario: enPantalla }, antes, {
+          color_primario: desdeLaConfig.color_primario,
+        }).color_primario,
+    );
+    setAcento(
+      (enPantalla) =>
+        ponerAlDia({ color_acento: enPantalla }, antes, {
+          color_acento: desdeLaConfig.color_acento,
+        }).color_acento,
+    );
   }, [cfg?.id, cfg?.updated_date]);
 
   // Paleta derivada en vivo para la vista previa (sin guardar todavía).
@@ -41,7 +69,15 @@ export default function ColoresSistemaSection({ cfg }) {
   const save = async () => {
     setSaving(true);
     try {
-      const payload = { color_primario: primario, color_acento: acento };
+      const payload = parcheDeLaSeccion(
+        { color_primario: primario, color_acento: acento },
+        cfg?.id ? leido.current : {},
+      );
+      if (cfg?.id && !hayCambios(payload)) {
+        toast.info('No hay cambios que guardar');
+        setSaving(false);
+        return;
+      }
         // `ConfiguracionNegocio` NO se crea: es un documento, no una fila, y
         // `guardarConfiguracionParcial` INSERTA solo cuando el negocio todavía
         // no tiene ninguno (`configuracion.ts:220`). `update` cubre las dos
@@ -88,8 +124,9 @@ export default function ColoresSistemaSection({ cfg }) {
         <p className="text-sm font-semibold">Colores del sistema</p>
       </div>
       <p className="text-xs text-muted-foreground mb-3">
-        Personaliza la marca visual del POS. El primario afecta degradados y glow del login; el
-        acento afecta botones, sidebar activo y highlights.
+        Personaliza la marca visual del POS dentro del sistema (con sesión). El primario afecta
+        degradados y brillos; el acento afecta botones, barra activa y destacados. La pantalla de
+        acceso, que aún no tiene sesión, usa siempre los colores de la casa.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

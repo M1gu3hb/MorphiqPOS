@@ -9,6 +9,22 @@ import { useConfig } from '@/lib/ConfigContext';
 import { formatCurrency } from '@/utils/financialUtils';
 import { toast } from 'sonner';
 import {
+  almacenDelBorrador,
+  borrarBorrador,
+  claveDelBorrador,
+  guardarBorrador,
+  leerBorrador,
+  limpiarBorradoresDeCuentasCerradas,
+} from '~/restaurante/borrador-del-pedido';
+import {
+  apartarAgotados,
+  avisoDeAgotados,
+  confirmarEnvio,
+  preguntaDeAgotados,
+  esRechazoPorAgotado,
+} from '~/restaurante/apartar-agotados';
+import { anchoDelPapel } from '~/impresion/papel';
+import {
   UtensilsCrossed,
   Send,
   Receipt,
@@ -35,22 +51,29 @@ import {
 import { MESA_STATUS_CONFIG, ZONAS_MESA, insigniaDeEstadoDeMesa } from '@/lib/constants';
 import MesaShape from '@/components/mesas/MesaShape';
 import MesaGridMobile from '@/components/mesero/MesaGridMobile';
+import { nubesPorCuenta } from '~/restaurante/avance-por-estacion';
 import MeseroCartFAB from '@/components/mesero/MeseroCartFAB';
+import { BotonQueAgrega, useRejillaQueVuelveArriba } from '~/tacto/BotonQueAgrega';
 import PreCuentaTicket from '@/components/tickets/PreCuentaTicket';
+import { coincideConLaBusqueda } from '~/restaurante/buscar-producto';
+import { ordenarMenu } from '@morphiqpos/domain/catalogo';
+import { coloresPorCategoria, franjaDeLaCategoria } from '~/restaurante/rejilla/colores';
+import { PestanasDeCategoria } from '~/restaurante/rejilla/PestanasDeCategoria';
 import PropinaDialog from '@/components/propinas/PropinaDialog';
-import SoundUnlockButton from '@/components/common/SoundUnlockButton';
+import { elMeseroEligeLaPropina } from '~/venta/propina-en-la-caja';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import MesaHuerfanaDialog from '@/components/mesero/MesaHuerfanaDialog';
 import ProductoFichaExpandible from '@/components/mesero/ProductoFichaExpandible';
 import SolicitudesQRCardList from '@/components/mesero/SolicitudesQRCardList';
 import AlertasMeseroDialog from '@/components/mesero/AlertasMeseroDialog';
 import SeleccionModificadoresDialog from '@/components/mesero/SeleccionModificadoresDialog';
+import OpcionesNoLeidasDialog from '@/components/mesero/OpcionesNoLeidasDialog';
 import ListosParaRecogerCard from '@/components/mesero/ListosParaRecogerCard';
 import AbrirMesaDialog from '@/components/mesero/AbrirMesaDialog';
 import CantidadVariableDialog from '@/components/mesero/CantidadVariableDialog';
 import { TIPO_VENTA, formatearCantidadVariable } from '@/utils/tipoVentaUtils';
 import PrecioProductoMesero, { VariableBadge } from '@/components/mesero/PrecioProductoMesero';
-import { Combine, Volume2 } from 'lucide-react';
+import { ArrowLeftRight, Combine, ScanLine, Volume2 } from 'lucide-react';
 import { useCajaAbierta } from '@/lib/useCajaAbierta';
 import { useIsDark } from '@/lib/ThemeContext';
 import { FLOOR_BG } from '@/lib/darkPalettes';
@@ -58,10 +81,12 @@ import { printDocument } from '@/lib/print';
 import { tipsEnabled, getPorcentajesSugeridos } from '@/utils/tipsUtils';
 import {
   asignacionActiva,
+  debeEscucharAudio,
   debeUsarNombreEnVoz,
   filtrarMesasParaUsuario,
   responsableTexto,
   responsableColor,
+  resolverMeseroResponsable,
   // `colorParaUsuario` ya no se importa: el color de quien atiende lo DERIVA el
   // puente de `empleos.color` al leer la mesa. Mandarlo desde aquí creaba una
   // tercera copia del mismo dato que envejecía sola.
@@ -71,27 +96,73 @@ import { claves } from '~/cliente/claves-de-consulta';
 import {
   mesasDelPlano,
   zonaDeLaMesa,
+  zonaDeSusMesas,
   zonasConMesas,
   zonasDelNegocio,
 } from '~/cliente/mesas-del-mapa';
+import { ColaDeUnoEnUno } from '~/restaurante/cola-de-uno-en-uno';
 import { liberarMesaConPregunta } from '~/restaurante/unir-mesas/liberar-con-pregunta';
+import { opcionesParaElComando } from '~/venta/opciones-en-pos';
+import {
+  porcionesQueNoSeVenden,
+  porcionesQueNoSeVendenAviso,
+} from '~/restaurante/toma-de-pedido/renglon-para-el-comando';
+import { precioConOpciones } from '~/restaurante/toma-de-pedido/precio-de-las-opciones';
 import { GlobosDeSolicitud } from '~/restaurante/GlobosDeSolicitud';
 import { solicitudesPorMesa } from '~/restaurante/globos-de-solicitud';
 import { SelectorDeVista } from '~/restaurante/SelectorDeVista';
+import { conSusOpciones, pideOpciones } from '~/restaurante/opciones-de-los-platillos';
+import {
+  consultaDeLasOpciones,
+  useOpcionesDeLosPlatillos,
+} from '~/restaurante/use-opciones-de-los-platillos';
+import { CancelarDelMesero } from '~/restaurante/CancelarDelMesero';
+// DP-25 · Pedir la cuenta con platillos sin entregar: el servidor avisa y aquí se confirma.
+import { AvisoDePendientesDeLaCuenta } from '~/restaurante/AvisoDePendientesDeLaCuenta';
+import { pendientesDelRechazo } from '~/restaurante/pendientes-de-la-cuenta';
 import { UnirMesasEnElMapa } from '~/restaurante/unir-mesas/UnirMesasEnElMapa';
-import { nombreConUnidas, sinAbsorbidas } from '~/restaurante/unir-mesas/plano-de-union';
-import { useLocation } from '@/enrutado';
+import {
+  cajaDeLaUnion,
+  nombreConUnidas,
+  sinAbsorbidas,
+} from '~/restaurante/unir-mesas/plano-de-union';
+import { Link, useLocation } from '@/enrutado';
+import { usePuesto } from '@/components/configuracion/usePuesto';
+
 import { VistaDeSolicitudes } from '~/restaurante/VistaDeSolicitudes';
+// DP-15.1 · Quién ve «Cambiar de mesa» en el panel de la mesa: dirección siempre; el mesero, en sus mesas.
+import { puedeMoverLaCuenta } from '~/restaurante/puede-mover-la-cuenta';
+// DP-21 · Bloque 10 · «Cambiar de mesa» abre aquí mismo las mesas libres: no saca del mapa.
+import { CambiarDeMesaAqui } from '~/restaurante/CambiarDeMesaAqui';
+import { avisoDelCambio, puedeUnirODividir } from '~/restaurante/cambiar-de-mesa-aqui';
+// DP-25 · Parte 3 · Lo que el mesero ve dentro de la mesa: el estado de cada platillo con sus
+// opciones, la leyenda con su «?» y el aviso de la cuenta que otro cerró.
+import { LoEnviadoDeLaMesa } from '~/restaurante/LoEnviadoDeLaMesa';
+import { LeyendaDeLaMesa } from '~/restaurante/LeyendaDeLaMesa';
+import { AvisoDeCuentaCerradaEnElMapa, VigilaLaCuenta } from '~/restaurante/VigilaLaCuenta';
+// DP-12.2: el portal en modo mesero (escanear el QR, mantener presionada una mesa, el carrito).
+import BarcodeScanner from '@/components/barcode/BarcodeScanner';
+import { esPedidoListo } from '~/restaurante/globos-de-solicitud';
+import { CarritoDelPortalParaElMesero } from '~/restaurante/portal-mesero/CarritoDelPortalParaElMesero';
+import { DialogoDelPortalModoMesero } from '~/restaurante/portal-mesero/DialogoDelPortalModoMesero';
+import { ElegirLaMesa } from '~/restaurante/portal-mesero/ElegirLaMesa';
+import { MenuDeLaMesa } from '~/restaurante/portal-mesero/MenuDeLaMesa';
+import { QrDeLaMesaEnPantalla } from '~/restaurante/portal-mesero/QrDeLaMesaEnPantalla';
+import { tokenDelQrEscaneado } from '~/restaurante/portal-mesero/qr-escaneado';
+import { usePulsacionLarga } from '~/restaurante/portal-mesero/use-pulsacion-larga';
+// DP-21 · Bloque 9 (O4/M2): el mapa se escala al espacio que hay.
+import { MapaDeMesas } from '~/tacto/MapaDeMesas';
+import { cajasDelMapa } from '~/tacto/escala-del-mapa';
+import { useEscanerDelDocumento } from '~/cliente/use-escaner-del-documento';
 import {
   almacenDelAparato,
   guardarVista,
   leerVistaGuardada,
 } from '~/restaurante/vista-de-solicitudes';
-import { playNewOrder } from '@/lib/sounds';
 import { frasePorSolicitud, getAlertConfig, speak } from '@/lib/voiceAlert';
-import { sonar } from '~/sonidos/gestor';
+import { sonar, sonarAntesDeHablar } from '~/sonidos/gestor';
+import { folioVisible } from '@morphiqpos/domain/venta';
 
-const MAP_HEIGHT = 600;
 // Hook simple para detectar móvil
 const useIsMobile = () => {
   const [isMobile, setIsMobile] = useState(
@@ -136,6 +207,7 @@ export default function MeseroWithBoundary() {
 
 function Mesero() {
   const { posUser } = usePOSAuth();
+  const miPuesto = usePuesto();
   const { config } = useConfig();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
@@ -150,8 +222,20 @@ function Mesero() {
   const [carrito, setCarrito] = useState([]);
   const [busquedaProducto, setBusquedaProducto] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState('todas');
+  // DP-23 · La rejilla de platillos vuelve arriba al cambiar de categoría o de búsqueda.
+  const rejillaRef = useRejillaQueVuelveArriba(`${categoriaFiltro}|${busquedaProducto}`);
   const [loading, setLoading] = useState(false);
   const [notaMesa, setNotaMesa] = useState('');
+  // DP-15 · El pedido a medias se guarda en este aparato mientras se arma (`borrador-del-pedido`).
+  useEffect(() => {
+    if (!posUser?.id || !mesaActiva?.id || !mesaActiva?.venta_activa_id) return;
+    guardarBorrador(
+      almacenDelBorrador(),
+      claveDelBorrador(posUser.id, mesaActiva.id),
+      { ordenId: mesaActiva.venta_activa_id, carrito, nota: notaMesa },
+      Date.now(),
+    );
+  }, [carrito, notaMesa, mesaActiva?.id, mesaActiva?.venta_activa_id, posUser?.id]);
 
   // Open table modal (6A: ahora con alergias + celebración)
   const [showAbrirMesa, setShowAbrirMesa] = useState(false);
@@ -164,6 +248,10 @@ function Mesero() {
 
   // Propina (RP — antes de pedir cuenta)
   const [showPropinaMesero, setShowPropinaMesero] = useState(false);
+  // DP-25 · { propinaData, pendientes } cuando la mesa tiene platillos sin entregar.
+  const [avisoDePendientes, setAvisoDePendientes] = useState(null);
+  // DP-21 · Bloque 10: el panel de «Cambiar de mesa», abierto sobre el de la mesa.
+  const [cambiandoDeMesa, setCambiandoDeMesa] = useState(false);
 
   // Reparación de mesa huérfana (estado != libre pero sin venta_activa_id)
   const [mesaHuerfana, setMesaHuerfana] = useState(null);
@@ -179,6 +267,17 @@ function Mesero() {
   const [showAlertasMesero, setShowAlertasMesero] = useState(false);
   // Modal de selección de modificadores al agregar producto
   const [productoParaPersonalizar, setProductoParaPersonalizar] = useState(null);
+  // Cada turno de la cola abre un diálogo nuevo (`key`): si el siguiente es el MISMO platillo, sin
+  // esto salía con las opciones y la nota del anterior.
+  const [turnoDePersonalizar, setTurnoDePersonalizar] = useState(0);
+  // DP-14.1-4: la lectura de opciones de un platillo que las pide ({ producto, estado }).
+  const [lecturaDeOpciones, setLecturaDeOpciones] = useState(null);
+  // DP-14.1-4 · Cerrar el diálogo de «no se leyeron» cancela los toques que esperaban. DP-14
+  // ronda 2: el número cambia SÓLO al cerrar, no con cada toque (antes el segundo toque rápido
+  // cancelaba al primero y el platillo se perdía).
+  const toqueDeOpcionesRef = useRef(0);
+  // Dos toques rápidos en platillos con opciones: el segundo espera su turno, no pisa al primero.
+  const colaDePersonalizarRef = useRef(new ColaDeUnoEnUno());
   // 6B / 1.D — Modal de cantidad/porción para productos variables
   const [productoVariable, setProductoVariable] = useState(null);
   const { data: solicitudesPendRaw = [], isFetched: solicitudesLeidas } = useQuery({
@@ -205,7 +304,19 @@ function Mesero() {
     () => solicitudesPorMesa(solicitudesActivas),
     [solicitudesActivas],
   );
-  const releerTrasAtender = () => {
+  // DP-12.2: el portal de una mesa en modo mesero (por el QR escaneado o por el aviso «Pedido
+  // listo para confirmar»), el globo de la mesa mantenida presionada y su QR en la pantalla.
+  // DP-13.2: la cámara es del documento; si se entró sin recargar, abrir recarga una vez.
+  const { abierto: escaneandoQr, abrir: abrirElEscaner, cerrar: cerrarElEscaner } =
+    useEscanerDelDocumento();
+  const [portalDeMesa, setPortalDeMesa] = useState(null);
+  const [menuDeMesa, setMenuDeMesa] = useState(null);
+  const [qrEnPantalla, setQrEnPantalla] = useState(null);
+  const cerrarMenuDeMesa = useCallback(() => setMenuDeMesa(null), []);
+  const releerTrasAtender = (solicitud) => {
+    if (solicitud && esPedidoListo(solicitud) && solicitud.mesa_id) {
+      setPortalDeMesa({ mesaId: solicitud.mesa_id });
+    }
     queryClient.invalidateQueries({ queryKey: ['solicitudes_qr_mesero_count'] });
     queryClient.invalidateQueries({ queryKey: ['solicitudes_qr_mesero'] });
     queryClient.invalidateQueries({ queryKey: ['solicitudes_qr_admin'] });
@@ -228,16 +339,30 @@ function Mesero() {
   // vigilante global en cualquier pantalla). Cada aparato la configura en Alertas: sonido, voz o
   // las dos; `speak` respeta el modo. El nombre del mesero sólo va en las suyas.
   const anunciarSolicitudes = (nuevas) => {
+    // DP-21 · Bloque 14: «Silenciar notificaciones del administrador» manda también aquí: el
+    // administrador no oye el aviso ni la voz de las solicitudes (sigue viendo las insignias).
+    if (!debeEscucharAudio(posUser, config)) return;
     const alertas = getAlertConfig();
-    if (alertas.modo === 'sonido' || alertas.modo === 'sonido_voz') playNewOrder();
+    // DP-12.6: el aviso (Signal) es del gestor de sonido y la voz empieza cuando termina.
+    const sonido =
+      alertas.modo === 'sonido' || alertas.modo === 'sonido_voz'
+        ? sonarAntesDeHablar('solicitud')
+        : Promise.resolve();
     nuevas.forEach((s, i) => {
       const propia = Boolean(s.mesero_destino_id) && s.mesero_destino_id === posUser?.id;
       const nombre =
         propia && alertas.decir_nombre && debeUsarNombreEnVoz(config, s) ? posUser?.nombre || '' : '';
-      setTimeout(() => speak(frasePorSolicitud(s.tipo, s.mesa_numero, nombre)), 280 + i * 1400);
+      sonido.then(() =>
+        setTimeout(() => speak(frasePorSolicitud(s.tipo, s.mesa_numero, nombre)), 280 + i * 1400),
+      );
     });
   };
   const portalActivo = config?.portal_qr_activo === true;
+  // DP-12.2: mantener presionada una mesa (o clic derecho) abre su globo: «Ver mesa» y «Ver QR».
+  const pulsacionLarga = usePulsacionLarga((mesaId, x, y) => {
+    const mesa = mesasZona.find((m) => m.id === mesaId);
+    if (mesa) setMenuDeMesa({ id: mesa.id, numero: mesa.numero, x, y });
+  });
   const enSolicitudes = portalActivo && vista === 'solicitudes';
 
   // Refs para evitar doble cierre y cerrar el sheet hijo antes que el Dialog
@@ -265,6 +390,58 @@ function Mesero() {
     staleTime: 3000,
   });
   const mesasRawSafe = Array.isArray(mesasRaw) ? mesasRaw : [];
+  // DP-24 · 4.4: las nubecitas por estación del mapa («Cantina ✓», «Cocina 2 de 4»). Salen del mismo
+  // cálculo que los contadores de la tarjeta de la mesa y de las comandas vivas, por cuenta.
+  const { data: comandasDelMapa } = useQuery({
+    queryKey: ['pedidos_del_mapa'],
+    queryFn: () =>
+      api.entidades.PedidoPreparacion.filter(
+        { estado: ['nuevo', 'en_preparacion', 'listo'] },
+        '-created_date',
+        300,
+      ),
+    refetchInterval: 5000,
+    placeholderData: (prev) => prev,
+    staleTime: 3000,
+  });
+  const nubes = useMemo(
+    () => nubesPorCuenta(Array.isArray(comandasDelMapa) ? comandasDelMapa : []),
+    [comandasDelMapa],
+  );
+  const nubesDe = (mesa) => nubes[mesa?.venta_activa_id] ?? [];
+  // DP-25 · Parte 3 · 3.1: las comandas de la cuenta abierta (misma lectura que la tarjeta de
+  // «Listo para recoger»: una sola consulta) dicen en qué va cada platillo enviado.
+  const ventaIdDeLaMesa = ventaActiva?.id || mesaActiva?.venta_activa_id || null;
+  const { data: comandasDeLaMesa } = useQuery({
+    queryKey: ['pedidos_listos_mesero', ventaIdDeLaMesa || 'none'],
+    queryFn: async () => {
+      if (!ventaIdDeLaMesa) return [];
+      const arr = await api.entidades.PedidoPreparacion.filter({ venta_id: ventaIdDeLaMesa });
+      return Array.isArray(arr) ? arr : [];
+    },
+    enabled: !!ventaIdDeLaMesa,
+    refetchInterval: 1500,
+    staleTime: 1500,
+    placeholderData: (prev) => prev,
+  });
+  const comandasDeLaCuenta = Array.isArray(comandasDeLaMesa) ? comandasDeLaMesa : [];
+  // DP-25 · 3.3: los colores de la mesa de la leyenda, los mismos del mapa.
+  const coloresDeMesa = useMemo(
+    () =>
+      Object.entries(MESA_STATUS_CONFIG)
+        .filter(([k]) => !['pagada', 'cancelada'].includes(k))
+        .map(([k, v]) => ({ clave: k, etiqueta: v.label, relleno: v.fill, borde: v.stroke })),
+    [],
+  );
+  // DP-25 · 3.5: lo que le pasó a la cuenta que otro cerró; se queda en el mapa hasta que se quita.
+  const [avisoDeCuenta, setAvisoDeCuenta] = useState(null);
+  // DP-15.1 · Los pedidos a medias de cuentas que ya se cobraron o cerraron (en caja, otro aparato)
+  // se barren de este aparato: no se ofrecen ni estorban. Sin mesas leídas no se barre nada.
+  useEffect(() => {
+    if (!Array.isArray(mesasRaw) || mesasRaw.length === 0) return;
+    const vivas = new Set(mesasRaw.map((m) => m?.venta_activa_id).filter(Boolean));
+    limpiarBorradoresDeCuentasCerradas(almacenDelBorrador(), vivas, Date.now());
+  }, [mesasRaw]);
   const cargandoMesas = mesasLoading && !mesasRaw;
 
   // Filtro por asignación: admin ve todas, mesero ve sus asignadas si está activo.
@@ -299,8 +476,18 @@ function Mesero() {
     queryFn: () => api.entidades.ProductoTerminado.filter({ activo: true, visible_en_pos: true }),
     placeholderData: (prev) => prev,
     staleTime: 5000,
+    // DP-15 · Lo que la cocina marca «agotado del día» se ve aquí en menos de medio minuto (y el
+    // servidor lo niega de todos modos al enviar).
+    refetchInterval: 30_000,
   });
-  const productosArr = Array.isArray(productos) ? productos : [];
+  // QA1-4 (DP-13.5): el puente no trae las opciones del platillo; sin ellas el diálogo de
+  // opciones no se abría y la quesadilla salía a cocina sin su relleno obligatorio.
+  const { opciones: opcionesDeLosPlatillos, listas: opcionesListas } =
+    useOpcionesDeLosPlatillos();
+  const productosArr = useMemo(
+    () => conSusOpciones(Array.isArray(productos) ? productos : [], opcionesDeLosPlatillos),
+    [productos, opcionesDeLosPlatillos],
+  );
   const cargandoProductos = !productosFetched && productosLoading;
 
   const { data: categorias = [] } = useQuery({
@@ -317,15 +504,15 @@ function Mesero() {
   // obligatorio. Cuando ese ruteo vivía en el navegador, una lectura fallida
   // mandaba el pedido entero a la cocina genérica en vez de a la barra.
 
+  // DP-24 · EL orden del menú (categoría, lugar en ella, nombre): el mismo del portal y de la Caja.
+  const coloresDeCategoria = useMemo(() => coloresPorCategoria(categorias), [categorias]);
   const productosFiltrados = useMemo(() => {
-    let list = productosArr;
+    let list = ordenarMenu(productosArr, categorias);
     if (categoriaFiltro !== 'todas') list = list.filter((p) => p?.categoria_id === categoriaFiltro);
-    if (busquedaProducto) {
-      const q = busquedaProducto.toLowerCase();
-      list = list.filter((p) => (p?.nombre || '').toLowerCase().includes(q));
-    }
+    // DP-D178 · Con acentos o sin ellos, encuentra igual («limon» encuentra «Limón»).
+    if (busquedaProducto) list = list.filter((p) => coincideConLaBusqueda(p?.nombre, busquedaProducto));
     return list;
-  }, [productosArr, categoriaFiltro, busquedaProducto]);
+  }, [productosArr, categorias, categoriaFiltro, busquedaProducto]);
 
   const totalCarrito = useMemo(
     () => carrito.reduce((s, i) => s + i.precio_venta * i.cantidad, 0),
@@ -351,17 +538,31 @@ function Mesero() {
   const { search } = useLocation();
   const unirDesde = new URLSearchParams(search).get('unir');
   const [uniendo, setUniendo] = useState(false);
+  // DP-12.3: se entró a «Unir mesas» para separar una unión (el globo de la mesa, la mesa libre).
+  const [separarAlEntrar, setSepararAlEntrar] = useState(null);
+  // La mesa desde la que se llegó con `?unir=`: la dirección se limpia al entrar, el ancla no.
+  const [anclaDeUnir, setAnclaDeUnir] = useState(null);
   const anclaUbicada = useRef(null);
   useEffect(() => {
-    if (!unirDesde || anclaUbicada.current === unirDesde) return;
+    // `mesas` es una lista vacía hasta que llega la primera lectura: antes de eso no se decide
+    // que la mesa ya no existe.
+    if (!unirDesde || anclaUbicada.current === unirDesde || cargandoMesas) return;
+    anclaUbicada.current = unirDesde;
     // La zona de la mesa desde la que se llegó, para que esté en el plano. Una sola vez: luego
     // el mesero puede cambiar de zona.
-    const ancla = (mesas || []).find((m) => m.id === unirDesde);
-    if (!ancla) return;
-    anclaUbicada.current = unirDesde;
+    const ancla = mesas.find((m) => m.id === unirDesde);
+    // DP-12.3: si la mesa ya no se puede unir (ya no existe, quedó dentro de otra unión), se dice
+    // y el ancla vieja sale de la dirección: no vuelve a abrir el modo unir con ella.
+    if (!ancla || ancla.unida_a_mesa_id) {
+      toast.info('Esa mesa ya no se puede unir desde aquí: elige las mesas en el mapa.');
+      window.history.replaceState(null, '', window.location.pathname);
+      return;
+    }
     setZonaActiva(zonaDeLaMesa(ancla));
+    setAnclaDeUnir(ancla.id);
     setUniendo(true);
-  }, [unirDesde, mesas]);
+    window.history.replaceState(null, '', window.location.pathname);
+  }, [unirDesde, mesas, cargandoMesas]);
   const puedeUnir = posUser?.rol === ROLES.WAITER || posUser?.rol === ROLES.ADMIN;
   // Las zonas del NEGOCIO, no sólo la lista fija: una mesa en «Salón» se ve (DP-5).
   const zonasConCount = zonasConMesas(
@@ -380,6 +581,20 @@ function Mesero() {
   useEffect(() => {
     if (primeraZonaConMesas && zonaSinMesas) setZonaActiva(primeraZonaConMesas);
   }, [primeraZonaConMesas, zonaSinMesas]);
+
+  // DP-14 ronda 2 · Con la asignación encendida la mesera ve también las mesas sin mesero: entra,
+  // UNA vez, a la zona de las SUYAS (las demás quedan en sus pestañas). Si llegó a unir desde una
+  // mesa, manda la zona de esa mesa.
+  const zonaPropia =
+    asignActiva && posUser?.rol === ROLES.WAITER
+      ? zonaDeSusMesas(mesas, zonasConCount, posUser.id)
+      : null;
+  const zonaPropiaElegida = useRef(false);
+  useEffect(() => {
+    if (zonaPropiaElegida.current || zonaPropia === null || unirDesde) return;
+    zonaPropiaElegida.current = true;
+    setZonaActiva(zonaPropia);
+  }, [zonaPropia, unirDesde]);
 
   // — Click on mesa
   const onMesaClick = async (mesa) => {
@@ -430,7 +645,20 @@ function Mesero() {
       }
       // Open existing sale
       setLoading(true);
-      setCarrito([]);
+      // DP-15 · Si el mesero ya llevaba algo en esta cuenta (y el teléfono recargó), se recupera.
+      const borrador = posUser?.id
+        ? leerBorrador(
+            almacenDelBorrador(),
+            claveDelBorrador(posUser.id, mesa.id),
+            mesa.venta_activa_id,
+            Date.now(),
+          )
+        : null;
+      setCarrito(borrador ? [...borrador.carrito] : []);
+      if (borrador) {
+        setNotaMesa(borrador.nota);
+        toast.info('Recuperamos lo que llevabas en esta mesa');
+      }
       setBusquedaProducto('');
       setCategoriaFiltro('todas');
       setMesaActiva(mesa);
@@ -577,7 +805,63 @@ function Mesero() {
     );
   };
 
-  const agregarAlCarrito = (producto) => {
+  // El platillo con opciones que se está personalizando es uno a la vez: el que llega mientras
+  // tanto se encola y se abre al confirmar o cerrar el anterior.
+  const abrirPersonalizacion = (producto) => {
+    if (colaDePersonalizarRef.current.llegar(producto)) {
+      setTurnoDePersonalizar((n) => n + 1);
+      setProductoParaPersonalizar(producto);
+    }
+  };
+  const cerrarPersonalizacion = () => {
+    setTurnoDePersonalizar((n) => n + 1);
+    setProductoParaPersonalizar(colaDePersonalizarRef.current.terminar());
+  };
+
+  const agregarAlCarrito = async (productoTocado) => {
+    // DP-15 · El agotado del día no entra al pedido: se dice, y el mesero ofrece otra cosa.
+    if (productoTocado?.agotado_hoy === true) {
+      toast.error(`${productoTocado.nombre} se agotó por hoy`);
+      return;
+    }
+    // QA1-4 (DP-13.5): antes de agregar hay que saber si el platillo pide opciones. Si todavía no
+    // llegaron (la tableta recién abrió la mesa), se esperan: el toque no se pierde.
+    // DP-14.1-4: lo que NO pide opciones (lo dice la lectura guardada o la pista del producto) se
+    // agrega al instante, aunque la lectura falle o tarde. Lo que sí las pide, o no se sabe, espera
+    // la lectura con su tiempo límite; si falla, el diálogo ofrece «Reintentar» y no bloquea lo demás.
+    let producto = productoTocado;
+    // DP-14.1 · La pista del puente (`tiene_opciones`) es de ahora; la lectura de opciones que ya
+    // se tiene puede ser la guardada de antes. Si el platillo dice que tiene grupos y la lectura no
+    // se los conoce, se relee en vivo antes de agregarlo sin su opción.
+    const sinSusGrupos =
+      productoTocado?.tiene_opciones === true && !productoTieneModificadores(productoTocado);
+    const esperaLaLectura = opcionesListas
+      ? sinSusGrupos
+      : pideOpciones(productoTocado, undefined) !== 'no';
+    if (esperaLaLectura) {
+      const toque = toqueDeOpcionesRef.current;
+      const aviso = setTimeout(
+        () => setLecturaDeOpciones({ producto: productoTocado, estado: 'leyendo' }),
+        600,
+      );
+      try {
+        const opciones = opcionesListas
+          ? await queryClient.fetchQuery(consultaDeLasOpciones())
+          : await queryClient.ensureQueryData(consultaDeLasOpciones());
+        // Cerró el diálogo mientras se leía: el toque ya no vale.
+        if (toque !== toqueDeOpcionesRef.current) return;
+        producto = conSusOpciones([productoTocado], opciones)[0];
+        setLecturaDeOpciones(null);
+      } catch (error) {
+        console.error('[Mesero] opciones de los platillos:', error);
+        if (toque === toqueDeOpcionesRef.current) {
+          setLecturaDeOpciones({ producto: productoTocado, estado: 'fallo' });
+        }
+        return;
+      } finally {
+        clearTimeout(aviso);
+      }
+    }
     // 6B / 1.D — Si es producto variable, abrir modal de cantidad/porción.
     // El flujo de modificadores y precio_fijo queda intacto.
     if (
@@ -589,7 +873,7 @@ function Mesero() {
     }
     if (productoTieneModificadores(producto)) {
       // Abrir modal — la confirmación se procesa en confirmarPersonalizacion
-      setProductoParaPersonalizar(producto);
+      abrirPersonalizacion(producto);
       return;
     }
     sonar('agregar');
@@ -623,6 +907,13 @@ function Mesero() {
       return;
     }
     const precioLinea = Number(snapshot?.precio_total_linea) || 0;
+    // DP-16 · La barbacoa por peso con opciones (las tortillas) pasa al diálogo de opciones con su
+    // peso ya puesto: el renglón suma la opción una vez.
+    if (productoTieneModificadores(producto)) {
+      setProductoVariable(null);
+      abrirPersonalizacion({ ...producto, _variablePendiente: snapshot });
+      return;
+    }
     sonar('agregar');
     setCarrito((prev) => [
       ...prev,
@@ -660,19 +951,24 @@ function Mesero() {
       )
       .join(' · ');
     const notasFinales = [textoMod, (notas || '').trim()].filter(Boolean).join(' · ');
+    // DP-16 · El carrito enseña el precio con las opciones (el servidor lo vuelve a calcular).
+    const { _variablePendiente: variable, ...sinPendiente } = producto;
+    const base = variable ? Number(variable.precio_total_linea) || 0 : Number(producto.precio_venta) || 0;
     sonar('agregar');
     setCarrito((prev) => [
       ...prev,
       {
-        ...producto,
+        ...sinPendiente,
         cantidad: 1,
+        precio_venta: precioConOpciones(base, modificadores),
         notas: notasFinales,
         _notaUsuario: (notas || '').trim(),
         _exclusiones: [],
         _modificadores: Array.isArray(modificadores) ? modificadores : [],
+        ...(variable ? { _variable: variable } : {}),
       },
     ]);
-    setProductoParaPersonalizar(null);
+    cerrarPersonalizacion();
   };
 
   // Actualiza la nota final que viajará a cocina para un item del carrito.
@@ -704,8 +1000,39 @@ function Mesero() {
     );
   };
 
-  const enviarPedido = async () => {
-    if (!Array.isArray(carrito) || carrito.length === 0) {
+  const enviarPedido = () => enviarRenglones(carrito, false);
+
+  /**
+   * DP-15.1 · Si el servidor rechaza el envío porque un platillo se agotó, se relee el menú, se
+   * apartan los renglones agotados con su aviso y se envía el resto UNA vez. Devuelve los renglones
+   * que quedan, o `null` si no se pudo saber qué se agotó (entonces se muestra el error del servidor).
+   */
+  const apartarLoAgotado = async (renglones) => {
+    let menu;
+    try {
+      menu = await queryClient.fetchQuery({
+        queryKey: ['productos_pos'],
+        queryFn: () =>
+          api.entidades.ProductoTerminado.filter({ activo: true, visible_en_pos: true }),
+        staleTime: 0,
+      });
+    } catch {
+      return null;
+    }
+    const { quedan, apartados } = apartarAgotados(renglones, Array.isArray(menu) ? menu : []);
+    if (apartados.length === 0) return null;
+    setCarrito([...quedan]);
+    // DP-16 · Un toque de confirmación antes de mandar el resto: es otro pedido que el que se armó.
+    const enviar = await confirmarEnvio(toast, preguntaDeAgotados(apartados));
+    if (!enviar) {
+      toast.warning(avisoDeAgotados(apartados));
+      return [];
+    }
+    return quedan;
+  };
+
+  const enviarRenglones = async (renglones, yaReintentado) => {
+    if (!Array.isArray(renglones) || renglones.length === 0) {
       toast.error('El carrito está vacío');
       return;
     }
@@ -737,7 +1064,7 @@ function Mesero() {
       //
       // NINGÚN precio viaja: el catálogo lo pone dentro de la transacción.
       const lineas = [];
-      for (const item of carrito) {
+      for (const item of renglones) {
         const variableSnap = item?._variable || null;
         // Para un producto variable la cantidad REAL es la del snapshot (peso o
         // porciones), no el 1 lógico con el que el carrito lo agrupa. Mandar 1
@@ -748,6 +1075,12 @@ function Mesero() {
             : variableSnap?.tipo_venta === TIPO_VENTA.PORCION_CONTENEDOR
               ? variableSnap.cantidad_porciones
               : item.cantidad;
+        // DP-18 · A8 · Un renglón por porción con decimales (de un borrador viejo) se nombra y se
+        // quita; si no, el servidor rechazaba la ronda entera y el mesero no podía mandarla.
+        if (porcionesQueNoSeVenden(item)) {
+          toast.error(porcionesQueNoSeVendenAviso(item));
+          return;
+        }
         const cantidad = cantidadParaComando(cantidadCruda);
         if (cantidad === null) {
           toast.error(`La cantidad de ${item?.nombre || 'un producto'} no es válida.`);
@@ -760,6 +1093,10 @@ function Mesero() {
           // `confirmarPersonalizacion`), que es lo que cocina lee.
           notas: item.notas || '',
         };
+        // DP-14.6-3 · La elección viaja también ESTRUCTURADA: el servidor la valida (una opción
+        // obligatoria sin elegir no entra) y la guarda sin tener que leerla de la nota.
+        const opciones = opcionesParaElComando({ modificadores: item._modificadores });
+        if (opciones.length > 0) linea.opciones = opciones;
         if (
           variableSnap?.tipo_venta === TIPO_VENTA.VARIABLE_MEDIDA &&
           variableSnap.unidad_variable
@@ -791,16 +1128,27 @@ function Mesero() {
       // en Cocina y en el watcher de "listos" del propio Mesero, sin polling.
       queryClient.invalidateQueries({ queryKey: ['mesas'] });
       queryClient.invalidateQueries({ queryKey: ['pedidos_cocina'] });
-      queryClient.invalidateQueries({ queryKey: ['pedidos_listos_watcher'] });
       queryClient.refetchQueries({ queryKey: ['pedidos_cocina'], type: 'active' }).catch(() => {});
       toast.success('¡Pedido enviado a cocina!');
       sonar('enviarACocina');
+      if (posUser?.id && mesaActiva?.id) {
+        borrarBorrador(almacenDelBorrador(), claveDelBorrador(posUser.id, mesaActiva.id));
+      }
       setCarrito([]);
       setNotaMesa('');
       setVentaActiva(ventaFresca);
       setDetallesVenta(Array.isArray(detallesFrescos) ? detallesFrescos : []);
     } catch (err) {
       console.error('[Mesero] enviarPedido error:', err);
+      if (!yaReintentado && esRechazoPorAgotado(err)) {
+        const quedan = await apartarLoAgotado(renglones);
+        if (quedan !== null) {
+          // Es OTRO pedido (menos renglones): su propia clave, no la del que se rechazó.
+          claveEnvioRef.current = null;
+          if (quedan.length > 0) return await enviarRenglones(quedan, true);
+          return;
+        }
+      }
       // El mensaje llega traducido por el dominio («no hay inventario
       // suficiente», «esa cuenta ya se cerró»). Se muestra tal cual.
       toast.error(err?.message || 'No se pudo enviar el pedido. Intenta de nuevo.');
@@ -918,12 +1266,24 @@ function Mesero() {
       return;
     }
 
+    // DP-21 (M12): sin la casilla «Mesero» de Configuración → Propinas, «Pedir cuenta» nunca
+    // enseña el diálogo de propina: la cuenta se pide y la propina queda pendiente para quien sí
+    // la elige (los comensales o la Caja). El servidor tampoco la aceptaría.
+    if (!elMeseroEligeLaPropina(config)) {
+      finalizarPedirCuenta({
+        propina_monto: 0,
+        propina_porcentaje: 0,
+        propina_tipo: 'pendiente',
+        propina_origen: 'mesero',
+      });
+      return;
+    }
     // Flujo clásico: abrir modal de propina del mesero.
     setShowPropinaMesero(true);
   };
 
   // Finaliza el flujo de solicitar cuenta tras elegir propina (o "decidir en caja").
-  const finalizarPedirCuenta = async (propinaData) => {
+  const finalizarPedirCuenta = async (propinaData, aunConPendientes = false) => {
     const mesaRef = mesaActiva;
     const ventaRef = ventaActiva;
 
@@ -938,13 +1298,15 @@ function Mesero() {
       // La propina viaja en PUNTOS BASE enteros: 10 % es 1000. `0.1` no existe
       // exacto en punto flotante y los puntos base sí. Y el importe NO se manda:
       // el comando lo calcula sobre el total que acaba de cotizar.
-      if (claveCuentaRef.current === null) claveCuentaRef.current = nuevaClave();
+      // Con la confirmación el cuerpo cambia: es otro intento, con su propia clave.
+      if (claveCuentaRef.current === null || aunConPendientes) claveCuentaRef.current = nuevaClave();
       const r = await api.comandos.ejecutar(
         '/api/restaurante/solicitar-cuenta',
         {
           ordenId: ventaRef.id,
           propinaPuntosBase: Math.round((Number(propinaData?.propina_porcentaje) || 0) * 100),
           propinaTipo: propinaData?.propina_tipo || 'sin_propina',
+          ...(aunConPendientes ? { aunConPendientes: true } : {}),
         },
         claveCuentaRef.current,
       );
@@ -992,6 +1354,14 @@ function Mesero() {
         toast.success(`Cuenta solicitada. Código: ${codigo}`);
       }
     } catch (err) {
+      // DP-25: a la mesa le faltan platillos por entregar. No es un fallo: se avisa en grande y
+      // quien pide la cuenta decide si la pide de todos modos o regresa.
+      const pendientes = pendientesDelRechazo(err?.datos);
+      if (pendientes) {
+        claveCuentaRef.current = null;
+        setAvisoDePendientes({ propinaData, pendientes });
+        return;
+      }
       console.error('[Mesero] finalizarPedirCuenta error:', err);
       // «Esa mesa todavía no ha consumido nada», «esa cuenta ya se cerró en
       // caja»: el dominio ya lo dice en español y mejor que un genérico.
@@ -1001,9 +1371,22 @@ function Mesero() {
     }
   };
 
-  const imprimirPreCuenta = () => {
+  // DP-15 (QA, J-H4): la hoja se cuenta en el servidor ANTES de imprimirse. De ese rastro dependen
+  // el PIN para quitar o cancelar con la precuenta impresa (DP-13.2) y la marca de copia; una
+  // impresión que no deja rastro es justo la que permite cobrar la hoja vieja.
+  const imprimirPreCuenta = async () => {
+    if (!preCuentaData?.venta?.id) return;
+    try {
+      await api.comandos.ejecutar('/api/restaurante/imprimir-precuenta', {
+        ordenId: preCuentaData.venta.id,
+        anchoMm: anchoDelPapel(config?.ancho_papel_ticket),
+      });
+    } catch (err) {
+      toast.error(err?.message || 'No se pudo registrar la precuenta. Intenta de nuevo.');
+      return;
+    }
     sonar('ticket');
-    printDocument({ mode: 'thermal', title: `PreCuenta-${preCuentaData?.venta?.folio || ''}` });
+    printDocument({ mode: 'thermal', title: `PreCuenta-${folioVisible(preCuentaData?.venta?.serie, preCuentaData?.venta?.folio, config, 'numero')}` });
   };
 
   // Liberar una mesa huérfana (sin venta_activa_id). NO borra ventas reales.
@@ -1034,6 +1417,28 @@ function Mesero() {
       setLiberandoHuerfana(false);
     }
   };
+
+  // DP-15.1 · Quién ve «Cambiar de mesa»: dirección siempre; el mesero, en SUS mesas. DP-22 · La misma
+  // regla para el panel de la tableta y para la hoja del teléfono (`MeseroCartFAB`).
+  const puedeCambiarDeMesaAqui = Boolean(
+    ventaActiva &&
+      mesaActiva?.id &&
+      puedeMoverLaCuenta({
+        puesto: miPuesto,
+        yoId: posUser?.id,
+        atiendeId: resolverMeseroResponsable(mesaActiva, config)?.id,
+        unida:
+          Boolean(mesaActiva.unida_a_mesa_id) ||
+          (mesas || []).some((m) => m.unida_a_mesa_id === mesaActiva.id),
+      }),
+  );
+
+  // DP-22 · Hallazgo 35: con la cuenta ya pedida, el camino a la pantalla Precuenta (que reimprime y
+  // marca la hoja) para que el mesero no dependa del menú. `null` mientras la cuenta no se pide.
+  const hrefDeLaPrecuenta =
+    ventaActiva?.id && mesaActiva?.estado === 'cuenta_solicitada'
+      ? `/restaurante/precuenta?cuenta=${encodeURIComponent(ventaActiva.id)}`
+      : null;
 
   return (
     <div className="space-y-4">
@@ -1072,7 +1477,6 @@ function Mesero() {
               <span>Alertas</span>
             </Button>
           )}
-          <SoundUnlockButton />
         </div>
       </div>
 
@@ -1094,6 +1498,9 @@ function Mesero() {
         />
       ) : (
         <>
+      {avisoDeCuenta && (
+        <AvisoDeCuentaCerradaEnElMapa aviso={avisoDeCuenta} alQuitar={() => setAvisoDeCuenta(null)} />
+      )}
       {/* Zone tabs */}
       {zonasConCount.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -1101,9 +1508,9 @@ function Mesero() {
             <button
               key={zona}
               onClick={() => setZonaActiva(zona)}
-              className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${zonaActiva === zona ? 'bg-primary text-primario-texto shadow-md' : 'bg-superficie border text-muted-foreground'}`}
+              className={`shrink-0 px-3 py-1.5 any-pointer-coarse:min-h-(--altura-tactil) rounded-lg text-xs font-semibold transition-all ${zonaActiva === zona ? 'bg-primary text-primario-texto shadow-md' : 'bg-superficie border text-muted-foreground'}`}
             >
-              {zona} <span className="opacity-60">({count})</span>
+              {zona} <span className="opacity-90">({count})</span>
             </button>
           ))}
         </div>
@@ -1115,41 +1522,138 @@ function Mesero() {
           <UtensilsCrossed className="w-5 h-5 shrink-0 mt-0.5 text-advertencia" />
           <div className="flex-1">
             <p className="font-bold">No tienes mesas asignadas</p>
-            <p className="text-xs opacity-90">
-              Pide al administrador que te asigne mesas desde Configuración → Mesas.
-            </p>
+            <p className="text-xs opacity-90">Pide al dueño o al gerente que te asigne mesas.</p>
           </div>
         </div>
       )}
 
       {/* MAP — Desktop usa posiciones libres; mobile usa grid.
           Fondo "madera" dark-aware (FLOOR_BG). */}
-      {puedeUnir && !uniendo && (
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="gap-1.5"
-            disabled={mesasLoading}
-            onClick={() => setUniendo(true)}
-          >
-            <Combine className="w-4 h-4" /> Unir mesas
-          </Button>
+      {!uniendo && (puedeUnir || portalActivo) && (
+        <div className="flex flex-wrap justify-end gap-2">
+          {portalActivo && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              onClick={abrirElEscaner}
+            >
+              <ScanLine className="w-4 h-4" /> Escanear QR
+            </Button>
+          )}
+          {puedeUnir && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              disabled={mesasLoading}
+              onClick={() => setUniendo(true)}
+            >
+              <Combine className="w-4 h-4" /> Unir mesas
+            </Button>
+          )}
         </div>
       )}
+
+      {/* DP-12.2: el portal de la mesa en modo mesero, el globo de la mesa y su QR. */}
+      <BarcodeScanner
+        open={escaneandoQr}
+        title="Escanear el QR de la mesa"
+        // DP-14.6: un código que no es de una mesa no cierra el escáner (en modo continuo sólo se
+        // cierra cuando es una mesa; el mismo código no se repite por 1.5 s).
+        continuous
+        etiquetaDelRespaldo="Elegir la mesa"
+        respaldo={
+          <ElegirLaMesa
+            mesas={mesas}
+            alElegir={(mesaId) => {
+              cerrarElEscaner();
+              setPortalDeMesa({ mesaId });
+            }}
+          />
+        }
+        onClose={() => cerrarElEscaner()}
+        onDetected={(codigo) => {
+          const qr = tokenDelQrEscaneado(String(codigo || ''));
+          if (qr === null) {
+            toast.error('Ese código no es el QR de una mesa.', { id: 'codigo-que-no-es-mesa' });
+            return;
+          }
+          cerrarElEscaner();
+          setPortalDeMesa({ qr });
+        }}
+      />
+      <DialogoDelPortalModoMesero buscada={portalDeMesa} alCerrar={() => setPortalDeMesa(null)} />
+      {cambiandoDeMesa && ventaActiva?.id && mesaActiva?.id && (
+        <CambiarDeMesaAqui
+          mesa={{
+            id: mesaActiva.id,
+            numero: Number(mesaActiva.numero),
+            zona: mesaActiva.zona ?? null,
+          }}
+          ordenId={ventaActiva.id}
+          alCerrar={() => setCambiandoDeMesa(false)}
+          alPasar={(destino) => {
+            // La cuenta ya está en la otra mesa: se avisa, se cierra el panel de la que quedó
+            // libre y el mapa se relee. No se sale de /mesero.
+            setCambiandoDeMesa(false);
+            toast.success(avisoDelCambio(destino.numero));
+            cerrarDialog();
+            queryClient.invalidateQueries({ queryKey: ['mesas'] });
+          }}
+        />
+      )}
+      <MenuDeLaMesa
+        mesa={menuDeMesa}
+        alCerrar={cerrarMenuDeMesa}
+        alVerMesa={(mesaId) => {
+          const mesa = mesasZona.find((m) => m.id === mesaId);
+          if (mesa) onMesaClick(mesa);
+        }}
+        alVerQr={(mesa) => setQrEnPantalla({ id: mesa.id, numero: mesa.numero })}
+        alVerPedido={portalActivo ? (mesaId) => setPortalDeMesa({ mesaId }) : undefined}
+        alSeparar={
+          menuDeMesa && mesasDeLaZona.some((m) => m.unida_a_mesa_id === menuDeMesa.id)
+            ? (mesaId) => {
+                setSepararAlEntrar(mesaId);
+                setUniendo(true);
+              }
+            : undefined
+        }
+      />
+      <QrDeLaMesaEnPantalla mesa={qrEnPantalla} alCerrar={() => setQrEnPantalla(null)} />
 
       {uniendo ? (
         <UnirMesasEnElMapa
           mesas={mesasDeLaZona}
-          anclaInicial={unirDesde}
+          anclaInicial={separarAlEntrar ?? anclaDeUnir}
+          separarAlEntrar={separarAlEntrar !== null}
+          alReleer={() => queryClient.invalidateQueries({ queryKey: ['mesas'] })}
+          // DP-12.3: en «Unir mesas» las mesas NO cambian: la misma `MesaShape` del mapa.
+          pintarMesa={(mesa, caja) => {
+            const resp = getResponsable(mesa);
+            return (
+              <MesaShape
+                mesa={mesa}
+                inline
+                caja={caja}
+                responsableColor={resp?.color || null}
+                responsableNombre={resp?.nombre || ''}
+              />
+            );
+          }}
           alTerminar={(unidas) => {
             setUniendo(false);
+            setAnclaDeUnir(null);
+            setSepararAlEntrar(null);
             if (unidas) queryClient.invalidateQueries({ queryKey: ['mesas'] });
           }}
         />
       ) : isMobile ? (
         <div
+          {...pulsacionLarga}
           className="rounded-2xl border-2 p-3"
           style={{
             background: floor.bg,
@@ -1165,56 +1669,74 @@ function Mesero() {
             getResponsable={getResponsable}
             loading={cargandoMesas}
             globosDe={(mesa) => globosDe(mesa, 'en-linea')}
+            nubesDe={nubesDe}
           />
         </div>
       ) : (
-        <div
-          className="relative rounded-2xl overflow-hidden border-2"
-          style={{
-            height: MAP_HEIGHT,
-            background: floor.bg,
-            backgroundImage: floor.dotPattern,
-            backgroundSize: '24px 24px',
-            borderColor: floor.border,
-            boxShadow: isDark
+        // DP-21 · Bloque 9 (O4/M2): el dibujo entero de la zona se escala al ancho y al alto que hay (con
+        // la barra abierta o cerrada), sin mover las posiciones guardadas; si ni a 56 px por mesa cabe,
+        // se desplaza con el dedo. Era un alto fijo de 600 con `overflow-hidden`: las mesas de la
+        // orilla se cortaban.
+        <MapaDeMesas
+          agarre={pulsacionLarga}
+          cajas={cajasDelMapa(mesasZona, (id) => {
+            const unida = cajaDeLaUnion(
+              mesasZona.find((m) => m.id === id),
+              mesasDeLaZona,
+            );
+            return unida ? { x: unida.x, y: unida.y, ancho: unida.ancho, alto: unida.alto } : null;
+          })}
+          fondo={{
+            color: floor.bg,
+            patron: floor.dotPattern,
+            borde: floor.border,
+            sombra: isDark
               ? 'inset 0 4px 14px rgba(0,0,0,0.6), inset 0 -2px 6px rgba(255,255,255,0.05)'
               : 'inset 0 4px 10px rgba(0,0,0,0.15), inset 0 -2px 6px rgba(255,255,255,0.5)',
           }}
+          superposicion={
+            <>
+              {mesasZona.length === 0 && !sinMesasAsignadas && !cargandoMesas && (
+                <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/60">
+                  <div className="text-center">
+                    <UtensilsCrossed className="w-10 h-10 mx-auto mb-2 opacity-40" />
+                    <p className="text-sm">No hay mesas en {zonaActiva}.</p>
+                    <p className="text-xs">Configúralas en Configuración → Salón → Mapa de mesas.</p>
+                  </div>
+                </div>
+              )}
+              {cargandoMesas && (
+                <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/70">
+                  <div className="text-center">
+                    <div className="w-10 h-10 rounded-2xl bg-muted/60 mx-auto mb-2 flex items-center justify-center">
+                      <UtensilsCrossed className="w-5 h-5 animate-pulse" />
+                    </div>
+                    <p className="text-sm">Cargando mapa de mesas…</p>
+                  </div>
+                </div>
+              )}
+            </>
+          }
         >
           {mesasZona.map((mesa) => {
             const resp = getResponsable(mesa);
+            // DP-12.3: una unión se pinta fundida (cápsula, rectángulo o cuadrado) con su número.
+            const caja = cajaDeLaUnion(mesa, mesasDeLaZona);
             return (
               <MesaShape
                 key={mesa.id}
-                mesa={mesa}
+                mesa={caja ? { ...mesa, posicion_x: caja.x, posicion_y: caja.y } : mesa}
+                caja={caja}
                 onClick={() => onMesaClick(mesa)}
                 responsableColor={resp?.color || null}
                 responsableNombre={resp?.nombre || ''}
                 // Pegada al borde de arriba, el lienzo recortaría la pila: va debajo.
                 globos={globosDe(mesa, (mesa.posicion_y ?? 100) < 80 ? 'abajo' : 'arriba')}
+                nubes={nubesDe(mesa)}
               />
             );
           })}
-          {mesasZona.length === 0 && !sinMesasAsignadas && !cargandoMesas && (
-            <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/60">
-              <div className="text-center">
-                <UtensilsCrossed className="w-10 h-10 mx-auto mb-2 opacity-40" />
-                <p className="text-sm">No hay mesas en {zonaActiva}.</p>
-                <p className="text-xs">Configúralas en Configuración → Mapa de mesas.</p>
-              </div>
-            </div>
-          )}
-          {cargandoMesas && (
-            <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/70">
-              <div className="text-center">
-                <div className="w-10 h-10 rounded-2xl bg-muted/60 mx-auto mb-2 flex items-center justify-center">
-                  <UtensilsCrossed className="w-5 h-5 animate-pulse" />
-                </div>
-                <p className="text-sm">Cargando mapa de mesas…</p>
-              </div>
-            </div>
-          )}
-        </div>
+        </MapaDeMesas>
       )}
 
       {/* Cards persistentes de solicitudes QR debajo del mapa */}
@@ -1274,7 +1796,9 @@ function Mesero() {
             [&>button.absolute]:w-11 [&>button.absolute]:h-11 [&>button.absolute]:rounded-full [&>button.absolute]:bg-muted [&>button.absolute]:opacity-100 [&>button.absolute]:flex [&>button.absolute]:items-center [&>button.absolute]:justify-center [&>button.absolute]:top-3 [&>button.absolute]:right-3 [&>button.absolute>svg]:w-5 [&>button.absolute>svg]:h-5"
         >
           <DialogHeader className="px-4 pt-4 pb-3 border-b shrink-0">
-            <DialogTitle className="font-heading flex items-center gap-2 flex-wrap pr-14">
+            {/* `max-lg:pl-28`: en el teléfono y la tableta el botón «Menú» flota arriba a la izquierda,
+                por encima de este panel; sin el hueco tapaba el número de la mesa. */}
+            <DialogTitle className="font-heading flex items-center gap-2 flex-wrap pr-14 max-lg:pl-28">
               <UtensilsCrossed className="w-5 h-5 text-primary" />
               Mesa {mesaActiva?.numero}
               <span
@@ -1327,6 +1851,20 @@ function Mesero() {
             )}
           </DialogHeader>
 
+          {/* DP-25 · 3.5: si otra persona cancela o cobra esta cuenta, el mesero se entera y vuelve al mapa. */}
+          <VigilaLaCuenta
+            ventaId={mesaActiva?.venta_activa_id || null}
+            numeroMesa={mesaActiva?.numero ?? ''}
+            alCerrarse={(aviso) => {
+              if (isClosingRef.current) return;
+              setAvisoDeCuenta(aviso);
+              toast.message(aviso.mensaje);
+              cerrarDialog();
+              queryClient.invalidateQueries({ queryKey: ['mesas'] });
+            }}
+          />
+          {/* DP-25 · 3.3: qué significa cada estado y cada color, con su «?». */}
+          <LeyendaDeLaMesa coloresDeMesa={coloresDeMesa} />
           {/* F3.2: Card "Listo para recoger" — se auto-muestra solo cuando
               hay pedidos en estado 'listo' para la venta activa. Maneja
               estaciones (Postres, Alimentos, Barra...) y la entrega solo
@@ -1342,6 +1880,29 @@ function Mesero() {
               onAfterEntregar={handleAfterEntregar}
             />
           )}
+          {/* DP-12.2: lo que armaron los teléfonos de esta mesa, para confirmarlo desde aquí. */}
+          {portalActivo && mesaActiva?.id && (
+            <div className="px-4 pt-2 shrink-0">
+              <CarritoDelPortalParaElMesero buscada={{ mesaId: mesaActiva.id }} compacto />
+            </div>
+          )}
+
+          {/* DP-12.4: quitar un platillo y cancelar la cuenta, con motivo, desde la mesa. */}
+          <CancelarDelMesero
+            ventaId={ventaActiva?.id || mesaActiva?.venta_activa_id || null}
+            mesaId={mesaActiva?.id ?? null}
+            detalles={detallesVenta}
+            alActualizar={(cuenta) => {
+              setVentaActiva(cuenta.venta);
+              setDetallesVenta(cuenta.detalles);
+              queryClient.invalidateQueries({ queryKey: ['pedidos_cocina'] });
+            }}
+            alCancelarLaCuenta={() => {
+              queryClient.invalidateQueries({ queryKey: ['mesas'] });
+              queryClient.invalidateQueries({ queryKey: ['pedidos_cocina'] });
+              cerrarDialog();
+            }}
+          />
 
           <div className="flex flex-col md:flex-row flex-1 overflow-hidden min-h-0">
             <div className="flex-1 flex flex-col overflow-hidden md:border-r">
@@ -1355,25 +1916,18 @@ function Mesero() {
                     className="pl-9 h-9"
                   />
                 </div>
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  <button
-                    onClick={() => setCategoriaFiltro('todas')}
-                    className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium ${categoriaFiltro === 'todas' ? 'bg-primary text-primario-texto' : 'bg-superficie border text-muted-foreground'}`}
-                  >
-                    Todas
-                  </button>
-                  {categorias.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => setCategoriaFiltro(c.id)}
-                      className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium ${categoriaFiltro === c.id ? 'bg-primary text-primario-texto' : 'bg-superficie border text-muted-foreground'}`}
-                    >
-                      {c.nombre}
-                    </button>
-                  ))}
-                </div>
+                <PestanasDeCategoria
+                  categorias={categorias}
+                  elegida={categoriaFiltro}
+                  alElegir={setCategoriaFiltro}
+                  tamanoDeTexto="text-xs"
+                />
               </div>
-              <div className="flex-1 overflow-y-auto p-3 pb-32 md:pb-3 grid grid-cols-2 gap-2 content-start">
+              <div
+                ref={rejillaRef}
+                data-rejilla-de-platillos=""
+                className="flex-1 overflow-y-auto p-3 pb-32 md:pb-3 grid grid-cols-2 gap-2 content-start"
+              >
                 {/* HOTFIX 6A.3: loading explícito antes de mostrar "Sin productos".
                     Antes en móvil con red lenta salía "Sin productos" falso. */}
                 {cargandoProductos ? (
@@ -1386,11 +1940,15 @@ function Mesero() {
                     {productosFiltrados.map((p) => {
                       const tieneOpc = productoTieneModificadores(p);
                       const colorize = config?.colorear_importes_monetarios !== false;
+                      const agotado = p?.agotado_hoy === true;
+                      const franja = franjaDeLaCategoria(coloresDeCategoria, p?.categoria_id);
                       return (
-                        <button
+                        <BotonQueAgrega
                           key={p.id}
-                          onClick={() => agregarAlCarrito(p)}
-                          className="p-3 rounded-xl border bg-superficie text-left hover:bg-muted/30 active:scale-95 transition-all relative"
+                          alAgregar={() => agregarAlCarrito(p)}
+                          aria-disabled={agotado}
+                          data-categoria-color={franja['data-categoria-color']}
+                          className={`p-3 rounded-xl border bg-superficie text-left hover:bg-muted/30 active:bg-muted/60 transition-all relative ${franja.className} ${agotado ? 'opacity-50' : ''}`}
                           style={{
                             boxShadow:
                               '0 1px 0 rgba(255,255,255,0.9) inset, 0 2px 4px rgba(0,0,0,0.06)',
@@ -1405,12 +1963,17 @@ function Mesero() {
                             </span>
                             <VariableBadge producto={p} />
                             {tieneOpc && (
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-primary/15 text-primary">
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-primary/5 text-primary">
                                 Opciones
                               </span>
                             )}
+                            {agotado && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-peligro/15 text-peligro">
+                                Agotado hoy
+                              </span>
+                            )}
                           </div>
-                        </button>
+                        </BotonQueAgrega>
                       );
                     })}
                     {productosFiltrados.length === 0 && productosArr.length > 0 && (
@@ -1432,15 +1995,11 @@ function Mesero() {
               {(detallesVenta || []).length > 0 && (
                 <div className="px-4 py-3 border-b bg-muted/20">
                   <p className="text-xs font-semibold text-muted-foreground mb-2">PEDIDO ACTUAL</p>
-                  <div className="space-y-1 max-h-32 overflow-y-auto">
-                    {(detallesVenta || []).map((d, i) => (
-                      <div key={d?.id || `det-d-${i}`} className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">
-                          {d?.producto_nombre || '—'} ×{d?.cantidad || 0}
-                        </span>
-                        <span className="font-medium">{formatCurrency(d?.subtotal || 0)}</span>
-                      </div>
-                    ))}
+                  <div className="max-h-56 overflow-y-auto">
+                    <LoEnviadoDeLaMesa
+                      renglones={detallesVenta || []}
+                      comandas={comandasDeLaCuenta}
+                    />
                   </div>
                   <p className="text-xs font-bold border-t pt-1 mt-1 text-right">
                     Total: {formatCurrency(totalActual || 0)}
@@ -1519,6 +2078,40 @@ function Mesero() {
                       Solicitar cuenta
                     </Button>
                   )}
+                {/* DP-22 · Hallazgo 35: la cuenta ya está pedida y la hoja se cerró; otra hoja, a un toque. */}
+                {hrefDeLaPrecuenta !== null && (
+                  <Button asChild variant="outline" className="w-full">
+                    <Link to={hrefDeLaPrecuenta}>
+                      <Printer className="w-4 h-4 mr-1" />
+                      Imprimir otra hoja de la precuenta
+                    </Link>
+                  </Button>
+                )}
+                {/* DP-15 · Cambiar de mesa, unir o dividir vivían sólo tecleando la dirección.
+                    DP-15.1 · Y el mesero, que es quien dice «nos pasamos a la terraza», lo tiene en SUS mesas. */}
+                {puedeCambiarDeMesaAqui && (
+                    // DP-21 · Bloque 10 (M24): «Cambiar de mesa» abre AQUÍ las mesas libres; ya no
+                    // saca del mapa. Unir y dividir siguen en «Mesa activa», con un enlace que dice
+                    // lo que hace y que sólo ve quien ahí puede hacerlo (la dirección).
+                    <>
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => setCambiandoDeMesa(true)}
+                      >
+                        <ArrowLeftRight className="w-4 h-4 mr-1" />
+                        Cambiar de mesa
+                      </Button>
+                      {puedeUnirODividir(miPuesto) && (
+                        // A15: un solo control. El `Button` con `asChild` se vuelve el enlace.
+                        <Button asChild variant="link" className="w-full">
+                          <Link to={`/restaurante/mesa-activa?mesa=${mesaActiva.id}`}>
+                            Unir o dividir la cuenta
+                          </Link>
+                        </Button>
+                      )}
+                    </>
+                  )}
               </div>
             </div>
           </div>
@@ -1530,6 +2123,7 @@ function Mesero() {
             totalCarrito={totalCarrito}
             totalActual={totalActual}
             detallesVenta={detallesVenta}
+            comandasDeLaCuenta={comandasDeLaCuenta}
             notaMesa={notaMesa}
             setNotaMesa={setNotaMesa}
             cambiarCantidad={cambiarCantidad}
@@ -1542,6 +2136,9 @@ function Mesero() {
             config={config}
             onUpdateNotas={actualizarNotasItem}
             onUpdateExclusiones={actualizarExclusionesItem}
+            puedeCambiarDeMesa={puedeCambiarDeMesaAqui}
+            alCambiarDeMesa={() => setCambiandoDeMesa(true)}
+            hrefDeLaPrecuenta={hrefDeLaPrecuenta}
           />
         </DialogContent>
       </Dialog>
@@ -1549,11 +2146,27 @@ function Mesero() {
       {/* === ALERTAS PERSONALES DEL MESERO === */}
       <AlertasMeseroDialog open={showAlertasMesero} onClose={() => setShowAlertasMesero(false)} />
 
+      {/* DP-14.1-4 — la lectura de opciones falló o venció: reintentar, sin bloquear lo demás */}
+      <OpcionesNoLeidasDialog
+        lectura={lecturaDeOpciones}
+        onCerrar={() => {
+          toqueDeOpcionesRef.current += 1;
+          setLecturaDeOpciones(null);
+        }}
+        onReintentar={() => {
+          const producto = lecturaDeOpciones?.producto;
+          setLecturaDeOpciones({ producto, estado: 'leyendo' });
+          void agregarAlCarrito(producto);
+        }}
+      />
+
       {/* === MODAL DE PERSONALIZACIÓN / MODIFICADORES === */}
       <SeleccionModificadoresDialog
+        key={turnoDePersonalizar}
         producto={productoParaPersonalizar}
+        precioBase={productoParaPersonalizar?._variablePendiente?.precio_total_linea}
         open={!!productoParaPersonalizar}
-        onClose={() => setProductoParaPersonalizar(null)}
+        onClose={cerrarPersonalizacion}
         onConfirm={confirmarPersonalizacion}
       />
 
@@ -1587,6 +2200,19 @@ function Mesero() {
         porcentajesSugeridos={getPorcentajesSugeridos(config)}
         onConfirm={finalizarPedirCuenta}
       />
+
+      {avisoDePendientes && (
+        <AvisoDePendientesDeLaCuenta
+          pendientes={avisoDePendientes.pendientes}
+          pidiendo={loading}
+          alRegresar={() => setAvisoDePendientes(null)}
+          alPedirDeTodosModos={() => {
+            const { propinaData } = avisoDePendientes;
+            setAvisoDePendientes(null);
+            finalizarPedirCuenta(propinaData, true);
+          }}
+        />
+      )}
 
       {/* === PRE-CUENTA TICKET DIALOG === */}
       <Dialog open={showPreCuenta} onOpenChange={setShowPreCuenta}>

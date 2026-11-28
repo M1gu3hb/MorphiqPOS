@@ -17,6 +17,11 @@ import { useState } from 'react';
 
 import { invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { PinDeSupervisor, type Autorizada } from '~/venta/PinDeSupervisor';
+
+import { nuncaPideElPin, pideElPinSiempre } from './ajustes-de-la-cuenta-por-rol.ts';
+import { pideElPinDelSupervisor } from './permiso-al-cancelar.ts';
+import { useRolDeLaSesion } from './rol-de-la-sesion.ts';
 import type { Vocabulario } from '@morphiqpos/domain/vocabulario';
 
 /**
@@ -112,6 +117,13 @@ export function AnularLineaDialog({
   const [nota, setNota] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** El servidor contestó que hace falta el PIN de un gerente. */
+  const [pidePin, setPidePin] = useState(false);
+  const [autorizada, setAutorizada] = useState<Autorizada | null>(null);
+  // DP-24 · La caja quita lo ya enviado SIEMPRE con el PIN de un gerente (se pide de entrada); la
+  // gerencia, nunca. El servidor es quien decide: esto sólo evita un rechazo seguro.
+  const rol = useRolDeLaSesion();
+  const necesitaPin = !nuncaPideElPin(rol) && (pidePin || pideElPinSiempre(rol));
 
   async function anular(): Promise<void> {
     if (motivo === null) return;
@@ -123,10 +135,15 @@ export function AnularLineaDialog({
         lineaId,
         motivo,
         ...(nota.trim() === '' ? {} : { nota: nota.trim() }),
+        ...(autorizada === null ? {} : { autorizacion: autorizada.token }),
       });
       onAnulada();
       onCerrar();
     } catch (fallo) {
+      if (pideElPinDelSupervisor(fallo)) {
+        setPidePin(true);
+        setAutorizada(null);
+      }
       setError(
         fallo instanceof Error ? fallo.message : `No se pudo quitar ${voc.enFrase('linea_orden')}.`,
       );
@@ -220,10 +237,31 @@ export function AnularLineaDialog({
         </div>
 
         {/* Qué pasó y, sobre todo, qué NO pasó: el platillo sigue cobrándose. */}
-        {error !== null && (
+        {error !== null && !(necesitaPin && autorizada === null) && (
           <Aviso tono="peligro" titulo={error}>
             {estePlatillo} sigue en {voc.enFrase('orden')}: no se quitó nada.
           </Aviso>
+        )}
+
+        {/* DP-24 · La caja: el PIN de un gerente, administrador o dueño, para ESTA cuenta. */}
+        {!necesitaPin ? null : autorizada === null ? (
+          <div className="flex flex-col gap-(--espacio-2)">
+            <Aviso tono="atencion" titulo={error ?? 'Hace falta el PIN de un gerente o del dueño.'}>
+              Quitar lo que ya se mandó a {voc.enFrase('preparacion')} lo autoriza un gerente,
+              administrador o dueño con su PIN.
+            </Aviso>
+            <PinDeSupervisor
+              ordenId={ordenId}
+              para="cancelacion"
+              idDelCampo="anular-linea-pin"
+              alAutorizar={(nueva) => {
+                setAutorizada(nueva);
+                setError(null);
+              }}
+            />
+          </div>
+        ) : (
+          <Aviso tono="exito" titulo={`Autorizó ${autorizada.nombre}.`} />
         )}
 
         {/* En tableta, Cancelar a su ancho y Quitar estirado hasta la esquina
@@ -240,7 +278,7 @@ export function AnularLineaDialog({
             variant="destructive"
             size="lg"
             cargando={enviando}
-            disabled={motivo === null || enviando}
+            disabled={motivo === null || enviando || (necesitaPin && autorizada === null)}
             onClick={() => {
               void anular();
             }}

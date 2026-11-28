@@ -29,6 +29,17 @@ export {
   entradaGuardarModificadores,
   type ResultadoGuardarModificadores,
 } from './modificadores-guardar.ts';
+export {
+  asignarGruposAlProducto,
+  entradaAsignarGrupos,
+  entradaGuardarGrupo,
+  guardarGrupoDeOpciones,
+} from './grupos-de-opciones.ts';
+export {
+  gruposDeOpciones,
+  type GrupoDeLaBiblioteca,
+  type OpcionDeLaBiblioteca,
+} from './grupos-de-opciones-lectura.ts';
 
 export { altaRapida, entradaAltaRapida, type ResultadoAltaRapida } from './alta-rapida.ts';
 
@@ -38,3 +49,28 @@ export {
   type ProductoSinLitros,
   type ResultadoFiscalMasivo,
 } from './fiscal-masivo.ts';
+
+export {
+  entradaMarcarAgotado,
+  marcarAgotado,
+  QUIEN_MARCA_AGOTADO,
+  type ResultadoMarcarAgotado,
+} from './agotado.ts';
+
+export {
+  entradaMostrarEnMenu,
+  entradaOrdenarCategorias,
+  entradaOrdenarProductos,
+  mostrarProductoEnElMenu,
+  ordenarCategoriasDelMenu,
+  ordenarProductosDeLaCategoria,
+  type ResultadoOrden,
+} from './orden-del-menu.ts';
+export {
+  entradaGuardarCategoria,
+  entradaMoverACategoria,
+  entradaUnirCategorias,
+  guardarCategoriaDelMenu,
+  moverProductosACategoria,
+  unirCategoriasDelMenu,
+} from './categorias-del-menu.ts';

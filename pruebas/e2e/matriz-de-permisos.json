@@ -169,9 +169,37 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/caja/cajas-simultaneas",
+      "comando": "caja.cajas_simultaneas",
+      "escribe": false,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/cajon-por-cobro",
+      "comando": "caja.cajon_por_cobro",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/caja/cajon",
       "comando": "caja.abrir_cajon",
       "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/cancelaciones-del-corte",
+      "comando": "caja.cancelaciones_del_corte",
+      "escribe": false,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/cancelaciones-registradas",
+      "comando": "caja.cancelaciones_registradas",
+      "escribe": false,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
@@ -186,6 +214,13 @@
       "ruta": "/api/caja/corte-turno",
       "comando": "caja.corte_turno",
       "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/descuentos-del-corte",
+      "comando": "caja.descuentos_del_corte",
+      "escribe": false,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
@@ -218,6 +253,41 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/caja/fijar-ajustes-del-corte",
+      "comando": "caja.fijar_ajustes_del_corte",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/fijar-cajas-simultaneas",
+      "comando": "caja.fijar_cajas_simultaneas",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/fijar-copias-de-impresion",
+      "comando": "caja.fijar_copias_de_impresion",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/fijar-papel-a-tu-gusto",
+      "comando": "caja.fijar_papel_a_tu_gusto",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/fijar-umbral-de-retiro",
+      "comando": "caja.fijar_umbral_de_retiro",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/caja/hoja-del-corte",
       "comando": "caja.hoja_del_corte",
       "escribe": false,
@@ -232,6 +302,27 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/caja/nombrar-cajas",
+      "comando": "caja.nombrar_cajas",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/nombrar-terminal",
+      "comando": "caja.nombrar_terminal",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/caja/terminales",
+      "comando": "caja.terminales",
+      "escribe": false,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/caja/traer",
       "comando": "caja.traer",
       "escribe": true,
@@ -239,11 +330,20 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/catalogo/alta-rapida",
       "comando": "catalogo.alta_rapida",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["tienda"]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/caja/ventas-del-dia",
+      "comando": "caja.ventas_del_dia",
+      "escribe": false,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/catalogo/archivar",
@@ -253,6 +353,7 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/catalogo/atributo",
       "comando": "catalogo.declarar_atributo",
       "escribe": true,
@@ -278,6 +379,13 @@
       "comando": "catalogo.calibrar_peso",
       "escribe": true,
       "roles": ["administrador", "almacen", "dueno", "gerente"],
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/catalogo/asignar-grupos-de-opciones",
+      "comando": "catalogo.asignar_grupos_de_opciones",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
@@ -309,6 +417,7 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/catalogo/foto-mostrador",
       "comando": "catalogo.foto_mostrador",
       "escribe": true,
@@ -321,6 +430,35 @@
       "escribe": true,
       "roles": ["administrador", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/catalogo/grupos-de-opciones",
+      "comando": "catalogo.grupos_de_opciones",
+      "escribe": false,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/catalogo/guardar-categoria",
+      "comando": "catalogo.guardar_categoria",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/catalogo/guardar-grupo-de-opciones",
+      "comando": "catalogo.guardar_grupo_de_opciones",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/catalogo/marcar-agotado",
+      "comando": "catalogo.marcar_agotado",
+      "escribe": true,
+      "roles": ["administrador", "cocina", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/catalogo/modificador",
@@ -337,6 +475,7 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/catalogo/presentacion",
       "comando": "catalogo.crear_presentacion",
       "escribe": true,
@@ -369,6 +508,41 @@
       "comando": "agenda.por_volver",
       "escribe": false,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/catalogo/mostrar-en-menu",
+      "comando": "catalogo.mostrar_en_menu",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/catalogo/mover-a-categoria",
+      "comando": "catalogo.mover_a_categoria",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/catalogo/ordenar-categorias",
+      "comando": "catalogo.ordenar_categorias",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/catalogo/ordenar-productos",
+      "comando": "catalogo.ordenar_productos",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/catalogo/unir-categorias",
+      "comando": "catalogo.unir_categorias",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
@@ -431,14 +605,14 @@
       "ruta": "/api/compras/plantilla",
       "comando": "compras.guardar_plantilla",
       "escribe": true,
-      "roles": ["administrador", "dueno", "gerente"],
+      "roles": ["administrador", "almacen", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
       "ruta": "/api/compras/plantilla/usar",
       "comando": "compras.usar_plantilla",
       "escribe": true,
-      "roles": ["administrador", "dueno", "gerente"],
+      "roles": ["administrador", "almacen", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
@@ -452,7 +626,28 @@
       "ruta": "/api/compras/registrar",
       "comando": "compras.registrar",
       "escribe": true,
-      "roles": ["administrador", "dueno", "gerente"],
+      "roles": ["administrador", "almacen", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/configuracion/fijar-candado-de-mando",
+      "comando": "configuracion.fijar_candado_de_mando",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/configuracion/fijar-folios",
+      "comando": "configuracion.fijar_folios",
+      "escribe": true,
+      "roles": ["dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/configuracion/fijar-impuesto",
+      "comando": "configuracion.fijar_impuesto",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
@@ -477,6 +672,20 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/configuracion/permitir-descuentos",
+      "comando": "configuracion.permitir_descuentos",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/configuracion/quien-elige-la-propina",
+      "comando": "configuracion.fijar_quien_elige_la_propina",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/configuracion/vocabulario-restablecer",
       "comando": "configuracion.restablecer_termino",
       "escribe": true,
@@ -491,6 +700,7 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/cotizacion/aprobar",
       "comando": "cotizacion.registrar_aprobacion",
       "escribe": true,
@@ -712,6 +922,20 @@
       "comando": "credito.emitir_documento",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/gastos/cajon-para-pagar",
+      "comando": "gastos.cajon_para_pagar",
+      "escribe": false,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/gastos/pagos-de-la-caja",
+      "comando": "gastos.pagos_de_la_caja",
+      "escribe": false,
+      "roles": ["administrador", "dueno", "gerente"],
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
@@ -736,6 +960,7 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/inventario/ajustar-conteo",
       "comando": "inventario.ajustar_conteo",
       "escribe": true,
@@ -775,6 +1000,13 @@
       "comando": "inventario.registrar_caducidad",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/identidad/pines-visibles",
+      "comando": "identidad.pines_visibles",
+      "escribe": false,
+      "roles": ["dueno"],
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
@@ -785,6 +1017,7 @@
       "paquetes": ["restaurante"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/inventario/conteo/abrir",
       "comando": "inventario.abrir_conteo",
       "escribe": true,
@@ -851,6 +1084,12 @@
       "ruta": "/api/inventario/guardar-zona",
       "comando": "inventario.guardar_zona",
       "escribe": true,
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/inventario/insumos-bajos",
+      "comando": "inventario.insumos_bajos",
+      "escribe": false,
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "roles": ["administrador", "almacen", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
@@ -1023,11 +1262,20 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/profesionales",
       "comando": "profesionales.lista",
       "escribe": false,
       "roles": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/propinas/del-rango",
+      "comando": "propinas.del_rango",
+      "escribe": false,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/propinas/entregar",
@@ -1047,7 +1295,7 @@
       "ruta": "/api/propinas/liquidar",
       "comando": "propinas.liquidar",
       "escribe": true,
-      "roles": ["administrador", "dueno", "gerente"],
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["restaurante"]
     },
     {
@@ -1065,6 +1313,7 @@
       "paquetes": ["restaurante"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/propinas/recibir-directa",
       "comando": "propina.recibir_directa",
       "escribe": true,
@@ -1133,6 +1382,28 @@
       "escribe": false,
       "roles": ["administrador", "dueno", "gerente"],
       "paquetes": ["tienda"]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/registros/lo-mas-vendido",
+      "comando": "registros.lo_mas_vendido",
+      "escribe": false,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/registros/resumen",
+      "comando": "registros.resumen",
+      "escribe": false,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/reportes/auditoria-reciente",
+      "comando": "reportes.auditoria_reciente",
+      "escribe": false,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/restaurante/abrir-mesa",
@@ -1142,8 +1413,29 @@
       "paquetes": ["restaurante"]
     },
     {
+      "ruta": "/api/restaurante/agregar-a-la-union",
+      "comando": "restaurante.agregar_a_la_union",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"]
+    },
+    {
+      "ruta": "/api/restaurante/agregar-en-caja",
+      "comando": "restaurante.agregar_en_caja",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+    },
+    {
       "ruta": "/api/restaurante/anular-linea",
       "comando": "restaurante.anular_linea",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+    },
+    {
+      "ruta": "/api/restaurante/armar-para-llevar",
+      "comando": "restaurante.armar_para_llevar",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["restaurante"]
@@ -1163,6 +1455,13 @@
       "paquetes": ["restaurante"]
     },
     {
+      "ruta": "/api/restaurante/avisos-de-listo",
+      "comando": "restaurante.avisos_de_listo",
+      "escribe": false,
+      "roles": ["mesero"],
+      "paquetes": ["restaurante"]
+    },
+    {
       "ruta": "/api/restaurante/cambiar-mesa",
       "comando": "restaurante.cambiar_mesa",
       "escribe": true,
@@ -1177,10 +1476,45 @@
       "paquetes": ["restaurante"]
     },
     {
+      "ruta": "/api/restaurante/carrito-cambiar",
+      "comando": "restaurante.carrito_cambiar",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"]
+    },
+    {
+      "ruta": "/api/restaurante/carrito-enviar",
+      "comando": "restaurante.carrito_enviar",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"]
+    },
+    {
+      "ruta": "/api/restaurante/carrito-quitar",
+      "comando": "restaurante.carrito_quitar",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"]
+    },
+    {
+      "ruta": "/api/restaurante/carrito-vaciar",
+      "comando": "restaurante.carrito_vaciar",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"]
+    },
+    {
       "ruta": "/api/restaurante/crear-estacion",
       "comando": "restaurante.crear_estacion",
       "escribe": true,
       "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+    },
+    {
+      "ruta": "/api/restaurante/descartar-para-llevar",
+      "comando": "restaurante.descartar_para_llevar",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["restaurante"]
     },
     {
@@ -1193,6 +1527,13 @@
     {
       "ruta": "/api/restaurante/dividir-cuenta",
       "comando": "restaurante.dividir_cuenta",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+    },
+    {
+      "ruta": "/api/restaurante/entregar-para-llevar",
+      "comando": "restaurante.entregar_para_llevar",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["restaurante"]
@@ -1233,6 +1574,13 @@
       "paquetes": ["restaurante"]
     },
     {
+      "ruta": "/api/restaurante/fijar-zona-activa",
+      "comando": "restaurante.fijar_zona_activa",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+    },
+    {
       "ruta": "/api/restaurante/imprimir-precuenta",
       "comando": "restaurante.imprimir_precuenta",
       "escribe": true,
@@ -1268,10 +1616,31 @@
       "paquetes": ["restaurante"]
     },
     {
+      "ruta": "/api/restaurante/mover-platillos",
+      "comando": "restaurante.mover_platillos",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "cocina", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"]
+    },
+    {
+      "ruta": "/api/restaurante/para-llevar-del-dia",
+      "comando": "restaurante.para_llevar_del_dia",
+      "escribe": false,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+    },
+    {
       "ruta": "/api/restaurante/relevar",
       "comando": "restaurante.relevar_responsable",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+    },
+    {
+      "ruta": "/api/restaurante/repartir-mesas",
+      "comando": "restaurante.repartir_mesas",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
       "paquetes": ["restaurante"]
     },
     {
@@ -1331,6 +1700,7 @@
       "paquetes": ["restaurante"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/servicio/trabajo",
       "comando": "venta.registrar_servicio",
       "escribe": true,
@@ -1362,6 +1732,12 @@
       "ruta": "/api/turno/presencia/ajustar",
       "comando": "cafeteria.ajustar_presencia",
       "escribe": true,
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/tablero/serie",
+      "comando": "tablero.serie",
+      "escribe": false,
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "roles": ["administrador", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
@@ -1373,6 +1749,7 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/venta/autorizar-descuento",
       "comando": "venta.autorizar_descuento",
       "escribe": true,
@@ -1387,6 +1764,16 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+      "ruta": "/api/venta/autorizar-descuento",
+      "comando": "venta.autorizar_descuento",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+=======
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "ruta": "/api/venta/cambiar-cantidad",
       "comando": "venta.cambiar_cantidad",
       "escribe": true,
@@ -1429,6 +1816,13 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/venta/descuento-autorizado",
+      "comando": "venta.descuento_autorizado",
+      "escribe": false,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/venta/devolver-venta",
       "comando": "venta.devolver_venta",
       "escribe": true,
@@ -1457,6 +1851,7 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/venta/lista-trabajo/cerrar",
       "comando": "lista_trabajo.cerrar",
       "escribe": true,
@@ -1518,6 +1913,14 @@
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/venta/fijar-propina",
+      "comando": "cuenta.fijar_propina",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/venta/para-devolver",
@@ -1534,6 +1937,7 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/venta/redondeo",
       "comando": "venta.registrar_redondeo",
       "escribe": true,
@@ -1564,6 +1968,11 @@
     {
       "ruta": "/api/venta/suspender",
       "comando": "venta.suspender",
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/venta/registrar-impresion",
+      "comando": "venta.registrar_impresion",
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
@@ -1581,12 +1990,25 @@
       "escribe": false,
       "roles": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/venta/topes-de-los-puestos",
+      "comando": "venta.topes_de_los_puestos",
+      "escribe": false,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     }
   ],
   "excluidas": [
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/anticipos/[id]/aplicar",
       "razon": "lleva un segmento dinámico en la dirección"
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/[...ruta]",
+      "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/archivos/[...ruta]",
@@ -1719,6 +2141,10 @@
       "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
     },
     {
+      "ruta": "/api/identidad/ver-pin",
+      "razon": "no sirve UN comando por la tubería estándar: valida o encadena antes del comando"
+    },
+    {
       "ruta": "/api/inventario/ajustar",
       "razon": "no sirve UN comando por la tubería estándar: valida o encadena antes del comando"
     },
@@ -1787,6 +2213,7 @@
       "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/presentacion/modo",
       "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
     },
@@ -1806,6 +2233,25 @@
     {
       "ruta": "/api/profesionales/[id]/mi-dia",
       "razon": "lleva un segmento dinámico en la dirección"
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+      "ruta": "/api/pruebas/resetear",
+      "razon": "no sirve UN comando por la tubería estándar: valida o encadena antes del comando"
+=======
+      "ruta": "/api/proveedor/entrar",
+      "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
+    },
+    {
+      "ruta": "/api/proveedor/estado",
+      "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
+    },
+    {
+      "ruta": "/api/proveedor/salir",
+      "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
+    },
+    {
+      "ruta": "/api/pruebas/resetear",
+      "razon": "no sirve UN comando por la tubería estándar: valida o encadena antes del comando"
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/publico/archivo/[...ruta]",
@@ -1833,6 +2279,10 @@
     },
     {
       "ruta": "/api/publico/qr/[token]/carrito/enviar",
+      "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
+    },
+    {
+      "ruta": "/api/publico/qr/[token]/carrito/llamar",
       "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
     },
     {
@@ -1877,10 +2327,15 @@
       "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
     },
     {
+      "ruta": "/api/restaurante/carrito-de-la-mesa",
+      "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
+    },
+    {
       "ruta": "/api/restaurante/conectar-telefono-de-cocina",
       "razon": "no sirve UN comando por la tubería estándar: valida o encadena antes del comando"
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/venta/cobrar-mostrador",
       "razon": "no sirve UN comando por la tubería estándar: valida o encadena antes del comando"
     },
@@ -1891,6 +2346,15 @@
     {
       "ruta": "/api/venta/suspender-mostrador",
       "razon": "no sirve UN comando por la tubería estándar: valida o encadena antes del comando"
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/restaurante/opciones-de-los-platillos",
+      "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
+    },
+    {
+      "ruta": "/api/restaurante/qr-de-la-mesa",
+      "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     }
   ]
 }

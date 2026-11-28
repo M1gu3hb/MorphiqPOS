@@ -392,7 +392,7 @@ comprobarMutacion({
   variable: 'MORPHIQPOS_SESSION_RESOLVER_SOURCE_PATH',
   prueba: PRUEBA_RESOLVER_SESION,
   transformar: (codigo) =>
-    codigo.replace('await repoSesion.sesionActiva', 'await repoSesion.sesionOmitida'),
+    codigo.replace('await repoSesion.vencimientoDeLaSesion', 'await repoSesion.sesionOmitida'),
 });
 comprobarMutacion({
   nombre: 'sesión no persistida al entrar',
@@ -543,15 +543,15 @@ comprobarMutacion({
     ),
 });
 comprobarMutacion({
-  nombre: 'caja devuelta a escritura directa de sincronización',
+  nombre: 'caja devuelta a encolar la sincronización',
   origen: PAGINA_CAJA,
   archivoTemporal: 'Caja.jsx',
   variable: 'MORPHIQPOS_CAJA_LEGACY_SOURCE_PATH',
   prueba: PRUEBA_SINCRONIZACION_CAJA,
   transformar: (codigo) =>
     codigo.replace(
-      "api.comandos.ejecutar('/api/caja/encolar-sincronizacion', { corteId })",
-      "api.entidades.IntegrationSyncLog.create({ record_type: 'cash_cut', record_id: corteId })",
+      "      invalidarCajaQueries();\n      queryClient.invalidateQueries({ queryKey: ['ventas_pagadas_caja'] });",
+      "      await api.comandos.ejecutar('/api/caja/encolar-sincronizacion', { corteId });\n      invalidarCajaQueries();\n      queryClient.invalidateQueries({ queryKey: ['ventas_pagadas_caja'] });",
     ),
 });
 comprobarMutacion({
@@ -562,8 +562,8 @@ comprobarMutacion({
   prueba: PRUEBA_AUTORIZACION_PUENTE,
   transformar: (codigo) =>
     codigo.replace(
-      "    costo_unitario_snapshot: {\n      rolesLectura: [...VE_COSTOS_DE_INSUMO],\n      columna: 'costo_unitario_centavos',",
-      "    costo_unitario_snapshot: {\n      columna: 'costo_unitario_centavos',",
+      "    costo_unitario_snapshot: {\n      rolesLectura: [...VE_COSTOS_DE_INSUMO],\n      columna: 'costo_exacto_dmc',",
+      "    costo_unitario_snapshot: {\n      columna: 'costo_exacto_dmc',",
     ),
 });
 comprobarMutacion({

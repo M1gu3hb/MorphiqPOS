@@ -1,4 +1,7 @@
+import { LARGO_MINIMO_DEL_MOTIVO_DE_RETIRO } from '@morphiqpos/contracts';
 import { z } from 'zod';
+
+import { entradaOpciones } from '../restaurante/esquemas.ts';
 
 /**
  * Las entradas de los comandos de venta.
@@ -49,6 +52,11 @@ export const entradaAgregarLinea = z.object({
    * y descuenta `factor × cantidad` en unidad base. El precio lo pone el servidor.
    */
   presentacionId: z.uuid().optional(),
+  /**
+   * DP-14.6-3 · Lo que se eligió de cada grupo de opciones del platillo (/pos las pide como el
+   * mesero). Un platillo con un grupo obligatorio sin elegir se rechaza (`OPCION_OBLIGATORIA`).
+   */
+  opciones: entradaOpciones.optional(),
 });
 
 /** Quitar TODAS las líneas de un borrador: lo que dejó un cobro que no se completó. */
@@ -85,9 +93,19 @@ export const entradaPago = z.object({
   referencia: z.string().max(60).optional(),
 });
 
+/**
+ * Cuántos renglones de pago admite un cobro (DP-24).
+ *
+ * Eran cinco, de cuando un pago mixto era efectivo, tarjeta y transferencia. La tarjeta de cobro nueva
+ * deja repartir la cuenta entre VARIAS tarjetas (una mesa grande, cada quien la suya) y combinarlas
+ * con efectivo y transferencia: cada tarjeta es su renglón, para que el corte y Registros las enseñen
+ * por separado. Doce cubre diez tarjetas más efectivo y transferencia, y sigue siendo una cota.
+ */
+export const MAXIMO_DE_PAGOS = 12;
+
 export const entradaCobrarOrden = z.object({
   ordenId: z.uuid(),
-  pagos: z.array(entradaPago).min(1).max(5),
+  pagos: z.array(entradaPago).min(1).max(MAXIMO_DE_PAGOS),
   /**
    * Lo que la pantalla creía que era el total, en centavos.
    *
@@ -147,6 +165,11 @@ export const entradaAbrirCaja = z
     fondoMonedasCentavos: centavosNoNegativos.optional(),
     fondoChicosCentavos: centavosNoNegativos.optional(),
     fondoGrandesCentavos: centavosNoNegativos.optional(),
+    /**
+     * DP-21 · En qué lugar de caja se abre (1, 2…), cuando hay varios libres y la persona eligió.
+     * Sin él, el servidor toma el primero libre. El cupo de la base va de 1 a 4.
+     */
+    lugar: z.number().int().min(1).max(4).optional(),
   })
   .refine(
     (v) =>
@@ -176,19 +199,38 @@ export const entradaAbrirCaja = z
       fondoMonedasCentavos: desglose ? monedas : (v.fondoInicialCentavos ?? 0),
       fondoChicosCentavos: chicos,
       fondoGrandesCentavos: grandes,
+      // DP-21 · El lugar de caja pedido, si lo hubo: sin él, el servidor toma el primero libre.
+      ...(v.lugar === undefined ? {} : { lugar: v.lugar }),
     };
   });
 
-export const entradaMovimientoCaja = z.object({
-  tipo: z.enum(['gasto', 'retiro', 'deposito', 'ajuste']),
-  /**
-   * Puede ser NEGATIVO: un ajuste a la baja lo es. Lo que se acota es su valor
-   * absoluto, en los dos sentidos — un retiro de mil millones y un ajuste de
-   * menos mil millones son el mismo error de tecleo.
-   */
-  montoCentavos: z.number().int().min(-TOPE_DE_IMPORTE_CENTAVOS).max(TOPE_DE_IMPORTE_CENTAVOS),
-  motivo: z.string().min(3).max(200),
-});
+export const entradaMovimientoCaja = z
+  .object({
+    tipo: z.enum(['gasto', 'retiro', 'deposito', 'ajuste']),
+    /**
+     * Puede ser NEGATIVO: un ajuste a la baja lo es. Lo que se acota es su valor
+     * absoluto, en los dos sentidos — un retiro de mil millones y un ajuste de
+     * menos mil millones son el mismo error de tecleo.
+     */
+    montoCentavos: z.number().int().min(-TOPE_DE_IMPORTE_CENTAVOS).max(TOPE_DE_IMPORTE_CENTAVOS),
+    /**
+     * Recortado ANTES de medirlo: «   » no es un motivo, y un ajuste sin motivo es justo lo que no
+     * debe existir (cambia lo que el corte espera sin que haya pasado dinero).
+     */
+    motivo: z.string().trim().min(3).max(200),
+  })
+  .superRefine((v, ctx) => {
+    // El retiro es la salida de dinero que más fácil esconde un faltante: «gas» o «.» no dicen a dónde
+    // fue. Cinco letras ya piden «hielo» o «al banco»: no es un ensayo, es lo mínimo para que el corte
+    // tenga una frase que leer.
+    if (v.tipo === 'retiro' && v.motivo.length < LARGO_MINIMO_DEL_MOTIVO_DE_RETIRO) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['motivo'],
+        message: `Escribe a dónde va ese dinero: al menos ${String(LARGO_MINIMO_DEL_MOTIVO_DE_RETIRO)} letras.`,
+      });
+    }
+  });
 
 export const entradaCerrarCaja = z.object({
   efectivoContadoCentavos: centavosNoNegativos,

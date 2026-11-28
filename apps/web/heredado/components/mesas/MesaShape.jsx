@@ -4,6 +4,8 @@ import { MESA_STATUS_CONFIG, TAMANOS_MESA } from '@/lib/constants';
 import { MESA_STATUS_DARK } from '@/lib/darkPalettes';
 import { useIsDark } from '@/lib/ThemeContext';
 import { Users } from 'lucide-react';
+import { TiempoDeLaMesa } from '~/restaurante/TiempoDeLaMesa';
+import { NubesDeLaMesa } from '~/restaurante/NubesDeLaMesa';
 
 export default function MesaShape({
   mesa,
@@ -16,6 +18,11 @@ export default function MesaShape({
   responsableNombre = '',
   // DP-9.2: los globos de solicitud de esta mesa, si tiene. Los arma la pantalla.
   globos = null,
+  // DP-12.3: la principal de una unión se pinta FUNDIDA con sus absorbidas: la caja del grupo
+  // (`cajaDeLaUnion`: cápsula, rectángulo o cuadrado) en vez de la suya.
+  caja = null,
+  // DP-24 · Las nubecitas por estación de lo que ya salió: «Cantina ✓», «Cocina 2 de 4».
+  nubes = [],
 }) {
   const isDark = useIsDark();
   const lightCfg = MESA_STATUS_CONFIG[mesa.estado] || MESA_STATUS_CONFIG.libre;
@@ -25,10 +32,18 @@ export default function MesaShape({
   const cfg = isDark ? { ...lightCfg, ...darkOverride } : lightCfg;
   const forma = mesa.forma || 'redonda';
   const tamano = mesa.tamano || 'mediana';
-  const dim = TAMANOS_MESA[tamano]?.[forma] || { w: 80, h: 80 };
+  const dim = caja
+    ? { w: caja.ancho, h: caja.alto }
+    : TAMANOS_MESA[tamano]?.[forma] || { w: 80, h: 80 };
 
   const isRound = forma === 'redonda';
-  const borderRadius = isRound ? '50%' : forma === 'cuadrada' ? '12px' : '14px';
+  const borderRadius = caja
+    ? `${caja.radio}px`
+    : isRound
+      ? '50%'
+      : forma === 'cuadrada'
+        ? '12px'
+        : '14px';
   const borderColor = cfg.stroke;
   const borderWidth = '2.5px';
 
@@ -51,34 +66,60 @@ export default function MesaShape({
     ? `linear-gradient(135deg, ${shade(cfg.fill, 6)} 0%, ${cfg.fill} 100%)`
     : `linear-gradient(135deg, ${cfg.fill} 0%, ${shade(cfg.fill, -8)} 100%)`;
 
+  // A15 (simulador de jornada): en tableta y escritorio la mesa del mapa era un `div` con clic: ni
+  // Tab, ni Enter, ni nombre para el lector de pantalla. Con clic es un BOTÓN (rol, foco, Enter y
+  // Espacio) y su nombre sale de lo que pinta —«12 Esperando entrega Carlos · 4 pers.»—, igual que
+  // el botón de la rejilla del teléfono (`MesaGridMobile`). Los emojis ya son `aria-hidden`.
+  const esBoton = typeof onClick === 'function';
+  const alTeclear = (e) => {
+    // Sólo la tecla que llega a la mesa misma; nada de lo que se teclee dentro se la roba.
+    if (e.target !== e.currentTarget) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    onClick(e);
+  };
+
   return (
+    // La caja de afuera pone la mesa en el plano y lleva los globos de solicitud: son botones, y un
+    // botón no puede llevar otro adentro, así que cuelgan de ella y no de la mesa.
     <div
-      onClick={onClick}
+      // DP-12.2: el mapa reconoce la mesa mantenida presionada (`usePulsacionLarga`).
+      data-mesa-id={mesa.id}
       draggable={draggable}
       onDragStart={onDragStart}
-      className={`${inline ? 'relative' : 'absolute'} cursor-pointer transition-transform hover:scale-105 active:scale-95 select-none`}
+      className={`${inline ? 'relative' : 'absolute'} cursor-pointer transition-transform hover:scale-105 active:scale-95 select-none [-webkit-touch-callout:none]`}
       style={{
         ...(inline ? {} : { left: mesa.posicion_x ?? 100, top: mesa.posicion_y ?? 100 }),
         width: dim.w,
         height: dim.h,
-        background: bgGradient,
-        border: `${borderWidth} solid ${borderColor}`,
-        borderRadius,
-        boxShadow: finalShadow,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-        color: cfg.text,
-        // Reflejo premium sutil arriba (más visible en light, sutil en dark)
-        backgroundImage:
-          bgGradient +
-          (isDark
-            ? ', linear-gradient(to bottom, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 30%)'
-            : ', linear-gradient(to bottom, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 30%)'),
       }}
     >
       {globos}
+      <NubesDeLaMesa nubes={nubes} forma="plano" />
+      <div
+        {...(esBoton ? { role: 'button', tabIndex: 0, onClick, onKeyDown: alTeclear } : {})}
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '100%',
+          background: bgGradient,
+          border: `${borderWidth} solid ${borderColor}`,
+          borderRadius,
+          boxShadow: finalShadow,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          color: cfg.text,
+          // Reflejo premium sutil arriba (más visible en light, sutil en dark)
+          backgroundImage:
+            bgGradient +
+            (isDark
+              ? ', linear-gradient(to bottom, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 30%)'
+              : ', linear-gradient(to bottom, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 30%)'),
+        }}
+      >
       {responsableColor && (
         // Punto del color del mesero — más grande y notorio que antes
         // para que la asignación se vea de un vistazo incluso de lejos.
@@ -161,13 +202,15 @@ export default function MesaShape({
 
         // CASO 1 — Hay mesero asignado → badge fusionado
         if (responsableNombre) {
-          const nombreCorto = small
+          // DP-21 · Bloque 16: «Dueña de prueba · 2 pers.» no cabe en 72 px: debajo de 100 px, nombre de pila y sólo el número.
+          const apretada = dim.w < 100;
+          const nombreCorto = apretada
             ? responsableNombre.replace(/^(Mesero:|Atiende:)\s*/i, '').split(' ')[0] ||
               responsableNombre
             : responsableNombre.replace(/^(Mesero:|Atiende:)\s*/i, '');
           // Sufijo de personas: en mesas chicas solo el número, en grandes "4 pers."
           const sufijo =
-            personasValor > 0 ? (small ? ` · ${personasValor}` : ` · ${personasValor} pers.`) : '';
+            personasValor > 0 ? (apretada ? ` · ${personasValor}` : ` · ${personasValor} pers.`) : '';
           return (
             <span
               className="font-bold mt-1 px-2 py-0.5 rounded-full truncate"
@@ -200,6 +243,9 @@ export default function MesaShape({
           </span>
         );
       })()}
+      {/* DP-D177: cuánto lleva abierta la cuenta, colgando bajo el borde de la mesa. */}
+      <TiempoDeLaMesa mesa={mesa} forma="plano" />
+      </div>
     </div>
   );
 }

@@ -38,7 +38,23 @@ export function getPorcentajesSugeridos(config) {
     .split(',')
     .map((s) => Number(s.trim()))
     .filter((n) => Number.isFinite(n) && n > 0 && n <= 100);
-  return list.length > 0 ? list : [5, 10, 15, 20];
+  // Hasta 6, como promete la Configuración: lo que sobre no se pinta.
+  return list.length > 0 ? list.slice(0, 6) : [5, 10, 15, 20];
+}
+
+/**
+ * La propina por porcentaje de un importe, en pesos, AL CENTAVO EXACTO (DP-22, Fase D).
+ *
+ * Se calcula en centavos enteros y se redondea una sola vez, con el medio centavo hacia arriba, igual
+ * que el servidor (`aplicarPorcentaje`). Antes cada pantalla hacía `Math.round(pesos * (pct / 100) * 100)
+ * / 100` en punto flotante, y $28,771.50 al 15 % (4,315.725) daba $4,315.72 en vez de $4,315.73: un
+ * centavo de menos en el diálogo de la Caja y en el portal.
+ */
+export function propinaPorPorcentaje(importePesos, porcentaje) {
+  const base = aCentavos(importePesos);
+  const pct = Number(porcentaje);
+  if (!Number.isFinite(base) || !Number.isFinite(pct) || base <= 0 || pct <= 0) return 0;
+  return aPesos(Math.round((base * pct) / 100));
 }
 
 /**
@@ -55,6 +71,30 @@ export function propinaDerivada(venta) {
   const porcentaje = Number(venta?.propina_porcentaje) || 0;
   if (porcentaje <= 0) return 0;
   return aPesos(Math.round((aCentavos(venta?.total) * porcentaje) / 100));
+}
+
+/**
+ * DP-14 ronda 2 (QA2-A3) · Al releer la cuenta del cobro (tras aplicar o reemplazar un descuento), la
+ * propina que el cajero ya ELIGIÓ en la caja se conserva: el porcentaje, sobre el total nuevo; un
+ * monto a mano o «sin propina», tal cual. El servidor no la guarda hasta cobrar, así que la cuenta
+ * releída la trae otra vez «pendiente» y el cobro la volvía a pedir. Sin elegirla en la caja (o si es
+ * otra cuenta), manda lo que diga la cuenta releída.
+ */
+export function propinaAlReleer(anterior, releida) {
+  if (anterior?.id !== releida?.id || anterior?.propina_origen !== 'caja') {
+    return { propina_monto: propinaDerivada(releida) };
+  }
+  const porcentaje = Number(anterior.propina_porcentaje) || 0;
+  const propina_monto =
+    anterior.propina_tipo === 'porcentaje' && porcentaje > 0
+      ? aPesos(Math.round((aCentavos(releida?.total) * porcentaje) / 100))
+      : Number(anterior.propina_monto) || 0;
+  return {
+    propina_monto,
+    propina_porcentaje: porcentaje,
+    propina_tipo: anterior.propina_tipo,
+    propina_origen: 'caja',
+  };
 }
 
 /** Devuelve solo ventas pagadas con propina > 0. */

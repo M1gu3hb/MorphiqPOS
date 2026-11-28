@@ -1,0 +1,52 @@
+/* DP-21 · Bloque 16 (M21) — Los blancos táctiles.
+
+   NO HAY PISO GLOBAL DE 44 PX. Lo hubo una mañana (16-11-2026, 11:18 a ~14:30) y se quitó: daba
+   `min-height: 44px` a todo botón, pestaña, campo y enlace del menú cuando hay un dedo. Un
+   `min-height` explícito SUSTITUYE al mínimo automático (`min-height: auto`), que es el que impide
+   que un botón con forma de tarjeta mida menos que su contenido. Las tarjetas de platillos del
+   mesero son botones dentro de una rejilla con desplazamiento y filas automáticas: con el piso, la
+   fila tomaba 44 px y el precio quedaba encima del borde, en el teléfono y en el iMin. Con ratón no
+   pasaba, así que ni la galería ni las e2e de escritorio lo vieron.
+
+   Un blanco de 44 px se da POR COMPONENTE, con su clase
+   (`any-pointer-coarse:min-h-(--altura-tactil)`), donde se sabe que el contenido cabe; nunca con un
+   selector global sobre `button`. El token es el mismo 44 px de `--altura-control`, que el modo
+   compacto baja y esto NO.
+
+   Lo que sí va aquí: el área de toque de los interruptores y las casillas. No se estiran (un riel
+   de 44 px de alto los deformaría); crece su blanco con un pseudo-elemento transparente, que no
+   cambia el tamaño de nada. Sólo donde hay un dedo (`any-pointer: coarse`) y sólo dentro del POS
+   (`html[data-pos-tactil]`; el portal del comensal queda fuera). */
+:root {
+  --altura-tactil: 2.75rem;
+}
+
+@layer base {
+  @media (any-pointer: coarse) {
+    html[data-pos-tactil] :is([role='switch'], [role='checkbox']) {
+      position: relative;
+    }
+
+    html[data-pos-tactil] :is([role='switch'], [role='checkbox'])::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--altura-tactil));
+      height: max(100%, var(--altura-tactil));
+      transform: translate(-50%, -50%);
+    }
+
+    /* El botón de cerrar de los avisos (sonner) mide 20 px: su blanco crece con un pseudo-elemento,
+       sin cambiar su tamaño ni el del aviso. */
+    html[data-pos-tactil] [data-sonner-toast] [data-close-button]::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: calc(var(--altura-tactil) + 2px);
+      height: calc(var(--altura-tactil) + 2px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}

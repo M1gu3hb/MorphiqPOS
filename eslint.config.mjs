@@ -42,6 +42,8 @@ const IGNORADO = [
   // por git. Lintearlas desde aquí es lintear el repositorio dos o tres veces —y con lo que
   // el subagente tenga a medias—.
   '.claude/**',
+  // DP-20 · El arnés de la prueba del ticket, ya empaquetado: lo genera `pnpm test:impresion`.
+  'pruebas/impresion/.arnes/**',
 ];
 
 /**
@@ -265,8 +267,27 @@ export default tseslint.config(
   // tsconfig de los paquetes a proposito (no forman parte del producto), y
   // meterlos solo para lintearlos ensuciaria el type-check de verdad.
   {
-    files: ['scripts/**/*.mjs', '**/bin/*.mjs', '**/*.config.{mjs,js}'],
+    // `permisos-del-navegador.mjs` (DP-13.2): la leen `next.config.mjs` y la puerta de cabeceras,
+    // fuera de todo tsconfig; su forma la da `permisos-del-navegador.d.mts`.
+    files: [
+      'scripts/**/*.mjs',
+      '**/bin/*.mjs',
+      '**/*.config.{mjs,js}',
+      'apps/web/permisos-del-navegador.mjs',
+    ],
     extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { globals: { ...globals.node } },
+    rules: {
+      'no-console': 'off',
+    },
+  },
+
+  // --- El simulador de la semana (DP-18) ----------------------------------
+  // `qa/simulador/` es una herramienta de línea de comandos que corre en la laptop contra una
+  // copia (su candado lo exige): imprime su avance y su informe. Tiene su tsconfig, así que se
+  // lintea con tipos como el producto; sólo `console` queda permitido.
+  {
+    files: ['qa/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
     rules: {
       'no-console': 'off',

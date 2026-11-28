@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api, nuevaClave } from '@/api/cliente';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -34,6 +34,10 @@ import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/utils/financialUtils';
 import { aPesos } from '@/components/caja/dinero';
+import { folioVisible } from '@morphiqpos/domain/venta';
+import { usePuesto } from '@/components/configuracion/usePuesto';
+import { PinDeSupervisor } from '~/venta/PinDeSupervisor';
+import { liquidaSinPin, quienesRecibenPropina } from '~/venta/quien-recibe-propina';
 
 /**
  * Dialog de liquidación de propinas.
@@ -41,7 +45,19 @@ import { aPesos } from '@/components/caja/dinero';
  * - Lista las ventas con propina pendiente del rango.
  * - Al confirmar: crea LiquidacionPropina + marca cada venta con propina_liquidada=true.
  * - NUNCA borra ventas ni propinas.
+ *
+ * DP-24 · Es el MISMO diálogo en el Tablero y en el corte de la Caja. Desde el corte llega con
+ * `deLaCaja`: la liquidación se entrega en efectivo de esa caja y el servidor deja la salida en su
+ * cajón (el efectivo esperado del corte baja lo mismo). Ahí la cajera la entrega con el PIN de un
+ * gerente, administrador o dueño; la gerencia, sin PIN. Y en la lista de personas sólo aparece quien
+ * vende, cobra o atiende cuentas: nunca cocina, bebidas ni almacén.
+ *
+ * DP-25 · En el Tablero, si hay cajas abiertas, se pregunta DE CUÁL sale el dinero (sale de su cajón y
+ * su corte lo descuenta) o si se paga fuera de la caja; sin cajas abiertas, queda pagada fuera de la
+ * caja y así se dice. Y un doble toque manda UNA vez: el segundo, mientras va el primero, no sale.
  */
+/** DP-25 · «Fuera de la caja»: el dinero no sale de ningún cajón. */
+const FUERA_DE_LA_CAJA = 'fuera';
 const RANGOS = [
   { id: 'today', label: 'Hoy' },
   { id: 'week', label: 'Esta semana' },
@@ -49,6 +65,8 @@ const RANGOS = [
   { id: 'month', label: 'Este mes' },
   { id: 'custom', label: 'Personalizado' },
 ];
+/** DP-24 · Sólo desde el corte: lo cobrado desde que abrió ESTA caja (lo mismo que lista el corte). */
+const RANGO_DE_LA_CAJA = { id: 'caja', label: 'Este turno de caja' };
 
 export default function LiquidarPropinasDialog({
   open,
@@ -58,8 +76,17 @@ export default function LiquidarPropinasDialog({
   meseros = [],
   rangoInicial = 'today',
   meseroInicialId = '',
+  deLaCaja = false,
+  desdeLaApertura = null,
+  onLiquidada,
 }) {
   const queryClient = useQueryClient();
+  const puesto = usePuesto();
+  // Sólo quien atiende cuentas; la persona ya elegida se conserva aunque su puesto no esté en la lista.
+  const personas = quienesRecibenPropina(meseros);
+  // Desde el corte, quien no es de gerencia entrega con el PIN de un gerente (lo exige el servidor).
+  const pidePin = deLaCaja && !liquidaSinPin(puesto);
+  const rangos = desdeLaApertura ? [RANGO_DE_LA_CAJA, ...RANGOS] : RANGOS;
   const [rango, setRango] = useState(rangoInicial);
   const [desde, setDesde] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [hasta, setHasta] = useState(format(new Date(), 'yyyy-MM-dd'));
@@ -70,6 +97,10 @@ export default function LiquidarPropinasDialog({
   // siga abierto: es lo que impide que un doble clic en «Liquidar» registre dos
   // liquidaciones del mismo dinero (F1-02 §8, trampa T5).
   const [claveLiquidacion, setClaveLiquidacion] = useState(null);
+  // DP-25 · De qué caja sale el dinero en el Tablero: el id de una sesión abierta o FUERA_DE_LA_CAJA.
+  const [cajaElegida, setCajaElegida] = useState(null);
+  // DP-25 · El candado del doble toque: un segundo toque, mientras va el primero, no manda nada.
+  const enviando = useRef(false);
 
   useEffect(() => {
     if (open) {
@@ -79,11 +110,31 @@ export default function LiquidarPropinasDialog({
       setDesde(format(new Date(), 'yyyy-MM-dd'));
       setHasta(format(new Date(), 'yyyy-MM-dd'));
       setClaveLiquidacion(nuevaClave());
+      setCajaElegida(null);
     }
   }, [open, rangoInicial, meseroInicialId]);
 
+  // DP-25 · Las cajas abiertas de la sucursal, sólo en el Tablero y para quien liquida sin PIN (la
+  // gerencia): de una de ellas puede salir el dinero.
+  const preguntaLaCaja = !deLaCaja && liquidaSinPin(puesto);
+  const { data: cajas, isError: cajasFallaron } = useQuery({
+    queryKey: ['cajas_abiertas_para_liquidar'],
+    queryFn: () => api.comandos.ejecutar('/api/caja/abiertas', { todas: true }),
+    enabled: open && preguntaLaCaja,
+    staleTime: 5000,
+  });
+  const cajasAbiertas = Array.isArray(cajas?.abiertas) ? cajas.abiertas : [];
+  const cajaDeLaLista = cajasAbiertas.find((c) => c?.sesionId === cajaElegida) ?? null;
+  // Con cajas abiertas hay que decir de dónde sale; sin ninguna, se paga fuera de la caja.
+  const faltaElegirCaja =
+    preguntaLaCaja && cajasAbiertas.length > 0 && cajaElegida === null;
+
   const range = useMemo(() => {
     const now = new Date();
+    if (rango === 'caja' && desdeLaApertura) {
+      const apertura = new Date(desdeLaApertura);
+      if (Number.isFinite(apertura.getTime())) return { from: apertura, to: endOfDay(now) };
+    }
     if (rango === 'today') return { from: startOfDay(now), to: endOfDay(now) };
     if (rango === 'week')
       return {
@@ -97,7 +148,7 @@ export default function LiquidarPropinasDialog({
     } catch {
       return { from: startOfDay(now), to: endOfDay(now) };
     }
-  }, [rango, desde, hasta]);
+  }, [rango, desde, hasta, desdeLaApertura]);
 
   // Ventas pendientes de liquidar en el rango (y opcionalmente del mesero).
   //
@@ -141,6 +192,7 @@ export default function LiquidarPropinasDialog({
   // topada por `limite` y contarla enseñaría «200 ventas» de un mes con mil.
   const numeroVentas = Number(pendientes?.numeroVentas) || 0;
   const total = aPesos(pendientes?.totalCentavos);
+  const totalCentavos = Number(pendientes?.totalCentavos) || 0;
   // Se remapea a los nombres que este diálogo ya dibujaba, para no tocar el JSX.
   const desglose = useMemo(
     () =>
@@ -153,11 +205,17 @@ export default function LiquidarPropinasDialog({
     [pendientes],
   );
 
-  const liquidar = async () => {
+  const liquidar = async (autorizacion) => {
+    if (enviando.current) return;
     if (numeroVentas === 0) {
       toast.error('No hay propinas pendientes en ese periodo');
       return;
     }
+    if (faltaElegirCaja) {
+      toast.error('Elige de qué caja sale el dinero, o si se paga fuera de la caja.');
+      return;
+    }
+    enviando.current = true;
     setLoading(true);
     try {
       // ── Lo que desaparece aquí ──────────────────────────────────────────
@@ -190,6 +248,15 @@ export default function LiquidarPropinasDialog({
         meseroId: meseroId && meseroId !== '__all__' ? meseroId : null,
       };
       if (notas) cuerpo.notas = notas;
+      // DP-24 · Desde el corte: se entrega en efectivo de esta caja (el servidor deja la salida en el
+      // cajón); y si quien liquida es la cajera, con la autorización del PIN de un gerente.
+      if (deLaCaja) cuerpo.entregarDeLaCaja = true;
+      // DP-25 · Desde el Tablero: de la caja elegida (sale de su cajón), o fuera de la caja.
+      if (preguntaLaCaja && cajaDeLaLista !== null) {
+        cuerpo.entregarDeLaCaja = true;
+        cuerpo.sesionCajaId = cajaDeLaLista.sesionId;
+      }
+      if (typeof autorizacion === 'string') cuerpo.autorizacion = autorizacion;
       // Exactamente las ventas que el diálogo LISTÓ, que son las que el
       // administrador vio al aprobar el total — pero sólo cuando la lista está
       // completa. Si el periodo tiene más ventas de las que cupieron en la
@@ -215,22 +282,35 @@ export default function LiquidarPropinasDialog({
 
       queryClient.invalidateQueries({ queryKey: ['ventas_hoy'] });
       queryClient.invalidateQueries({ queryKey: ['registros_ventas'] });
+      queryClient.invalidateQueries({ queryKey: ['registros_propinas'] });
       queryClient.invalidateQueries({ queryKey: ['liquidaciones_propinas'] });
       queryClient.invalidateQueries({ queryKey: ['propinas_dashboard_ventas'] });
+      queryClient.invalidateQueries({ queryKey: ['propinas_pendientes'] });
+      // Lo entregado de la caja cambia lo que el corte espera en el cajón.
+      queryClient.invalidateQueries({ queryKey: ['cortes_caja_estado'] });
+      queryClient.invalidateQueries({ queryKey: ['cajas_abiertas_para_liquidar'] });
+      onLiquidada?.(liquidacion);
       // Folio e importe son los del servidor: `LIQ-000042` del consecutivo
       // atómico, y el total sumado dentro de la transacción.
       toast.success(
-        `Liquidación ${liquidacion?.folio || ''} registrada · ${formatCurrency(aPesos(liquidacion?.totalCentavos))}`,
+        `Liquidación ${folioVisible(liquidacion?.serie, liquidacion?.folio, null, 'numero')} registrada · ${formatCurrency(aPesos(liquidacion?.totalCentavos))}`,
       );
       onClose?.();
     } catch (err) {
       // «El periodo está al revés», «El periodo no puede pasar de 366 días»:
       // el dominio ya lo dice, y con el motivo.
       toast.error(err?.message || 'No se pudo registrar la liquidación');
+      // Otro intento es otra petición (y, con PIN, otra autorización): clave nueva.
+      setClaveLiquidacion(nuevaClave());
     } finally {
+      enviando.current = false;
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (cajasFallaron) toast.error('No se pudieron leer las cajas abiertas.');
+  }, [cajasFallaron]);
 
   return (
     <Dialog
@@ -252,7 +332,7 @@ export default function LiquidarPropinasDialog({
           <div>
             <Label className="text-xs font-semibold">Periodo</Label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
-              {RANGOS.map((r) => (
+              {rangos.map((r) => (
                 <button
                   key={r.id}
                   type="button"
@@ -294,7 +374,7 @@ export default function LiquidarPropinasDialog({
 
           {/* Mesero */}
           <div>
-            <Label className="text-xs font-semibold">Mesero</Label>
+            <Label className="text-xs font-semibold">Persona</Label>
             <Select
               value={meseroId || '__all__'}
               onValueChange={(v) => setMeseroId(v === '__all__' ? '' : v)}
@@ -303,8 +383,8 @@ export default function LiquidarPropinasDialog({
                 <SelectValue placeholder="Todos" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__all__">Todos los meseros</SelectItem>
-                {meseros.map((m) => (
+                <SelectItem value="__all__">Todos</SelectItem>
+                {personas.map((m) => (
                   <SelectItem key={m.id} value={m.id}>
                     {m.nombre}
                   </SelectItem>
@@ -348,6 +428,49 @@ export default function LiquidarPropinasDialog({
             </div>
           )}
 
+          {deLaCaja && (
+            <div className="p-3 rounded-xl bg-info/10 border border-info/30 text-xs text-info">
+              Se entrega en efectivo de esta caja: {formatCurrency(total)} salen del cajón y el corte
+              los descuenta, para que el conteo cuadre.
+            </div>
+          )}
+
+          {/* DP-25 · En el Tablero: de qué caja sale el dinero, o fuera de la caja. */}
+          {preguntaLaCaja && cajasAbiertas.length > 0 && (
+            <fieldset data-de-que-caja className="space-y-2">
+              <legend className="text-xs font-semibold">¿De dónde sale el dinero?</legend>
+              {[
+                ...cajasAbiertas.map((c) => ({ id: c.sesionId, rotulo: `Del cajón de ${c.nombre}` })),
+                { id: FUERA_DE_LA_CAJA, rotulo: 'Fuera de la caja (no sale de ningún cajón)' },
+              ].map((opcion) => (
+                <button
+                  key={opcion.id}
+                  type="button"
+                  aria-pressed={cajaElegida === opcion.id}
+                  onClick={() => setCajaElegida(opcion.id)}
+                  className={`w-full text-left text-sm px-3 py-2 rounded-lg border-2 font-medium any-pointer-coarse:min-h-(--altura-tactil) ${
+                    cajaElegida === opcion.id
+                      ? 'bg-exito/10 border-exito/30 text-exito'
+                      : 'bg-superficie border-border text-foreground'
+                  }`}
+                >
+                  {opcion.rotulo}
+                </button>
+              ))}
+              {cajaDeLaLista !== null && (
+                <p className="text-xs text-info">
+                  {formatCurrency(total)} salen del cajón de {cajaDeLaLista.nombre} y su corte los
+                  descuenta, para que el conteo cuadre.
+                </p>
+              )}
+            </fieldset>
+          )}
+          {preguntaLaCaja && cajas !== undefined && cajasAbiertas.length === 0 && (
+            <div className="p-3 rounded-xl bg-muted/40 border text-xs text-muted-foreground">
+              No hay ninguna caja abierta: esta liquidación queda pagada fuera de la caja.
+            </div>
+          )}
+
           {/* Notas */}
           <div>
             <Label className="text-xs font-semibold">Notas (opcional)</Label>
@@ -360,14 +483,33 @@ export default function LiquidarPropinasDialog({
           </div>
         </div>
 
+        {/* DP-24 · La cajera entrega con el PIN de un gerente: sirve una vez y para este importe. */}
+        {pidePin && numeroVentas > 0 && (
+          <div className="rounded-xl border border-advertencia/40 bg-advertencia/10 p-3 space-y-2">
+            <p className="text-xs font-semibold">
+              Entregar {formatCurrency(total)} de la caja lo autoriza un gerente, administrador o
+              dueño con su PIN.
+            </p>
+            <PinDeSupervisor
+              key={totalCentavos}
+              para="retiro"
+              montoCentavos={totalCentavos}
+              idDelCampo="liquidar-propinas-pin"
+              alAutorizar={(autorizada) => {
+                void liquidar(autorizada.token);
+              }}
+            />
+          </div>
+        )}
+
         <DialogFooter className="flex-col sm:flex-row gap-2">
           <Button variant="outline" onClick={onClose} disabled={loading}>
             Cancelar
           </Button>
           <Button
-            onClick={liquidar}
-            disabled={loading || numeroVentas === 0}
-            className="gap-2"
+            onClick={() => liquidar()}
+            disabled={loading || numeroVentas === 0 || faltaElegirCaja}
+            className={pidePin ? 'hidden' : 'gap-2'}
             style={{
               background: 'linear-gradient(135deg, hsl(152,60%,40%) 0%, hsl(152,60%,32%) 100%)',
             }}

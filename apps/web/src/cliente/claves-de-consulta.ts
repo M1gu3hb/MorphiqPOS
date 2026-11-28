@@ -110,12 +110,19 @@ export const claves = {
       'registros_ventas',
       { orden, limite },
     ],
+    /** DP-18 · Las ventas del PERIODO elegido en Registros (el servidor las filtra por fecha). */
+    delPeriodo: (desde: string, hasta: string): ClaveDeConsulta => [
+      'registros_ventas',
+      { desde, hasta },
+    ],
   },
 
   usuarios: {
     raiz: (): ClaveDeConsulta => ['usuarios_pos'],
     /** La plantilla activa: `UsuarioPOS.filter({ activo: true })`. */
     activos: (): ClaveDeConsulta => ['usuarios_pos', { activo: true }],
+    /** DP-14 · Los dados de baja (`activo: false`): «Ver desactivados» en Usuarios POS. */
+    inactivos: (): ClaveDeConsulta => ['usuarios_pos', { activo: false }],
     /**
      * Sólo los meseros activos. Se llamaba `usuarios_pos_meseros` en tres sitios y dos de
      * ellos pedían TODOS los activos: el editor de mesas ofrecía de mesero a la cajera.

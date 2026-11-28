@@ -36,6 +36,11 @@ import RepetirCompraDialog from '@/components/compras/RepetirCompraDialog';
 import { History, Star, ChevronDown, ChevronUp, Bell } from 'lucide-react';
 import StockMinCritInput from '@/components/inventario/StockMinCritInput';
 import { textoDecimal } from '@/components/inventario/comandos';
+import { avisoAntesDeGuardar, useCajonParaPagar } from '~/venta/cajon-para-pagar';
+import { PagoDeLaCaja } from '~/venta/PagoDeLaCaja';
+import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
+import { usePuesto } from '@/components/configuracion/usePuesto';
+import { metodoDeCompraPermitido, puedePagarComprasDelCajon } from '@/components/configuracion/puestos';
 
 /** Cada línea: ingrediente existente o nuevo; cantidad/unidad/costo. */
 export default function RegistrarCompraDialog({ open, onClose, ingredientes = [] }) {
@@ -47,13 +52,21 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
   // Unidades disponibles — combinan las del admin (Configuración) + defaults inalterables.
   const UNIDADES = getUnidadesCompra(config);
   const [lines, setLines] = useState([emptyLine()]);
-  const [fecha, setFecha] = useState(new Date().toISOString().slice(0, 10));
-  const [metodoPago, setMetodoPago] = useState('efectivo');
+  const [fecha, setFecha] = useState(hoyDelNegocio());
+  // A5 · Una compra en efectivo sale del cajón: el almacén la registra por transferencia o tarjeta.
+  const puesto = usePuesto();
+  const pagaDelCajon = puedePagarComprasDelCajon(puesto);
+  const [metodoElegido, setMetodoPago] = useState(null);
+  const metodoPago = metodoDeCompraPermitido(metodoElegido, puesto);
   // proveedor: 'directa' (sin proveedor), o el ID del Proveedor seleccionado, o '__libre__' (texto manual).
   const [proveedorMode, setProveedorMode] = useState('directa');
   const [proveedor, setProveedor] = useState(''); // texto libre cuando proveedorMode === '__libre__'
   const [notas, setNotas] = useState('');
   const [saving, setSaving] = useState(false);
+  // DP-21 · Bloque 11 (A11/H4): una compra en efectivo sale del cajón; se dice de cuál y se avisa antes
+  // de guardar si la dejaría en negativo (aviso, no bloqueo).
+  const cajon = useCajonParaPagar(open && metodoPago === 'efectivo');
+  const [porConfirmar, setPorConfirmar] = useState(null);
   const [showRepetir, setShowRepetir] = useState(false);
   const [guardarPlantilla, setGuardarPlantilla] = useState(false);
   const [nombrePlantilla, setNombrePlantilla] = useState('');
@@ -100,8 +113,8 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
     setProveedorMode('directa');
     setProveedor('');
     setNotas('');
-    setMetodoPago('efectivo');
-    setFecha(new Date().toISOString().slice(0, 10));
+    setMetodoPago(null);
+    setFecha(hoyDelNegocio());
     setGuardarPlantilla(false);
     setNombrePlantilla('');
     claveDelDialogo.current = null;
@@ -136,6 +149,7 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
   };
 
   const close = () => {
+    setPorConfirmar(null);
     reset();
     onClose();
   };
@@ -184,6 +198,15 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
       toast.error('Agrega al menos una línea válida con cantidad y costo');
       return;
     }
+
+    if (metodoPago === 'efectivo') {
+      const advertencia = avisoAntesDeGuardar(cajon, Math.round(totalCompra * 100));
+      if (advertencia !== null && porConfirmar !== advertencia) {
+        setPorConfirmar(advertencia);
+        return;
+      }
+    }
+    setPorConfirmar(null);
 
     // Validar equivalencia + compatibilidad por línea (mensajes específicos)
     for (const l of baseValid) {
@@ -338,7 +361,6 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
       [
         'ingredientes_all',
         'compras_all',
-        'movimientos_inv',
         'registros_compras',
         'registros_movimientos',
       ].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
@@ -388,12 +410,18 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
             </div>
             <div>
               <Label className="text-[10px] uppercase">Pago</Label>
-              <Select value={metodoPago} onValueChange={setMetodoPago}>
+              <Select
+                value={metodoPago}
+                onValueChange={(v) => {
+                  setPorConfirmar(null);
+                  setMetodoPago(v);
+                }}
+              >
                 <SelectTrigger className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="efectivo">Efectivo</SelectItem>
+                  {pagaDelCajon && <SelectItem value="efectivo">Efectivo</SelectItem>}
                   <SelectItem value="tarjeta">Tarjeta</SelectItem>
                   <SelectItem value="transferencia">Transferencia</SelectItem>
                 </SelectContent>
@@ -505,7 +533,7 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
                       <Input
                         value={line.nuevo_nombre}
                         onChange={(e) => updateLine(idx, { nuevo_nombre: e.target.value })}
-                        placeholder="Ej: Café molido"
+                        placeholder="Ej: Carne de borrego"
                       />
                     </div>
                     <div>
@@ -530,11 +558,12 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
                 )}
 
                 {/* Cantidad / unidad / costo */}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
                   <div>
                     <Label className="text-xs">Cantidad comprada</Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       value={line.cantidad}
                       onChange={(e) => updateLine(idx, { cantidad: e.target.value })}
                       placeholder="0"
@@ -562,6 +591,7 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
                     <Label className="text-xs">Costo total ($)</Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       value={line.costo_total}
                       onChange={(e) => updateLine(idx, { costo_total: e.target.value })}
                       placeholder="$0"
@@ -642,6 +672,7 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
                           </Label>
                           <Input
                             type="number"
+                            inputMode="decimal"
                             value={line.piezas_por_paquete}
                             onChange={(e) =>
                               updateLine(idx, { piezas_por_paquete: e.target.value })
@@ -718,12 +749,19 @@ export default function RegistrarCompraDialog({ open, onClose, ingredientes = []
           </div>
         </div>
 
+        <PagoDeLaCaja metodo={metodoPago} lectura={cajon} aviso={porConfirmar} />
+
         <DialogFooter>
           <Button variant="outline" onClick={close}>
             Cancelar
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            <Save className="w-4 h-4 mr-1" /> {saving ? 'Guardando...' : 'Guardar compra'}
+            <Save className="w-4 h-4 mr-1" />{' '}
+            {saving
+              ? 'Guardando...'
+              : porConfirmar !== null
+                ? 'Sí, lo pagué de la caja: guardar'
+                : 'Guardar compra'}
           </Button>
         </DialogFooter>
       </DialogContent>

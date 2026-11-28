@@ -31,6 +31,10 @@ export interface ProductoParaVender {
   readonly cantidadMinimaVariable: string | null;
   readonly cantidadMaximaVariable: string | null;
   readonly incrementoVariable: string | null;
+  /** DP-16 · Por peso: sólo en sus presentaciones (192). Ausente = cantidad libre, lo de siempre. */
+  readonly soloPresetsVariable?: boolean;
+  /** Las presentaciones del producto por peso (`[0.25, 0.5, 1]`), en su unidad. */
+  readonly presetsVariable?: unknown;
   readonly capacidadContenedorMl: string | null;
   readonly mlPorPorcion: string | null;
   readonly porcionesPorContenedor: string | null;
@@ -40,6 +44,9 @@ export interface ProductoParaVender {
   /** El insumo que descuenta este producto, si lo tiene. */
   readonly insumoId: string | null;
   readonly unidadBaseInsumo: string | null;
+  /** DP-18 · El «Ingrediente base» (`insumo_base_id`): lo que bajan el producto por peso o por porción. */
+  readonly insumoBaseId: string | null;
+  readonly unidadBaseDelInsumoBase: string | null;
 }
 
 const COLUMNAS = [
@@ -58,6 +65,8 @@ const COLUMNAS = [
   'productos.cantidad_minima_variable as cantidadMinimaVariable',
   'productos.cantidad_maxima_variable as cantidadMaximaVariable',
   'productos.incremento_variable as incrementoVariable',
+  'productos.solo_presets_variable as soloPresetsVariable',
+  'productos.presets_variable as presetsVariable',
   'productos.capacidad_contenedor_ml as capacidadContenedorMl',
   'productos.ml_por_porcion as mlPorPorcion',
   'productos.porciones_por_contenedor as porcionesPorContenedor',
@@ -66,6 +75,8 @@ const COLUMNAS = [
   'productos.permite_venta_sin_stock as permiteVentaSinStock',
   'insumos.id as insumoId',
   'insumos.unidad_base as unidadBaseInsumo',
+  'productos.insumo_base_id as insumoBaseId',
+  'base.unidad_base as unidadBaseDelInsumoBase',
 ] as const;
 
 export async function productoParaVender(
@@ -77,6 +88,7 @@ export async function productoParaVender(
     .selectFrom('productos')
     // `leftJoin`: un servicio no tiene insumo y debe poder venderse igual.
     .leftJoin('insumos', 'insumos.producto_id', 'productos.id')
+    .leftJoin('insumos as base', 'base.id', 'productos.insumo_base_id')
     .select(COLUMNAS)
     .where('productos.organizacion_id', '=', organizacionId)
     .where('productos.id', '=', productoId)

@@ -39,10 +39,25 @@ export const ROLES_QUE_AUTORIZAN: readonly string[] = ['gerente', 'administrador
 /** Dos minutos: lo que tarda en cobrarse la venta que se está autorizando. */
 export const VIGENCIA_AUTORIZACION_SEGUNDOS = 120;
 
+/**
+ * DP-13.2 · Para qué se autoriza (D-5). Una autorización de descuento no sirve para cancelar ni al
+ * revés; sin `para` es la de descuento, como las firmadas antes.
+ */
+/** DP-25 · `ver_pin`: el dueño teclea SU PIN para ver el de otra persona (`ver-el-pin.ts`). */
+export type ParaQueSeAutoriza = 'descuento' | 'cancelacion' | 'retiro' | 'cajon' | 'ver_pin';
+
 export interface PeticionDeSupervisor {
   readonly organizacionId: string;
   /** Quien pide: la persona de la sesión. */
   readonly solicitaEmpleoId: string;
+  /** DP-13.2 · La cuenta que el supervisor está viendo: la autorización sólo sirve para ella. */
+  readonly cuenta?: string;
+  readonly para?: ParaQueSeAutoriza;
+  /**
+   * DP-14.2 · El descuento EXACTO que se autoriza, en centavos. La firma lo lleva: con un PIN
+   * para $20 no se aplican $2,000.
+   */
+  readonly montoCentavos?: number;
   /** Quien autoriza: el que teclea su PIN. */
   readonly empleoId: string;
   readonly pin: string;
@@ -72,6 +87,11 @@ export interface CargaDeAutorizacion {
   /** Epoch en segundos. */
   readonly exp: number;
   readonly n: string;
+  /** DP-13.2 · La cuenta para la que se firmó (D-5: ya no sirve en otra). */
+  readonly cuenta?: string;
+  readonly para?: ParaQueSeAutoriza;
+  /** DP-14.2 · El descuento exacto, en centavos y en texto (un `bigint` no viaja en JSON). */
+  readonly monto?: string;
 }
 
 const PREFIJO = 'autorizacion:';
@@ -100,17 +120,36 @@ function esCarga(valor: unknown): valor is CargaDeAutorizacion {
     typeof v['rol'] === 'string' &&
     typeof v['solicita'] === 'string' &&
     typeof v['exp'] === 'number' &&
-    typeof v['n'] === 'string'
+    typeof v['n'] === 'string' &&
+    (v['cuenta'] === undefined || typeof v['cuenta'] === 'string') &&
+    (v['para'] === undefined ||
+      v['para'] === 'descuento' ||
+      v['para'] === 'cancelacion' ||
+      v['para'] === 'retiro' ||
+      v['para'] === 'cajon' ||
+      v['para'] === 'ver_pin') &&
+    (v['monto'] === undefined || typeof v['monto'] === 'string')
   );
 }
 
 /**
  * La autorización, si es auténtica, vigente, de ESTE negocio y para ESTA persona. Si
  * no, `null`: quien la presenta decide el error.
+ *
+ * DP-13.2 (D-5) · Con `cuenta`, además, firmada para ESA cuenta; con `para`, para eso (sin `para`
+ * en la firma, es de descuento). Así la autorización que el gerente dio para la mesa 3 no sirve
+ * para descontar —ni para cancelar— la mesa 6.
  */
 export function leerAutorizacion(
   token: string,
-  esperado: { readonly organizacionId: string; readonly solicitaEmpleoId: string },
+  esperado: {
+    readonly organizacionId: string;
+    readonly solicitaEmpleoId: string;
+    readonly cuenta?: string;
+    readonly para?: ParaQueSeAutoriza;
+    /** DP-14.2 · El descuento que se va a aplicar: la autorización tiene que ser de ESE monto. */
+    readonly montoCentavos?: bigint;
+  },
   secreto: string,
   ahora: Date = new Date(),
 ): CargaDeAutorizacion | null {
@@ -129,6 +168,13 @@ export function leerAutorizacion(
   if (carga.org !== esperado.organizacionId) return null;
   if (carga.solicita !== esperado.solicitaEmpleoId) return null;
   if (!ROLES_QUE_AUTORIZAN.includes(carga.rol)) return null;
+  if (esperado.cuenta !== undefined && carga.cuenta !== esperado.cuenta) return null;
+  if (esperado.para !== undefined && (carga.para ?? 'descuento') !== esperado.para) return null;
+  // Sin monto firmado no sirve para uno con monto: una autorización vieja, o una pedida para
+  // otra cosa, no se estira a cualquier cantidad.
+  if (esperado.montoCentavos !== undefined && carga.monto !== esperado.montoCentavos.toString()) {
+    return null;
+  }
   return carga;
 }
 
@@ -156,7 +202,23 @@ export async function autorizarConPin(
   peticion: PeticionDeSupervisor,
   ahora: Date = new Date(),
 ): Promise<ResultadoDeSupervisor> {
-  if (peticion.empleoId === peticion.solicitaEmpleoId) return { ok: false, motivo: 'uno_mismo' };
+  // DP-14.2 · Para un DESCUENTO sí: todo descuento pide el PIN de un gerente, administrador o
+  // dueño, y si es quien tiene la sesión lo vuelve a teclear. Así una tableta olvidada con su
+  // sesión abierta no sirve para regalar. Ronda 2 (medio 6): lo mismo para CANCELAR —el gerente
+  // con la cocina sin respuesta teclea el suyo y no necesita a otro—. No abre otra puerta: la
+  // persona sigue pasando por el puesto que autoriza y por su PIN con el mismo bloqueo. Para lo
+  // demás (sin decir para qué), nadie se autoriza a sí mismo.
+  // DP-21 · Bloque 7: lo mismo para abrir el cajón a mano —la apertura sin venta es la que puede
+  // esconder un faltante—: quien ya es de mando también teclea su PIN.
+  // DP-25 · Y para VER UN PIN: el dueño teclea el suyo (nadie más puede verlo).
+  const seTecleaElSuyo =
+    peticion.para === 'descuento' ||
+    peticion.para === 'cancelacion' ||
+    peticion.para === 'cajon' ||
+    peticion.para === 'ver_pin';
+  if (peticion.empleoId === peticion.solicitaEmpleoId && !seTecleaElSuyo) {
+    return { ok: false, motivo: 'uno_mismo' };
+  }
   if (!FORMA_PIN.test(peticion.pin)) return { ok: false, motivo: 'credenciales' };
 
   const rol = await rolDe(peticion.organizacionId, peticion.empleoId);
@@ -202,6 +264,9 @@ export async function autorizarConPin(
         solicita: peticion.solicitaEmpleoId,
         exp,
         n: randomBytes(8).toString('hex'),
+        ...(peticion.cuenta === undefined ? {} : { cuenta: peticion.cuenta }),
+        ...(peticion.para === undefined ? {} : { para: peticion.para }),
+        ...(peticion.montoCentavos === undefined ? {} : { monto: String(peticion.montoCentavos) }),
       },
       peticion.secreto,
     ),

@@ -1,11 +1,17 @@
+import { seccionesExtraDelDia } from './del-dia.ts';
 import {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
   CANAL,
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+  ajustesDeCaja,
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   arqueo,
-  cancelaciones,
+  cascada,
+  comprasYGastosPagadosDeLaCaja,
   centavos,
   comisionDeTerminal,
   datosDelCorte,
-  detalleDeVentas,
   dinero,
   folioDe,
   gastos,
@@ -18,8 +24,15 @@ import {
   porcentaje,
   productosVendidos,
   resumenFinanciero,
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
   tasaEnPalabras,
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+  tituloDelResumen,
+  ventasDelDia,
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   tablaSiHay,
+  tasaEnPalabras,
   texto,
   totalDePropinas,
   type Columna,
@@ -29,9 +42,20 @@ import {
   type Seccion,
   type Valor,
 } from './hoja.ts';
+import { cancelaciones } from './cancelaciones.ts';
+import { ventasPorCanal } from './por-canal.ts';
+import { retirosConPin } from './retiros-con-pin.ts';
+import { opcionesVendidas } from './opciones-vendidas.ts';
+import { pagosUnoPorUno } from './pagos-uno-por-uno.ts';
 import { devolucionesDelDia } from './devoluciones.ts';
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 import { corteDeFerreteria, corteDeTienda } from './giros-mostrador.ts';
 import { corteDeEstetica } from './giros-salon.ts';
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+import { seccionesDeDescuentos } from './descuentos.ts';
+import type { DescuentosLeidos } from '~/corte-heredado/descuentos-del-corte';
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * LOS CINCO CORTES, cada uno con SU contenido (C.6 de la 2.4).
@@ -68,11 +92,34 @@ function documento(
   };
 }
 
+/**
+ * DP-21 · Bloque 20 · La comisión de la terminal que se escribe en Configuración → Caja: con tasa
+ * y cobros con tarjeta, entra al resumen como gasto ESTIMADO y baja la utilidad neta; sin tasa o sin
+ * tarjeta, no sale (ninguna sección en cero).
+ */
+function comisionEstimada(
+  hoja: HojaDelServidor,
+): readonly { readonly etiqueta: string; readonly centavos: number }[] {
+  const tasa = hoja.negocio.comisionTerminalBp;
+  const comision = comisionDeTerminal(hoja);
+  if (tasa === null || comision === null || comision === 0) return [];
+  return [
+    { etiqueta: `Comisión de la terminal, estimada (${tasaEnPalabras(tasa)})`, centavos: comision },
+  ];
+}
+
 // ── Restaurante ─────────────────────────────────────────────────────────────
 
 export function corteDeRestaurante(
   hoja: HojaDelServidor,
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
   extras: Extras<'restaurante'>,
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+  extras: ExtrasDelServidor,
+=======
+  extras: ExtrasDelServidor,
+  descuentos: DescuentosLeidos | null = null,
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 ): DocumentoDelCorte {
   const propinas = totalDePropinas(hoja);
   const ventas = centavos(hoja.resumen.totalCentavos);
@@ -111,18 +158,30 @@ export function corteDeRestaurante(
   return documento(hoja, 'CORTE DE CAJA', [
     datosDelCorte(hoja, 'Cierre diario'),
     ...arqueo(hoja, 'Apertura y fondo'),
-    resumenFinanciero(hoja, 'Resumen financiero (sin propinas)'),
+    // DP-21 · Bloque 11: de dónde salió el efectivo esperado, y cuadra a la vista.
+    ...cascada(hoja),
+    ...ajustesDeCaja(hoja),
+    ...retirosConPin(hoja),
+    ...ventasDelDia(hoja),
+    // DP-17 · Las opciones y los retiros con PIN del día, de todas las cajas.
+    ...seccionesExtraDelDia(hoja.ventasDelDia ?? null),
+    resumenFinanciero(hoja, tituloDelResumen(hoja), [], comisionEstimada(hoja)),
     ...metodosConPropina(hoja),
+    // DP-25 · Y debajo de los totales por método, cada pago por separado.
+    ...pagosUnoPorUno(hoja),
     ...seccionesDePropina,
-    ...detalleDeVentas(hoja, {
-      titulo: 'Mesa',
-      de: (v) => [v.mesa, v.cliente].filter((x) => x !== null).join(' · ') || null,
-    }),
+    // DP-16 · Mesas y pedidos para llevar, por separado.
+    ...ventasPorCanal(hoja),
     ...productosVendidos(hoja),
+    // DP-16 · De dónde salió lo que sumaron las opciones.
+    ...opcionesVendidas(hoja),
     ...insumosConsumidos(hoja),
+    ...comprasYGastosPagadosDeLaCaja(hoja),
     ...gastos(hoja),
     ...inventarioBajo(hoja),
     ...cancelaciones(hoja),
+    // DP-15 · Cada descuento con quién lo autorizó y por qué: el mismo armado que el visor.
+    ...seccionesDeDescuentos(descuentos),
     ...devolucionesDelDia(hoja),
   ]);
 }
@@ -424,6 +483,7 @@ function productosConModificadores(
 
 // ── Cuál ────────────────────────────────────────────────────────────────────
 
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 export function documentoDelCorte(hoja: HojaDelServidor): DocumentoDelCorte {
   const extras = hoja.extras;
   switch (extras.plantilla) {
@@ -443,4 +503,14 @@ export function documentoDelCorte(hoja: HojaDelServidor): DocumentoDelCorte {
 const PESOS = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 function pesos(centavosEnTexto: string): string {
   return PESOS.format(centavos(centavosEnTexto) / 100);
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+export function documentoDelCorte(hoja: HojaDelServidor): DocumentoDelCorte {
+  return corteDeRestaurante(hoja, hoja.extras);
+=======
+export function documentoDelCorte(
+  hoja: HojaDelServidor,
+  descuentos: DescuentosLeidos | null = null,
+): DocumentoDelCorte {
+  return corteDeRestaurante(hoja, hoja.extras, descuentos);
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 }

@@ -2,9 +2,9 @@
 import React, { useState, useMemo } from 'react';
 import { api } from '@/api/cliente';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatCurrency, formatPercent } from '@/utils/financialUtils';
+import { formatCurrency } from '@/utils/financialUtils';
 import { usePOSAuth } from '@/lib/POSAuthContext';
-import { hasPermission } from '@/lib/permissions';
+import { esUsuarioDePlataforma, hasPermission } from '@/lib/permissions';
 import PageHeader from '@/components/common/PageHeader';
 import EmptyState from '@/components/common/EmptyState';
 import LoadingState from '@/components/common/LoadingState';
@@ -33,6 +33,20 @@ import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import TicketViewerDialog from '@/components/tickets/TicketViewerDialog';
 import { useConfig } from '@/lib/ConfigContext';
+import { MargenEnLaLista } from '~/restaurante/MargenDeLaVenta';
+import { cantidadEnLaLista } from '~/restaurante/peso';
+import { PagosDeLaVenta } from '~/venta/PagosDeLaVenta';
+import {
+  RECETA_INCOMPLETA,
+  SIN_RECETA,
+  economiaDeLaVenta,
+  resumenDeLasVentas,
+  sePintaElMargen,
+  seVeElMargen,
+  textoDelMargen,
+  textoDelResumenDeVentas,
+} from '~/restaurante/margen-de-las-ventas';
+import { folioVisible } from '@morphiqpos/domain/venta';
 
 /** La lista de «todavía no llegó nada»: una sola, estable entre pintadas. */
 const SIN_FILAS = [];
@@ -49,7 +63,8 @@ export default function Ventas() {
   const { config } = useConfig();
   const colorize = config?.colorear_importes_monetarios !== false;
   const queryClient = useQueryClient();
-  const puedeLimpiar = hasPermission(posUser?.rol, 'limpiar_ventas');
+  const puedeLimpiar =
+    esUsuarioDePlataforma(posUser) && hasPermission(posUser?.rol, 'limpiar_ventas');
   const [search, setSearch] = useState('');
   const [filterEstado, setFilterEstado] = useState('all');
   const [selectedVenta, setSelectedVenta] = useState(null);
@@ -89,22 +104,52 @@ export default function Ventas() {
     enabled: !!selectedVenta,
   });
   const detalles = Array.isArray(detallesLeidos) ? detallesLeidos : SIN_FILAS;
+  // DP-14.1 · Lo que el mesero quitó: `DetalleVenta` ya sólo trae lo cobrado. En el historial sale
+  // marcado «Quitado» y sin importe; si no se pudo leer, el detalle de lo cobrado sigue igual.
+  const { data: quitadosLeidos } = useQuery({
+    queryKey: ['renglones_quitados', selectedVenta?.id],
+    queryFn: () => api.entidades.RenglonQuitado.filter({ venta_id: selectedVenta.id }),
+    enabled: !!selectedVenta,
+  });
+  // DP-25 · Los pagos de la venta, uno por uno.
+  const { data: pagosLeidos, isError: pagosFallaron } = useQuery({
+    queryKey: ['pagos_de_la_venta', selectedVenta?.id],
+    queryFn: () => api.entidades.PagoDeVenta.filter({ venta_id: selectedVenta.id }),
+    enabled: !!selectedVenta,
+  });
+  const pagosDeLaVenta = Array.isArray(pagosLeidos) ? pagosLeidos : SIN_FILAS;
+  const quitados = Array.isArray(quitadosLeidos) ? quitadosLeidos : SIN_FILAS;
   const cargandoDetalles = !!selectedVenta && detallesLeidos === undefined && !detallesFallaron;
 
   const filtered = useMemo(() => {
     return safeVentas.filter((v) => {
       const matchSearch =
         !search ||
-        v.folio?.toLowerCase().includes(search.toLowerCase()) ||
+        folioVisible(v.serie, v.folio, config, 'numero')
+          .toLowerCase()
+          .includes(search.toLowerCase()) ||
         v.usuario_cajero_nombre?.toLowerCase().includes(search.toLowerCase());
       const matchEstado = filterEstado === 'all' || v.estado === filterEstado;
       return matchSearch && matchEstado;
     });
   }, [safeVentas, search, filterEstado]);
 
-  const totalVentas = filtered
-    .filter((v) => v.estado === 'pagada')
-    .reduce((s, v) => s + (v.total || 0), 0);
+  // DP-12.6: «1 transacción · 0 pagadas · Cobrado: $0.00» dice qué suma el total (sólo las
+  // pagadas); antes «Total: $0.00» junto a una cuenta abierta no decía qué contaba.
+  const resumen = resumenDeLasVentas(filtered);
+  // El costo, la utilidad y el margen de la venta abierta: «—, sin receta» si no tiene receta.
+  const economia = selectedVenta ? economiaDeLaVenta(selectedVenta) : null;
+  // DP-14.6-2 · Sin receta o con receta incompleta: el costo, la utilidad y el margen no se pintan
+  // como si se conocieran. QA1-11: una venta cancelada no vendió nada, no tiene margen que pintar.
+  const textoSinCosto =
+    economia?.estado === 'sin_receta'
+      ? SIN_RECETA
+      : economia?.estado === 'receta_incompleta'
+        ? RECETA_INCOMPLETA
+        : null;
+  const sinReceta = textoSinCosto !== null;
+  // DP-13.2 · Quien no ve márgenes (el cajero) no lee un costo de «$0.00» que no es el suyo.
+  const seVe = seVeElMargen(economia) && sePintaElMargen(selectedVenta ?? {});
 
   const handleLimpiar = async () => {
     setLimpiando(true);
@@ -131,7 +176,6 @@ export default function Ventas() {
           'detalles_venta',
           'ingredientes_all',
           'descuentos_hoy',
-          'movimientos_inv',
           'registros_ventas',
           'registros_cortes',
           'registros_movimientos',
@@ -152,7 +196,7 @@ export default function Ventas() {
     <div className="space-y-6">
       <PageHeader
         title="Historial de ventas"
-        description={`${filtered.length} transacciones · Total: ${formatCurrency(totalVentas)}`}
+        description={textoDelResumenDeVentas(resumen, formatCurrency)}
         actions={
           puedeLimpiar && (
             <Button variant="destructive" size="sm" onClick={() => setShowLimpiar(true)}>
@@ -206,15 +250,19 @@ export default function Ventas() {
               <div className="flex items-center gap-4 flex-wrap">
                 <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setSelectedVenta(v)}>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-heading font-bold">{v.folio}</span>
+                    {/* DP-12.6: sin folio (una cuenta abierta todavía no lo tiene) no se pinta nada. */}
+                    {v.folio ? (
+                      <span className="font-heading font-bold">
+                        {folioVisible(v.serie, v.folio, config, 'numero')}
+                      </span>
+                    ) : null}
                     <Badge
                       className={`${ESTADO_COLORS[v.estado] || 'bg-fondo-sutil text-texto-sutil'} text-[10px] border-0`}
                     >
                       {v.estado}
                     </Badge>
-                    <Badge variant="outline" className="text-[10px]">
-                      {v.tipo_venta}
-                    </Badge>
+                    {/* DP-12.6: aquí había una pastilla con el tipo de venta, que la venta nunca trae (el
+                        puente no lo mapea para Venta): salía SIEMPRE, y vacía. */}
                     {v.mesa_numero && (
                       <Badge variant="outline" className="text-[10px]">
                         Mesa {v.mesa_numero}
@@ -234,7 +282,7 @@ export default function Ventas() {
                   <div className="text-xs text-muted-foreground mt-0.5">
                     {v.fecha_cierre
                       ? format(new Date(v.fecha_cierre), 'd MMM yyyy, HH:mm', { locale: es })
-                      : 'Abierta'}
+                      : 'Cuenta abierta'}
                     {v.usuario_cajero_nombre && ` · ${v.usuario_cajero_nombre}`}
                   </div>
                   {v.satisfaccion_comentario && (
@@ -247,13 +295,7 @@ export default function Ventas() {
                   <p className="font-heading font-bold text-lg text-foreground">
                     {formatCurrency(v.total)}
                   </p>
-                  {v.margen_snapshot > 0 && (
-                    <p
-                      className={`text-xs ${colorize ? 'text-exito' : 'text-muted-foreground'}`}
-                    >
-                      {formatPercent(v.margen_snapshot)} margen
-                    </p>
-                  )}
+                  <MargenEnLaLista venta={v} colorear={colorize} />
                   <p className="text-xs text-muted-foreground">{v.metodo_pago || '—'}</p>
                 </div>
                 <Button
@@ -345,7 +387,11 @@ export default function Ventas() {
       <Dialog open={!!selectedVenta} onOpenChange={() => setSelectedVenta(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading">Detalle: {selectedVenta?.folio}</DialogTitle>
+            <DialogTitle className="font-heading">
+              {selectedVenta?.folio
+                ? `Detalle: ${folioVisible(selectedVenta.serie, selectedVenta.folio, config, 'numero')}`
+                : 'Detalle de la cuenta'}
+            </DialogTitle>
           </DialogHeader>
           {selectedVenta && (
             <div className="space-y-4">
@@ -354,26 +400,30 @@ export default function Ventas() {
                   <p className="text-xs text-muted-foreground">Total</p>
                   <p className="font-bold">{formatCurrency(selectedVenta.total)}</p>
                 </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Costo</p>
-                  <p
-                    className={`font-bold ${colorize ? 'text-advertencia' : ''}`}
-                  >
-                    {formatCurrency(selectedVenta.costo_total_snapshot)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Utilidad</p>
-                  <p
-                    className={`font-bold ${colorize ? 'text-exito' : ''}`}
-                  >
-                    {formatCurrency(selectedVenta.utilidad_bruta_snapshot)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Margen</p>
-                  <p className="font-bold">{formatPercent(selectedVenta.margen_snapshot)}</p>
-                </div>
+                {seVe && (
+                  <>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Costo</p>
+                      <p className={`font-bold ${colorize ? 'text-advertencia' : ''}`}>
+                        {sinReceta ? textoSinCosto : formatCurrency(selectedVenta.costo_total_snapshot)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Utilidad</p>
+                      <p className={`font-bold ${colorize ? 'text-exito' : ''}`}>
+                        {sinReceta
+                          ? textoSinCosto
+                          : formatCurrency(selectedVenta.utilidad_bruta_snapshot)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Margen</p>
+                      <p className="font-bold">
+                        {sinReceta ? textoSinCosto : textoDelMargen(economia?.margen ?? null)}
+                      </p>
+                    </div>
+                  </>
+                )}
                 <div>
                   <p className="text-xs text-muted-foreground">Pago</p>
                   <p className="font-bold">{selectedVenta.metodo_pago}</p>
@@ -399,13 +449,33 @@ export default function Ventas() {
                       className="flex justify-between text-sm py-1 border-b last:border-0"
                     >
                       <span>
-                        {d.producto_nombre} x{d.cantidad}
+                        {d.producto_nombre} {cantidadEnLaLista(d)}
                       </span>
                       <span className="font-medium">{formatCurrency(d.subtotal)}</span>
                     </div>
                   ))}
+                  {quitados.map((q) => (
+                    <div
+                      key={q.id}
+                      className="flex justify-between text-sm py-1 border-b last:border-0 text-muted-foreground"
+                    >
+                      <span className="line-through">
+                        {q.producto_nombre} {cantidadEnLaLista(q)}
+                      </span>
+                      <span className="text-xs font-medium uppercase">Quitado</span>
+                    </div>
+                  ))}
                 </div>
               </div>
+
+              {/* DP-25 · Cada pago, por separado: «Tarjeta 1», «Tarjeta 2», «Efectivo» con recibido y cambio. */}
+              {pagosFallaron ? (
+                <p className="text-xs text-muted-foreground">
+                  No se pudieron leer los pagos de esta venta.
+                </p>
+              ) : (
+                <PagosDeLaVenta pagos={pagosDeLaVenta} />
+              )}
 
               {/* Valoración del comensal (Prompt 6C). Solo lectura. NO se imprime. */}
               {Number(selectedVenta?.satisfaccion_score) > 0 && (

@@ -1,11 +1,13 @@
 'use client';
+import { usePuesto } from '@/components/configuracion/usePuesto';
+import { puedeVerLaSerieDelTablero } from '@/components/configuracion/puestos';
 import React, { useMemo, useState } from 'react';
 import { api } from '@/api/cliente';
 import { useQuery } from '@tanstack/react-query';
 import { useConfig } from '@/lib/ConfigContext';
 import { canAccessModule } from '@/lib/packageConfig';
 import { useIsDark } from '@/lib/ThemeContext';
-import { formatCurrency, formatPercent } from '@/utils/financialUtils';
+import { formatCurrency } from '@/utils/financialUtils';
 import { getStockStatus } from '@/utils/inventoryUtils';
 import PageHeader from '@/components/common/PageHeader';
 import { StockStatusBadge } from '@/components/common/StatusBadge';
@@ -28,17 +30,26 @@ import {
   FileText,
 } from 'lucide-react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
+import { TOPE_DE_VENTAS_DEL_DIA } from '~/tablero/dia-del-negocio';
+import { useInicioDelDia } from '~/tablero/use-inicio-del-dia';
+import { AvisoDelTopeDeVentas } from '~/tablero/AvisoDelTopeDeVentas';
+import { delDia } from '~/tablero/del-dia';
 import CorteHistorialList from '@/components/cortes/CorteHistorialList';
 import ColoredStatCard, { PAYMENT_COLORS } from '@/components/dashboard/ColoredStatCard';
-import FinancialChart from '@/components/dashboard/FinancialChart';
 import { useCajaAbierta } from '@/lib/useCajaAbierta';
 import PropinasDashboardSection from '@/components/propinas/PropinasDashboardSection';
 import { tipsEnabled } from '@/utils/tipsUtils';
 import LoadingState from '@/components/common/LoadingState';
 import PrimerosPasosCard, { primerosPasosVigente } from '@/components/dashboard/PrimerosPasosCard';
-import { AccesosDelDueno } from '~/restaurante/AccesosDelDueno';
+import { ComoVaTuSemana } from '~/tablero/ComoVaTuSemana';
+import { AvisoDeInsumosBajos } from '~/inventario/AvisoDeInsumosBajos';
 import { RecetasPendientes } from '~/restaurante/RecetasPendientes';
 import { claves } from '~/cliente/claves-de-consulta';
+import {
+  economiaDelPeriodo,
+  notaDeLasVentasFuera,
+  subtituloDelMargen,
+} from '~/restaurante/margen-de-las-ventas';
 import { EsqueletoDeCifras, EsqueletoDeFilas } from '~/cliente/EstadosDeCarga';
 
 /**
@@ -58,17 +69,29 @@ export default function Dashboard() {
   const showCostos = canAccessModule('costos_basicos', paquete_modo);
   const showInventario = canAccessModule('inventario', paquete_modo);
   const showFinancialChart = canAccessModule('reportes_financieros_avanzados', paquete_modo);
+  // El servidor sólo da la serie a dueño, administrador y gerente (`tablero.serie`).
+  const puedeVerLaSerie = puedeVerLaSerieDelTablero(usePuesto());
   const showCompras = canAccessModule('compras', paquete_modo);
-  const { cajaAbierta, hayCaja, isLoading: cajaLoading } = useCajaAbierta();
+  const { hayCaja, isLoading: cajaLoading } = useCajaAbierta();
   // Nota: la neutralización del color del MONTO la hace cada card internamente
   // (ColoredStatCard / PaymentCard leen `colorear_importes_monetarios` y solo
   // cambian el color del número, conservando fondo/borde/icono).
 
   // No usar initialData:[] — queremos distinguir "primer fetch" de "vacío real"
   // para no mostrar ceros falsos mientras carga la primera vez.
+  // DP-15 · Las ventas del DÍA (todas las cajas), acotadas en la base: con cien tickets el tope por
+  // omisión de 200 ya no se queda corto, y una caja cerrada sigue contando.
+  // DP-15.1: el día del NEGOCIO (CDMX), vivo: cambia solo a la medianoche y al volver a la pantalla.
+  const inicioDeHoy = useInicioDelDia();
   const { data: ventas, isPending: ventasLoading } = useQuery({
-    queryKey: ['ventas_hoy'],
-    queryFn: () => api.entidades.Venta.filter({ estado: 'pagada' }),
+    queryKey: ['ventas_hoy', inicioDeHoy],
+    queryFn: () =>
+      api.entidades.Venta.enRango(
+        { campo: 'fecha_cierre', desde: new Date(inicioDeHoy).toISOString() },
+        { estado: 'pagada' },
+        '-fecha_cierre',
+        TOPE_DE_VENTAS_DEL_DIA,
+      ),
     placeholderData: (prev) => prev,
     staleTime: 5000,
   });
@@ -143,47 +166,21 @@ export default function Dashboard() {
   // aún no han hecho su primer fetch. Evita ceros y "caja cerrada" falsos.
   const dashboardCargando = cajaLoading || (ventasLoading && !ventas) || (gastosLoading && !gastos);
 
-  // KPIs operativos basados en la caja abierta actual.
+  // KPIs del día del restaurante (DP-15: antes, de la caja abierta que el aparato veía primero).
   const stats = useMemo(() => {
     const safeVentas = Array.isArray(ventas) ? ventas : [];
     const safeGastos = Array.isArray(gastos) ? gastos : [];
-    if (!cajaAbierta) {
-      return {
-        totalVentas: 0,
-        totalCosto: 0,
-        utilidadBruta: 0,
-        margen: 0,
-        totalEfectivo: 0,
-        totalTarjeta: 0,
-        totalTransferencia: 0,
-        totalGastos: 0,
-        ticketPromedio: 0,
-        numTickets: 0,
-        utilidadNeta: 0,
-      };
-    }
-    const aperturaIso =
-      cajaAbierta.fecha_apertura || cajaAbierta.fecha_inicio || cajaAbierta.created_date;
-    const apertura = aperturaIso ? new Date(aperturaIso).getTime() : 0;
-    const ventasCaja = safeVentas.filter((v) => {
-      if (!v) return false;
-      if (v.corte_caja_id && v.corte_caja_id === cajaAbierta.id) return true;
-      if (!v.corte_caja_id && v.fecha_cierre) {
-        const t = new Date(v.fecha_cierre).getTime();
-        return Number.isFinite(t) && t >= apertura;
-      }
-      return false;
-    });
-    const gastosCaja = safeGastos.filter((g) => {
-      if (!g) return false;
-      const tCreated = g.created_date ? new Date(g.created_date).getTime() : 0;
-      return tCreated >= apertura;
-    });
+    // DP-15 · Del día, de todas las cajas (abiertas o ya cerradas): `del-dia.ts`.
+    const { ventas: ventasCaja, gastos: gastosCaja } = delDia(safeVentas, safeGastos, inicioDeHoy);
 
     const totalVentas = ventasCaja.reduce((s, v) => s + (v.total || 0), 0);
-    const totalCosto = ventasCaja.reduce((s, v) => s + (v.costo_total_snapshot || 0), 0);
-    const utilidadBruta = totalVentas - totalCosto;
-    const margen = totalVentas > 0 ? (utilidadBruta / totalVentas) * 100 : 0;
+    // DP-12.6: una venta SIN RECETA tiene el costo desconocido, no cero: no entra en el costo, la
+    // utilidad ni el margen (antes sumaba «utilidad = venta» y el tablero decía 100 % de margen).
+    // Si ninguna tiene costo, costo y utilidad son nulos y las tarjetas dicen «sin receta».
+    const economia = economiaDelPeriodo(ventasCaja);
+    const totalCosto = economia.costo;
+    const utilidadBruta = economia.utilidad;
+    const margen = economia.margen ?? 0;
     const totalEfectivo = ventasCaja.reduce((s, v) => s + (v.monto_efectivo || 0), 0);
     const totalTarjeta = ventasCaja.reduce((s, v) => s + (v.monto_tarjeta || 0), 0);
     const totalTransferencia = ventasCaja.reduce((s, v) => s + (v.monto_transferencia || 0), 0);
@@ -201,9 +198,10 @@ export default function Dashboard() {
       totalGastos,
       ticketPromedio,
       numTickets: ventasCaja.length,
-      utilidadNeta: utilidadBruta - totalGastos,
+      utilidadNeta: utilidadBruta === null ? null : utilidadBruta - totalGastos,
+      economia,
     };
-  }, [ventas, gastos, cajaAbierta]);
+  }, [ventas, gastos, inicioDeHoy]);
 
   const alertIngredients = useMemo(() => {
     return safeIngredientes
@@ -224,11 +222,10 @@ export default function Dashboard() {
   // Progreso de onboarding — flags simples basados en lo que YA existe en BD.
   // Es solo informativo. No bloquea nada.
   const progresoOnboarding = useMemo(() => {
-    // Negocio "configurado" = no es ninguno de los nombres por defecto y no está vacío.
-    const nombreNeg = String(config?.nombre_negocio || '').trim();
-    const esDefault =
-      nombreNeg === 'MH Astral Systems' || nombreNeg === 'Mi negocio' || nombreNeg === '';
-    const negocioOk = !esDefault;
+    // Negocio "configurado" = ya escribió un dato que no viene de fábrica: el nombre de la casa
+    // («Don Poncho») nace puesto, así que lo que cuenta es la dirección, el teléfono o el RFC.
+    const escrito = (clave) => String(config?.[clave] || '').trim() !== '';
+    const negocioOk = escrito('direccion') || escrito('telefono') || escrito('rfc');
     const usuariosOk = (Array.isArray(usuarios) ? usuarios : []).length > 0;
     const mesasOk =
       config?.usa_mesas === false ? true : (Array.isArray(mesasAll) ? mesasAll : []).length > 0;
@@ -292,7 +289,7 @@ export default function Dashboard() {
         }
       />
 
-      <AccesosDelDueno />
+      <AvisoDelTopeDeVentas recibidas={Array.isArray(ventas) ? ventas.length : 0} />
       <RecetasPendientes />
 
       {/* Card informativa de Primeros pasos — solo aparece si quedan pasos
@@ -313,7 +310,7 @@ export default function Dashboard() {
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <p className="flex-1">
             <span className="font-semibold">No hay caja abierta.</span> Abre caja para comenzar
-            operación. Los indicadores operativos están en cero hasta que se abra una caja.
+            operación. Las cifras de abajo son las del día, de todas las cajas.
           </p>
           <Link to="/caja">
             <Button size="sm" variant="outline">
@@ -357,17 +354,18 @@ export default function Dashboard() {
           {showCostos && (
             <ColoredStatCard
               title="Costo de ventas"
-              value={formatCurrency(stats.totalCosto)}
+              value={stats.totalCosto === null ? '—' : formatCurrency(stats.totalCosto)}
               icon={Receipt}
+              subtitle={stats.totalCosto === null ? 'sin receta' : undefined}
               color="amber"
             />
           )}
           {showCostos && (
             <ColoredStatCard
               title="Utilidad bruta"
-              value={formatCurrency(stats.utilidadBruta)}
+              value={stats.utilidadBruta === null ? '—' : formatCurrency(stats.utilidadBruta)}
               icon={TrendingUp}
-              subtitle={formatPercent(stats.margen) + ' margen'}
+              subtitle={subtituloDelMargen(stats.economia)}
               color="cyan"
             />
           )}
@@ -414,28 +412,30 @@ export default function Dashboard() {
           {showCostos && (
             <ColoredStatCard
               title="Utilidad neta est."
-              value={formatCurrency(stats.utilidadNeta)}
+              value={stats.utilidadNeta === null ? '—' : formatCurrency(stats.utilidadNeta)}
               icon={Wallet}
-              color={stats.utilidadNeta >= 0 ? 'green' : 'rose'}
+              subtitle={
+                stats.utilidadNeta === null
+                  ? 'sin receta'
+                  : stats.economia.estado === 'parcial'
+                    ? `sin contar ${notaDeLasVentasFuera(stats.economia)}`
+                    : undefined
+              }
+              color={stats.utilidadNeta === null ? 'slate' : stats.utilidadNeta >= 0 ? 'green' : 'rose'}
               accent
             />
           )}
         </div>
       )}
 
-      {/* Inventario crítico (compacto en su propia card) */}
-      {showInventario && alertIngredients.length > 0 && (
-        <ColoredStatCard
-          title="Inventario crítico"
-          value={`${alertIngredients.length} ingredientes`}
-          icon={AlertTriangle}
-          color="rose"
-          subtitle="Requieren atención"
-        />
-      )}
+      {/* DP-22 · DP-D159 · El aviso de insumo bajo: la cuenta sale del servidor (todos los insumos) y el
+          toque lleva a Inventario ya filtrado. Sustituye a la tarjeta «Inventario crítico», que contaba
+          una lista bajada al navegador y no llevaba a ningún lado. */}
+      {showInventario && <AvisoDeInsumosBajos />}
 
       {/* Análisis financiero — gráfica con filtros de período (solo Restaurante Pro) */}
-      {showFinancialChart && <FinancialChart ventas={ventas} gastos={gastos} />}
+      {/* DP-21 · Bloque 13: la gráfica sale agregada del servidor (`tablero.serie`), por día del negocio. */}
+      {showFinancialChart && puedeVerLaSerie && <ComoVaTuSemana />}
 
       {/* Propinas — solo si están activadas y existen propinas registradas */}
       {tipsEnabled(config) && <PropinasDashboardSection />}
@@ -631,13 +631,15 @@ function PaymentCard({ label, value, color, icon: Icon }) {
         boxShadow: sheen,
       }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
+      {/* DP-21 · Bloque 16: la fila se envuelve y el texto pide un mínimo (`basis-28`): en una tarjeta angosta
+          el icono pasa abajo en vez de apretar el importe hasta cortarlo. */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="grow basis-28 min-w-0">
           <p className="text-[10px] uppercase tracking-wide font-semibold" style={{ color }}>
             {label}
           </p>
           <p
-            className="text-xl font-heading font-black mt-1 truncate"
+            className="text-xl font-heading font-black mt-1 break-words"
             style={{ color: valueColor }}
           >
             {formatCurrency(value)}

@@ -7,6 +7,11 @@ import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
 import { cotizar } from '../venta/cotizar.ts';
+import { ajustarComandasTrasAnular } from './ajustar-comandas-tras-anular.ts';
+import { tomarCandadosDeCocina } from './candados-de-cocina.ts';
+import { exigirPermisoParaCancelar, gastarElPermisoParaCancelar } from './cancelar-con-permiso.ts';
+import { cancelarComandasSinPlatillos, moverLaMesaTrasCancelar } from './comandas-al-cobrar.ts';
+import { mermaDelPlatilloAnulado } from './merma-por-cancelacion.ts';
 
 /**
  * `restaurante.anular_linea` — F-324.
@@ -42,6 +47,8 @@ export const entradaAnularLinea = z.object({
   cantidad: z.string().regex(CANTIDAD, 'La cantidad va con hasta cuatro decimales.').optional(),
   motivo: z.enum(MOTIVOS_ANULACION),
   nota: z.string().trim().min(1).max(200).optional(),
+  /** DP-24 · El cajero siempre manda aquí la autorización del PIN de un gerente, administrador o dueño. */
+  autorizacion: z.string().min(20).max(2000).optional(),
 });
 
 export interface ResultadoAnulacion {
@@ -55,14 +62,17 @@ export interface ResultadoAnulacion {
 }
 
 /**
- * Anular es una decisión de CAJA.
+ * Quién anula un platillo ya enviado.
  *
- * El mesero queda fuera por la misma razón que en la cancelación de la cuenta:
- * es quien tiene el incentivo más directo sobre la cuenta que atiende, y anular
- * una línea es hacer desaparecer consumo del ticket. Sale de `ctx.ambito.rol`,
- * de la sesión del servidor, nunca del cuerpo.
+ * DP-24 · Parte 2 · El MESERO ya no (había entrado en DP-12.4): lo que todavía no manda a cocina lo
+ * quita de su carrito, sin comando; lo ya enviado lo quita la caja con el PIN de un gerente, o la
+ * gerencia. El rechazo lo da el servidor: aquí, el rol; y `exigirPermisoParaCancelar`, la regla
+ * (cajero siempre con PIN; gerente, administrador y dueño sin él). El motivo (cerrado, ver arriba)
+ * sigue siendo obligatorio y la anulación queda con su nombre (`empleado_anula_id`); si el plato
+ * ya había salido de cocina el corte lo saca aparte como PÉRDIDA. Cocina y almacén siguen fuera.
+ * Sale de `ctx.ambito.rol`, de la sesión del servidor, nunca del cuerpo.
  */
-const ROLES = ['cajero', 'gerente', 'administrador', 'dueno'] as const;
+const ROLES_DE_ANULACION = ['cajero', 'gerente', 'administrador', 'dueno'] as const;
 
 /** Estados en los que una cuenta todavía se puede tocar. */
 const EDITABLES = [
@@ -81,7 +91,7 @@ export const anularLineaComando = definirComando<
   nombre: 'restaurante.anular_linea',
   entidad: 'orden',
   escribe: true,
-  roles: [...ROLES],
+  roles: [...ROLES_DE_ANULACION],
   paquetes: PAQUETES_RESTAURANTE,
   sucursal: { ordenId: 'ordenes', lineaId: 'orden_lineas' },
   entrada: entradaAnularLinea,
@@ -113,6 +123,28 @@ export const anularLineaComando = definirComando<
         { estado: orden.estado },
       );
     }
+
+    // H2 · El resto de los candados, en el orden de siempre (`candados-de-cocina.ts`): cuenta (ya
+    // tomada) → comandas del platillo → platos → líneas. Lo mismo que toma «Preparar», en la misma
+    // dirección, para que dos toques cruzados se esperen en vez de interbloquearse.
+    await ctx.paso('candados', () =>
+      tomarCandadosDeCocina(ctx.tx, {
+        organizacionId,
+        ordenIds: [orden.id],
+        comandas: { de: 'las-lineas', lineaIds: [entrada.lineaId] },
+        lineaIds: [entrada.lineaId],
+      }),
+    );
+
+    // DP-24 · El cajero, siempre con el PIN de un gerente; la gerencia, sin él; el mesero, no.
+    // DP-25 · Y esa firma es de UN uso: quita este platillo y se gasta.
+    const permiso = await ctx.paso('permiso', () =>
+      Promise.resolve(exigirPermisoParaCancelar(ctx, orden.id, entrada.autorizacion)),
+    );
+    await ctx.paso('gastar_autorizacion', () =>
+      gastarElPermisoParaCancelar(ctx.tx, organizacionId, permiso),
+    );
+    const autorizadoPor = permiso?.supervisor ?? null;
 
     const linea = await ctx.paso('cargar_linea', () =>
       ctx.tx
@@ -148,6 +180,19 @@ export const anularLineaComando = definirComando<
       entrada.cantidad,
     );
 
+    // DP-13.3 · Si el platillo ya estaba hecho, lo anulado sale del almacén como merma.
+    await ctx.paso('merma_por_cancelacion', () =>
+      mermaDelPlatilloAnulado(
+        { tx: ctx.tx, organizacionId, empleoId },
+        {
+          ordenId: orden.id,
+          lineaId: entrada.lineaId,
+          cantidad: partida.anulada.cantidad,
+          motivo: `platillo anulado (${entrada.motivo})`,
+        },
+      ),
+    );
+
     const escrita = await ctx.paso('anular', () =>
       anularLinea(ctx.tx, {
         organizacionId,
@@ -163,6 +208,32 @@ export const anularLineaComando = definirComando<
         ahora: ctx.ahora,
       }),
     );
+
+    // DP-15 · F1 · Si era el único platillo vivo de su comanda, la comanda sale de la estación,
+    // y la mesa se mueve según lo que quede (la revisión de código).
+    const canceladas = await ctx.paso('cerrar_comandas_vacias', () =>
+      cancelarComandasSinPlatillos(ctx.tx, organizacionId, entrada.lineaId),
+    );
+    if (canceladas.length > 0) {
+      await ctx.paso('mover_la_mesa', () =>
+        moverLaMesaTrasCancelar(ctx.tx, {
+          organizacionId,
+          canceladas,
+          empleoId,
+          ahora: ctx.ahora,
+        }),
+      );
+    }
+
+    // Hallazgo 7 · Las comandas que siguen vivas se ajustan a lo que les queda: si el plato que
+    // faltaba era el que se quitó y el otro ya estaba listo, la comanda queda lista y la mesa
+    // espera la entrega, igual que si la cocina hubiera marcado el último plato.
+    await ajustarComandasTrasAnular(ctx.tx, (nombre, fn) => ctx.paso(nombre, fn), {
+      organizacionId,
+      lineaId: entrada.lineaId,
+      empleoId,
+      ahora: ctx.ahora,
+    });
 
     // Los totales se recalculan desde las líneas VIVAS, con la misma `cotizar`
     // del cobro. Restarle el importe anulado al total guardado sería un segundo
@@ -201,6 +272,9 @@ export const anularLineaComando = definirComando<
         entera: partida.restante === null,
         itemsCancelados: escrita.itemsCancelados,
         itemsReducidos: escrita.itemsReducidos,
+        autorizadoPor,
+        // DP-25 · La firma gastada: `gastarLaAutorizacion` la busca aquí y no la deja reusar.
+        ...(permiso === null ? {} : { autorizacion: permiso.n }),
       },
     });
 

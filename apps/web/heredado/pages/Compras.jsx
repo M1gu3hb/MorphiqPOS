@@ -1,4 +1,5 @@
 'use client';
+import { BotonComoFunciona } from '~/guias/GuiaDeRecetasEInventario';
 import React, { useState } from 'react';
 import { api } from '@/api/cliente';
 import { useQuery } from '@tanstack/react-query';
@@ -15,10 +16,25 @@ import RegistrarGastoDialog from '@/components/compras/RegistrarGastoDialog';
 import PlantillasGastoSection from '@/components/compras/PlantillasGastoSection';
 import LoadingState from '@/components/common/LoadingState';
 import { claves } from '~/cliente/claves-de-consulta';
+import { almacenPrincipal, leerAlmacenes } from '~/inventario/almacen-de-la-sucursal';
+import { FaltaElAlmacen } from '~/inventario/FaltaElAlmacen';
+import { usePuesto } from '@/components/configuracion/usePuesto';
+import { puedeRegistrarCompras } from '@/components/configuracion/puestos';
+import { frasePagado } from '@morphiqpos/domain/gastos';
+
+/**
+ * DP-15 · Quien registra compras y gastos (los `roles` de `compras.registrar` y `gastos.registrar`).
+ * El almacén ve el historial de compras y las REGISTRA (A5: es quien recibe la mercancía), pero los gastos no
+ * son suyos y no se le ofrecen botones que el servidor le niega.
+ */
+const PUEDEN_REGISTRAR = ['dueno', 'administrador', 'gerente'];
 
 export default function Compras() {
   const [openCompra, setOpenCompra] = useState(false);
   const [openGasto, setOpenGasto] = useState(false);
+  const puesto = usePuesto();
+  const registra = PUEDEN_REGISTRAR.includes(puesto);
+  const registraCompras = puedeRegistrarCompras(puesto);
 
   // Sin initialData:[] — distinguir "primer fetch" de "vacío real".
   const { data: ingredientes } = useQuery({
@@ -40,7 +56,19 @@ export default function Compras() {
     queryFn: () => api.entidades.GastoOperativo.list('-created_date', 30),
     placeholderData: (prev) => prev,
     staleTime: 5000,
+    // Los gastos son de la caja y de la dirección: el almacén no los lee (403).
+    enabled: registra,
   });
+
+  // DP-18 (A4) · Sin almacén `compras.registrar` responde 422 y ninguna pantalla lo creaba.
+  // Quien registra compras lo ve aquí y lo crea con un toque.
+  const { data: almacenes, refetch: releerAlmacenes } = useQuery({
+    queryKey: ['almacenes_de_la_sucursal'],
+    queryFn: ({ signal }) => leerAlmacenes(signal),
+    staleTime: 30000,
+    enabled: registraCompras,
+  });
+  const sinAlmacen = Array.isArray(almacenes) && almacenPrincipal(almacenes) === null;
 
   const safeIngredientes = Array.isArray(ingredientes) ? ingredientes : [];
   const safeCompras = Array.isArray(compras) ? compras : [];
@@ -48,15 +76,45 @@ export default function Compras() {
   const cargandoCompras = comprasLoading && !compras;
   const cargandoGastos = gastosLoading && !gastos;
 
+  // DP-21 · Bloque 11: de qué caja salió cada gasto o compra en efectivo. El NOMBRE lo pone el
+  // servidor («Caja principal», el del Bloque 5); aquí sólo se pinta la frase que devuelve.
+  const gastosVisibles = safeGastos.slice(0, 12);
+  const comprasVisibles = safeCompras.slice(0, 12);
+  const gastoIds = gastosVisibles.filter((g) => g.metodo_pago === 'efectivo').map((g) => g.id);
+  const compraIds = comprasVisibles.filter((c) => c.metodo_pago === 'efectivo').map((c) => c.id);
+  const { data: pagosDeLaCaja } = useQuery({
+    queryKey: ['pagos_de_la_caja', gastoIds, compraIds],
+    queryFn: () => api.comandos.ejecutar('/api/gastos/pagos-de-la-caja', { gastoIds, compraIds }),
+    enabled: registra && (gastoIds.length > 0 || compraIds.length > 0),
+    placeholderData: (prev) => prev,
+    staleTime: 5000,
+  });
+  const cajaDe = (tipo, id) =>
+    (pagosDeLaCaja?.pagos ?? []).find((p) => p.tipo === tipo && p.id === id)?.caja ?? null;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Compras y gastos"
         description="Compras de insumos suman al inventario. Gastos operativos NO afectan el inventario."
+        actions={<BotonComoFunciona />}
       />
 
+      {/* Sin puesto todavía (la plantilla aún no llega) no se dice quién registra: sería afirmar algo falso. */}
+      {!registra && puesto !== null && (
+        <p className="text-sm text-muted-foreground">
+          {registraCompras
+            ? 'Los gastos los registra la gerencia. Aquí registras las compras y ves las recientes.'
+            : 'Las compras y los gastos los registra la gerencia. Aquí ves las compras recientes.'}
+        </p>
+      )}
+
+      {registraCompras && sinAlmacen && <FaltaElAlmacen onCreado={() => releerAlmacenes()} />}
+
       {/* Acciones grandes */}
+      {registraCompras && (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {registraCompras && (
         <button
           onClick={() => setOpenCompra(true)}
           className="premium-sheen group text-left p-6 rounded-2xl bg-superficie/70 backdrop-blur-xl border border-borde/60 shadow-md hover:shadow-xl transition-all hover:-translate-y-0.5"
@@ -76,7 +134,9 @@ export default function Compras() {
             stock y los costos.
           </p>
         </button>
+        )}
 
+        {registra && (
         <button
           onClick={() => setOpenGasto(true)}
           className="premium-sheen group text-left p-6 rounded-2xl bg-superficie/70 backdrop-blur-xl border border-borde/60 shadow-md hover:shadow-xl transition-all hover:-translate-y-0.5"
@@ -95,10 +155,12 @@ export default function Compras() {
             Luz, agua, internet, gas, limpieza. Marca como recurrente para gastos fijos mensuales.
           </p>
         </button>
+        )}
       </div>
+      )}
 
       {/* Plantillas de gasto recurrentes */}
-      <PlantillasGastoSection />
+      {registra && <PlantillasGastoSection />}
 
       {/* Compras recientes */}
       <div>
@@ -124,8 +186,8 @@ export default function Compras() {
                     {c.fecha} {c.usuario_nombre ? `· ${c.usuario_nombre}` : ''}
                   </p>
                 </div>
-                <Badge variant="secondary" className="capitalize text-[10px]">
-                  {c.metodo_pago || '—'}
+                <Badge variant="secondary" className="text-[10px]">
+                  {c.metodo_pago ? frasePagado(c.metodo_pago, cajaDe('compra', c.id)) : '—'}
                 </Badge>
                 <p className="font-heading font-black min-w-[80px] text-right">
                   {formatCurrency(c.total_compra)}
@@ -137,6 +199,7 @@ export default function Compras() {
       </div>
 
       {/* Gastos recientes */}
+      {registra && (
       <div>
         <h3 className="font-heading font-bold text-lg mb-3 flex items-center gap-2">
           <Receipt className="w-5 h-5" /> Gastos operativos recientes
@@ -169,8 +232,8 @@ export default function Compras() {
                       Fijo mensual
                     </Badge>
                   )}
-                  <Badge variant="secondary" className="capitalize text-[10px]">
-                    {g.metodo_pago || '—'}
+                  <Badge variant="secondary" className="text-[10px]">
+                    {g.metodo_pago ? frasePagado(g.metodo_pago, cajaDe('gasto', g.id)) : '—'}
                   </Badge>
                   <p className="font-heading font-black min-w-[80px] text-right text-peligro">
                     −{formatCurrency(g.monto)}
@@ -181,6 +244,7 @@ export default function Compras() {
           </div>
         )}
       </div>
+      )}
 
       <RegistrarCompraDialog
         open={openCompra}

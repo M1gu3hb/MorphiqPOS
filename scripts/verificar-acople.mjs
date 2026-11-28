@@ -292,7 +292,91 @@ function comandosDeEscrituraSinRuta() {
     }
   }
 
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
   return [...comandos.keys()].filter((nombre) => !importados.has(nombre)).sort();
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+  return { comandos, importados };
+}
+
+/** Los huérfanos que cuentan, y las filas de la declaración que sobran. */
+function comandosHuerfanos() {
+  const { comandos, importados } = comandosDeEscrituraSinRuta();
+  const modelosDelProducto = new Set(MODELOS.map((modelo) => modelo.clave));
+  const sobran = [];
+  for (const [nombre, modelos] of Object.entries(COMANDOS_DE_GIROS_QUE_ESTE_PRODUCTO_NO_TIENE)) {
+    if (!comandos.has(nombre)) sobran.push(`${nombre} ya no existe o ya no escribe`);
+    else if (importados.has(nombre)) sobran.push(`${nombre} ya tiene ruta`);
+    const presentes = modelos.filter((modelo) => modelosDelProducto.has(modelo));
+    if (presentes.length > 0) {
+      sobran.push(
+        `${nombre} sirve a ${presentes.join(', ')}, que SÍ está en MODELOS: necesita ruta`,
+      );
+    }
+  }
+  const huerfanos = [...comandos.keys()]
+    .filter((nombre) => !importados.has(nombre))
+    .filter((nombre) => {
+      const modelos = COMANDOS_DE_GIROS_QUE_ESTE_PRODUCTO_NO_TIENE[nombre];
+      return modelos === undefined || modelos.some((modelo) => modelosDelProducto.has(modelo));
+    })
+    .sort();
+  return { huerfanos, sobran };
+=======
+  return { comandos, importados };
+}
+
+/**
+ * DP-15 · Comandos que escriben y NO deben tener ruta: se corren sólo desde un guion, en la máquina
+ * de quien despliega, firmados y auditados (DP-12.1). Una ruta los abriría a cualquier sesión de
+ * dueño. Como la otra lista, falla si una fila sobra: si el comando ya no existe o si una ruta lo
+ * importa.
+ */
+const COMANDOS_SOLO_POR_GUION = {
+  marcarPlataforma:
+    'DP-12.1 · `scripts/marcar-plataforma.mjs`: la marca de plataforma (DP-D44) sólo la pone quien despliega.',
+  quitarPlataforma:
+    'DP-12.1 · `scripts/marcar-plataforma.mjs --quitar`: la quita, por el mismo camino que la pone.',
+  // DP-25 · Parte 9 · Los cuatro de mantenimiento de la puesta en marcha: ninguna pantalla los llama,
+  // sólo su guion (verificado: nada en `apps/web` los importa).
+  activarOperacion:
+    'DP-21 · `scripts/operacion-real.mjs`: activa el bloqueo de «ya se opera» con la hora del servidor, una vez, después de dejar en ceros.',
+  quitarBloqueoDeOperacion:
+    'DP-21 · `scripts/operacion-real.mjs --quitar`: lo quita el dueño con el nombre del negocio, sólo cuando Miguel lo pide.',
+  reiniciarFolios:
+    'DP-18 · `scripts/dejar-en-ceros.mjs`: los folios vuelven a su «Primer folio» al dejar producción en ceros; una ruta lo abriría a cualquier sesión de dueño.',
+  renombrarAparatos:
+    'DP-21 · `scripts/renombrar-aparatos.mjs`: «Caja N» pasa a «Aparato N» una sola vez, en la puesta en marcha.',
+};
+
+/** Los huérfanos que cuentan, y las filas de la declaración que sobran. */
+function comandosHuerfanos() {
+  const { comandos, importados } = comandosDeEscrituraSinRuta();
+  const modelosDelProducto = new Set(MODELOS.map((modelo) => modelo.clave));
+  const sobran = [];
+  for (const [nombre, modelos] of Object.entries(COMANDOS_DE_GIROS_QUE_ESTE_PRODUCTO_NO_TIENE)) {
+    if (!comandos.has(nombre)) sobran.push(`${nombre} ya no existe o ya no escribe`);
+    else if (importados.has(nombre)) sobran.push(`${nombre} ya tiene ruta`);
+    const presentes = modelos.filter((modelo) => modelosDelProducto.has(modelo));
+    if (presentes.length > 0) {
+      sobran.push(
+        `${nombre} sirve a ${presentes.join(', ')}, que SÍ está en MODELOS: necesita ruta`,
+      );
+    }
+  }
+  for (const nombre of Object.keys(COMANDOS_SOLO_POR_GUION)) {
+    if (!comandos.has(nombre)) sobran.push(`${nombre} ya no existe o ya no escribe`);
+    else if (importados.has(nombre)) sobran.push(`${nombre} ya tiene ruta: no debía`);
+  }
+  const huerfanos = [...comandos.keys()]
+    .filter((nombre) => !importados.has(nombre))
+    .filter((nombre) => COMANDOS_SOLO_POR_GUION[nombre] === undefined)
+    .filter((nombre) => {
+      const modelos = COMANDOS_DE_GIROS_QUE_ESTE_PRODUCTO_NO_TIENE[nombre];
+      return modelos === undefined || modelos.some((modelo) => modelosDelProducto.has(modelo));
+    })
+    .sort();
+  return { huerfanos, sobran };
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 }
 
 async function comprobarRutas(base) {

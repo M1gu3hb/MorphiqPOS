@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { ErrorDominio, PAQUETES_TODOS } from '@morphiqpos/contracts';
-import type { Transaccion } from '@morphiqpos/data';
+import { repoStock, type Transaccion } from '@morphiqpos/data';
 import { planearMerma, type MotivoDeMerma } from '@morphiqpos/domain/inventario';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -127,6 +127,8 @@ export const registrarMerma = definirComando<
           motivo: plan.motivo,
           nota: entrada.nota ?? null,
           empleado_id: empleoId,
+          // DP-D167 · lo que se tira vale lo que cuesta AL TIRARSE (el exacto: DP-D165).
+          ...repoStock.costoDelInsumo(organizacionId, entrada.insumoId),
         })
         .returning('id')
         .executeTakeFirstOrThrow(),
@@ -183,8 +185,15 @@ async function cargarMotivo(
   };
 }
 
-/** Descuenta con guarda atómica. `delta` viene NEGATIVO del dominio. */
-/** Baja la existencia sin dejarla negativa: lo que no hay no se merma ni se devuelve. */
+/**
+ * Descuenta con guarda atómica. `delta` viene NEGATIVO del dominio.
+ *
+ * La guarda impide mermar MÁS DE LO QUE HAY (una cantidad mal tecleada), no registrar una pérdida
+ * real: si la existencia ya está en negativo —DP-D116 lo permite al cobrar lo que pasó por cocina,
+ * y DP-D57 al cancelarlo— la merma se registra igual y baja más la existencia. Lo que el sistema
+ * dice que hay ya estaba mal; el conteo físico la corrige. Rechazarla dejaba al cocinero con un
+ * «no puedes mermar más de lo que hay» sobre un insumo que el sistema ni siquiera tenía.
+ */
 export async function descontarExistencia(
   ctx: ContextoComando<Transaccion>,
   almacenId: string,
@@ -198,7 +207,7 @@ export async function descontarExistencia(
        where organizacion_id = ${ctx.ambito.organizacionId}
          and almacen_id = ${almacenId}
          and insumo_id = ${insumoId}
-         and cantidad + ${delta} >= 0
+         and (cantidad + ${delta} >= 0 or cantidad < 0)
       returning cantidad
     `.execute(ctx.tx),
   );

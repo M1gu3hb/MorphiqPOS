@@ -57,6 +57,11 @@ export const entradaLiberarMesa = z.object({
   grupo: z.enum(['separar', 'mantener']).optional(),
 });
 
+/** DP-14.6-3 · La elección de opciones de una línea: por grupo, los ids elegidos. */
+export const entradaOpciones = z
+  .array(z.object({ grupoId: z.uuid(), opcionIds: z.array(z.uuid()).max(30) }))
+  .max(20);
+
 export const entradaEnviarPedido = z.object({
   ordenId: z.uuid(),
   lineas: z
@@ -76,6 +81,12 @@ export const entradaEnviarPedido = z.object({
          * de la cocina.
          */
         tiempoServicio: z.number().int().min(1).max(6).optional(),
+        /**
+         * DP-14.6-3 · Lo que se eligió de cada grupo de opciones del platillo, ESTRUCTURADO. Sin
+         * esto el servidor lee la elección de la nota («Grupo: opción»), pero un grupo obligatorio
+         * sin elegir se rechaza de cualquier forma (`OPCION_OBLIGATORIA`).
+         */
+        opciones: entradaOpciones.optional(),
       }),
     )
     .min(1)
@@ -103,6 +114,8 @@ export const entradaTransicionarPedido = z.object({
 
 export const entradaEntregarPedidos = z.object({
   ordenId: z.uuid(),
+  /** DP-24 · Si viene, sólo se entrega lo listo de esas comandas (la tarjeta de UNA estación). */
+  comandaIds: z.array(z.uuid()).min(1).max(30).optional(),
 });
 
 export const entradaCancelarOrden = z.object({
@@ -114,10 +127,33 @@ export const entradaCancelarOrden = z.object({
    * desaparecer dinero del corte, y el corte tiene que poder decir por qué.
    */
   motivo: z.string().trim().min(3).max(300),
+  /**
+   * DP-13.2 · Con la cuenta ya pedida o impresa, el PIN de un gerente o del dueño firmado para ESTA
+   * cuenta (`/api/identidad/supervisor` con `ordenId` y `para: 'cancelacion'`).
+   */
+  autorizacion: z.string().min(20).max(2000).optional(),
+  /**
+   * DP-14.6-7 · La Caja no pudo leer lo que la cocina ya preparó (la lectura venció o falló). Se
+   * cancela igual, con el PIN de un gerente o del dueño (`autorizacion`), y TODO lo vivo de la
+   * cuenta cuenta como ya hecho: pérdida en el corte y merma en el almacén.
+   */
+  sinComprobarLaCocina: z.literal(true).optional(),
+  /**
+   * DP-18 (A19) · Sólo para la cuenta de la principal de mesas unidas: al cancelarla, ¿separarlas
+   * (cada mesa vuelve a su lugar) o dejarlas unidas? Es la MISMA pregunta de `liberar_mesa`
+   * (`entradaLiberarMesa.grupo`). Sin respuesta queda como en DP-9.6: las mesas quedan libres y
+   * la unión abierta, igual que con `'mantener'`.
+   */
+  grupo: z.enum(['separar', 'mantener']).optional(),
 });
 
 export const entradaSolicitarCuenta = z.object({
   ordenId: z.uuid(),
+  /**
+   * DP-25 · La confirmación explícita de quien pide la cuenta viendo el aviso de platillos sin
+   * entregar. Sin ella y con pendientes, el servidor rechaza con `CUENTA_CON_PENDIENTES`.
+   */
+  aunConPendientes: z.boolean().optional(),
   /**
    * Lo que el mesero eligió en el diálogo de propina, en puntos base enteros:
    * `62.5 %` es `6250`. `0.16` no existe exacto en punto flotante; los puntos

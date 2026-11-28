@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Check, AlertCircle, ListChecks } from 'lucide-react';
 import { formatCurrency } from '@/utils/financialUtils';
+import { etiquetaDelPrecio, precioConOpciones } from '~/restaurante/toma-de-pedido/precio-de-las-opciones';
 
 /**
  * Modal de personalización al agregar producto al carrito del mesero.
@@ -24,8 +25,21 @@ import { formatCurrency } from '@/utils/financialUtils';
  *  - open: boolean
  *  - onClose(): cerrar sin agregar
  *  - onConfirm({ modificadores, notas }): callback al agregar
+ *  - conNotas: si ofrece el campo de notas libres (DP-14.6: /pos no las guarda y no lo ofrece)
+ *  - precioBase: DP-16 · el precio del renglón antes de las opciones (lo que va por peso ya trae
+ *    su peso); si falta, el precio del producto.
+ *
+ * DP-16 · Cada opción dice lo que suma o resta («+$15.00») y el pie dice el total; un grupo de
+ * varias respeta su mínimo y su máximo. El precio que cuenta lo pone el servidor.
  */
-export default function SeleccionModificadoresDialog({ producto, open, onClose, onConfirm }) {
+export default function SeleccionModificadoresDialog({
+  producto,
+  open,
+  onClose,
+  onConfirm,
+  conNotas = true,
+  precioBase,
+}) {
   // grupoId -> Set(opcionId) para múltiple, o opcionId string para única
   const [selecciones, setSelecciones] = useState({});
   const [notas, setNotas] = useState('');
@@ -61,7 +75,10 @@ export default function SeleccionModificadoresDialog({ producto, open, onClose, 
       if (grupo.tipo === 'multiple') {
         const set = new Set(Array.isArray(next[grupo.id]) ? next[grupo.id] : []);
         if (set.has(opcionId)) set.delete(opcionId);
-        else set.add(opcionId);
+        else if (typeof grupo.maximo === 'number' && set.size >= grupo.maximo) {
+          setError(`En «${grupo.nombre}» se eligen hasta ${grupo.maximo}.`);
+          return prev;
+        } else set.add(opcionId);
         next[grupo.id] = Array.from(set);
       } else {
         next[grupo.id] = next[grupo.id] === opcionId ? '' : opcionId;
@@ -85,10 +102,12 @@ export default function SeleccionModificadoresDialog({ producto, open, onClose, 
           const ids = Array.isArray(seleccionado) ? seleccionado : [];
           elegidas = g.opciones
             .filter((o) => ids.includes(o.id))
-            .map((o) => ({ id: o.id, nombre: o.nombre }));
+            .map((o) => ({ id: o.id, nombre: o.nombre, precioCentavos: o.precioCentavos ?? '0' }));
         } else if (seleccionado) {
           const op = g.opciones.find((o) => o.id === seleccionado);
-          if (op) elegidas = [{ id: op.id, nombre: op.nombre }];
+          if (op) {
+            elegidas = [{ id: op.id, nombre: op.nombre, precioCentavos: op.precioCentavos ?? '0' }];
+          }
         }
         return {
           grupo_id: g.id,
@@ -113,6 +132,16 @@ export default function SeleccionModificadoresDialog({ producto, open, onClose, 
       setError(`Selecciona una opción en: ${faltantes.join(', ')}`);
       return;
     }
+    // DP-16 · El mínimo de un grupo de varias (si es obligatorio o ya se eligió algo).
+    for (const g of grupos) {
+      if (g.tipo !== 'multiple' || typeof g.minimo !== 'number' || g.minimo <= 0) continue;
+      const elegidas = Array.isArray(selecciones[g.id]) ? selecciones[g.id].length : 0;
+      const minimo = Math.min(g.minimo, g.opciones.length);
+      if (elegidas < minimo && (g.obligatorio || elegidas > 0)) {
+        setError(`En «${g.nombre}» elige al menos ${minimo}.`);
+        return;
+      }
+    }
     const modificadores = construirModificadoresSeleccionados();
     onConfirm &&
       onConfirm({
@@ -122,7 +151,8 @@ export default function SeleccionModificadoresDialog({ producto, open, onClose, 
   };
 
   if (!producto) return null;
-  const precio = Number(producto?.precio_venta) || 0;
+  const precio = Number(precioBase ?? producto?.precio_venta) || 0;
+  const total = precioConOpciones(precio, construirModificadoresSeleccionados());
 
   return (
     <Dialog
@@ -174,8 +204,14 @@ export default function SeleccionModificadoresDialog({ producto, open, onClose, 
                   {g.nombre}
                   {g.obligatorio && <span className="text-peligro ml-1">*</span>}
                 </Label>
-                <span className="text-[10px] text-muted-foreground">
-                  {g.tipo === 'multiple' ? 'Elige una o varias' : 'Elige una'}
+                <span className="text-xs text-muted-foreground">
+                  {g.tipo !== 'multiple'
+                    ? 'Elige una'
+                    : typeof g.minimo === 'number' && typeof g.maximo === 'number'
+                      ? `Elige de ${g.minimo} a ${g.maximo}`
+                      : typeof g.maximo === 'number'
+                        ? `Hasta ${g.maximo}`
+                        : 'Elige una o varias'}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -200,6 +236,11 @@ export default function SeleccionModificadoresDialog({ producto, open, onClose, 
                         {sel && <Check className="w-3 h-3 text-primario-texto" strokeWidth={3} />}
                       </div>
                       <span className="flex-1 leading-tight">{o.nombre}</span>
+                      {etiquetaDelPrecio(o.precioCentavos) && (
+                        <span className="shrink-0 text-xs font-semibold tabular-nums">
+                          {etiquetaDelPrecio(o.precioCentavos)}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -208,18 +249,20 @@ export default function SeleccionModificadoresDialog({ producto, open, onClose, 
           ))}
 
           {/* Notas libres */}
-          <div>
-            <Label className="text-sm font-bold flex items-center gap-1">
-              Notas <span className="text-xs font-normal text-muted-foreground">(opcional)</span>
-            </Label>
-            <Textarea
-              value={notas}
-              onChange={(e) => setNotas(e.target.value)}
-              placeholder="Ej. sin cebolla, sin aguacate, poca salsa…"
-              rows={2}
-              className="mt-1 text-sm"
-            />
-          </div>
+          {conNotas ? (
+            <div>
+              <Label className="text-sm font-bold flex items-center gap-1">
+                Notas <span className="text-xs font-normal text-muted-foreground">(opcional)</span>
+              </Label>
+              <Textarea
+                value={notas}
+                onChange={(e) => setNotas(e.target.value)}
+                placeholder="Ej. sin cebolla, sin aguacate, poca salsa…"
+                rows={2}
+                className="mt-1 text-sm"
+              />
+            </div>
+          ) : null}
 
           {error && (
             <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-peligro/10 border border-peligro/30">
@@ -229,12 +272,12 @@ export default function SeleccionModificadoresDialog({ producto, open, onClose, 
           )}
         </div>
 
-        <DialogFooter className="px-4 pb-4 pt-2 border-t">
+        <DialogFooter className="px-4 pb-4 pt-2 border-t gap-2 sm:gap-0">
           <Button variant="outline" onClick={onClose} className="flex-1">
             Cancelar
           </Button>
           <Button onClick={handleConfirm} className="flex-1">
-            Agregar al pedido
+            Agregar · {formatCurrency(total)}
           </Button>
         </DialogFooter>
       </DialogContent>

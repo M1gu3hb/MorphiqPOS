@@ -5,6 +5,8 @@ import type { Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
+import { avalarElCajon } from './aval-del-cajon.ts';
+import { cajaConSuAparato, leerNombresDeCajas } from './lugares.ts';
 
 /**
  * F-235 · Varias cajas a la vez · F-984 · El cajón de dinero.
@@ -50,6 +52,11 @@ export const entradaAbrirCajon = z.object({
   sesionCajaId: z.uuid(),
   motivo: z.enum(['dar_cambio', 'guardar_billete', 'conteo', 'otro']),
   nota: z.string().trim().max(200).optional(),
+  /**
+   * DP-21 · La autorización firmada de un gerente, administrador o dueño (`para: 'cajon'`): sin ella
+   * no se abre, ni para quien ya es de mando. Opcional en el esquema para negarla con su motivo.
+   */
+  autorizacion: z.string().min(20).max(2_000).optional(),
 });
 
 export interface CajaAbierta {
@@ -60,6 +67,11 @@ export interface CajaAbierta {
   readonly fondoInicialCentavos: string;
   /** `true` cuando es la de la terminal desde la que se pregunta. */
   readonly esLaMia: boolean;
+  /**
+   * DP-25 · «Caja principal · iMin mostrador»: cómo se lee en pantalla, para elegir en el Tablero
+   * de qué caja sale una propina entregada. Un identificador no le dice nada a quien liquida.
+   */
+  readonly nombre: string;
 }
 
 export interface ResultadoCajas {
@@ -119,14 +131,27 @@ export const cajasAbiertas = definirComando<
 
     let consulta = ctx.tx
       .selectFrom('sesiones_caja')
-      .select(['id', 'terminal_id', 'empleado_abre_id', 'abierta_en', 'fondo_inicial_centavos'])
-      .where('organizacion_id', '=', organizacionId)
-      .where('estado', '=', 'abierta');
+      .leftJoin('terminales', 'terminales.id', 'sesiones_caja.terminal_id')
+      .select([
+        'sesiones_caja.id as id',
+        'sesiones_caja.terminal_id as terminal_id',
+        'sesiones_caja.empleado_abre_id as empleado_abre_id',
+        'sesiones_caja.abierta_en as abierta_en',
+        'sesiones_caja.fondo_inicial_centavos as fondo_inicial_centavos',
+        'sesiones_caja.lugar as lugar',
+        'terminales.nombre as aparato',
+      ])
+      .where('sesiones_caja.organizacion_id', '=', organizacionId)
+      .where('sesiones_caja.estado', '=', 'abierta');
 
-    if (sucursalId !== null) consulta = consulta.where('sucursal_id', '=', sucursalId);
-    if (!entrada.todas) consulta = consulta.where('terminal_id', '=', terminalId);
+    if (sucursalId !== null)
+      consulta = consulta.where('sesiones_caja.sucursal_id', '=', sucursalId);
+    if (!entrada.todas) consulta = consulta.where('sesiones_caja.terminal_id', '=', terminalId);
 
     const filas = await ctx.paso('leer_cajas', () => consulta.execute());
+    const nombres = await ctx.paso('nombres_de_cajas', () =>
+      leerNombresDeCajas(ctx.tx, organizacionId),
+    );
 
     const limite = ctx.ahora.getTime() - HORAS_DE_UN_TURNO * 3_600_000;
     const abiertas = filas.map((f) => ({
@@ -136,6 +161,7 @@ export const cajasAbiertas = definirComando<
       abiertaEn: f.abierta_en.toISOString(),
       fondoInicialCentavos: f.fondo_inicial_centavos.toString(),
       esLaMia: f.terminal_id === terminalId,
+      nombre: cajaConSuAparato(f.lugar, nombres, f.aparato),
     }));
 
     return {
@@ -185,6 +211,10 @@ export const abrirCajon = definirComando<Transaccion, typeof entradaAbrirCajon, 
       );
     }
 
+    // DP-21 · El PIN lo exige el servidor, después de saber que la caja es de esta terminal y está
+    // abierta: una autorización no se gasta en una apertura que de todos modos no procede.
+    const aval = await ctx.paso('avalar', () => avalarElCajon(ctx, entrada.autorizacion));
+
     // Se registra como movimiento de CERO: no mueve dinero, y aun así tiene que
     // quedar en el mismo sitio donde se lee todo lo demás del turno. Un registro
     // aparte sería un segundo lugar donde mirar cuando el arqueo no cuadra.
@@ -206,7 +236,15 @@ export const abrirCajon = definirComando<Transaccion, typeof entradaAbrirCajon, 
         .execute(),
     );
 
-    ctx.auditar({ entidadId: entrada.sesionCajaId, payload: { motivo: entrada.motivo } });
+    ctx.auditar({
+      entidadId: entrada.sesionCajaId,
+      payload: {
+        motivo: entrada.motivo,
+        autorizadoPor: aval.autorizadoPor,
+        autorizadoRol: aval.autorizadoRol,
+        autorizacion: aval.autorizacion,
+      },
+    });
     return { sesionCajaId: entrada.sesionCajaId, motivo: entrada.motivo, pulso: PULSO_CAJON };
   },
 });

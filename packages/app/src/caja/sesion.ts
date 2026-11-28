@@ -3,8 +3,10 @@ import 'server-only';
 import { ErrorDominio, PAQUETES_MOSTRADOR } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 import { repoCaja, repoOrdenes } from '@morphiqpos/data';
+import type { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
+import { olvidarLosCarritosDeLaSucursal } from '../restaurante/carrito-del-salon.ts';
 import { violaIndice } from '../portal/errores-sql.ts';
 import {
   bloquearLasCajasDeLaSucursal,
@@ -12,7 +14,14 @@ import {
   decidirElCierre,
   type AvisoDelCierre,
 } from './cuentas-vivas-al-cerrar.ts';
-import { entradaAbrirCaja, entradaCerrarCaja, entradaMovimientoCaja } from '../venta/esquemas.ts';
+import { entradaAbrirCaja, entradaCerrarCaja } from '../venta/esquemas.ts';
+import { avisoDePedidosSinEntregar } from './pedidos-sin-entregar.ts';
+import {
+  avalarElRetiro,
+  entradaMovimientoConAutorizacion,
+  leerUmbralDeRetiro,
+} from './retiro-con-pin.ts';
+import { cajaConSuAparato, leerNombresDeCajas, lugarParaAbrir, nombreDeLaCaja } from './lugares.ts';
 
 /**
  * Sesión de caja (F1.1-A-08).
@@ -49,7 +58,15 @@ function traducirAperturaQuePerdio(error: unknown, cupo: number): never {
       'CAJA_YA_ABIERTA',
       cupo === 1
         ? 'Otra terminal de esta sucursal acaba de abrir su caja, y sólo puede haber una a la vez: haz el corte desde ESA terminal antes de abrir aquí.'
-        : `Otra terminal acaba de abrir la última de las ${String(cupo)} cajas de esta sucursal. Cierra una antes de abrir otra.`,
+        : // DP-14.2 · Las palabras de Miguel, también cuando se pierde la carrera.
+          `Ya hay ${String(cupo)} cajas abiertas: cierra una.`,
+      { cupo },
+    );
+  }
+  if (violaIndice(error, 'sesiones_caja_un_lugar_abierto')) {
+    throw new ErrorDominio(
+      'CAJA_YA_ABIERTA',
+      'Esa caja se acaba de abrir en otro aparato. Tráela aquí o abre otra.',
       { cupo },
     );
   }
@@ -65,7 +82,7 @@ function traducirAperturaQuePerdio(error: unknown, cupo: number): never {
 export const abrirCaja = definirComando<
   Transaccion,
   typeof entradaAbrirCaja,
-  { sesionCajaId: string }
+  { sesionCajaId: string; lugar: number; nombreDeLaCaja: string }
 >({
   nombre: 'caja.abrir',
   entidad: 'sesion_caja',
@@ -101,15 +118,36 @@ export const abrirCaja = definirComando<
     const { cupo, abiertas } = await ctx.paso('leer_cupo_de_cajas', () =>
       repoCaja.cupoDeCajas(ctx.tx, organizacionId, sucursalId),
     );
+    const nombres = await ctx.paso('leer_nombres_de_cajas', () =>
+      leerNombresDeCajas(ctx.tx, organizacionId),
+    );
     if (abiertas.length >= cupo) {
       const ajena = abiertas[0];
       throw new ErrorDominio(
         'CAJA_YA_ABIERTA',
         cupo === 1
-          ? `Esta sucursal ya tiene una caja abierta, en la terminal «${ajena?.terminalNombre ?? 'sin nombre'}». ` +
-              'Sólo puede haber una a la vez: haz el corte desde ESA terminal antes de abrir aquí.'
-          : `Esta sucursal ya tiene sus ${String(cupo)} cajas abiertas. Cierra una antes de abrir otra.`,
+          ? `Esta sucursal ya tiene su caja abierta: ${cajaConSuAparato(ajena?.lugar, nombres, ajena?.terminalNombre ?? 'otro aparato')}. ` +
+              'Sólo puede haber una a la vez: tráela a este aparato o haz su corte allá.'
+          : // DP-14.2 · «Ya hay 2 cajas abiertas: cierra una», con las palabras de Miguel.
+            `Ya hay ${String(cupo)} cajas abiertas: cierra una.`,
         { sesionCajaId: ajena?.id ?? null, terminalId: ajena?.terminalId ?? null, cupo },
+      );
+    }
+
+    // DP-21 · La caja es un LUGAR de la sucursal, no este aparato: abre en el que se pidió, si
+    // está libre, o en el primero libre. El índice de la 193 respalda la elección.
+    const lugar = lugarParaAbrir(
+      cupo,
+      abiertas.map((a) => a.lugar),
+      entrada.lugar,
+    );
+    if (lugar === null) {
+      throw new ErrorDominio(
+        'CAJA_YA_ABIERTA',
+        entrada.lugar === undefined
+          ? 'No hay una caja libre en esta sucursal: trae una a este aparato.'
+          : 'Esa caja ya está abierta en otro aparato. Tráela aquí o abre otra.',
+        { cupo },
       );
     }
 
@@ -119,7 +157,10 @@ export const abrirCaja = definirComando<
     // de hoy. Sin cierre anterior, o sin que dijera cuánto dejaba, no hay con qué
     // compararlo y se espera lo que se contó.
     const dejadoAnoche = await ctx.paso('leer_lo_que_se_dejo', () =>
-      repoCaja.fondoDejadoPorElUltimoCierre(ctx.tx, organizacionId, terminalId),
+      repoCaja.fondoDejadoPorElUltimoCierre(ctx.tx, organizacionId, terminalId, {
+        sucursalId,
+        lugar,
+      }),
     );
     const sesionCajaId = await ctx.paso('abrir_sesion', async () => {
       try {
@@ -135,6 +176,7 @@ export const abrirCaja = definirComando<
           fondoMonedasCentavos: BigInt(entrada.fondoMonedasCentavos),
           fondoChicosCentavos: BigInt(entrada.fondoChicosCentavos),
           fondoGrandesCentavos: BigInt(entrada.fondoGrandesCentavos),
+          lugar,
         });
       } catch (error) {
         return traducirAperturaQuePerdio(error, cupo);
@@ -155,14 +197,39 @@ export const abrirCaja = definirComando<
       motivo: 'Fondo inicial',
     });
 
-    ctx.auditar({ entidadId: sesionCajaId, payload: { fondoCentavos: fondo.toString() } });
-    return { sesionCajaId };
+    const nombreDeLaCajaAbierta = nombreDeLaCaja(lugar, nombres, null);
+    ctx.auditar({
+      entidadId: sesionCajaId,
+      payload: { fondoCentavos: fondo.toString(), lugar, caja: nombreDeLaCajaAbierta },
+    });
+    return { sesionCajaId, lugar, nombreDeLaCaja: nombreDeLaCajaAbierta };
   },
 });
 
+/** Quien responde por la caja: ellos sí hacen gasto, depósito y ajuste. */
+const ROLES_DE_GERENCIA = ['gerente', 'administrador', 'dueno'] as const;
+type TipoDeMovimiento = z.infer<typeof entradaMovimientoConAutorizacion>['tipo'];
+
+const ETIQUETA_DE_MOVIMIENTO: Readonly<Record<TipoDeMovimiento, string>> = {
+  gasto: 'gasto',
+  retiro: 'retiro',
+  deposito: 'depósito',
+  ajuste: 'ajuste',
+};
+
+/**
+ * DP-15.1 · La cajera sólo saca retiros (la entrada de cambio es otro comando). El ajuste es lo
+ * que más importa negarle: cambia lo que el corte espera sin mover dinero, y en manos de quien
+ * cuenta el cajón es la forma de tapar su propio faltante.
+ */
+export function puedeRegistrarMovimiento(rol: string, tipo: TipoDeMovimiento): boolean {
+  if (tipo === 'retiro') return true;
+  return (ROLES_DE_GERENCIA as readonly string[]).includes(rol);
+}
+
 export const registrarMovimientoCaja = definirComando<
   Transaccion,
-  typeof entradaMovimientoCaja,
+  typeof entradaMovimientoConAutorizacion,
   { registrado: true }
 >({
   nombre: 'caja.movimiento',
@@ -170,9 +237,16 @@ export const registrarMovimientoCaja = definirComando<
   escribe: true,
   roles: [...ROLES_DE_CAJA],
   paquetes: PAQUETES_MOSTRADOR,
-  entrada: entradaMovimientoCaja,
+  entrada: entradaMovimientoConAutorizacion,
   async ejecutar(ctx, entrada) {
-    const { organizacionId, terminalId, empleoId } = ctx.ambito;
+    const { organizacionId, terminalId, empleoId, rol } = ctx.ambito;
+    // Primero el permiso: a quien no le toca no se le dice si hay caja abierta.
+    if (!puedeRegistrarMovimiento(rol, entrada.tipo)) {
+      throw new ErrorDominio(
+        'MOVIMIENTO_NO_PERMITIDO',
+        `Un ${ETIQUETA_DE_MOVIMIENTO[entrada.tipo]} lo registra gerencia: pídeselo, o haz un retiro con su motivo.`,
+      );
+    }
     if (terminalId === null) {
       throw new ErrorDominio('VENTA_SIN_TERMINAL', 'Registra el movimiento desde la terminal.');
     }
@@ -194,7 +268,19 @@ export const registrarMovimientoCaja = definirComando<
     const monto =
       entrada.tipo === 'ajuste' ? BigInt(entrada.montoCentavos) : salida ? -magnitud : magnitud;
 
-    await ctx.paso('registrar_movimiento', () =>
+    // DP-16 · Un retiro de la cajera arriba del umbral lleva la autorización de un gerente.
+    const aval =
+      entrada.tipo === 'retiro'
+        ? await ctx.paso('autorizar_el_retiro', async () =>
+            avalarElRetiro(ctx, {
+              umbralCentavos: await leerUmbralDeRetiro(ctx.tx, organizacionId),
+              magnitudCentavos: magnitud,
+              autorizacion: entrada.autorizacion,
+            }),
+          )
+        : null;
+
+    const registrado = await ctx.paso('registrar_movimiento', () =>
       repoCaja.registrarMovimiento(ctx.tx, {
         organizacionId,
         sesionCajaId: sesion.id,
@@ -209,7 +295,20 @@ export const registrarMovimientoCaja = definirComando<
 
     ctx.auditar({
       entidadId: sesion.id,
-      payload: { tipo: entrada.tipo, montoCentavos: monto.toString(), motivo: entrada.motivo },
+      payload: {
+        tipo: entrada.tipo,
+        montoCentavos: monto.toString(),
+        motivo: entrada.motivo,
+        movimientoId: registrado.id,
+        // El nonce gastado: `gastarLaAutorizacion` lo busca aquí, y el corte dice quién autorizó.
+        ...(aval === null
+          ? {}
+          : {
+              autorizadoPor: aval.autorizadoPor,
+              autorizadoRol: aval.autorizadoRol,
+              autorizacion: aval.autorizacion,
+            }),
+      },
     });
     return { registrado: true as const };
   },
@@ -292,9 +391,17 @@ export const cerrarCaja = definirComando<Transaccion, typeof entradaCerrarCaja, 
         .execute(),
     );
     if (enLaFila.length > 0) {
+      // «No recogido» es de la fila de la barra: el restaurante no la tiene y su cierre no lo pide.
+      const { paquete } = await ctx.paso('leer_paquete', () =>
+        ctx.tx
+          .selectFrom('organizaciones')
+          .select('paquete')
+          .where('id', '=', organizacionId)
+          .executeTakeFirstOrThrow(),
+      );
       throw new ErrorDominio(
         'TRANSICION_INVALIDA',
-        `Hay ${String(enLaFila.length)} pedido(s) cobrado(s) sin entregar: entrégalos, márcalos como no recogidos o devuélvelos antes de cerrar.`,
+        avisoDePedidosSinEntregar(enLaFila.length, paquete),
         { pedidosSinEntregar: enLaFila.length },
       );
     }
@@ -387,6 +494,14 @@ export const cerrarCaja = definirComando<Transaccion, typeof entradaCerrarCaja, 
     // sobrescribe el arqueo original.
     if (cierre.filas !== 1) {
       throw new ErrorDominio('CAJA_CERRADA', 'Esa caja ya se había cerrado.');
+    }
+
+    // DP-12.2 · Cerrar la ÚLTIMA caja de la sucursal es cerrar el día: lo que los comensales dejaron
+    // armado en el carrito del portal y nadie confirmó se olvida, para que mañana no aparezca.
+    if (abiertas.every((id) => id === sesion.id)) {
+      await ctx.paso('olvidar_los_carritos_del_dia', () =>
+        olvidarLosCarritosDeLaSucursal(ctx.tx, organizacionId, sesion.sucursalId, ctx.ahora),
+      );
     }
 
     if (entrada.denominaciones !== undefined && entrada.denominaciones.length > 0) {

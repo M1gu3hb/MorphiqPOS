@@ -43,6 +43,7 @@
     { "entidad": "OcupacionMesa", "tabla": "ocupacion_mesas" },
     { "entidad": "OperacionComision", "tabla": "operaciones_comision" },
     { "entidad": "PagoCredito", "tabla": "pagos_credito" },
+    { "entidad": "PagoDeVenta", "tabla": "pagos" },
     { "entidad": "PedidoAnticipado", "tabla": "pedidos_anticipados" },
     { "entidad": "PedidoPreparacion", "tabla": "comandas" },
     { "entidad": "PedidoPreparacionItem", "tabla": "comanda_items" },
@@ -71,6 +72,7 @@
   ],
   "rutas": [
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/agenda/anotar",
       "comando": "agenda.anotar",
       "escribe": true,
@@ -313,6 +315,17 @@
       "idRequerido": true,
       "cuerpo": { "pedidoId": "⟨ordenes⟩" },
       "ids": [{ "camino": "pedidoId", "tabla": "ordenes" }]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/caja/cajon-por-cobro",
+      "comando": "caja.cajon_por_cobro",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "ordenId": "⟨ordenes⟩" },
+      "ids": [{ "camino": "ordenId", "tabla": "ordenes" }]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/caja/cajon",
@@ -322,6 +335,26 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
       "idRequerido": true,
       "cuerpo": { "sesionCajaId": "⟨sesiones_caja⟩", "motivo": "dar_cambio" },
+      "ids": [{ "camino": "sesionCajaId", "tabla": "sesiones_caja" }]
+    },
+    {
+      "ruta": "/api/caja/cancelaciones-del-corte",
+      "comando": "caja.cancelaciones_del_corte",
+      "escribe": false,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "sesionCajaId": "⟨sesiones_caja⟩" },
+      "ids": [{ "camino": "sesionCajaId", "tabla": "sesiones_caja" }]
+    },
+    {
+      "ruta": "/api/caja/descuentos-del-corte",
+      "comando": "caja.descuentos_del_corte",
+      "escribe": false,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "sesionCajaId": "⟨sesiones_caja⟩" },
       "ids": [{ "camino": "sesionCajaId", "tabla": "sesiones_caja" }]
     },
     {
@@ -355,6 +388,16 @@
       "ids": [{ "camino": "sesionCajaId", "tabla": "sesiones_caja" }]
     },
     {
+      "ruta": "/api/caja/nombrar-terminal",
+      "comando": "caja.nombrar_terminal",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "terminal": "⟨?⟩", "nombre": "prueba de aislamiento" },
+      "ids": [{ "camino": "terminal", "tabla": null }]
+    },
+    {
       "ruta": "/api/caja/traer",
       "comando": "caja.traer",
       "escribe": true,
@@ -365,6 +408,7 @@
       "ids": [{ "camino": "sesionCajaId", "tabla": "sesiones_caja" }]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/catalogo/alta-rapida",
       "comando": "catalogo.alta_rapida",
       "escribe": true,
@@ -377,6 +421,17 @@
         "categoriaId": "⟨categorias⟩"
       },
       "ids": [{ "camino": "categoriaId", "tabla": "categorias" }]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/caja/ventas-del-dia",
+      "comando": "caja.ventas_del_dia",
+      "escribe": false,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "sesionCajaId": "⟨sesiones_caja⟩" },
+      "ids": [{ "camino": "sesionCajaId", "tabla": "sesiones_caja" }]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/catalogo/archivar",
@@ -389,6 +444,7 @@
       "ids": [{ "camino": "productoId", "tabla": "productos" }]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/catalogo/atributo",
       "comando": "catalogo.declarar_atributo",
       "escribe": true,
@@ -426,6 +482,16 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
       "idRequerido": true,
       "cuerpo": { "productoId": "⟨productos⟩", "pesoMuestraMg": 1, "piezasMuestra": 10 },
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/catalogo/asignar-grupos-de-opciones",
+      "comando": "catalogo.asignar_grupos_de_opciones",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "productoId": "⟨productos⟩", "grupoIds": [] },
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "ids": [{ "camino": "productoId", "tabla": "productos" }]
     },
     {
@@ -491,6 +557,7 @@
       "ids": [{ "camino": "categoriaId", "tabla": "categorias" }]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/catalogo/foto-mostrador",
       "comando": "catalogo.foto_mostrador",
       "escribe": true,
@@ -516,6 +583,46 @@
       "idRequerido": false,
       "cuerpo": { "nombre": "prueba de aislamiento", "padreId": "⟨?⟩" },
       "ids": [{ "camino": "padreId", "tabla": null }]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/catalogo/guardar-categoria",
+      "comando": "catalogo.guardar_categoria",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "categoriaId": "⟨categorias⟩" },
+      "ids": [{ "camino": "categoriaId", "tabla": "categorias" }]
+    },
+    {
+      "ruta": "/api/catalogo/guardar-grupo-de-opciones",
+      "comando": "catalogo.guardar_grupo_de_opciones",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": {
+        "grupoId": "⟨?⟩",
+        "nombre": "prueba de aislamiento",
+        "tipo": "unica",
+        "obligatorio": false,
+        "opciones": [{ "id": "⟨?⟩", "nombre": "prueba de aislamiento" }]
+      },
+      "ids": [
+        { "camino": "grupoId", "tabla": null },
+        { "camino": "opciones[0].id", "tabla": null }
+      ]
+    },
+    {
+      "ruta": "/api/catalogo/marcar-agotado",
+      "comando": "catalogo.marcar_agotado",
+      "escribe": true,
+      "roles": ["administrador", "cocina", "dueno", "gerente"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "productoId": "⟨productos⟩", "agotado": false },
+      "ids": [{ "camino": "productoId", "tabla": "productos" }]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/catalogo/modificador",
@@ -544,6 +651,7 @@
       "ids": [{ "camino": "productoId", "tabla": "productos" }]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/catalogo/presentacion",
       "comando": "catalogo.crear_presentacion",
       "escribe": true,
@@ -657,6 +765,66 @@
         "vigenteDesde": "⟨hoy⟩"
       },
       "ids": [{ "camino": "reglaId", "tabla": "reglas_comision" }]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/catalogo/mostrar-en-menu",
+      "comando": "catalogo.mostrar_en_menu",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "productoId": "⟨productos⟩" },
+      "ids": [{ "camino": "productoId", "tabla": "productos" }]
+    },
+    {
+      "ruta": "/api/catalogo/mover-a-categoria",
+      "comando": "catalogo.mover_a_categoria",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "productoIds": ["⟨productos⟩"], "categoriaId": "⟨categorias⟩" },
+      "ids": [
+        { "camino": "productoIds[0]", "tabla": "productos" },
+        { "camino": "categoriaId", "tabla": "categorias" }
+      ]
+    },
+    {
+      "ruta": "/api/catalogo/ordenar-categorias",
+      "comando": "catalogo.ordenar_categorias",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "categoriaIds": ["⟨categorias⟩"], "antes": [] },
+      "ids": [{ "camino": "categoriaIds[0]", "tabla": "categorias" }]
+    },
+    {
+      "ruta": "/api/catalogo/ordenar-productos",
+      "comando": "catalogo.ordenar_productos",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "categoriaId": "⟨categorias⟩", "productoIds": ["⟨productos⟩"], "antes": [] },
+      "ids": [
+        { "camino": "categoriaId", "tabla": "categorias" },
+        { "camino": "productoIds[0]", "tabla": "productos" }
+      ]
+    },
+    {
+      "ruta": "/api/catalogo/unir-categorias",
+      "comando": "catalogo.unir_categorias",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "categoriaQueSobraId": "⟨categorias⟩", "categoriaQueRecibeId": "⟨categorias⟩" },
+      "ids": [
+        { "camino": "categoriaQueSobraId", "tabla": "categorias" },
+        { "camino": "categoriaQueRecibeId", "tabla": "categorias" }
+      ]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/compras/importar-nota",
@@ -682,7 +850,7 @@
       "ruta": "/api/compras/plantilla",
       "comando": "compras.guardar_plantilla",
       "escribe": true,
-      "roles": ["administrador", "dueno", "gerente"],
+      "roles": ["administrador", "almacen", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
       "idRequerido": true,
       "cuerpo": {
@@ -707,7 +875,7 @@
       "ruta": "/api/compras/plantilla/usar",
       "comando": "compras.usar_plantilla",
       "escribe": true,
-      "roles": ["administrador", "dueno", "gerente"],
+      "roles": ["administrador", "almacen", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
       "idRequerido": true,
       "cuerpo": { "proveedorId": "⟨proveedores⟩", "plantillaId": "⟨plantillas_compra⟩" },
@@ -749,7 +917,7 @@
       "ruta": "/api/compras/registrar",
       "comando": "compras.registrar",
       "escribe": true,
-      "roles": ["administrador", "dueno", "gerente"],
+      "roles": ["administrador", "almacen", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
       "idRequerido": true,
       "cuerpo": {
@@ -1197,7 +1365,7 @@
       "cuerpo": {
         "plantillaId": "⟨plantillas_compra⟩",
         "nombre": "prueba de aislamiento",
-        "categoria": "limpieza",
+        "categoria": "servicios",
         "montoSugerido": "prueba de aislamiento",
         "metodoPago": "efectivo",
         "periodicidad": "mensual"
@@ -1212,7 +1380,7 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
       "idRequerido": false,
       "cuerpo": {
-        "categoria": "limpieza",
+        "categoria": "servicios",
         "descripcion": "prueba de aislamiento",
         "monto": "prueba de aislamiento",
         "metodoPago": "efectivo",
@@ -1766,6 +1934,20 @@
       "ids": [{ "camino": "materialId", "tabla": "materiales_mostrador" }]
     },
     {
+      "ruta": "/api/propinas/del-rango",
+      "comando": "propinas.del_rango",
+      "escribe": false,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["restaurante"],
+      "idRequerido": false,
+      "cuerpo": {
+        "desde": "prueba de aislamiento",
+        "hasta": "prueba de aislamiento",
+        "meseroId": "⟨empleos⟩"
+      },
+      "ids": [{ "camino": "meseroId", "tabla": "empleos" }]
+    },
+    {
       "ruta": "/api/propinas/entregar",
       "comando": "propinas.entregar",
       "escribe": true,
@@ -1779,7 +1961,7 @@
       "ruta": "/api/propinas/liquidar",
       "comando": "propinas.liquidar",
       "escribe": true,
-      "roles": ["administrador", "dueno", "gerente"],
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["restaurante"],
       "idRequerido": false,
       "cuerpo": {
@@ -1788,12 +1970,14 @@
         "hasta": "prueba de aislamiento",
         "meseroId": "⟨empleos⟩",
         "ordenIds": ["⟨ordenes⟩"],
+        "sesionCajaId": "⟨sesiones_caja⟩",
         "esquemaId": "⟨esquemas_propina⟩",
         "beneficiarios": [{ "empleoId": "⟨empleos⟩", "puesto": "mesero" }]
       },
       "ids": [
         { "camino": "meseroId", "tabla": "empleos" },
         { "camino": "ordenIds[0]", "tabla": "ordenes" },
+        { "camino": "sesionCajaId", "tabla": "sesiones_caja" },
         { "camino": "esquemaId", "tabla": "esquemas_propina" },
         { "camino": "beneficiarios[0].empleoId", "tabla": "empleos" }
       ]
@@ -1901,6 +2085,37 @@
       "ids": [{ "camino": "mesaId", "tabla": "mesas" }]
     },
     {
+      "ruta": "/api/restaurante/agregar-a-la-union",
+      "comando": "restaurante.agregar_a_la_union",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "unionId": "⟨uniones_mesa⟩", "mesaIds": ["⟨mesas⟩"], "posiciones": [] },
+      "ids": [
+        { "camino": "unionId", "tabla": "uniones_mesa" },
+        { "camino": "mesaIds[0]", "tabla": "mesas" }
+      ]
+    },
+    {
+      "ruta": "/api/restaurante/agregar-en-caja",
+      "comando": "restaurante.agregar_en_caja",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": {
+        "ordenId": "⟨ordenes⟩",
+        "lineas": [
+          { "productoId": "⟨productos⟩", "cantidad": "prueba de aislamiento", "opciones": [] }
+        ]
+      },
+      "ids": [
+        { "camino": "ordenId", "tabla": "ordenes" },
+        { "camino": "lineas[0].productoId", "tabla": "productos" }
+      ]
+    },
+    {
       "ruta": "/api/restaurante/anular-linea",
       "comando": "restaurante.anular_linea",
       "escribe": true,
@@ -1912,6 +2127,20 @@
         { "camino": "ordenId", "tabla": "ordenes" },
         { "camino": "lineaId", "tabla": "orden_lineas" }
       ]
+    },
+    {
+      "ruta": "/api/restaurante/armar-para-llevar",
+      "comando": "restaurante.armar_para_llevar",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": {
+        "lineas": [
+          { "productoId": "⟨productos⟩", "cantidad": "prueba de aislamiento", "opciones": [] }
+        ]
+      },
+      "ids": [{ "camino": "lineas[0].productoId", "tabla": "productos" }]
     },
     {
       "ruta": "/api/restaurante/asignar-mesero",
@@ -1940,10 +2169,15 @@
       "roles": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "paquetes": ["restaurante"],
       "idRequerido": true,
-      "cuerpo": { "ordenId": "⟨ordenes⟩", "mesaDestinoId": "⟨ordenes⟩" },
+      "cuerpo": {
+        "ordenId": "⟨ordenes⟩",
+        "mesaDestinoId": "⟨ordenes⟩",
+        "mesaOrigenId": "⟨ordenes⟩"
+      },
       "ids": [
         { "camino": "ordenId", "tabla": "ordenes" },
-        { "camino": "mesaDestinoId", "tabla": "ordenes" }
+        { "camino": "mesaDestinoId", "tabla": "ordenes" },
+        { "camino": "mesaOrigenId", "tabla": "ordenes" }
       ]
     },
     {
@@ -1954,6 +2188,66 @@
       "paquetes": ["restaurante"],
       "idRequerido": true,
       "cuerpo": { "ordenId": "⟨ordenes⟩", "motivo": "prueba de aislamiento" },
+      "ids": [{ "camino": "ordenId", "tabla": "ordenes" }]
+    },
+    {
+      "ruta": "/api/restaurante/carrito-cambiar",
+      "comando": "restaurante.carrito_cambiar",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": {
+        "mesaId": "⟨mesas⟩",
+        "lineaId": "⟨orden_lineas⟩",
+        "cantidad": "prueba de aislamiento"
+      },
+      "ids": [
+        { "camino": "mesaId", "tabla": "mesas" },
+        { "camino": "lineaId", "tabla": "orden_lineas" }
+      ]
+    },
+    {
+      "ruta": "/api/restaurante/carrito-enviar",
+      "comando": "restaurante.carrito_enviar",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "mesaId": "⟨mesas⟩" },
+      "ids": [{ "camino": "mesaId", "tabla": "mesas" }]
+    },
+    {
+      "ruta": "/api/restaurante/carrito-quitar",
+      "comando": "restaurante.carrito_quitar",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "mesaId": "⟨mesas⟩", "lineaId": "⟨orden_lineas⟩" },
+      "ids": [
+        { "camino": "mesaId", "tabla": "mesas" },
+        { "camino": "lineaId", "tabla": "orden_lineas" }
+      ]
+    },
+    {
+      "ruta": "/api/restaurante/carrito-vaciar",
+      "comando": "restaurante.carrito_vaciar",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "mesaId": "⟨mesas⟩" },
+      "ids": [{ "camino": "mesaId", "tabla": "mesas" }]
+    },
+    {
+      "ruta": "/api/restaurante/descartar-para-llevar",
+      "comando": "restaurante.descartar_para_llevar",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "ordenId": "⟨ordenes⟩" },
       "ids": [{ "camino": "ordenId", "tabla": "ordenes" }]
     },
     {
@@ -1991,14 +2285,27 @@
       ]
     },
     {
+      "ruta": "/api/restaurante/entregar-para-llevar",
+      "comando": "restaurante.entregar_para_llevar",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "ordenId": "⟨ordenes⟩" },
+      "ids": [{ "camino": "ordenId", "tabla": "ordenes" }]
+    },
+    {
       "ruta": "/api/restaurante/entregar-pedidos",
       "comando": "restaurante.entregar_pedidos",
       "escribe": true,
       "roles": ["administrador", "cajero", "cocina", "dueno", "gerente", "mesero"],
       "paquetes": ["restaurante"],
       "idRequerido": true,
-      "cuerpo": { "ordenId": "⟨ordenes⟩" },
-      "ids": [{ "camino": "ordenId", "tabla": "ordenes" }]
+      "cuerpo": { "ordenId": "⟨ordenes⟩", "comandaIds": ["⟨comandas⟩"] },
+      "ids": [
+        { "camino": "ordenId", "tabla": "ordenes" },
+        { "camino": "comandaIds[0]", "tabla": "comandas" }
+      ]
     },
     {
       "ruta": "/api/restaurante/enviar-pedido",
@@ -2009,7 +2316,9 @@
       "idRequerido": true,
       "cuerpo": {
         "ordenId": "⟨ordenes⟩",
-        "lineas": [{ "productoId": "⟨productos⟩", "cantidad": "prueba de aislamiento" }]
+        "lineas": [
+          { "productoId": "⟨productos⟩", "cantidad": "prueba de aislamiento", "opciones": [] }
+        ]
       },
       "ids": [
         { "camino": "ordenId", "tabla": "ordenes" },
@@ -2038,6 +2347,16 @@
         { "camino": "esperaId", "tabla": "lista_espera" },
         { "camino": "mesaId", "tabla": "mesas" }
       ]
+    },
+    {
+      "ruta": "/api/restaurante/fijar-zona-activa",
+      "comando": "restaurante.fijar_zona_activa",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "zonaId": "⟨zonas⟩", "activa": false },
+      "ids": [{ "camino": "zonaId", "tabla": "zonas" }]
     },
     {
       "ruta": "/api/restaurante/imprimir-precuenta",
@@ -2080,16 +2399,44 @@
       "ids": [{ "camino": "ordenId", "tabla": "ordenes" }]
     },
     {
+      "ruta": "/api/restaurante/mover-platillos",
+      "comando": "restaurante.mover_platillos",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "cocina", "dueno", "gerente", "mesero"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "platilloIds": ["⟨?⟩"], "desde": "nuevo", "estado": "en_preparacion" },
+      "ids": [{ "camino": "platilloIds[0]", "tabla": null }]
+    },
+    {
       "ruta": "/api/restaurante/relevar",
       "comando": "restaurante.relevar_responsable",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
       "paquetes": ["restaurante"],
       "idRequerido": true,
-      "cuerpo": { "empleadoSaleId": "⟨empleos⟩", "empleadoEntraId": "⟨empleos⟩" },
+      "cuerpo": {
+        "empleadoSaleId": "⟨empleos⟩",
+        "empleadoEntraId": "⟨empleos⟩",
+        "ordenId": "⟨ordenes⟩"
+      },
       "ids": [
         { "camino": "empleadoSaleId", "tabla": "empleos" },
-        { "camino": "empleadoEntraId", "tabla": "empleos" }
+        { "camino": "empleadoEntraId", "tabla": "empleos" },
+        { "camino": "ordenId", "tabla": "ordenes" }
+      ]
+    },
+    {
+      "ruta": "/api/restaurante/repartir-mesas",
+      "comando": "restaurante.repartir_mesas",
+      "escribe": true,
+      "roles": ["administrador", "dueno", "gerente"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": { "mesero": "⟨empleos⟩", "mesaIds": ["⟨mesas⟩"] },
+      "ids": [
+        { "camino": "mesero", "tabla": "empleos" },
+        { "camino": "mesaIds[0]", "tabla": "mesas" }
       ]
     },
     {
@@ -2232,30 +2579,13 @@
         "ordenId": "⟨ordenes⟩",
         "productoId": "⟨productos⟩",
         "cantidad": "prueba de aislamiento",
-        "presentacionId": "⟨producto_presentaciones⟩"
+        "presentacionId": "⟨producto_presentaciones⟩",
+        "opciones": []
       },
       "ids": [
         { "camino": "ordenId", "tabla": "ordenes" },
         { "camino": "productoId", "tabla": "productos" },
         { "camino": "presentacionId", "tabla": "producto_presentaciones" }
-      ]
-    },
-    {
-      "ruta": "/api/venta/autorizar-descuento",
-      "comando": "venta.autorizar_descuento",
-      "escribe": true,
-      "roles": ["administrador", "dueno", "gerente"],
-      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
-      "idRequerido": true,
-      "cuerpo": {
-        "ordenId": "⟨ordenes⟩",
-        "solicitaEmpleoId": "⟨empleos⟩",
-        "descuentoCentavos": 1,
-        "motivo": "prueba de aislamiento"
-      },
-      "ids": [
-        { "camino": "ordenId", "tabla": "ordenes" },
-        { "camino": "solicitaEmpleoId", "tabla": "empleos" }
       ]
     },
     {
@@ -2303,6 +2633,7 @@
       ]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/venta/cotizar-cita",
       "comando": "venta.cotizar_cita",
       "escribe": false,
@@ -2311,6 +2642,17 @@
       "idRequerido": true,
       "cuerpo": { "citaId": "⟨citas⟩" },
       "ids": [{ "camino": "citaId", "tabla": "citas" }]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/venta/descuento-autorizado",
+      "comando": "venta.descuento_autorizado",
+      "escribe": false,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
+      "idRequerido": true,
+      "cuerpo": { "ordenId": "⟨ordenes⟩" },
+      "ids": [{ "camino": "ordenId", "tabla": "ordenes" }]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/venta/devolver-venta",
@@ -2351,6 +2693,7 @@
       "ids": [{ "camino": "ordenId", "tabla": "ordenes" }]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/venta/lista-trabajo/cerrar",
       "comando": "lista_trabajo.cerrar",
       "escribe": true,
@@ -2462,6 +2805,22 @@
       "idRequerido": true,
       "cuerpo": { "notaId": "⟨notas_de_caja⟩", "apartaHasta": "⟨ahora⟩" },
       "ids": [{ "camino": "notaId", "tabla": "notas_de_caja" }]
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/venta/fijar-propina",
+      "comando": "cuenta.fijar_propina",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente"],
+      "paquetes": ["restaurante"],
+      "idRequerido": true,
+      "cuerpo": {
+        "ordenId": "⟨ordenes⟩",
+        "version": 0,
+        "propinaTipo": "sin_propina",
+        "propinaPuntosBase": 0
+      },
+      "ids": [{ "camino": "ordenId", "tabla": "ordenes" }]
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
     },
     {
       "ruta": "/api/venta/para-devolver",
@@ -2487,6 +2846,7 @@
       ]
     },
     {
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
       "ruta": "/api/venta/redondeo",
       "comando": "venta.registrar_redondeo",
       "escribe": true,
@@ -2548,6 +2908,11 @@
     {
       "ruta": "/api/venta/suspender",
       "comando": "venta.suspender",
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+=======
+      "ruta": "/api/venta/registrar-impresion",
+      "comando": "venta.registrar_impresion",
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],

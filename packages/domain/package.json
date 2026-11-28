@@ -7,11 +7,15 @@
   "exports": {
     ".": "./src/index.ts",
     "./agenda": "./src/agenda/index.ts",
+    "./auditoria": "./src/auditoria/index.ts",
     "./dinero": "./src/dinero/index.ts",
     "./catalogo": "./src/catalogo/index.ts",
+    "./gastos": "./src/gastos/index.ts",
     "./inventario": "./src/inventario/index.ts",
     "./qr": "./src/qr/index.ts",
     "./sala": "./src/sala/index.ts",
+    "./tablero": "./src/tablero/index.ts",
+    "./tiempo": "./src/tiempo/index.ts",
     "./venta": "./src/venta/index.ts",
     "./vocabulario": "./src/vocabulario/index.ts"
   },

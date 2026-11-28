@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { repoVentaCatalogo, Transaccion } from '@morphiqpos/data';
+import { estaAgotado } from '@morphiqpos/domain/catalogo';
 
 import { valorarLinea, type LineaValorada } from '../venta/valorar.ts';
 
@@ -28,6 +29,10 @@ export interface ProductoDelMenu {
   readonly tipoVenta: string;
   readonly categoriaId: string | null;
   readonly areaPreparacion: string;
+  /** DP-15 · Fin del día en que se marcó agotado, o nulo. */
+  readonly agotadoHasta: Date | null;
+  /** DP-15 · Agotado a la hora de esta lectura: está en el menú, pero hoy no se puede pedir. */
+  readonly agotado: boolean;
   /** El contrato que `valorarLinea` sabe leer, sin inventarle campos. */
   readonly paraVender: repoVentaCatalogo.ProductoParaVender;
 }
@@ -39,6 +44,7 @@ export async function cargarProductosDelMenu(
 ): Promise<Map<string, ProductoDelMenu>> {
   const unicos = [...new Set(ids)];
   if (unicos.length === 0) return new Map();
+  const ahora = new Date();
 
   const filas = await tx
     .selectFrom('productos')
@@ -58,6 +64,8 @@ export async function cargarProductosDelMenu(
       'cantidad_minima_variable',
       'cantidad_maxima_variable',
       'incremento_variable',
+      'solo_presets_variable',
+      'presets_variable',
       'capacidad_contenedor_ml',
       'ml_por_porcion',
       'porciones_por_contenedor',
@@ -66,10 +74,13 @@ export async function cargarProductosDelMenu(
       'permite_venta_sin_stock',
       'categoria_id',
       'area_preparacion',
+      'agotado_hasta',
     ])
     .where('organizacion_id', '=', organizacionId)
     .where('id', 'in', unicos)
     .where('activo', '=', true)
+    // Un platillo oculto del portal no se pide aunque un teléfono lo tuviera abierto (DP-D227: lo
+    // oculto del POS sí se pide desde el portal).
     .where('visible_en_menu_digital', '=', true)
     .execute();
 
@@ -81,6 +92,8 @@ export async function cargarProductosDelMenu(
       tipoVenta: fila.tipo_venta,
       categoriaId: fila.categoria_id,
       areaPreparacion: fila.area_preparacion,
+      agotadoHasta: fila.agotado_hasta,
+      agotado: estaAgotado(fila.agotado_hasta, ahora),
       paraVender: {
         id: fila.id,
         nombre: fila.nombre,
@@ -97,6 +110,8 @@ export async function cargarProductosDelMenu(
         cantidadMinimaVariable: fila.cantidad_minima_variable,
         cantidadMaximaVariable: fila.cantidad_maxima_variable,
         incrementoVariable: fila.incremento_variable,
+        soloPresetsVariable: fila.solo_presets_variable,
+        presetsVariable: fila.presets_variable,
         capacidadContenedorMl: fila.capacidad_contenedor_ml,
         mlPorPorcion: fila.ml_por_porcion,
         porcionesPorContenedor: fila.porciones_por_contenedor,
@@ -107,6 +122,8 @@ export async function cargarProductosDelMenu(
         // de `F1-01` §3). Traerlo aquí insinuaría que sí.
         insumoId: null,
         unidadBaseInsumo: null,
+        insumoBaseId: null,
+        unidadBaseDelInsumoBase: null,
       },
     });
   }

@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useVocabulario } from '~/cliente/vocabulario';
 
 import { DividirCuentaDialog } from './DividirCuentaDialog';
+import { paraDividir, piezasDe } from './peso.ts';
 
 /**
  * DIVIDIR LA CUENTA DESDE LA CAJA (día completo del restaurante, 2.4).
@@ -27,17 +28,23 @@ export interface LineaDeLaCuentaPorDividir {
   readonly id: string;
   readonly producto_nombre: string | null;
   readonly cantidad: number | null;
+  readonly tipo_venta_snapshot?: string | null;
+  readonly cantidad_variable_snapshot?: number | string | null;
+  readonly unidad_variable_snapshot?: string | null;
 }
 
 export function DividirLaCuenta({
   ordenId,
   lineas,
   className,
+  onDividida,
 }: {
   readonly ordenId: string;
   /** `null` mientras no se leen: sin lo que se consumió no hay qué repartir. */
   readonly lineas: readonly LineaDeLaCuentaPorDividir[] | null;
   readonly className?: string;
+  /** QA1-5 (DP-13.5) · La caja heredada se queda donde está y relee su lista. */
+  readonly onDividida?: () => void;
 }) {
   const voc = useVocabulario();
   const router = useRouter();
@@ -46,13 +53,15 @@ export function DividirLaCuenta({
   // que ya no existen cuando se divide.
   const [apertura, setApertura] = useState(0);
 
-  const repartibles = (lineas ?? []).map((linea) => ({
-    id: linea.id,
-    nombre: linea.producto_nombre ?? 'Producto sin nombre',
-    cantidad: linea.cantidad ?? 0,
-  }));
-  // Dividir en dos cuentas pide al menos dos unidades que repartir.
-  const unidades = repartibles.reduce((suma, linea) => suma + linea.cantidad, 0);
+  const repartibles = (lineas ?? []).map((linea) =>
+    paraDividir({
+      ...linea,
+      nombre: linea.producto_nombre ?? 'Producto sin nombre',
+      cantidad: linea.cantidad ?? 0,
+    }),
+  );
+  // Dividir en dos cuentas pide al menos dos piezas que repartir (la barbacoa por peso es UNA).
+  const unidades = repartibles.reduce((suma, linea) => suma + piezasDe(linea), 0);
 
   return (
     <>
@@ -77,7 +86,8 @@ export function DividirLaCuenta({
           setAbierto(false);
         }}
         onDividida={() => {
-          router.push('/restaurante/caja');
+          if (onDividida === undefined) router.push('/restaurante/caja');
+          else onDividida();
         }}
       />
     </>

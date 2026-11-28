@@ -4,7 +4,19 @@ import { formatCurrency } from '@/utils/financialUtils';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { MH_LOGO_URL as AZECAFE_LOGO_URL } from '@/lib/ConfigContext';
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 import { MARCA_DE_PLATAFORMA, nombreVisibleDelSistema } from '~/marca/nombre-visible';
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+import { NOMBRE_DEL_NEGOCIO, nombreVisibleDelSistema } from '~/marca/nombre-visible';
+=======
+import { NOMBRE_DEL_NEGOCIO, nombreVisibleDelSistema } from '~/marca/nombre-visible';
+import {
+  SIN_RECETA,
+  notaDeLasVentasSinReceta,
+  textoDelMargen,
+} from '~/restaurante/margen-de-las-ventas';
+import { folioVisible } from '@morphiqpos/domain/venta';
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
 /**
  * PDF imprimible de un periodo seleccionado en Registros.
@@ -20,8 +32,12 @@ export default function PeriodoPDF({ data, config = {}, sinCostos = false }) {
     compras = [],
     gastos = [],
     totals = {},
-    margen = 0,
+    margen = null,
+    economia = null,
   } = data;
+  // DP-12.6: sin receta el costo es desconocido; las que quedaron fuera de la utilidad se dicen.
+  const nota =
+    economia?.estado === 'parcial' ? ` (sin contar ${notaDeLasVentasSinReceta(economia.sinReceta)})` : '';
   // Neto NO incluye propinas porque no son ingreso del restaurante.
   const neto = (totals.ingresos || 0) - (totals.compras || 0) - (totals.gastos || 0);
 
@@ -95,13 +111,18 @@ export default function PeriodoPDF({ data, config = {}, sinCostos = false }) {
               <tr>
                 <td className="border px-2 py-1.5 font-medium">Utilidad bruta</td>
                 <td className="border px-2 py-1.5 text-right text-exito">
-                  {formatCurrency(totals.utilidad || 0)}
+                  {totals.utilidad === null || totals.utilidad === undefined
+                    ? SIN_RECETA
+                    : formatCurrency(totals.utilidad)}
+                  {nota}
                 </td>
               </tr>
               <tr>
                 <td className="border px-2 py-1.5 font-medium">Margen promedio</td>
                 <td className="border px-2 py-1.5 text-right">
-                  {(Number.isFinite(Number(margen)) ? Number(margen) : 0).toFixed(1)}%
+                  {margen === null || !Number.isFinite(Number(margen))
+                    ? SIN_RECETA
+                    : textoDelMargen(Number(margen))}
                 </td>
               </tr>
               <tr>
@@ -130,7 +151,7 @@ export default function PeriodoPDF({ data, config = {}, sinCostos = false }) {
 
       {/* Ventas */}
       <h3 className="text-sm font-bold uppercase tracking-wide mb-2 mt-4">
-        Ventas ({ventas.length})
+        Ventas ({totals.nVentas ?? ventas.length})
       </h3>
       {ventas.length > 0 ? (
         <table className="w-full text-[10px] border mb-4">
@@ -146,7 +167,7 @@ export default function PeriodoPDF({ data, config = {}, sinCostos = false }) {
           <tbody>
             {ventas.slice(0, 100).map((v) => (
               <tr key={v.id}>
-                <td className="border px-1.5 py-1 font-mono">{v.folio}</td>
+                <td className="border px-1.5 py-1 font-mono">{folioVisible(v.serie, v.folio, config, 'numero')}</td>
                 <td className="border px-1.5 py-1">
                   {v.fecha_cierre ? format(new Date(v.fecha_cierre), 'd/MM HH:mm') : ''}
                 </td>
@@ -177,7 +198,7 @@ export default function PeriodoPDF({ data, config = {}, sinCostos = false }) {
       {!sinCostos && (
         <>
           <h3 className="text-sm font-bold uppercase tracking-wide mb-2 mt-4">
-            Compras ({compras.length})
+            Compras ({totals.nCompras ?? compras.length})
           </h3>
           {compras.length > 0 ? (
             <table className="w-full text-[10px] border mb-4">
@@ -208,7 +229,7 @@ export default function PeriodoPDF({ data, config = {}, sinCostos = false }) {
 
           {/* Gastos */}
           <h3 className="text-sm font-bold uppercase tracking-wide mb-2 mt-4">
-            Gastos operativos ({gastos.length})
+            Gastos operativos ({totals.nGastos ?? gastos.length})
           </h3>
           {gastos.length > 0 ? (
             <table className="w-full text-[10px] border mb-4">

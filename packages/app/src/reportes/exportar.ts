@@ -1,6 +1,9 @@
 import 'server-only';
 
 import { ErrorDominio } from '@morphiqpos/contracts';
+import { obtenerDb } from '@morphiqpos/data';
+import { ZONA_DEL_NEGOCIO, esInstanteIso, fechaYHoraDelNegocio } from '@morphiqpos/domain/tiempo';
+import { costoDeLaVentaEsDesconocido } from '@morphiqpos/domain/venta';
 
 import { consultar, entidadMapeada, type Ambito } from '../puente/index.ts';
 
@@ -124,13 +127,86 @@ function escapar(texto: string): string {
   return /[",\n\r]/.test(seguro) ? `"${seguro.replaceAll('"', '""')}"` : seguro;
 }
 
+/**
+ * El costo, la utilidad y el margen de una venta SIN RECETA salen vacíos (DP-12.6).
+ *
+ * Al cobrar, un platillo sin receta cuesta cero en la foto de la venta, y el archivo del contador
+ * decía «costo 0, utilidad = total, margen 100» de una cuenta cuyo costo NADIE conoce. Una celda
+ * vacía es lo que el contador entiende como «no hay dato»; un 100 es una cifra que va a creer.
+ * Sólo toca las filas de ventas que traen el costo (quien no ve costos no las recibe) y no
+ * inventa columnas.
+ *
+ * DP-13.2 · Lo decide el estado que el puente le pone a cada venta (`estado_costo`,
+ * `caja/corte/costo-conocido.ts`): también se vacía la cuenta con receta INCOMPLETA, que con
+ * costo cero en una parte daba un margen inflado. Sin el estado, la foto del cobro.
+ */
+const CAMPOS_DEL_MARGEN = [
+  'costo_total_snapshot',
+  'utilidad_bruta_snapshot',
+  'margen_snapshot',
+] as const;
+
+export function sinMargenFalso(
+  entidad: string,
+  filas: readonly Record<string, unknown>[],
+): Record<string, unknown>[] {
+  if (entidad !== 'Venta') return [...filas];
+  return filas.map((fila) => {
+    const estado = fila['estado_costo'];
+    const desconocido =
+      estado === 'sin_receta' ||
+      estado === 'receta_incompleta' ||
+      (estado !== 'conocido' &&
+        costoDeLaVentaEsDesconocido(
+          comoCantidad(fila['total']),
+          comoCantidad(fila['costo_total_snapshot']),
+        ));
+    if (!desconocido) return fila;
+    const vacias = Object.fromEntries(
+      CAMPOS_DEL_MARGEN.filter((campo) => campo in fila).map((campo) => [campo, null]),
+    );
+    return { ...fila, ...vacias };
+  });
+}
+
+/** Un valor del puente como cantidad para el predicado del dominio; lo que no lo es, no cuenta. */
+function comoCantidad(valor: unknown): number | bigint | string | null | undefined {
+  if (valor === undefined || valor === null) return valor;
+  return typeof valor === 'number' || typeof valor === 'bigint' || typeof valor === 'string'
+    ? valor
+    : null;
+}
+
+/**
+ * DP-15 · Un instante ISO (UTC) sale en la hora del negocio; un día sin hora y cualquier otro
+ * texto, tal cual. Sin zona, como llegó.
+ */
+function enLaHoraDelNegocio(valor: unknown, zona: string | undefined): unknown {
+  if (zona === undefined) return valor;
+  if (valor instanceof Date) return fechaYHoraDelNegocio(valor, zona);
+  if (typeof valor === 'string' && esInstanteIso(valor)) return fechaYHoraDelNegocio(valor, zona);
+  return valor;
+}
+
 /** Las filas del puente como CSV, con la cabecera de sus columnas. */
-export function aCsv(filas: readonly Record<string, unknown>[]): string {
+export function aCsv(filas: readonly Record<string, unknown>[], zona?: string): string {
   const columnas = [...new Set(filas.flatMap((fila) => Object.keys(fila)))];
   const cabecera = columnas.map(celdaCsv).join(',');
-  const cuerpo = filas.map((fila) => columnas.map((c) => celdaCsv(fila[c])).join(','));
+  const cuerpo = filas.map((fila) =>
+    columnas.map((c) => celdaCsv(enLaHoraDelNegocio(fila[c], zona))).join(','),
+  );
   // `\r\n` y BOM los pone quien escribe el archivo: aquí se arma el contenido.
   return [cabecera, ...cuerpo].join('\n');
+}
+
+/** La zona del negocio (`organizaciones.zona_horaria`); la de Don Poncho si no hay fila. */
+async function zonaDelNegocio(organizacionId: string): Promise<string> {
+  const fila = await obtenerDb()
+    .selectFrom('organizaciones')
+    .select('zona_horaria')
+    .where('id', '=', organizacionId)
+    .executeTakeFirst();
+  return fila?.zona_horaria ?? ZONA_DEL_NEGOCIO;
 }
 
 /** Arma el exporte. NO guarda nada: eso es de quien tiene el almacén. */
@@ -164,7 +240,8 @@ export async function armarExporte(
     ...rango,
   });
 
-  const texto = aCsv(filas);
+  const zona = await zonaDelNegocio(ambito.organizacionId);
+  const texto = aCsv(sinMargenFalso(peticion.entidad, filas), zona);
   // Con BOM: sin él, Excel en Windows abre los acentos como «Ã±» y el contador
   // devuelve el archivo diciendo que está roto.
   // El BOM por su código y no como carácter invisible en el fuente: un byte que

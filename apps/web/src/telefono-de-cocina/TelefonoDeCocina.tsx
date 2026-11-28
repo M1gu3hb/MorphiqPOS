@@ -4,57 +4,47 @@ import { Button } from '@morphiqpos/ui/primitivas/button';
 import { Aviso, EsqueletoDeLista, Vacio } from '@morphiqpos/ui/sistema';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChefHat, Check, Flame, Volume2 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { unlockAudio } from '@/lib/sounds';
-import { fraseNuevoPedidoCocina, speak, speakSample } from '@/lib/voiceAlert';
-import { haceCuanto } from '~/restaurante/vista-de-solicitudes';
+import { DialogoDelSonido } from '~/configuracion/DialogoDelSonido';
+import { speak, speakSample } from '@/lib/voiceAlert';
+import { almacenDelAparato } from '~/restaurante/vista-de-solicitudes';
+import {
+  anunciaEsteAparato,
+  leerEleccionDelAparato,
+  TELEFONO_DE_COCINA,
+} from '~/voz/anuncio-del-aparato';
 
-import { ComandaEnElTelefono } from './ComandaEnElTelefono';
+import { CarruselDeComandas } from './CarruselDeComandas';
 import {
-  FalloDelTelefono,
-  leerPantalla,
-  moverDesdeElTelefono,
-  type ComandaDelTelefono,
-} from './pantalla-del-telefono';
-import {
-  accionDeLaTecla,
-  accionesPosibles,
-  porAnunciar,
-  type AccionDelTelefono,
-} from './telefono-de-cocina';
+  chipsDeLaTira,
+  comandaALaVista,
+  comandasDeLaPantalla,
+  fraseDeLaLlegada,
+  porAnunciarLasNuevas,
+} from './carrusel-del-telefono';
+import { fraseDeLaComandaDelTelefono } from './frase-del-telefono';
+import { TiraDeMesas } from './TiraDeMesas';
+import { FalloDelTelefono, leerPantalla, moverDesdeElTelefono } from './pantalla-del-telefono';
+import { accionDeLaTecla, accionesPosibles, type AccionDelTelefono } from './telefono-de-cocina';
 import { usePantallaEncendida } from './use-pantalla-encendida';
 
 /** Cada cuánto pregunta: la cocina quiere enterarse al momento, sin Realtime. */
 const SONDEO_MS = 2500;
 
-function fraseDe(comanda: ComandaDelTelefono): string {
-  return fraseNuevoPedidoCocina(
-    // Sin mesa la voz dice «mostrador», como en la pantalla grande.
-    comanda.mesaNumero ?? '',
-    comanda.platillos.map((p) => ({
-      producto_nombre: p.nombre,
-      cantidad: p.cantidad,
-      notas: p.notas,
-    })),
-    comanda.notas ?? '',
-    {
-      notas_alergias: comanda.alergias,
-      celebracion: comanda.celebracion,
-      tipo_celebracion: comanda.tipoCelebracion,
-    },
-  );
-}
-
 /**
- * EL TELÉFONO DE UNA ESTACIÓN DE COCINA (DP-9.4). Sin PIN: el token del QR. Enseña la comanda
- * pendiente MÁS RECIENTE de la estación, la lee en voz al llegar, y tiene tres botones grandes
- * —Repetir voz, Preparar, Listo— que también responden a una botonera Bluetooth. Al marcar
- * Listo aparece la siguiente. La pantalla no se apaga mientras está abierta.
+ * EL TELÉFONO DE UNA ESTACIÓN DE COCINA (DP-9.4, DP-16 · 2.3). Sin PIN: el token del QR. Arriba,
+ * una tira de mesas/pedidos por estado; en medio, las comandas activas en un carrusel (la más
+ * vieja primero); abajo, tres botones grandes —Repetir voz, Preparar, Listo— que actúan sobre la
+ * comanda que se está viendo y que también responden a una botonera Bluetooth. Una comanda nueva
+ * vibra y se anuncia con una frase corta SIN mover la vista de quien cocina. La pantalla no se
+ * apaga mientras está abierta.
  */
 export function TelefonoDeCocina({ token }: { readonly token: string }) {
   const clienteDeConsultas = useQueryClient();
   const [sonidoActivo, setSonidoActivo] = useState(false);
+  // DP-14.6-8 · El volumen de ESTE aparato, a la mano también aquí (no hay menú que lo traiga).
+  const [ajusteDelSonido, setAjusteDelSonido] = useState(false);
   const [enCurso, setEnCurso] = useState<AccionDelTelefono | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const anunciadas = useRef<ReadonlySet<string> | null>(null);
@@ -70,7 +60,42 @@ export function TelefonoDeCocina({ token }: { readonly token: string }) {
         : SONDEO_MS,
     retry: false,
   });
-  const comanda = pantalla.data?.comanda ?? null;
+  const comandas = useMemo(
+    () => (pantalla.data === undefined ? [] : comandasDeLaPantalla(pantalla.data)),
+    [pantalla.data],
+  );
+  const chips = useMemo(
+    () => chipsDeLaTira(pantalla.data?.mesas ?? [], comandas),
+    [pantalla.data, comandas],
+  );
+  // La comanda a la vista se recuerda por id: si llegan nuevas al final, la vista no se mueve.
+  // Si la que se miraba se fue (la dejaron lista), queda la que ocupa su lugar.
+  const [vista, setVista] = useState<{ id: string | null; indice: number }>({
+    id: null,
+    indice: 0,
+  });
+  const comanda = comandaALaVista(comandas, vista.id, vista.indice);
+  const [aviso, setAviso] = useState('');
+
+  const verIndice = useCallback(
+    (indice: number): void => {
+      const elegida = comandas[indice];
+      if (elegida !== undefined) setVista({ id: elegida.id, indice });
+    },
+    [comandas],
+  );
+  const alVer = useCallback(
+    (id: string): void => {
+      setVista({
+        id,
+        indice: Math.max(
+          0,
+          comandas.findIndex((c) => c.id === id),
+        ),
+      });
+    },
+    [comandas],
+  );
 
   useEffect(() => {
     const reloj = setInterval(() => {
@@ -81,26 +106,31 @@ export function TelefonoDeCocina({ token }: { readonly token: string }) {
     };
   }, []);
 
-  // La voz: cada comanda nueva una vez; las que ya estaban al entrar, no.
+  // Lo nuevo: vibra y dice una frase corta. La primera lectura no anuncia lo que ya estaba.
   useEffect(() => {
     if (pantalla.data === undefined) return;
-    const id = comanda?.id ?? null;
-    if (anunciadas.current === null) {
-      anunciadas.current = new Set(id === null ? [] : [id]);
-      return;
-    }
-    const nueva = porAnunciar(id, anunciadas.current);
-    if (nueva === null || comanda === null) return;
-    anunciadas.current = new Set([...anunciadas.current, nueva]);
-    if (sonidoActivo) speak(fraseDe(comanda), { cocina: true });
-  }, [pantalla.data, comanda, sonidoActivo]);
+    const nuevas = porAnunciarLasNuevas(comandas, anunciadas.current);
+    anunciadas.current = new Set([...(anunciadas.current ?? []), ...comandas.map((c) => c.id)]);
+    if (nuevas.length === 0 || !sonidoActivo) return;
+    const frases = nuevas.map(fraseDeLaLlegada).join('. ');
+    setAviso(frases);
+    if (typeof navigator.vibrate === 'function') navigator.vibrate([250, 120, 250]);
+    // DP-21: «Esta pantalla anuncia las comandas» apagado, este teléfono no habla (la vibración y
+    // el aviso en pantalla siguen). Sin haber elegido, el teléfono de cocina anuncia (DP-22).
+    // «Repetir voz» es un toque a propósito: siempre suena.
+    const anuncia = anunciaEsteAparato({
+      puesto: TELEFONO_DE_COCINA,
+      elegido: leerEleccionDelAparato(almacenDelAparato()),
+    });
+    if (anuncia) speak(frases, { cocina: true });
+  }, [pantalla.data, comandas, sonidoActivo]);
 
   const hacer = useCallback(
     async (accion: AccionDelTelefono): Promise<void> => {
       if (comanda === null || enCurso !== null || !accionesPosibles(comanda.estado).has(accion))
         return;
       if (accion === 'repetir') {
-        speakSample(fraseDe(comanda));
+        speakSample(fraseDeLaComandaDelTelefono(comanda));
         return;
       }
       setEnCurso(accion);
@@ -142,7 +172,6 @@ export function TelefonoDeCocina({ token }: { readonly token: string }) {
         type="button"
         className="h-dvh w-full flex-col gap-(--espacio-3) rounded-none text-2xl"
         onClick={() => {
-          unlockAudio();
           speakSample('Sonido activado');
           setSonidoActivo(true);
         }}
@@ -167,9 +196,31 @@ export function TelefonoDeCocina({ token }: { readonly token: string }) {
   const posibles = accionesPosibles(comanda?.estado ?? null);
   return (
     <main className="flex min-h-dvh flex-col gap-(--espacio-3) p-(--espacio-3)">
-      <p className="text-lg font-semibold">{pantalla.data.estacion.nombre}</p>
+      <div className="flex items-center justify-between gap-(--espacio-2)">
+        <p className="text-lg font-semibold">{pantalla.data.estacion.nombre}</p>
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          aria-label="Sonido de este aparato"
+          onClick={() => {
+            setAjusteDelSonido(true);
+          }}
+        >
+          <Volume2 aria-hidden />
+        </Button>
+      </div>
+      <DialogoDelSonido
+        abierto={ajusteDelSonido}
+        alCambiar={setAjusteDelSonido}
+        conAnuncioDeComandas
+      />
       {pantalla.error === null ? null : <Aviso tono="atencion" titulo={pantalla.error.message} />}
       {fallo === null ? null : <Aviso tono="peligro" titulo={fallo} />}
+      <TiraDeMesas chips={chips} vistaId={comanda?.id ?? null} alElegir={verIndice} />
+      <p aria-live="polite" className="sr-only">
+        {aviso}
+      </p>
       {comanda === null ? (
         <Vacio
           icono={<ChefHat aria-hidden />}
@@ -178,19 +229,22 @@ export function TelefonoDeCocina({ token }: { readonly token: string }) {
           nivelDeTitulo={2}
         />
       ) : (
-        <ComandaEnElTelefono
-          comanda={comanda}
-          pendientes={pantalla.data.pendientes}
-          haceCuanto={haceCuanto(comanda.creadaEn, ahora)}
+        <CarruselDeComandas
+          comandas={comandas}
+          vistaId={comanda.id}
+          ahora={ahora}
+          alVer={alVer}
+          alElegir={verIndice}
         />
       )}
       <nav
         aria-label="Acciones de la comanda"
-        className="mt-auto grid grid-cols-3 gap-(--espacio-2)"
+        className="sticky bottom-0 mt-auto grid grid-cols-3 gap-(--espacio-2) bg-fondo py-(--espacio-2)"
       >
         <Button
           type="button"
           size="lg"
+          className="min-h-[calc(var(--altura-control)*1.3)] flex-col gap-(--espacio-1) px-(--espacio-1) text-base"
           variant="outline"
           disabled={!posibles.has('repetir')}
           onClick={() => void hacer('repetir')}
@@ -200,6 +254,7 @@ export function TelefonoDeCocina({ token }: { readonly token: string }) {
         <Button
           type="button"
           size="lg"
+          className="min-h-[calc(var(--altura-control)*1.3)] flex-col gap-(--espacio-1) px-(--espacio-1) text-base"
           variant="secondary"
           disabled={!posibles.has('preparar')}
           cargando={enCurso === 'preparar'}
@@ -210,6 +265,7 @@ export function TelefonoDeCocina({ token }: { readonly token: string }) {
         <Button
           type="button"
           size="lg"
+          className="min-h-[calc(var(--altura-control)*1.3)] flex-col gap-(--espacio-1) px-(--espacio-1) text-base"
           variant="success"
           disabled={!posibles.has('listo')}
           cargando={enCurso === 'listo'}

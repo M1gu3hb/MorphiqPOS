@@ -4,12 +4,16 @@
  */
 
 import { idAlAzar } from '~/cliente/id-al-azar';
+import type { DatosDelRotulo } from '~/restaurante/rotulo-de-la-comanda';
 
 export interface ComandaDelTelefono {
   readonly id: string;
   readonly estado: 'nuevo' | 'en_preparacion';
   readonly mesaNumero: number | null;
   readonly nombrePedido: string | null;
+  /** DP-16 · El canal decide «PARA LLEVAR · N · nombre». Opcional: un servidor viejo no lo manda. */
+  readonly canal?: string;
+  readonly numeroPedido?: number | null;
   readonly creadaEn: string;
   readonly notas: string | null;
   readonly alergias: string | null;
@@ -18,8 +22,29 @@ export interface ComandaDelTelefono {
   readonly platillos: readonly {
     readonly nombre: string;
     readonly cantidad: string;
+    /** DP-14 · Lo que se vende por peso se dice «½ kg», no «0.5». */
+    readonly porPeso: boolean;
+    readonly unidadVariable: string | null;
+    readonly cantidadVariable: string | null;
     readonly notas: string | null;
+    /** DP-16 · Lo que eligió el cliente, aparte de la nota. Opcional: un servidor viejo no lo manda. */
+    readonly opciones?: readonly OpcionDelPlatillo[];
   }[];
+}
+
+export interface OpcionDelPlatillo {
+  readonly grupo: string;
+  readonly nombres: readonly string[];
+}
+
+/** DP-16 · Una tira por mesa o pedido de la estación, con su estado. */
+export interface MesaDelTelefono {
+  readonly comandaId: string;
+  readonly estado: 'nuevo' | 'en_preparacion' | 'listo';
+  readonly mesaNumero: number | null;
+  readonly nombrePedido: string | null;
+  readonly canal: string;
+  readonly numeroPedido: number | null;
 }
 
 export interface PantallaDelTelefono {
@@ -27,6 +52,9 @@ export interface PantallaDelTelefono {
   readonly vigenteHasta: string;
   readonly comanda: ComandaDelTelefono | null;
   readonly pendientes: number;
+  /** DP-16 · Todas las activas, de la más vieja a la más nueva. Opcional: un servidor viejo no lo manda. */
+  readonly comandas?: readonly ComandaDelTelefono[];
+  readonly mesas?: readonly MesaDelTelefono[];
 }
 
 /** El motivo que da el servidor, en español, para enseñarlo tal cual. */
@@ -78,4 +106,14 @@ export async function moverDesdeElTelefono(
       body: JSON.stringify({ comandaId, estado }),
     }),
   );
+}
+
+/** DP-16 · Lo que el rótulo único (`rotulo-de-la-comanda`) necesita de la comanda del teléfono. */
+export function datosDelRotulo(comanda: ComandaDelTelefono): DatosDelRotulo {
+  return {
+    mesa_numero: comanda.mesaNumero,
+    canal: comanda.canal ?? null,
+    numero_pedido: comanda.numeroPedido ?? null,
+    nombre_pedido: comanda.nombrePedido,
+  };
 }

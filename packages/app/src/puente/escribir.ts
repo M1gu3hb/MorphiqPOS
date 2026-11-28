@@ -1,12 +1,19 @@
 import 'server-only';
 
-import { ErrorDominio } from '@morphiqpos/contracts';
+import { ErrorDominio, esFondoDeTarjeta } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
+import { sql, type RawBuilder } from 'kysely';
 
+import {
+  COLUMNAS_DE_COHERENCIA,
+  cuadrarProducto,
+  PRODUCTO_NUEVO,
+} from './coherencia-de-producto.ts';
 import { transaccionLibre } from './db-dinamica.ts';
 
 import { entidadMapeada } from './mapa.ts';
 import { valorHaciaEl, valorHaciaLaBase, type MapaEntidad } from './tipos.ts';
+import { violaIndice } from '../portal/errores-sql.ts';
 import { esUrlHttp } from '../validacion/url-http.ts';
 
 /**
@@ -53,6 +60,7 @@ type Fila = Record<string, unknown>;
 /** Los métodos que se encadenan en un `update`. Ver `db-dinamica.ts`. */
 interface ActualizacionLibre {
   where(columna: string, operador: string, valor: unknown): ActualizacionLibre;
+  where(expresion: RawBuilder<unknown>): ActualizacionLibre;
   returning(columnas: string[]): { executeTakeFirst(): Promise<Fila | undefined> };
 }
 
@@ -134,6 +142,13 @@ function aColumnas(mapa: MapaEntidad, datos: Readonly<Record<string, unknown>>):
         );
       }
     }
+    // DP-16 · El fondo de la tarjeta del menú digital: sólo de la lista cerrada (nunca CSS suelto).
+    if (campo.validacion === 'fondo_de_tarjeta' && valor !== null && !esFondoDeTarjeta(valor)) {
+      throw new ErrorDominio(
+        'PUENTE_CAMPO_INVALIDO',
+        `«${clave}» debe ser uno de los fondos del menú digital.`,
+      );
+    }
     valores[campo.columna] = valorHaciaLaBase(valor, campo);
   }
   return valores;
@@ -161,14 +176,37 @@ function traducirFila(fila: Fila, mapa: MapaEntidad, rol: string): Fila {
   return salida;
 }
 
+/**
+ * DP-25 · Parte 9 · El choque con un índice único que el mapa declara (`repetidoDe`) se dice con
+ * palabras. Sólo ESE índice, por nombre: cualquier otro error de la base sube tal cual, y como la
+ * transacción ya quedó abortada, se relanza de inmediato sin tocar nada más.
+ */
+async function conRepetidoDicho<T>(
+  mapa: MapaEntidad,
+  valores: Fila,
+  ejecutar: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await ejecutar();
+  } catch (error) {
+    const repetido = mapa.repetidoDe;
+    if (repetido !== undefined && violaIndice(error, repetido.indice)) {
+      throw new ErrorDominio(repetido.codigo, repetido.mensaje(valores[repetido.columna]));
+    }
+    throw error;
+  }
+}
+
 async function crear(
   tx: Transaccion,
   ambito: AmbitoEscritura,
   mapa: MapaEntidad,
   peticion: PeticionEscritura,
 ): Promise<Fila> {
+  const columnas = aColumnas(mapa, peticion.datos ?? {});
   const valores: Fila = {
-    ...aColumnas(mapa, peticion.datos ?? {}),
+    // DP-18 · Un producto nace coherente: lo derivable se deriva y lo imposible se rechaza (422).
+    ...(mapa.tabla === 'productos' ? cuadrarProducto(PRODUCTO_NUEVO, columnas) : columnas),
     ...(mapa.filtroFijo ?? {}),
     // El ámbito lo pone el servidor. Siempre.
     organizacion_id: ambito.organizacionId,
@@ -185,11 +223,13 @@ async function crear(
   }
 
   // La tabla sale del MAPA, nunca del cliente. Ver `db-dinamica.ts`.
-  const fila = (await transaccionLibre(tx)
-    .insertInto(mapa.tabla)
-    .values(valores as never)
-    .returning(columnasDeSalida(mapa, ambito.rol))
-    .executeTakeFirstOrThrow()) as Fila;
+  const fila = (await conRepetidoDicho(mapa, valores, () =>
+    transaccionLibre(tx)
+      .insertInto(mapa.tabla)
+      .values(valores as never)
+      .returning(columnasDeSalida(mapa, ambito.rol))
+      .executeTakeFirstOrThrow(),
+  )) as Fila;
 
   return traducirFila(fila, mapa, ambito.rol);
 }
@@ -203,10 +243,14 @@ async function actualizar(
   if (typeof peticion.id !== 'string' || peticion.id === '') {
     throw new ErrorDominio('PUENTE_CAMPO_INVALIDO', 'Falta el identificador.');
   }
-  const valores = aColumnas(mapa, peticion.datos ?? {});
-  if (Object.keys(valores).length === 0) {
+  const columnas = aColumnas(mapa, peticion.datos ?? {});
+  if (Object.keys(columnas).length === 0) {
     throw new ErrorDominio('PUENTE_CAMPO_INVALIDO', 'No hay nada que actualizar.');
   }
+  const valores =
+    mapa.tabla === 'productos' && COLUMNAS_DE_COHERENCIA.some((c) => c in columnas)
+      ? cuadrarProducto(await productoActual(tx, ambito, mapa, peticion.id), columnas)
+      : columnas;
 
   let consulta = (
     transaccionLibre(tx)
@@ -218,7 +262,8 @@ async function actualizar(
     // ajeno baste para editar el catálogo de otro negocio.
     .where('organizacion_id', '=', ambito.organizacionId);
   for (const [columna, valor] of Object.entries(mapa.filtroFijo ?? {})) {
-    consulta = consulta.where(columna, '=', valor);
+    consulta =
+      valor === null ? consulta.where(columna, 'is', null) : consulta.where(columna, '=', valor);
   }
 
   // Si este `update` APAGA el registro —también el borrado suave pasa por aquí—, sólo cuando no
@@ -229,9 +274,18 @@ async function actualizar(
   if (guarda !== undefined) {
     consulta = consulta.where(guarda.columnaEstado, 'in', guarda.estados);
     for (const columna of guarda.vacias) consulta = consulta.where(columna, 'is', null);
+    const cabeza = guarda.sinCabezaViva;
+    if (cabeza !== undefined) {
+      consulta = consulta.where(sql`not exists (
+        select 1 from ${sql.table(cabeza.tabla)} as viva
+         where ${sql.ref(`viva.${cabeza.columna}`)} = ${sql.ref(`${mapa.tabla}.id`)}
+           and ${sql.ref(`viva.${cabeza.abiertaSi}`)} is null)`);
+    }
   }
 
-  const fila = await consulta.returning(columnasDeSalida(mapa, ambito.rol)).executeTakeFirst();
+  const fila = await conRepetidoDicho(mapa, valores, () =>
+    consulta.returning(columnasDeSalida(mapa, ambito.rol)).executeTakeFirst(),
+  );
 
   // Cero filas es un FALLO, no un éxito silencioso. Es la trampa de
   // `supabase-vercel-produccion` §7: un UPDATE que no encuentra su fila no da
@@ -243,6 +297,28 @@ async function actualizar(
     throw new ErrorDominio('PUENTE_NO_ENCONTRADO', 'Ese registro no existe en este negocio.');
   }
   return traducirFila(fila, mapa, ambito.rol);
+}
+
+/**
+ * Lo que ya tiene el producto en las columnas de coherencia, para cuadrarlo con la edición.
+ * Si no existe en el negocio, falla igual que el `update` (nada de éxito silencioso).
+ */
+async function productoActual(
+  tx: Transaccion,
+  ambito: AmbitoEscritura,
+  mapa: MapaEntidad,
+  id: string,
+): Promise<Fila> {
+  const fila = (await transaccionLibre(tx)
+    .selectFrom(mapa.tabla)
+    .select([...COLUMNAS_DE_COHERENCIA] as never)
+    .where('id' as never, '=', id as never)
+    .where('organizacion_id' as never, '=', ambito.organizacionId as never)
+    .executeTakeFirst()) as Fila | undefined;
+  if (fila === undefined) {
+    throw new ErrorDominio('PUENTE_NO_ENCONTRADO', 'Ese registro no existe en este negocio.');
+  }
+  return fila;
 }
 
 /** Si la fila existe en este negocio: distingue «está en uso» de «no existe». */

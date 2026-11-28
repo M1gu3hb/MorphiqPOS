@@ -6,6 +6,8 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from './button'
+import { focoAlAbrir } from '../sistema/foco-al-abrir'
+import { refConOrigenDeVentana } from '../sistema/origen-de-ventana'
 
 function Dialog({
   ...props
@@ -39,7 +41,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-velo/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-velo/50 ventana-velo",
         className
       )}
       {...props}
@@ -51,6 +53,8 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  ref,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -60,17 +64,20 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        ref={refConOrigenDeVentana(ref)}
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-(--espacio-4) rounded-lg border bg-fondo p-(--espacio-6) shadow-3 duration-(--duracion-normal) outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-(--espacio-4) rounded-lg border bg-fondo p-(--espacio-6) shadow-3 outline-none ventana-emergente sm:max-w-lg",
           className
         )}
+        // DP-21 · M16/O7: con el dedo, el foco no va al primer campo (el teclado saldría solo).
+        onOpenAutoFocus={focoAlAbrir(onOpenAutoFocus)}
         {...props}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-fondo transition-opacity hover:opacity-100 focus:ring-2 focus:ring-anillo focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-acento-suave data-[state=open]:text-texto-sutil [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="absolute top-4 right-4 inline-flex items-center justify-center rounded-xs opacity-70 ring-offset-fondo transition-opacity hover:opacity-100 focus:ring-2 focus:ring-anillo focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-acento-suave data-[state=open]:text-texto-sutil [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">Cerrar</span>

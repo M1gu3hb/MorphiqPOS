@@ -90,10 +90,24 @@ describe('marcaVisibleDePlataforma', () => {
     expect(marcaVisibleDePlataforma('Morphiq')).toBe('Morphiq');
   });
 
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
   it('el nombre de código del producto («MorphiqPOS») se lee Morphiq, no el del repositorio', () => {
     // El documento del corte lo usa como marca cuando el negocio no escribió una.
     expect(marcaVisibleDePlataforma('MorphiqPOS')).toBe('Morphiq');
     expect(marcaVisibleDePlataforma('Morphiq POS')).toBe('Morphiq');
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+  it('Morphiq no firma documentos: su marca y su nombre de código se leen POS Don Poncho', () => {
+    // Morphiq firma una sola vez, en el acceso («Sistema por Morphiq», `./contenido.ts`).
+    for (const morphiq of ['Morphiq', 'MorphiqPOS', 'Morphiq POS']) {
+      expect(marcaVisibleDePlataforma(morphiq), morphiq).toBe('POS Don Poncho');
+    }
+=======
+  it('Morphiq no firma documentos: su marca y su nombre de código se leen POS Don Poncho', () => {
+    // Morphiq firma una sola vez, en el acceso («Hecho por MORPHIQ», `./contenido.ts`).
+    for (const morphiq of ['Morphiq', 'MorphiqPOS', 'Morphiq POS']) {
+      expect(marcaVisibleDePlataforma(morphiq), morphiq).toBe('POS Don Poncho');
+    }
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
   });
 
   it('es idempotente', () => {

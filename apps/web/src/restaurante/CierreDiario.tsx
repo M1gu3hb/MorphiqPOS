@@ -7,8 +7,8 @@
  * el dueño. Es la pantalla que menos se usa y la que más cuesta cuando falla.
  *
  * ── El arqueo A CIEGAS es la regla que define esta pantalla ──────────────
- * El campo de conteo va PRIMERO, vacío y con el foco puesto, y el esperado no
- * aparece hasta que hay una cifra escrita. Si se enseñara antes, todo el mundo
+ * El campo de conteo va PRIMERO y vacío (DP-21: sin el foco puesto, para que el teclado en
+ * pantalla no salte al abrir), y el esperado no aparece hasta que hay una cifra escrita. Si se enseñara antes, todo el mundo
  * teclearía ese número y el arqueo dejaría de existir como control: sería un
  * formulario que se copia solo.
  *
@@ -88,6 +88,8 @@ import {
   type MesaQueBloquea,
 } from './cuentas-que-bloquean.ts';
 import { IconoDelTono, TINTE_DEL_TONO, semaforoDe } from './semaforo-del-arqueo';
+import { SIN_RECETA, rotuloDeLaUtilidadNeta } from './margen-de-las-ventas.ts';
+import { textoDelCierre } from './otras-cajas-al-cerrar.ts';
 import { resumirDia, type Canal, type GastoDelDia, type VentaDelDia } from './resumen-del-dia.ts';
 
 export { semaforoDe, type Semaforo, type TonoDelArqueo } from './semaforo-del-arqueo';
@@ -98,6 +100,14 @@ export {
   type ResumenDelDia,
   type VentaDelDia,
 } from './resumen-del-dia.ts';
+import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
+import { useConfig } from '@/lib/ConfigContext';
+
+/** DP-13.2 · Un importe que sin costo completo no se sabe: «—, sin receta», no un cero. */
+function DineroOSinReceta({ centavos }: { readonly centavos: number | null }) {
+  if (centavos === null) return <span className="text-texto-sutil">{SIN_RECETA}</span>;
+  return <Dinero centavos={centavos} tamano="lg" />;
+}
 
 const CANALES = ['efectivo', 'tarjeta', 'transferencia'] as const;
 
@@ -242,6 +252,8 @@ function SeccionDelCorte({
 }
 
 export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
+  // DP-21 · El prefijo de los folios: «Corte DPC-0101».
+  const { config } = useConfig() as unknown as { readonly config: ConFolios };
   const voc = useVocabulario();
   const [datos, setDatos] = useState<DatosDelDia | null>(datosIniciales ?? null);
   const [falloDeCarga, setFalloDeCarga] = useState<string | null>(null);
@@ -255,6 +267,9 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
   const [fondoIlegible, setFondoIlegible] = useState(false);
   const [alImprimir, setAlImprimir] = useState(true);
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+  // DP-15 · Cuántas cajas siguen abiertas al pedir el cierre (nulo: no se pudo saber).
+  const [cajasAbiertas, setCajasAbiertas] = useState<number | null>(1);
+  const textoDeCierre = textoDelCierre(cajasAbiertas);
   const [releyendo, setReleyendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [corte, setCorte] = useState<ResultadoDelCierre | null>(null);
@@ -353,7 +368,7 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
         <header className="flex flex-col gap-(--espacio-1) text-center">
           <h1 className="text-xl font-bold">Caja cerrada</h1>
           <p className="text-sm text-texto-sutil">
-            Corte {corte.serie}-{corte.folio} · {corte.numeroVentas} tickets
+            Corte {folioVisible(corte.serie, corte.folio, config)} · {corte.numeroVentas} tickets
           </p>
         </header>
         {/* LA respuesta del día, y lo único grande: ¿cuadró? La cifra manda y la
@@ -447,6 +462,15 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
     try {
       const frescos = await leerElDia(new AbortController().signal);
       setDatos(frescos);
+      try {
+        const cupo = await invocarComando<{ readonly abiertas: number }>(
+          '/api/caja/cajas-simultaneas',
+          {},
+        );
+        setCajasAbiertas(cupo.abiertas);
+      } catch {
+        setCajasAbiertas(null);
+      }
       const abiertas = mesasQueBloquean(frescos.ventas, frescos.mesas, Date.now());
       const paso = abiertas.length === 0 ? 'confirmar' : 'bloqueo';
       setDialogo(
@@ -495,11 +519,11 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
   }
 
   return (
-    <div className="grid items-start gap-(--espacio-4) p-(--espacio-3) md:p-(--espacio-4) xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--espacio-4) p-(--espacio-3) md:p-(--espacio-4) xl:grid-cols-[minmax(0,1fr)_24rem]">
       <h1 className="text-xl font-bold xl:col-span-2">Cierre diario y arqueo</h1>
 
-      {/* 4 · CONTEO — primero en el DOM porque encabeza la jerarquía y se lleva
-          el foco. Fijo arriba en teléfono y tablet —con tope de alto, para que
+      {/* 4 · CONTEO — primero en el DOM porque encabeza la jerarquía (sin llevarse el foco:
+          DP-21, el teclado no sale solo). Fijo arriba en teléfono y tablet —con tope de alto, para que
           nunca tape el corte entero— y carril derecho pegajoso en PC. */}
       <Superficie
         como="section"
@@ -511,26 +535,28 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
           <span className="font-numeros text-texto-sutil tabular-nums">4 ·</span> Conteo de efectivo
           y fondo
         </h2>
-        <div className="grid gap-(--espacio-3) sm:grid-cols-2 xl:grid-cols-1">
-          <div className="flex flex-col gap-(--espacio-1) sm:col-span-2 xl:col-span-1">
+        {/* DP-21 (M23/O6) · Las dos cajas, una junto a la otra y del mismo alto. La ayuda larga del
+            conteo y el aviso del fondo van FUERA de la fila: lo que cuelga de una caja la baja
+            respecto de su vecina. Sin foco automático: al abrir se ve lo de arriba y el teclado sólo
+            sale cuando la persona toca la caja. */}
+        <div
+          data-fila-de-conteo
+          className="grid items-end gap-(--espacio-3) sm:grid-cols-2 xl:grid-cols-1"
+        >
+          <div className="flex flex-col gap-(--espacio-1)">
             <Label htmlFor="contado">Efectivo contado físicamente *</Label>
-            {/* El campo que manda: el más grande de la pantalla, porque es lo
-                único que aquí se TECLEA y se teclea contando billetes. `enorme`
-                (text-2xl) y no `grande` (text-lg): las cifras del resumen van en
-                text-xl, y lo que se relee antes de sellar no puede quedar debajo. */}
+            {/* El campo que manda: lo único que aquí se TECLEA y se teclea contando billetes.
+                `enorme` (text-2xl) y no `grande` (text-lg): las cifras del resumen van en text-xl
+                y lo que se relee antes de sellar no puede quedar debajo. El fondo, a su lado, mide
+                lo mismo. */}
             <CampoDeDinero
               id="contado"
-              autoFocus
               placeholder="0.00"
               aria-describedby="ayuda-contado"
               centavos={contado}
               alCambiar={setContado}
               tamano="enorme"
             />
-            <p id="ayuda-contado" className="text-xs text-texto-sutil">
-              Cuenta el cajón antes de mirar nada más: el esperado aparece cuando escribas, para que
-              el arqueo siga siendo un control y no un número que se copia.
-            </p>
           </div>
           <div className="flex flex-col gap-(--espacio-1)">
             <Label htmlFor="fondo">Dinero dejado en caja (fondo)</Label>
@@ -544,14 +570,19 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
                 setFondo(centavos);
                 setFondoIlegible(!detalle.valido);
               }}
+              tamano="enorme"
             />
-            {fondoIlegible && (
-              <p id="fondo-ilegible" className="text-sm text-peligro">
-                Eso no es un importe: escríbelo como 1000 o 1,000.00.
-              </p>
-            )}
           </div>
         </div>
+        <p id="ayuda-contado" className="text-xs text-texto-sutil">
+          Cuenta el cajón antes de mirar nada más: el esperado aparece cuando escribas, para que el
+          arqueo siga siendo un control y no un número que se copia.
+        </p>
+        {fondoIlegible && (
+          <p id="fondo-ilegible" className="text-sm text-peligro">
+            Eso no es un importe: escríbelo como 1000 o 1,000.00.
+          </p>
+        )}
 
         {cuenta !== null && (
           <Superficie
@@ -621,21 +652,38 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
             <Indicador rotulo="Ticket promedio">
               <Dinero centavos={resumen.promedio} tamano="lg" />
             </Indicador>
-            <Indicador rotulo="Costo de ventas">
-              <Dinero centavos={resumen.costo} tamano="lg" />
-            </Indicador>
-            <Indicador rotulo="Utilidad bruta">
-              <Dinero centavos={resumen.utilidad} tamano="lg" />
-            </Indicador>
-            <Indicador rotulo="Margen promedio">
-              <Cifra valor={resumen.margen / 100} decimales={2} unidad="%" tamano="lg" />
-            </Indicador>
+            {/* DP-13.2: costo, utilidad y margen, sólo de las ventas con costo completo; a quien
+                no ve márgenes, ninguno (no un «sin receta» que no es cierto). */}
+            {resumen.margenVisible ? (
+              <>
+                <Indicador rotulo="Costo de ventas">
+                  <DineroOSinReceta centavos={resumen.costo} />
+                </Indicador>
+                <Indicador rotulo="Utilidad bruta">
+                  <DineroOSinReceta centavos={resumen.utilidad} />
+                </Indicador>
+                <Indicador rotulo="Margen promedio">
+                  {resumen.margen === null ? (
+                    <span className="text-texto-sutil">{SIN_RECETA}</span>
+                  ) : (
+                    <Cifra valor={resumen.margen / 100} decimales={2} unidad="%" tamano="lg" />
+                  )}
+                </Indicador>
+                {resumen.fueraDelMargen === '' ? null : (
+                  <Indicador rotulo="Fuera del margen">
+                    <span className="text-texto-sutil">{resumen.fueraDelMargen}</span>
+                  </Indicador>
+                )}
+              </>
+            ) : null}
             <Indicador rotulo="Gastos operativos">
               <Dinero centavos={resumen.gastos} tamano="lg" />
             </Indicador>
-            <Indicador rotulo="Utilidad neta est.">
-              <Dinero centavos={resumen.neta} tamano="lg" />
-            </Indicador>
+            {resumen.margenVisible ? (
+              <Indicador rotulo={rotuloDeLaUtilidadNeta(resumen.fueraDelMargen !== '')}>
+                <DineroOSinReceta centavos={resumen.neta} />
+              </Indicador>
+            ) : null}
           </dl>
         </SeccionDelCorte>
 
@@ -686,7 +734,7 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {dialogo?.tipo === 'bloqueo' ? `Hay ${conCuentaViva}` : '¿Cerrar la caja?'}
+              {dialogo?.tipo === 'bloqueo' ? `Hay ${conCuentaViva}` : textoDeCierre.titulo}
             </DialogTitle>
             <DialogDescription>
               {dialogo?.tipo === 'bloqueo'
@@ -702,6 +750,9 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
               claveDe={(mesa) => mesa.id}
               alto="max-h-[50vh]"
             />
+          )}
+          {dialogo?.tipo === 'confirmar' && textoDeCierre.aviso !== null && (
+            <Aviso tono="atencion" titulo={textoDeCierre.aviso} />
           )}
           {/* Lo que se va a sellar, tal como se tecleó: un cero de más en el
               conteo se ve aquí, no en el corte impreso. */}
@@ -730,7 +781,7 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
                   if (cuenta !== null) void cerrar(cuenta);
                 }}
               >
-                {enviando ? 'Cerrando…' : 'Sí, cerrar el día'}
+                {enviando ? 'Cerrando…' : textoDeCierre.boton}
               </Button>
             )}
           </DialogFooter>

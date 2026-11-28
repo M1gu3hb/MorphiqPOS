@@ -1,24 +1,16 @@
 'use client';
 import React, { useMemo, useState, useEffect } from 'react';
 import { useParams } from '@/enrutado';
-import { nuevaClave } from '@/api/cliente';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatCurrency } from '@/utils/financialUtils';
-import { Bell, Sparkles, CheckCircle2, AlertTriangle, Receipt } from 'lucide-react';
+import { Bell, Sparkles, CheckCircle2, AlertTriangle, Receipt, ShoppingBag } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import AtencionFAB from '@/components/portalqr/AtencionFAB';
-import ProductoPlaceholder from '@/components/portalqr/ProductoPlaceholder';
 import PedirCuentaQR from '@/components/portalqr/PedirCuentaQR';
 import AbrirMesaQRDialog from '@/components/portalqr/AbrirMesaQRDialog';
 import ProductoQRDialog from '@/components/portalqr/ProductoQRDialog';
 import ValoracionEmoji from '@/components/portalqr/ValoracionEmoji';
-import {
-  abrirMesaDesdeQR,
-  crearSolicitudQR,
-  itemParaComando,
-  leerPortalPublico,
-} from '@/utils/qrPedidoFlow';
+import { crearSolicitudQR, itemParaComando, leerPortalPublico } from '@/utils/qrPedidoFlow';
 import { getTiposSolicitudHabilitados, TIPO_SOLICITUD_VERBO } from '@/utils/qrUtils';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import ThemeToggle from '@/components/common/ThemeToggle';
@@ -29,9 +21,25 @@ import { MorfiCargando } from '~/morfi/MorfiCargando';
 import { MorfiNoEncontrada } from '~/morfi/MorfiNoEncontrada';
 import { PaginaConBotones } from '~/restaurante/menu-qr/PaginaConBotones';
 import { atributosDelTema, temaDelPortal } from '~/restaurante/menu-qr/tema-del-portal';
+import { sufijoDelNombreDeLaMesa } from '~/restaurante/nombre-de-la-mesa';
+import {
+  hayBarraDelCarrito,
+  ordenarEsVolverALlamar,
+  pedidoGuardadoEsperandoAlMesero,
+} from '~/portal/atencion-del-comensal';
 import { AvisoDeLaMesa } from '~/portal/carrito-compartido/AvisoDeLaMesa';
 import { CarritoDeLaMesa } from '~/portal/carrito-compartido/CarritoDeLaMesa';
+import {
+  aperturaDeLaMesa,
+  avisoDelEnvio,
+  CUENTA_PEDIDA,
+  PEDIDO_GUARDADO,
+} from '~/portal/carrito-compartido/carrito-de-la-mesa';
 import { useCarritoDeLaMesa } from '~/portal/carrito-compartido/use-carrito-de-la-mesa';
+import { SONDEO_DEL_PORTAL_MS } from '~/portal/sondeo-del-portal';
+import { MenuDigital } from '~/portal/menu-digital/MenuDigital';
+import { MenuALaCarta } from '~/portal/menu-digital/MenuALaCarta';
+import { productosSegunLaFoto } from '~/portal/menu-digital/menu-digital';
 
 /**
  * Vista pública del comensal (sin sidebar, sin POS).
@@ -50,7 +58,8 @@ export default function PortalClienteWithBoundary() {
 
 function PortalCliente() {
   const { token } = useParams();
-  const [tabSeccion, setTabSeccion] = useState('todas');
+  // DP-16 · Una señal para abrir la hoja del pedido desde el contador del encabezado.
+  const [abrirCarrito, setAbrirCarrito] = useState(0);
   const [enviado, setEnviado] = useState(null); // {tipo, time}
   // Qué aviso descartó el comensal con «OK». Se guarda el id y no un booleano:
   // con un booleano, tocar OK dejaba mudo también el SIGUIENTE aviso.
@@ -69,7 +78,8 @@ function PortalCliente() {
   // Claves de idempotencia por DIÁLOGO (F1-02 §8, trampa T5). Se generan al
   // abrir y se reusan mientras el diálogo siga abierto: un doble toque en
   // «Confirmar» con mala cobertura no abre dos mesas ni manda dos pedidos.
-  const [claveAbrirMesa, setClaveAbrirMesa] = useState(null);
+  // DP-13.3: la nota para cocina que el comensal escribió en el carrito antes de abrir la mesa.
+  const [notaAlAbrir, setNotaAlAbrir] = useState('');
 
   // Cliente de queries para refrescar el portal tras cada comando.
   const queryClient = useQueryClient();
@@ -81,8 +91,9 @@ function PortalCliente() {
   // el código de una mesa. El endpoint público devuelve sólo la lista blanca y
   // resuelve negocio, mesa, menú, secciones y cuenta en una sola petición.
   //
-  // El sondeo se queda en 4 s por lo mismo de antes: si el mesero abre la mesa
-  // desde el salón, el teléfono tiene que verla abierta sin refrescar.
+  // El sondeo: si el mesero abre la mesa desde el salón, el teléfono tiene que
+  // verla abierta sin refrescar. DP-15: cada 12 s y no 4 (el menú completo viaja
+  // en cada lectura; ver `sondeo-del-portal.ts`), y al volver a la pantalla.
   const {
     data: portal,
     isLoading: cargandoPortal,
@@ -92,7 +103,8 @@ function PortalCliente() {
     queryKey: ['portal_publico', token],
     queryFn: () => leerPortalPublico(token),
     enabled: !!token,
-    refetchInterval: 4000,
+    refetchInterval: SONDEO_DEL_PORTAL_MS,
+    refetchOnWindowFocus: true,
     staleTime: 2000,
   });
 
@@ -121,7 +133,8 @@ function PortalCliente() {
   // "Portal no disponible" mientras cargaban las cinco consultas.
   const cargando = cargandoPortal || (!!token && !portalFetched);
 
-  const modoMenu = config?.portal_qr_modo_menu || 'productos_pos';
+  // DP-16 · El menú digital es el estilo nuevo del sistema (el servidor ya decide el modo).
+  const modoMenu = config?.portal_qr_modo_menu || 'digital';
   // FLUJO PRINCIPAL: el mesero dispara la cuenta y el QR muestra propina en vivo.
   // 'mesero_dispara' (default): el cliente NO ve botón "Pedir cuenta" en el FAB.
   // 'cliente_solicita': el cliente sí puede pedir cuenta desde el QR.
@@ -144,16 +157,6 @@ function PortalCliente() {
   // listos» es simplemente «el portal ya cargó»: el flash de «sin productos»
   // que obligaba a mirar `isFetched` de tres queries distintas ya no existe.
   const productosListos = portalFetched;
-
-  const productosFiltrados = useMemo(() => {
-    const arr = Array.isArray(productos) ? productos : [];
-    if (tabSeccion === 'todas') return arr;
-    if (tabSeccion.startsWith('cat-')) {
-      const id = tabSeccion.slice(4);
-      return arr.filter((p) => p?.categoria_id === id);
-    }
-    return arr;
-  }, [productos, tabSeccion]);
 
   const seccionesUtiles = useMemo(
     () =>
@@ -210,46 +213,35 @@ function PortalCliente() {
   // DP-9.2: el mesero sólo FALTA con la asignación encendida. Sin asignación nadie tiene mesas
   // fijas: el comensal abre, pide y llama igual, y la cuenta es de quien la atiende.
   const faltaMesero = config?.asignacion_mesas_activa === true && !tieneMeseroAsignado;
-  // "Mesa ya abierta" se miraba por TRES señales porque el navegador no podía
-  // fiarse de ninguna: la venta del sondeo, el puntero de la mesa y su estado,
-  // cada una de una consulta distinta y llegando en momentos distintos. Ahora
-  // las tres se leen en la misma consulta del servidor y la respuesta es un
-  // booleano, así que el latch anti-parpadeo deja de hacer falta.
-  const mesaLibreParaAbrir = mesa?.puede_abrir === true;
   // Sólo `cuenta_solicitada` puede verse aquí: una venta pagada o cancelada no
   // es la venta activa de la mesa y el endpoint público ya no la devuelve.
   const cuentaYaSolicitada = ventaActivaMesa?.estado === 'cuenta_solicitada';
-  const mesaPermitePedirAhora = mesa?.puede_pedir === true;
+  // DP-12.2: abrir la mesa ya no es requisito para armar el pedido (`puede_abrir`/`puede_pedir`
+  // siguen en la respuesta para quien los necesite).
 
   // DP-9.5: UN carrito por mesa, compartido por todos los teléfonos que escanean su QR. Se
-  // mira cada 2.5 s —con eso cada teléfono deja su latido— mientras la mesa tiene cuenta.
-  const carritoMesa = useCarritoDeLaMesa(
-    token || '',
-    pedidosQRActivos && !mesaLibreParaAbrir && !!ventaActivaMesa,
-  );
+  // mira cada 2.5 s —con eso cada teléfono deja su latido—. DP-12.2: también con la mesa
+  // cerrada: los comensales arman su pedido y el mesero lo confirma al llegar.
+  const carritoMesa = useCarritoDeLaMesa(token || '', pedidosQRActivos);
+  const piezasEnElCarrito = carritoMesa.estado?.lineas?.length ?? 0;
 
   // === HANDLERS PEDIDO QR ===
   const handleClickProducto = (producto) => {
     if (!pedidosQRActivos) return;
+    // DP-15 · Lo que se acabó hoy se ve en el menú, pero no se pide: se dice amable.
+    if (producto?.agotado === true) {
+      toast.info(`${producto.nombre || 'Ese platillo'} se agotó por hoy. Pregúntale a tu mesero qué más hay.`);
+      return;
+    }
     // El «espera, aún no sé si la mesa está abierta» desaparece: la pantalla no
     // se pinta hasta que la lectura pública responde, y esa respuesta ya trae
     // decidido si se puede abrir o pedir.
     if (cuentaYaSolicitada) {
-      toast.info('La cuenta ya fue solicitada. Llama al mesero si necesitas algo más.');
+      toast.info(CUENTA_PEDIDA);
       return;
     }
-    if (mesaLibreParaAbrir) {
-      abrirDialogoMesa();
-      return;
-    }
-    if (!mesaPermitePedirAhora) {
-      if (faltaMesero) {
-        toast.error('Esta mesa aún no tiene mesero asignado. Pide apoyo al personal.');
-      } else {
-        toast.info('No se pueden agregar productos en este momento.');
-      }
-      return;
-    }
+    // DP-12.2: con la mesa cerrada también se arma el pedido; abrirla (si el negocio deja que la
+    // abran los comensales) es parte de enviarlo, y si no, la abre el mesero al confirmar.
     setProductoSeleccionado(producto);
   };
 
@@ -275,36 +267,40 @@ function PortalCliente() {
     }
   };
 
-  const abrirDialogoMesa = () => {
-    setClaveAbrirMesa(nuevaClave());
+  const abrirDialogoMesa = ({ notaGeneral } = {}) => {
+    setNotaAlAbrir(notaGeneral || '');
     setShowAbrirMesaQR(true);
   };
 
+  // DP-13.3: «Abrir la mesa y enviar» es UN comando. El diálogo captura las personas, el nombre, las
+  // alergias y la celebración; viajan con el envío del carrito y el servidor abre la mesa y manda el
+  // pedido en la misma transacción. Antes eran dos llamadas, y si la segunda fallaba la mesa se
+  // quedaba abierta sin pedido.
   const handleConfirmarAbrirMesa = async (datos) => {
     if (!mesa?.id) return;
     setAbriendoMesa(true);
     try {
-      // El diálogo captura alergia y celebración: viajan al comando para que
-      // queden en la mesa Y en la venta, que es lo que ven mesero y cocina.
-      await abrirMesaDesdeQR({
-        token,
-        personas: datos?.personas,
-        cliente_nombre: datos?.cliente_nombre,
-        notas: datos?.notas,
-        notas_alergias: datos?.notas_alergias,
-        celebracion_especial: datos?.celebracion_especial,
-        tipo_celebracion: datos?.tipo_celebracion,
-        clave: claveAbrirMesa,
+      const resultado = await carritoMesa.enviar({
+        // El diálogo y, si había dos o más teléfonos, el «¿Ya pidieron todos?» previo son la confirmación.
+        confirmado: true,
+        notaGeneral: notaAlAbrir,
+        apertura: aperturaDeLaMesa(datos),
       });
 
-      // Aquí había un parche optimista que reescribía la mesa en la caché con
-      // lo que el navegador SUPONÍA que había quedado en la base. Sobraba y
-      // mentía: la mesa y la venta se abren en una sola transacción, así que
-      // basta con volver a leer. Si el comando no responde OK, no se pinta nada.
+      // La mesa y la venta se abren en la misma transacción que el envío, así que basta con volver a
+      // leer. Si el comando no responde OK, no se pinta nada.
       queryClient.invalidateQueries({ queryKey: ['portal_publico', token] });
+      queryClient.invalidateQueries({ queryKey: ['carrito_de_la_mesa', token] });
 
       setShowAbrirMesaQR(false);
-      toast.success(`¡Mesa ${mesa.numero || ''} abierta! Ahora puedes agregar productos.`);
+      if (resultado.enviado) {
+        toast.success(`¡Pedido enviado a cocina! Mesa ${mesa.numero || ''} abierta.`);
+      } else {
+        // Otro teléfono lo mandó primero, o ya nada estaba disponible: la mesa no se abrió.
+        const aviso = avisoDelEnvio(resultado);
+        if (aviso.tono === 'exito') toast.success(aviso.texto);
+        else toast.warning(aviso.texto);
+      }
     } catch (err) {
       // El mensaje viene traducido por el dominio («Esta mesa acaba de
       // abrirse…», «Esta mesa todavía no tiene mesero asignado…»).
@@ -379,6 +375,22 @@ function PortalCliente() {
       // (continúa abajo con el flujo estándar de SolicitudQR)
     }
 
+    // DP-13.4: con un pedido guardado esperando al mesero, «Quiero ordenar» es volver a llamarlo:
+    // por el carrito, que le pone al día la nota al MISMO aviso (no crea otro) y contesta con las
+    // mismas palabras. Antes contestaba «Ya avisamos al mesero» como un error.
+    if (ordenarEsVolverALlamar(tipo, carritoMesa.estado)) {
+      setEnviandoTipo(tipo);
+      try {
+        await carritoMesa.llamar();
+        toast.success(PEDIDO_GUARDADO);
+      } catch (err) {
+        toast.error(err?.message || 'No pudimos llamar a tu mesero. Intenta de nuevo.');
+      } finally {
+        setEnviandoTipo(null);
+      }
+      return;
+    }
+
     setEnviandoTipo(tipo);
     try {
       // El anti-duplicado dejó de vivir aquí. Consultar «¿hay una pendiente?» y
@@ -403,6 +415,7 @@ function PortalCliente() {
 
   const mostrarPrecios = config?.portal_qr_mostrar_precios !== false;
   const mostrarSinImagen = config?.portal_qr_mostrar_sin_imagen !== false;
+  const usarDigital = modoMenu === 'digital';
   const usarProductos = modoMenu === 'productos_pos' || modoMenu === 'mixto';
   const usarSecciones = modoMenu === 'menu_subido' || modoMenu === 'mixto';
 
@@ -425,7 +438,9 @@ function PortalCliente() {
 
   return (
     <div
-      className="relative min-h-screen bg-background text-foreground pb-32 overflow-x-hidden"
+      // `overflow-x-clip` y no `-hidden`: `hidden` vuelve al contenedor un área de desplazamiento y el
+      // encabezado y la barra de secciones del menú dejaban de quedarse arriba (DP-16).
+      className="relative min-h-screen bg-background text-foreground pb-32 overflow-x-clip"
       {...atributosDelTema(tema)}
       // Los estilos cambian su paleta oscura con `data-modo` en el MISMO elemento.
       {...(tema.estilo === null ? {} : { 'data-modo': oscuro ? 'oscuro' : 'claro' })}
@@ -450,7 +465,7 @@ function PortalCliente() {
       )}
 
       {/* Header con logo del negocio + toggle de tema */}
-      <header className="sticky top-0 z-30 bg-card/85 backdrop-blur border-b shadow-sm">
+      <header className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b shadow-sm">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           {brandLogo && (
             <img
@@ -467,7 +482,7 @@ function PortalCliente() {
             </p>
             <p className="text-xs text-muted-foreground">
               Mesa {mesa?.numero}
-              {mesa?.nombre ? ` · ${mesa.nombre}` : ''}
+              {sufijoDelNombreDeLaMesa(mesa)}
             </p>
             {/* DP-10.3: el QR es de una mesa unida a ésta; todo cae en la cuenta de la principal. */}
             {mesa?.unida_a_la_mesa != null && (
@@ -476,12 +491,33 @@ function PortalCliente() {
               </p>
             )}
           </div>
+          {/* DP-16 · El pedido de la mesa, también arriba: el contador abre la hoja del pedido. */}
+          {usarDigital && piezasEnElCarrito > 0 && (
+            <button
+              type="button"
+              onClick={() => setAbrirCarrito((n) => n + 1)}
+              aria-label={`Ver el pedido de la mesa: ${piezasEnElCarrito} ${piezasEnElCarrito === 1 ? 'platillo' : 'platillos'}`}
+              className="relative grid min-h-11 min-w-11 place-items-center rounded-full border bg-card"
+            >
+              <ShoppingBag className="size-5" aria-hidden />
+              <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground tabular-nums">
+                {piezasEnElCarrito}
+              </span>
+            </button>
+          )}
           <ThemeToggle variant="icon" />
         </div>
       </header>
 
       <main className="relative z-10 max-w-2xl mx-auto px-4 pt-4 space-y-4">
-        {pedidosQRActivos && !cuentaYaSolicitada && <AvisoDeLaMesa estado={carritoMesa.estado} />}
+        {pedidosQRActivos && !cuentaYaSolicitada && (
+          <AvisoDeLaMesa
+            estado={carritoMesa.estado}
+            sinConexion={carritoMesa.sinConexion}
+            vaciadoPorElMesero={carritoMesa.vaciadoPorElMesero}
+            alCerrarElVaciado={carritoMesa.cerrarElAvisoDelVaciado}
+          />
+        )}
         {/* Bienvenida */}
         {config?.portal_qr_mensaje_bienvenida && (
           <div className="rounded-2xl p-4 border bg-card text-card-foreground shadow-sm flex items-start gap-3">
@@ -492,54 +528,29 @@ function PortalCliente() {
           </div>
         )}
 
-        {/* MODO PRODUCTOS POS */}
+        {/* DP-16 · EL MENÚ DIGITAL: tarjetas en dos columnas, con foto o con su fondo. */}
+        {usarDigital && (
+          <MenuDigital
+            productos={productosSegunLaFoto(productos, mostrarSinImagen)}
+            categorias={categorias}
+            mostrarPrecios={mostrarPrecios}
+            puedePedir={pedidosQRActivos && !cuentaYaSolicitada}
+            alTocar={handleClickProducto}
+            cargando={!productosListos}
+          />
+        )}
+
+        {/* DP-16 · «A LA CARTA»: todas las secciones seguidas, con su barra para saltar. */}
         {usarProductos && (
-          <section>
-            {/* Tabs de categorías */}
-            <div className="flex gap-1.5 overflow-x-auto pb-2">
-              <Pill active={tabSeccion === 'todas'} onClick={() => setTabSeccion('todas')}>
-                Todo
-              </Pill>
-              {(categorias || []).map((c) => (
-                <Pill
-                  key={c.id}
-                  active={tabSeccion === `cat-${c.id}`}
-                  onClick={() => setTabSeccion(`cat-${c.id}`)}
-                >
-                  {c?.nombre || '—'}
-                </Pill>
-              ))}
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* HOTFIX 6A.2: si productos aún cargan, mostrar loader.
-                  Antes salía "sin productos" durante el primer fetch. */}
-              {!productosListos ? (
-                <div className="col-span-full flex flex-col items-center gap-2 py-10">
-                  <div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin" />
-                  <p className="text-xs text-muted-foreground">Cargando menú…</p>
-                </div>
-              ) : (
-                <>
-                  {productosFiltrados
-                    .filter((p) => mostrarSinImagen || p?.imagen_url)
-                    .map((p) => (
-                      <ProductoCardCliente
-                        key={p.id}
-                        producto={p}
-                        mostrarPrecios={mostrarPrecios}
-                        clickable={pedidosQRActivos && !cuentaYaSolicitada}
-                        onClick={() => handleClickProducto(p)}
-                      />
-                    ))}
-                  {productosFiltrados.length === 0 && (
-                    <p className="text-sm text-muted-foreground text-center py-6 col-span-full">
-                      Sin productos en esta categoría.
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
-          </section>
+          <MenuALaCarta
+            productos={productos}
+            cargando={!productosListos}
+            categorias={categorias}
+            mostrarPrecios={mostrarPrecios}
+            mostrarSinImagen={mostrarSinImagen}
+            puedePedir={pedidosQRActivos && !cuentaYaSolicitada}
+            alTocar={handleClickProducto}
+          />
         )}
 
         {/* MODO MENÚ SUBIDO — el menú que diseñó el negocio, con sus botones encima de cada
@@ -578,7 +589,7 @@ function PortalCliente() {
           </section>
         )}
 
-        {!usarProductos && !usarSecciones && (
+        {!usarDigital && !usarProductos && !usarSecciones && (
           <p className="text-sm text-muted-foreground text-center py-12">
             Sin menú configurado todavía.
           </p>
@@ -600,6 +611,11 @@ function PortalCliente() {
         disabled={!!enviandoTipo}
         bloqueado={faltaMesero}
         mensajeBloqueado="Esta mesa aún no tiene un mesero asignado. Por favor, acércate a un mesero del salón."
+        sobreElCarrito={hayBarraDelCarrito({
+          pedidosActivos: pedidosQRActivos,
+          estado: carritoMesa.estado,
+        })}
+        pedidoGuardado={pedidoGuardadoEsperandoAlMesero(carritoMesa.estado)}
       />
 
       {/* Tarjeta persistente: cuando el mesero ya disparó la cuenta.
@@ -679,6 +695,14 @@ function PortalCliente() {
                 setTimeout(() => setShowValoracion(true), 250);
               }
             }}
+            // DP-21: la caja ya eligió la propina; con la cuenta aún abierta, a la calificación.
+            onYaRegistrada={(ventaId) => {
+              setShowPedirCuenta(false);
+              if (ventaId) {
+                setValoracionVentaId(ventaId);
+                setTimeout(() => setShowValoracion(true), 250);
+              }
+            }}
             onConfirmed={() => {
               setEnviado({ tipo: 'cuenta' });
               // Capturar el venta_id real (no objeto stale) para la valoración.
@@ -716,7 +740,15 @@ function PortalCliente() {
         )}
       </AnimatePresence>
 
-      {pedidosQRActivos && !cuentaYaSolicitada && <CarritoDeLaMesa carrito={carritoMesa} />}
+      {/* DP-13.3: con la cuenta ya pedida el pedido armado se sigue viendo —con su mensaje claro, no
+          un error— en vez de desaparecer; el carrito no se pinta si no hay nada armado. */}
+      {pedidosQRActivos && (
+        <CarritoDeLaMesa
+          carrito={carritoMesa}
+          alAbrirLaMesa={abrirDialogoMesa}
+          abrirConSenal={abrirCarrito}
+        />
+      )}
 
       <AnimatePresence>
         {showValoracion && valoracionVentaId && (
@@ -730,9 +762,10 @@ function PortalCliente() {
         )}
       </AnimatePresence>
 
-      {/* Toast/banner de confirmación */}
+      {/* Toast/banner de confirmación. DP-22 · Lote 8: no mientras la hoja de la valoración está abierta
+          (los dos van pegados al borde de abajo y el aviso tapaba el texto de gracias). */}
       <AnimatePresence>
-        {enviado && (
+        {enviado && !showValoracion && (
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
@@ -759,63 +792,10 @@ function Pill({ active, children, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${active ? 'bg-foreground text-background' : 'bg-card border text-muted-foreground'}`}
+      className={`shrink-0 min-h-11 px-4 rounded-full text-sm font-semibold transition-all ${active ? 'bg-foreground text-background' : 'bg-card border text-muted-foreground'}`}
     >
       {children}
     </button>
-  );
-}
-
-function ProductoCardCliente({ producto, mostrarPrecios, clickable, onClick }) {
-  // Badge "Personalizable" si tiene modificadores activos.
-  const tienePersonalizar = (() => {
-    const arr = Array.isArray(producto?.modificadores) ? producto.modificadores : [];
-    return arr.some(
-      (g) =>
-        g?.activo !== false &&
-        String(g?.nombre || '').trim() &&
-        (Array.isArray(g.opciones) ? g.opciones : []).some(
-          (o) => o?.activo !== false && String(o?.nombre || '').trim(),
-        ),
-    );
-  })();
-  const Comp = clickable ? 'button' : 'div';
-  return (
-    <Comp
-      type={clickable ? 'button' : undefined}
-      onClick={clickable ? onClick : undefined}
-      className={`rounded-2xl bg-card text-card-foreground border overflow-hidden shadow-sm flex flex-col text-left w-full ${
-        clickable ? 'active:scale-[0.98] transition-transform hover:shadow-md cursor-pointer' : ''
-      }`}
-    >
-      {producto?.imagen_url ? (
-        <img
-          src={producto.imagen_url}
-          alt={producto?.nombre || ''}
-          className="w-full h-32 object-cover"
-        />
-      ) : (
-        <ProductoPlaceholder producto={producto} />
-      )}
-      <div className="p-3 flex-1 flex flex-col">
-        <p className="font-heading font-bold text-sm leading-tight">{producto?.nombre || '—'}</p>
-        {producto?.descripcion && (
-          <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{producto.descripcion}</p>
-        )}
-        <div className="mt-auto pt-2 flex items-center gap-2 flex-wrap">
-          {mostrarPrecios && Number(producto?.precio_venta) > 0 && (
-            <p className="font-heading font-black text-base text-exito">
-              {formatCurrency(producto.precio_venta)}
-            </p>
-          )}
-          {tienePersonalizar && (
-            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-primary/15 text-primary">
-              Personalizable
-            </span>
-          )}
-        </div>
-      </div>
-    </Comp>
   );
 }
 

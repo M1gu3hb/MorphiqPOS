@@ -7,8 +7,11 @@ import { z } from 'zod';
 
 import { definirComando } from '../comando.ts';
 import { exigirNombreDelNegocio } from './confirmacion.ts';
+import { exigirQueNoHayaOperacionReal } from './operacion-real.ts';
+import { exigirPlataforma } from './plataforma.ts';
 import {
   contar,
+  purgarCatalogo,
   purgarSeccion,
   SECCIONES,
   SECCIONES_DEL_HISTORICO,
@@ -46,7 +49,11 @@ import {
  * Aquí cada operación tiene su ruta, su rol y su nivel de confirmación.
  */
 
-/** Las cinco irreversibles exigen DUEÑO, no administrador. Ver F1-07 §4.3. */
+/**
+ * Las cinco irreversibles exigen DUEÑO, no administrador. Ver F1-07 §4.3. Y las cinco de este archivo,
+ * además, al usuario de plataforma (DP-12.1, `plataforma.ts`): el dueño del restaurante ya no las ve ni
+ * las ejecuta.
+ */
 const SOLO_DUENO = ['dueno'] as const;
 /** Las dos reversibles admiten también administrador. */
 const ADMINISTRACION = ['dueno', 'administrador'] as const;
@@ -59,6 +66,9 @@ const ADMINISTRACION = ['dueno', 'administrador'] as const;
  * 'BORRAR TODO'` no dice nada sobre qué se compara.
  */
 const confirmacion = z.string().trim().min(1).max(200);
+
+/** Las secciones que borran lo cobrado: las cuentas y los cortes de caja (H1, DP-21). */
+const SECCIONES_CON_LO_COBRADO: ReadonlySet<string> = new Set(['ventas', 'cortes']);
 
 const entradaVacia = z.object({});
 const entradaConfirmada = z.object({ confirmacionNombreNegocio: confirmacion });
@@ -106,6 +116,7 @@ export const vaciarMesas = definirComando<Transaccion, typeof entradaVacia, Resu
     paquetes: PAQUETES_TODOS,
     entrada: entradaVacia,
     async ejecutar(ctx) {
+      await exigirPlataforma(ctx.tx, ctx.ambito);
       const org = ctx.ambito.organizacionId;
 
       const ocupadas = await ctx.tx
@@ -122,6 +133,19 @@ export const vaciarMesas = definirComando<Transaccion, typeof entradaVacia, Resu
         throw new ErrorDominio(
           'MESA_NO_LIBERABLE',
           `Hay mesas con venta abierta (${lista}). Cóbralas o cancélalas antes de vaciar el mapa.`,
+        );
+      }
+      // DP-12.3: apagar las mesas de una unión viva la dejaba varada (las absorbidas, ocultas).
+      const unidas = await ctx.tx
+        .selectFrom('uniones_mesa')
+        .select('id')
+        .where('organizacion_id', '=', org)
+        .where('cerrada_en', 'is', null)
+        .executeTakeFirst();
+      if (unidas !== undefined) {
+        throw new ErrorDominio(
+          'MESA_NO_LIBERABLE',
+          'Hay mesas unidas: sepáralas antes de vaciar el mapa.',
         );
       }
 
@@ -156,7 +180,14 @@ export const purgarSeccionDelHistorico = definirComando<
   paquetes: PAQUETES_TODOS,
   entrada: entradaSeccion,
   async ejecutar(ctx, entrada) {
+    await exigirPlataforma(ctx.tx, ctx.ambito);
     const org = ctx.ambito.organizacionId;
+    // H1 (DP-21): las ventas y los cortes cobrados de un negocio que ya opera no se borran.
+    if (SECCIONES_CON_LO_COBRADO.has(entrada.seccion)) {
+      await ctx.paso('sin_operacion_real', () =>
+        exigirQueNoHayaOperacionReal(ctx.tx, org, ctx.ahora),
+      );
+    }
     const negocio = await exigirNombreDelNegocio(ctx.tx, org, entrada.confirmacionNombreNegocio);
     const borrado = await ctx.paso('purgar', () => purgarSeccion(ctx.tx, org, entrada.seccion));
     ctx.auditar({ entidadId: org, payload: { seccion: entrada.seccion, habia: borrado } });
@@ -182,7 +213,11 @@ export const purgarVentas = definirComando<
   paquetes: PAQUETES_TODOS,
   entrada: entradaPurgarVentas,
   async ejecutar(ctx, entrada) {
+    await exigirPlataforma(ctx.tx, ctx.ambito);
     const org = ctx.ambito.organizacionId;
+    await ctx.paso('sin_operacion_real', () =>
+      exigirQueNoHayaOperacionReal(ctx.tx, org, ctx.ahora),
+    );
     const negocio = await exigirNombreDelNegocio(ctx.tx, org, entrada.confirmacionNombreNegocio);
 
     if (entrada.revertirInventario) {
@@ -237,7 +272,11 @@ export const reiniciarPruebas = definirComando<
   paquetes: PAQUETES_TODOS,
   entrada: entradaConfirmada,
   async ejecutar(ctx, entrada) {
+    await exigirPlataforma(ctx.tx, ctx.ambito);
     const org = ctx.ambito.organizacionId;
+    await ctx.paso('sin_operacion_real', () =>
+      exigirQueNoHayaOperacionReal(ctx.tx, org, ctx.ahora),
+    );
     const negocio = await exigirNombreDelNegocio(ctx.tx, org, entrada.confirmacionNombreNegocio);
 
     const borrado: Record<string, number> = {};
@@ -278,7 +317,11 @@ export const reiniciarTodo = definirComando<
   paquetes: PAQUETES_TODOS,
   entrada: entradaConfirmada,
   async ejecutar(ctx, entrada) {
+    await exigirPlataforma(ctx.tx, ctx.ambito);
     const org = ctx.ambito.organizacionId;
+    await ctx.paso('sin_operacion_real', () =>
+      exigirQueNoHayaOperacionReal(ctx.tx, org, ctx.ahora),
+    );
     const negocio = await exigirNombreDelNegocio(ctx.tx, org, entrada.confirmacionNombreNegocio);
 
     const borrado: Record<string, number> = {};
@@ -290,11 +333,7 @@ export const reiniciarTodo = definirComando<
     }
 
     const antesCatalogo = await contar(ctx.tx, TABLAS_DEL_CATALOGO, org);
-    await ctx.paso('purgar_catalogo', async () => {
-      for (const tabla of TABLAS_DEL_CATALOGO) {
-        await sql`delete from ${sql.table(tabla)} where organizacion_id = ${org}`.execute(ctx.tx);
-      }
-    });
+    await ctx.paso('purgar_catalogo', () => purgarCatalogo(ctx.tx, org));
     for (const [tabla, n] of Object.entries(antesCatalogo)) borrado[tabla] = n;
 
     // Y se vuelve a sembrar lo que el restaurante no puede no tener.

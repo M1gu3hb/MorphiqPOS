@@ -6,9 +6,16 @@ import { claveDeContexto } from '~/cliente/contexto-de-consultas';
 import { mismaCocina } from '~/restaurante/alcance-de-la-cocina';
 import { almacenDelAparato } from '~/restaurante/vista-de-solicitudes';
 import { abrir as abrirElCandado } from '~/espera/candado-del-pin';
+import { almacenDeLaEjecucion, marcarPin, olvidarPin } from '~/espera/pin-de-esta-ejecucion';
 import { sonarAntesDeIrse } from '~/sonidos/gestor';
 
+<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
 /** @typedef {{id: string, nombre: string, rol: string, etiqueta?: string, esDuenoGeneral?: boolean, enPresentacion?: boolean, paquete?: string, organizacionId?: string, estacion_preparacion_id?: string | null, estacion_preparacion_nombre?: string | null, estacion_preparacion_color?: string | null, puede_ver_todas_estaciones?: boolean}} UsuarioDePOS */
+||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
+/** @typedef {{id: string, nombre: string, rol: string, etiqueta?: string, paquete?: string, organizacionId?: string, estacion_preparacion_id?: string | null, estacion_preparacion_nombre?: string | null, estacion_preparacion_color?: string | null, puede_ver_todas_estaciones?: boolean}} UsuarioDePOS */
+=======
+/** @typedef {{id: string, nombre: string, rol: string, etiqueta?: string, paquete?: string, organizacionId?: string, estacion_preparacion_id?: string | null, estacion_preparacion_nombre?: string | null, estacion_preparacion_color?: string | null, puede_ver_todas_estaciones?: boolean, es_plataforma?: boolean}} UsuarioDePOS */
+>>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 /** @type {React.Context<{posUser: UsuarioDePOS | null, isLoading: boolean, verificada: boolean, sesion: number, login: (user: UsuarioDePOS) => void, logout: () => Promise<void>} | null>} */
 const POSAuthContext = createContext(null);
 
@@ -179,6 +186,10 @@ export function POSAuthProvider({ children, conSesion = true }) {
   const login = (user) => {
     // DP-11.2: entrar con el PIN quita el candado del modo espera que hubiera en el aparato.
     abrirElCandado(almacenDelAparato());
+    // DP-21 · Bloque 2: aquí sólo se llega con el PIN recién comprobado en el servidor
+    // (`POSLogin`): esta ejecución ya no lo vuelve a pedir. Sin esta marca, el candado de la
+    // sesión se lo pediría otra vez al dueño y a la cajera en la pantalla siguiente.
+    if (typeof user?.id === 'string') marcarPin(almacenDeLaEjecucion(), user.id);
     version.current += 1;
     setSesion((n) => n + 1);
     setPosUser(user);
@@ -196,6 +207,9 @@ export function POSAuthProvider({ children, conSesion = true }) {
     // DP-11.2: el candado del modo espera se quita sólo cuando el servidor cerró la sesión; si
     // `salir` falla, sigue puesto (una recarga no debe entrar sin el PIN).
     abrirElCandado(almacenDelAparato());
+    // DP-21: «Salir» termina la sesión en ese momento, y con ella la marca del PIN de esta
+    // ejecución: quien entre después teclea el suyo.
+    olvidarPin(almacenDeLaEjecucion());
     // DP-11.3: suena la salida ANTES de soltar la sesión: sin sesión, la pantalla ya navega sola
     // a la entrada y la recarga de abajo llegaría encima. La recarga corta el audio.
     await sonarAntesDeIrse('salir');

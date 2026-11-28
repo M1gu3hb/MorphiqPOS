@@ -1,4 +1,5 @@
 'use client';
+import { BotonComoFunciona } from '~/guias/GuiaDeRecetasEInventario';
 import React, { useState, useMemo } from 'react';
 import { api } from '@/api/cliente';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,8 +22,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Link } from '@/enrutado';
+import { Link, useLocation } from '@/enrutado';
 import { puedeAjustarStock } from '~/inventario/ajuste-de-stock';
+import { usePuesto } from '@/components/configuracion/usePuesto';
+import { puedeRegistrarCompras } from '@/components/configuracion/puestos';
+import { textoDelCostoPorUnidad } from '~/inventario/costo-por-unidad';
+import {
+  ESTADO_POR_DEBAJO_DEL_MINIMO,
+  estaPorDebajoDelMinimo,
+  filtroDeLaUrl,
+} from '~/inventario/por-debajo-del-minimo';
+import { diaDelNegocioDeUnValor, hoyDelNegocio } from '~/cliente/dia-del-negocio';
+import { avisoDeNegativosEnElValor, cuantosEnNegativo } from '~/restaurante/valor-de-inventario';
 import { Search, Package, Trash2, PackagePlus, ShoppingBag, Sliders, Beaker } from 'lucide-react';
 import {
   AlertDialog,
@@ -97,8 +108,15 @@ export default function Inventario() {
   // Ajustar lo puede tambien el almacen, como el servidor (D.1 de la 2.4): quien cuenta
   // el anaquel tiene que poder corregirlo.
   const puedeAjustar = puedeAjustarStock(posUser?.rol);
+  // DP-D181 · «Registrar compra» sólo se ofrece a quien el servidor deja registrarla (`compras.registrar`):
+  // el puesto REAL, y mientras no llega no se enseña (Compras hace lo mismo).
+  const registraCompras = puedeRegistrarCompras(usePuesto());
   const [search, setSearch] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all');
+  // DP-22 · El aviso del Tablero lleva aquí con `?estado=alerta`: la lista ya viene filtrada.
+  const { search: laUrl } = useLocation();
+  const [filterStatus, setFilterStatus] = useState(() =>
+    filtroDeLaUrl(new URLSearchParams(laUrl).get('estado')),
+  );
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [showInvInicial, setShowInvInicial] = useState(false);
   const [ajustarIng, setAjustarIng] = useState(null);
@@ -143,10 +161,10 @@ export default function Inventario() {
   });
 
   const consumoHoyMap = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = hoyDelNegocio();
     const map = {};
     descuentosHoy.forEach((d) => {
-      const f = (d.fecha || d.created_date || '').slice(0, 10);
+      const f = diaDelNegocioDeUnValor(d.fecha || d.created_date);
       if (f !== today) return;
       map[d.ingrediente_id] = (map[d.ingrediente_id] || 0) + (d.cantidad_total_descontada || 0);
     });
@@ -168,7 +186,11 @@ export default function Inventario() {
   const filtered = useMemo(() => {
     return enriched.filter((i) => {
       const matchSearch = !search || i.nombre.toLowerCase().includes(search.toLowerCase());
-      const matchStatus = filterStatus === 'all' || i.stockStatus === filterStatus;
+      const matchStatus =
+        filterStatus === 'all' ||
+        (filterStatus === ESTADO_POR_DEBAJO_DEL_MINIMO
+          ? estaPorDebajoDelMinimo(i)
+          : i.stockStatus === filterStatus);
       return matchSearch && matchStatus;
     });
   }, [enriched, search, filterStatus]);
@@ -176,6 +198,9 @@ export default function Inventario() {
   const totalValue = enriched.reduce((s, i) => s + i.valorInventario, 0);
   // Un insumo con existencias y SIN costo no vale cero: vale algo que no se sabe. El total
   // no lo incluye, y la tarjeta lo dice en lugar de presentarse como el valor completo.
+  // Una existencia en negativo no resta del valor (vale cero, como en la valuación del servidor): se
+  // dice cuántos son para que alguien los cuente (A24, DP-D116).
+  const enNegativo = cuantosEnNegativo(enriched);
   const sinCostoConExistencias = enriched.filter(
     (i) => !(Number(i.costo_por_unidad_base) > 0) && Number(i.stock_actual) > 0,
   ).length;
@@ -228,6 +253,7 @@ export default function Inventario() {
         description="Ingredientes e insumos"
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <BotonComoFunciona />
             <Button
               size="sm"
               variant="outline"
@@ -239,12 +265,14 @@ export default function Inventario() {
               <span className="hidden sm:inline">Registrar inventario existente</span>
               <span className="sm:hidden">Inv. inicial</span>
             </Button>
-            <Link to="/compras">
-              <Button size="sm" className="gap-1.5">
-                <ShoppingBag className="w-4 h-4" />
-                Registrar compra
-              </Button>
-            </Link>
+            {registraCompras && (
+              <Link to="/compras">
+                <Button size="sm" className="gap-1.5">
+                  <ShoppingBag className="w-4 h-4" />
+                  Registrar compra
+                </Button>
+              </Link>
+            )}
           </div>
         }
       />
@@ -278,6 +306,11 @@ export default function Inventario() {
                   {sinCostoConExistencias === 1 ? 'ingrediente' : 'ingredientes'} sin costo
                 </p>
               )}
+              {enNegativo > 0 && (
+                <p className="mt-0.5 text-[11px] leading-snug text-advertencia">
+                  {avisoDeNegativosEnElValor(enNegativo)}
+                </p>
+              )}
             </>
           )}
         </Card>
@@ -309,6 +342,7 @@ export default function Inventario() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
+            <SelectItem value={ESTADO_POR_DEBAJO_DEL_MINIMO}>Por debajo del mínimo</SelectItem>
             <SelectItem value="suficiente">Suficiente</SelectItem>
             <SelectItem value="medio">Medio</SelectItem>
             <SelectItem value="bajo">Bajo</SelectItem>
@@ -340,11 +374,13 @@ export default function Inventario() {
               <Button onClick={() => setShowInvInicial(true)} variant="default" className="gap-1.5">
                 <PackagePlus className="w-4 h-4" /> Registrar inventario existente
               </Button>
-              <Link to="/compras">
-                <Button variant="outline" className="gap-1.5">
-                  <ShoppingBag className="w-4 h-4" /> Registrar compra
-                </Button>
-              </Link>
+              {registraCompras && (
+                <Link to="/compras">
+                  <Button variant="outline" className="gap-1.5">
+                    <ShoppingBag className="w-4 h-4" /> Registrar compra
+                  </Button>
+                </Link>
+              )}
             </div>
           }
         />
@@ -376,7 +412,7 @@ export default function Inventario() {
                 <div className={FILA_DE_INVENTARIO}>
                   <div className="col-span-2 min-w-0 @2xl:col-span-1">
                     <div className="mb-1 flex min-w-0 items-center gap-2">
-                      <p className="min-w-0 truncate text-sm font-medium" title={ing.nombre}>
+                      <p className="min-w-0 line-clamp-2 break-words text-sm font-medium leading-tight" title={ing.nombre}>
                         {ing.nombre}
                       </p>
                       <div className="shrink-0">
@@ -392,7 +428,7 @@ export default function Inventario() {
                       <span>
                         Costo:{' '}
                         {conCosto ? (
-                          `${formatCurrency(ing.costo_por_unidad_base)}/${ing.unidad_base}`
+                          textoDelCostoPorUnidad(ing.costo_por_unidad_base, ing.unidad_base, formatCurrency)
                         ) : (
                           <span className="font-medium text-advertencia">Sin costo</span>
                         )}

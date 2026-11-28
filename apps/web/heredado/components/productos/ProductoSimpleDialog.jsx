@@ -19,9 +19,15 @@ import CategoriaSelect from './CategoriaSelect';
 import ImageUploader from '@/components/common/ImageUploader';
 import { ensureCategoriaExists } from '@/utils/categoriaUtils';
 import TipoVentaSection from './TipoVentaSection';
-import { TIPO_VENTA, validarProductoVariable, esProductoVariable } from '@/utils/tipoVentaUtils';
+import {
+  TIPO_VENTA,
+  validarProductoVariable,
+  esProductoVariable,
+  mlPorPorcionEfectivo,
+} from '@/utils/tipoVentaUtils';
 import { AreaDePreparacionSelect } from '~/restaurante/AreaDePreparacionSelect';
 import { areaInicial, SEGUN_SU_CATEGORIA } from '~/restaurante/area-de-preparacion';
+import { SelectorDeFondo } from '~/portal/menu-digital/SelectorDeFondo';
 
 /**
  * Formulario simple para crear/editar un ProductoTerminado en paquete Esencial.
@@ -33,6 +39,8 @@ export default function ProductoSimpleDialog({ open, onClose, producto = null })
   const [nombre, setNombre] = useState('');
   const [precio, setPrecio] = useState('');
   const [imagenUrl, setImagenUrl] = useState('');
+  // DP-16 · El fondo de la tarjeta sin foto en el menú digital (null = el de omisión).
+  const [fondoTarjeta, setFondoTarjeta] = useState(null);
   const [descripcion, setDescripcion] = useState('');
   const [activo, setActivo] = useState(true);
   const [categoriaId, setCategoriaId] = useState('');
@@ -62,6 +70,7 @@ export default function ProductoSimpleDialog({ open, onClose, producto = null })
       setNombre(producto?.nombre || '');
       setPrecio(producto?.precio_venta != null ? String(producto.precio_venta) : '');
       setImagenUrl(producto?.imagen_url || '');
+      setFondoTarjeta(producto?.fondo_tarjeta || null);
       setDescripcion(producto?.descripcion || '');
       setActivo(producto?.activo !== false);
       setCategoriaId(producto?.categoria_id || '');
@@ -80,6 +89,7 @@ export default function ProductoSimpleDialog({ open, onClose, producto = null })
         presets_variable_qr: Array.isArray(producto?.presets_variable_qr)
           ? producto.presets_variable_qr
           : [],
+        solo_presets_variable: producto?.solo_presets_variable === true,
         capacidad_contenedor_ml: producto?.capacidad_contenedor_ml,
         porciones_por_contenedor: producto?.porciones_por_contenedor,
         ml_por_porcion: producto?.ml_por_porcion,
@@ -127,8 +137,14 @@ export default function ProductoSimpleDialog({ open, onClose, producto = null })
       const tipoVentaPayload = esProductoVariable(tipoVentaState)
         ? {
             tipo_venta: tipoVentaState.tipo_venta,
-            ingrediente_base_id: tipoVentaState.ingrediente_base_id || '',
-            unidad_variable: tipoVentaState.unidad_variable || '',
+            // `null`, no '': la columna es un uuid y '' no lo es.
+            ingrediente_base_id: tipoVentaState.ingrediente_base_id || null,
+            // Sólo el producto por medida lleva unidad. '' no es una unidad y la base lo
+            // rechazaba (DP-18 · A2: el de porción mandaba '').
+            unidad_variable:
+              tipoVentaState.tipo_venta === TIPO_VENTA.VARIABLE_MEDIDA
+                ? tipoVentaState.unidad_variable || null
+                : null,
             precio_por_unidad_variable: tipoVentaState.precio_por_unidad_variable,
             cantidad_minima_variable: tipoVentaState.cantidad_minima_variable,
             cantidad_maxima_variable: tipoVentaState.cantidad_maxima_variable,
@@ -136,21 +152,32 @@ export default function ProductoSimpleDialog({ open, onClose, producto = null })
             presets_variable_qr: Array.isArray(tipoVentaState.presets_variable_qr)
               ? tipoVentaState.presets_variable_qr
               : [],
+            // DP-16 · Sólo en sus presentaciones (y sólo si tiene alguna).
+            solo_presets_variable:
+              tipoVentaState.solo_presets_variable === true &&
+              Array.isArray(tipoVentaState.presets_variable_qr) &&
+              tipoVentaState.presets_variable_qr.length > 0,
             capacidad_contenedor_ml: tipoVentaState.capacidad_contenedor_ml,
             porciones_por_contenedor: tipoVentaState.porciones_por_contenedor,
-            ml_por_porcion: tipoVentaState.ml_por_porcion,
+            // El «auto» de la pantalla viaja ya calculado (capacidad ÷ porciones): la base
+            // exige el dato y el cobro lo usa para saber cuánto baja del contenedor.
+            ml_por_porcion:
+              tipoVentaState.tipo_venta === TIPO_VENTA.PORCION_CONTENEDOR
+                ? mlPorPorcionEfectivo(tipoVentaState) || undefined
+                : tipoVentaState.ml_por_porcion,
             nombre_porcion: tipoVentaState.nombre_porcion || '',
             precio_por_porcion: tipoVentaState.precio_por_porcion,
             presets_porcion_qr: Array.isArray(tipoVentaState.presets_porcion_qr)
               ? tipoVentaState.presets_porcion_qr
               : [],
           }
-        : { tipo_venta: TIPO_VENTA.PRECIO_FIJO };
+        : { tipo_venta: TIPO_VENTA.PRECIO_FIJO, solo_presets_variable: false };
 
       const data = {
         nombre: nombre.trim(),
         precio_venta: precioNum,
         imagen_url: imagenUrl.trim() || undefined,
+        fondo_tarjeta: fondoTarjeta,
         descripcion: descripcion.trim() || undefined,
         activo,
         visible_en_pos: true,
@@ -222,6 +249,7 @@ export default function ProductoSimpleDialog({ open, onClose, producto = null })
             <Label className="text-xs">Precio</Label>
             <Input
               type="number"
+              inputMode="decimal"
               value={precio}
               onChange={(e) => setPrecio(e.target.value)}
               placeholder="0.00"
@@ -238,6 +266,9 @@ export default function ProductoSimpleDialog({ open, onClose, producto = null })
               />
             </div>
           </div>
+          {!imagenUrl.trim() && (
+            <SelectorDeFondo valor={fondoTarjeta} alCambiar={setFondoTarjeta} nombre={nombre} />
+          )}
           <div>
             <Label className="text-xs">Descripción (opcional)</Label>
             <Textarea
