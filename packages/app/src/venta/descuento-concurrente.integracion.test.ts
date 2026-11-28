@@ -47,7 +47,12 @@ interface Tienda {
 }
 
 async function sembrar(nombre: string): Promise<Tienda> {
-  const negocio = await sembrarNegocio({ nombre, rol: 'cajero', giro: 'tienda', paquete: 'tienda' });
+  const negocio = await sembrarNegocio({
+    nombre,
+    rol: 'cajero',
+    giro: 'tienda',
+    paquete: 'tienda',
+  });
   const gerenteId = await sembrarCompanero(negocio, { nombre: 'La Gerente', rol: 'gerente' });
   const s = await sembrarSucursal(negocio, { terminales: ['Caja 1'] });
   const ambito = ambitoDe(negocio, s.sucursalId, s.terminales[0] ?? null);
@@ -122,7 +127,11 @@ const cambiar = (t: Tienda, ordenId: string, lineaId: string, cantidad: string) 
     idempotencyKey: clave(),
   });
 const quitar = (t: Tienda, ordenId: string, lineaId: string) =>
-  comando(quitarLinea, { entrada: { ordenId, lineaId }, ambito: t.ambito, idempotencyKey: clave() });
+  comando(quitarLinea, {
+    entrada: { ordenId, lineaId },
+    ambito: t.ambito,
+    idempotencyKey: clave(),
+  });
 const agregar = (t: Tienda, ordenId: string, productoId: string, cantidad: string) =>
   comando(agregarLinea, {
     entrada: { ordenId, productoId, cantidad },
@@ -166,8 +175,13 @@ function problemas(e: Awaited<ReturnType<typeof estado>>, ronda: number): string
     malos.push(`r${ronda} descuento ${e.descuento} sobre base ${e.base} pasa del 30 %`);
   }
   // Sin descuento vivo la orden puede traer el total viejo (A-05, fuera de este encargo): se compara sólo con él.
-  if (e.descuento > 0n && (e.orden.descuento_centavos !== e.descuento || e.orden.total_centavos !== e.total)) {
-    malos.push(`r${ronda} la orden (${e.orden.descuento_centavos}/${e.orden.total_centavos}) no cuadra con sus líneas`);
+  if (
+    e.descuento > 0n &&
+    (e.orden.descuento_centavos !== e.descuento || e.orden.total_centavos !== e.total)
+  ) {
+    malos.push(
+      `r${ronda} la orden (${e.orden.descuento_centavos}/${e.orden.total_centavos}) no cuadra con sus líneas`,
+    );
   }
   if (e.total !== e.base - e.descuento) malos.push(`r${ronda} líneas incoherentes`);
   return malos;
@@ -220,7 +234,9 @@ describe('H-018 · los comandos que cambian las líneas se serializan sobre la o
         const e = await estado(o);
         if (cabeEnElTope(e.descuento, e.base)) continue;
         const cobro = await cobrarEnEfectivo(t.ambito, o, Number(e.base - e.descuento));
-        expect(cobro.ok, `r${r}: cobró ${e.base - e.descuento} con descuento ${e.descuento}`).toBe(false);
+        expect(cobro.ok, `r${r}: cobró ${e.base - e.descuento} con descuento ${e.descuento}`).toBe(
+          false,
+        );
       }
     },
   );
@@ -234,10 +250,14 @@ describe('H-018 · los comandos que cambian las líneas se serializan sobre la o
         const o = await carritoConDescuento(t);
         const [la] = (await estado(o)).lineas;
         const cobrado = 42_000; // $600 - $180: lo que la pantalla tenía
-        await Promise.all([cambiar(t, o, la?.id ?? '', '4'), cobrarEnEfectivo(t.ambito, o, cobrado)]);
+        await Promise.all([
+          cambiar(t, o, la?.id ?? '', '4'),
+          cobrarEnEfectivo(t.ambito, o, cobrado),
+        ]);
         const e = await estado(o);
         if (e.orden.estado === 'borrador') continue;
-        if (!cabeEnElTope(e.descuento, e.base)) malos.push(`r${r} cobrada con descuento ${e.descuento}/${e.base}`);
+        if (!cabeEnElTope(e.descuento, e.base))
+          malos.push(`r${r} cobrada con descuento ${e.descuento}/${e.base}`);
         if (e.orden.total_centavos !== e.total) {
           malos.push(`r${r} cobrada por ${e.orden.total_centavos} y sus líneas suman ${e.total}`);
         }

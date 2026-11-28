@@ -199,7 +199,9 @@ export async function puestosQueRespaldan(
     for (const fila of filas) {
       const p = fila.payload as Record<string, unknown> | null;
       if ((COMANDOS_QUE_HEREDAN_EL_RESPALDO as readonly string[]).includes(fila.accion)) {
-        const heredado = comoRespaldo((p?.[LLAVE_DEL_RESPALDO] as Record<string, unknown> | undefined)?.[id]);
+        const heredado = comoRespaldo(
+          (p?.[LLAVE_DEL_RESPALDO] as Record<string, unknown> | undefined)?.[id],
+        );
         if (heredado !== null) return heredado;
         continue;
       }

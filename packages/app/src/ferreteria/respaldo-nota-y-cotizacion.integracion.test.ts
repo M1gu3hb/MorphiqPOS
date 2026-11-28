@@ -151,26 +151,34 @@ const respaldoDe = (ordenId: string) =>
   conTransaccion((tx) => puestosQueRespaldan(tx, f.negocio.organizacionId, [ordenId]));
 
 describe('N2 y N4 · el descuento que nace en una cotización convertida tiene respaldo', () => {
-  it('libre (pidió la cajera): la revaluación lo conserva y el respaldo es el puesto de quien convirtió', { timeout: T }, async () => {
-    const c = await cotizacionMandada(1_000); // $10 de $175: el 5,7 %, bajo el tope de la cajera
-    const n = exigirOk(await convertir(c), 'convertir');
+  it(
+    'libre (pidió la cajera): la revaluación lo conserva y el respaldo es el puesto de quien convirtió',
+    { timeout: T },
+    async () => {
+      const c = await cotizacionMandada(1_000); // $10 de $175: el 5,7 %, bajo el tope de la cajera
+      const n = exigirOk(await convertir(c), 'convertir');
 
-    expect(await respaldoDe(n.ordenId)).toEqual([['cajero']]);
-    const r = await revaluar(n.ordenId);
-    expect(r.antes).toBe(1_000n);
-    expect(r.descuentoQuitado).toBeNull();
-    expect(r.respaldo).toEqual(['cajero']);
-  });
+      expect(await respaldoDe(n.ordenId)).toEqual([['cajero']]);
+      const r = await revaluar(n.ordenId);
+      expect(r.antes).toBe(1_000n);
+      expect(r.descuentoQuitado).toBeNull();
+      expect(r.respaldo).toEqual(['cajero']);
+    },
+  );
 
-  it('firmado por el dueño: el respaldo es el dueño y el 80 % se conserva', { timeout: T }, async () => {
-    const c = await cotizacionMandada(14_000);
-    const n = exigirOk(await convertir(c, firmaDelDueno(14_000)), 'convertir con firma');
+  it(
+    'firmado por el dueño: el respaldo es el dueño y el 80 % se conserva',
+    { timeout: T },
+    async () => {
+      const c = await cotizacionMandada(14_000);
+      const n = exigirOk(await convertir(c, firmaDelDueno(14_000)), 'convertir con firma');
 
-    expect(await respaldoDe(n.ordenId)).toEqual([['dueno']]);
-    const r = await revaluar(n.ordenId);
-    expect(r.descuentoQuitado).toBeNull();
-    expect(r.respaldo).toEqual(['dueno']);
-  });
+      expect(await respaldoDe(n.ordenId)).toEqual([['dueno']]);
+      const r = await revaluar(n.ordenId);
+      expect(r.descuentoQuitado).toBeNull();
+      expect(r.respaldo).toEqual(['dueno']);
+    },
+  );
 });
 
 describe('N3 · el descuento que nace en una nota de mostrador tiene respaldo', () => {
@@ -196,42 +204,50 @@ describe('N3 · el descuento que nace en una nota de mostrador tiene respaldo', 
 });
 
 describe('N6 · la partida de la cotización cuadra: precio unitario × cantidad = subtotal', () => {
-  it('cotizada muy abajo del catálogo: la partida entra al precio de catálogo y su importe es el de catálogo', { timeout: T }, async () => {
-    // 3 piezas cotizadas a $35 (catálogo $175): lo cotizado vale $105 y el catálogo $525.
-    const c = await cotizacionMandada(0, 3_500, '3.0000');
-    const n = exigirOk(await convertir(c, firmaDelDueno(42_000)), 'convertir');
+  it(
+    'cotizada muy abajo del catálogo: la partida entra al precio de catálogo y su importe es el de catálogo',
+    { timeout: T },
+    async () => {
+      // 3 piezas cotizadas a $35 (catálogo $175): lo cotizado vale $105 y el catálogo $525.
+      const c = await cotizacionMandada(0, 3_500, '3.0000');
+      const n = exigirOk(await convertir(c, firmaDelDueno(42_000)), 'convertir');
 
-    const lineas = await obtenerDb()
-      .selectFrom('orden_lineas')
-      .select(['cantidad', 'precio_unitario_centavos', 'subtotal_centavos'])
-      .where('orden_id', '=', n.ordenId)
-      .execute();
-    expect(lineas).toHaveLength(1);
-    const linea = lineas[0];
-    expect(linea?.precio_unitario_centavos).toBe(PRECIO);
-    expect(linea?.subtotal_centavos).toBe(PRECIO * 3n);
-    expect((linea?.precio_unitario_centavos ?? 0n) * 3n).toBe(linea?.subtotal_centavos);
-  });
+      const lineas = await obtenerDb()
+        .selectFrom('orden_lineas')
+        .select(['cantidad', 'precio_unitario_centavos', 'subtotal_centavos'])
+        .where('orden_id', '=', n.ordenId)
+        .execute();
+      expect(lineas).toHaveLength(1);
+      const linea = lineas[0];
+      expect(linea?.precio_unitario_centavos).toBe(PRECIO);
+      expect(linea?.subtotal_centavos).toBe(PRECIO * 3n);
+      expect((linea?.precio_unitario_centavos ?? 0n) * 3n).toBe(linea?.subtotal_centavos);
+    },
+  );
 });
 
 describe('H6 · un descuento que no cabe en un entero seguro falla con un error de dominio claro', () => {
-  it('la cotización con un monto imposible no se convierte y dice por qué', { timeout: T }, async () => {
-    const c = await cotizacionMandada(0);
-    await obtenerDb()
-      .updateTable('cotizaciones')
-      .set({ descuento_centavos: 2n ** 60n })
-      .where('id', '=', c)
-      .execute();
+  it(
+    'la cotización con un monto imposible no se convierte y dice por qué',
+    { timeout: T },
+    async () => {
+      const c = await cotizacionMandada(0);
+      await obtenerDb()
+        .updateTable('cotizaciones')
+        .set({ descuento_centavos: 2n ** 60n })
+        .where('id', '=', c)
+        .execute();
 
-    const n = await convertir(c);
+      const n = await convertir(c);
 
-    expect(n.ok).toBe(false);
-    expect(n.ok ? '' : n.error.mensaje).toContain('demasiado grande');
-    const fila = await obtenerDb()
-      .selectFrom('cotizaciones')
-      .select('estado')
-      .where('id', '=', c)
-      .executeTakeFirstOrThrow();
-    expect(fila.estado).toBe('enviada');
-  });
+      expect(n.ok).toBe(false);
+      expect(n.ok ? '' : n.error.mensaje).toContain('demasiado grande');
+      const fila = await obtenerDb()
+        .selectFrom('cotizaciones')
+        .select('estado')
+        .where('id', '=', c)
+        .executeTakeFirstOrThrow();
+      expect(fila.estado).toBe('enviada');
+    },
+  );
 });

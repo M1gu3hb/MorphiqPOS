@@ -65,45 +65,54 @@ async function lineas(ordenId: string) {
 }
 
 describe('H-018 · restaurante: anular y pedir a la vez sobre la misma cuenta', () => {
-  it('el descuento de la gerente que sobrevive cabe siempre en su 30 %', { timeout: T }, async () => {
-    const malos: string[] = [];
-    for (let r = 0; r < REPETICIONES; r += 1) {
-      const { ordenId } = await sentarYPedir(salon, r, [
-        { platillo: 'arrachera', cantidad: '2' },
-        { platillo: 'guacamole', cantidad: '1' },
-      ]);
-      // $220 sobre $749.79: 29,3 %, casi en el tope de la gerente.
-      exigirOk(
-        await comando(descontarCuenta, {
-          entrada: {
-            ordenId,
-            descuentoCentavos: 22_000,
-            motivo: 'Cliente frecuente',
-            autorizacion: firma(ordenId, 22_000),
-          },
-          ambito: ambitoDeCaja(salon),
-          idempotencyKey: clave(),
-        }),
-        'descontar',
-      );
-      const guacamole = (await lineas(ordenId)).find((l) => l.producto_nombre.startsWith('Guac'));
-      await Promise.all([
-        comando(anularLineaComando, {
-          entrada: { ordenId, lineaId: guacamole?.id ?? '', cantidad: '1', motivo: 'error_cocina' },
-          ambito: comoGerente(),
-          idempotencyKey: clave(),
-        }),
-        pedirMas(salon, ordenId, [{ platillo: 'cerveza', cantidad: '1' }]),
-      ]);
-      const vivas = await lineas(ordenId);
-      const base = vivas.reduce((s, l) => s + l.subtotal_centavos, 0n);
-      const descuento = vivas.reduce((s, l) => s + l.descuento_centavos, 0n);
-      const total = vivas.reduce((s, l) => s + l.total_centavos, 0n);
-      if (descuento > 0n && (descuento * 10_000n) / base > TOPE_DE_LA_GERENTE_BP) {
-        malos.push(`r${r} descuento ${descuento} sobre base ${base} pasa del 30 %`);
+  it(
+    'el descuento de la gerente que sobrevive cabe siempre en su 30 %',
+    { timeout: T },
+    async () => {
+      const malos: string[] = [];
+      for (let r = 0; r < REPETICIONES; r += 1) {
+        const { ordenId } = await sentarYPedir(salon, r, [
+          { platillo: 'arrachera', cantidad: '2' },
+          { platillo: 'guacamole', cantidad: '1' },
+        ]);
+        // $220 sobre $749.79: 29,3 %, casi en el tope de la gerente.
+        exigirOk(
+          await comando(descontarCuenta, {
+            entrada: {
+              ordenId,
+              descuentoCentavos: 22_000,
+              motivo: 'Cliente frecuente',
+              autorizacion: firma(ordenId, 22_000),
+            },
+            ambito: ambitoDeCaja(salon),
+            idempotencyKey: clave(),
+          }),
+          'descontar',
+        );
+        const guacamole = (await lineas(ordenId)).find((l) => l.producto_nombre.startsWith('Guac'));
+        await Promise.all([
+          comando(anularLineaComando, {
+            entrada: {
+              ordenId,
+              lineaId: guacamole?.id ?? '',
+              cantidad: '1',
+              motivo: 'error_cocina',
+            },
+            ambito: comoGerente(),
+            idempotencyKey: clave(),
+          }),
+          pedirMas(salon, ordenId, [{ platillo: 'cerveza', cantidad: '1' }]),
+        ]);
+        const vivas = await lineas(ordenId);
+        const base = vivas.reduce((s, l) => s + l.subtotal_centavos, 0n);
+        const descuento = vivas.reduce((s, l) => s + l.descuento_centavos, 0n);
+        const total = vivas.reduce((s, l) => s + l.total_centavos, 0n);
+        if (descuento > 0n && (descuento * 10_000n) / base > TOPE_DE_LA_GERENTE_BP) {
+          malos.push(`r${r} descuento ${descuento} sobre base ${base} pasa del 30 %`);
+        }
+        if (total !== base - descuento) malos.push(`r${r} líneas incoherentes`);
       }
-      if (total !== base - descuento) malos.push(`r${r} líneas incoherentes`);
-    }
-    expect(malos).toEqual([]);
-  });
+      expect(malos).toEqual([]);
+    },
+  );
 });

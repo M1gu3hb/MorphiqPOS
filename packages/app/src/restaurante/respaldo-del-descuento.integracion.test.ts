@@ -14,7 +14,13 @@ import {
 
 import { anularLineaComando } from './anulacion-linea.ts';
 import { descontarCuenta } from './descuento-de-cuenta.ts';
-import { abrirLasCajas, ambitoDeCaja, dividirEn, pedirMas, sentarYPedir } from './pruebas/salon-real.ts';
+import {
+  abrirLasCajas,
+  ambitoDeCaja,
+  dividirEn,
+  pedirMas,
+  sentarYPedir,
+} from './pruebas/salon-real.ts';
 import { LADO, salonEnFila, unir } from './pruebas/union-en-el-plano.ts';
 
 /**
@@ -105,49 +111,69 @@ const respaldoDe = (ordenId: string) =>
   conTransaccion((tx) => puestosQueRespaldan(tx, salon.negocio.organizacionId, [ordenId]));
 
 describe('H1 · A-02 · principal sin descuento + absorbida con el de la gerente', () => {
-  it('al unir y pedir un platillo más, el descuento de la gerente sigue', { timeout: T }, async () => {
-    const a = await sentarYPedir(salon, 0, [{ platillo: 'arrachera', cantidad: '2' }]);
-    const b = await sentarYPedir(salon, 1, [{ platillo: 'arrachera', cantidad: '2' }]);
-    await descontar(b.ordenId, 'gerente', 15_000);
-    exigirOk(
-      await unir(salon, 0, [1], [
-        { i: 0, x: 100, y: 100 },
-        { i: 1, x: 100 + LADO, y: 100 },
-      ]),
-      'unir',
-    );
-    expect((await vivas(a.ordenId)).descuento).toBe(15_000n);
+  it(
+    'al unir y pedir un platillo más, el descuento de la gerente sigue',
+    { timeout: T },
+    async () => {
+      const a = await sentarYPedir(salon, 0, [{ platillo: 'arrachera', cantidad: '2' }]);
+      const b = await sentarYPedir(salon, 1, [{ platillo: 'arrachera', cantidad: '2' }]);
+      await descontar(b.ordenId, 'gerente', 15_000);
+      exigirOk(
+        await unir(
+          salon,
+          0,
+          [1],
+          [
+            { i: 0, x: 100, y: 100 },
+            { i: 1, x: 100 + LADO, y: 100 },
+          ],
+        ),
+        'unir',
+      );
+      expect((await vivas(a.ordenId)).descuento).toBe(15_000n);
 
-    await pedirMas(salon, a.ordenId, [{ platillo: 'guacamole', cantidad: '1' }]);
+      await pedirMas(salon, a.ordenId, [{ platillo: 'guacamole', cantidad: '1' }]);
 
-    expect((await vivas(a.ordenId)).descuento).toBe(15_000n);
-    expect((await respaldoDe(a.ordenId))[0]).toEqual(['gerente']);
-  });
+      expect((await vivas(a.ordenId)).descuento).toBe(15_000n);
+      expect((await respaldoDe(a.ordenId))[0]).toEqual(['gerente']);
+    },
+  );
 });
 
 describe('A-03 · principal con el descuento del dueño + absorbida con el de la gerente', () => {
-  it('después de unir, el descuento sigue cabiendo en el tope de la gerente o se quita', { timeout: T }, async () => {
-    const a = await sentarYPedir(salon, 2, [{ platillo: 'arrachera', cantidad: '2' }]);
-    const b = await sentarYPedir(salon, 3, [{ platillo: 'arrachera', cantidad: '2' }]);
-    await descontar(a.ordenId, 'dueno', 10_000); // 15,2 % de 659.80
-    await descontar(b.ordenId, 'gerente', 19_000); // 28,8 %
-    exigirOk(
-      await unir(salon, 2, [3], [
-        { i: 2, x: 700, y: 100 },
-        { i: 3, x: 700 + LADO, y: 100 },
-      ]),
-      'unir',
-    );
-    let e = await vivas(a.ordenId);
-    expect(e.descuento).toBe(29_000n); // 22 %: cabe en los dos
-    expect([...(await respaldoDe(a.ordenId))[0]!].sort()).toEqual(['dueno', 'gerente']);
+  it(
+    'después de unir, el descuento sigue cabiendo en el tope de la gerente o se quita',
+    { timeout: T },
+    async () => {
+      const a = await sentarYPedir(salon, 2, [{ platillo: 'arrachera', cantidad: '2' }]);
+      const b = await sentarYPedir(salon, 3, [{ platillo: 'arrachera', cantidad: '2' }]);
+      await descontar(a.ordenId, 'dueno', 10_000); // 15,2 % de 659.80
+      await descontar(b.ordenId, 'gerente', 19_000); // 28,8 %
+      exigirOk(
+        await unir(
+          salon,
+          2,
+          [3],
+          [
+            { i: 2, x: 700, y: 100 },
+            { i: 3, x: 700 + LADO, y: 100 },
+          ],
+        ),
+        'unir',
+      );
+      let e = await vivas(a.ordenId);
+      expect(e.descuento).toBe(29_000n); // 22 %: cabe en los dos
+      expect([...(await respaldoDe(a.ordenId))[0]!].sort()).toEqual(['dueno', 'gerente']);
 
-    // Se anula una línea ENTERA: base 659.80 y $290 son el 44 %; el tope del gerente (30 %) manda.
-    const linea = e.ls[0];
-    exigirOk(await anular(a.ordenId, linea?.id ?? '', '2'), 'anular');
-    e = await vivas(a.ordenId);
-    expect(e.descuento === 0n || (e.descuento * 10_000n) / e.base <= TOPE_DE_LA_GERENTE_BP).toBe(true);
-  });
+      // Se anula una línea ENTERA: base 659.80 y $290 son el 44 %; el tope del gerente (30 %) manda.
+      const linea = e.ls[0];
+      exigirOk(await anular(a.ordenId, linea?.id ?? '', '2'), 'anular');
+      e = await vivas(a.ordenId);
+      expect(e.descuento === 0n || (e.descuento * 10_000n) / e.base <= TOPE_DE_LA_GERENTE_BP).toBe(
+        true,
+      );
+    },
+  );
 });
 
 const MARCA_DE_DESCARTE = 'descartar_la_transaccion_de_la_prueba';
@@ -191,42 +217,56 @@ async function quitarYRevaluar(ordenId: string, lineaId: string) {
 }
 
 describe('dividir · cada parte hereda el respaldo de la cuenta', () => {
-  it('la parte conserva su descuento al cambiarle la cuenta si cabe en el tope de quien lo autorizó', { timeout: T }, async () => {
-    const { ordenId } = await sentarYPedir(salon, 4, [
-      { platillo: 'arrachera', cantidad: '2' },
-      { platillo: 'guacamole', cantidad: '1' },
-    ]);
-    await descontar(ordenId, 'gerente', 15_000); // 20 %
-    const div = await dividirEn(salon, ordenId, [
-      [{ platillo: 'arrachera', cantidad: 1 }, { platillo: 'guacamole', cantidad: 1 }],
-      [{ platillo: 'arrachera', cantidad: 1 }],
-    ]);
-    const hija = div.hijas[0]?.ordenId ?? '';
-    expect((await respaldoDe(hija))[0]).toEqual(['gerente']);
+  it(
+    'la parte conserva su descuento al cambiarle la cuenta si cabe en el tope de quien lo autorizó',
+    { timeout: T },
+    async () => {
+      const { ordenId } = await sentarYPedir(salon, 4, [
+        { platillo: 'arrachera', cantidad: '2' },
+        { platillo: 'guacamole', cantidad: '1' },
+      ]);
+      await descontar(ordenId, 'gerente', 15_000); // 20 %
+      const div = await dividirEn(salon, ordenId, [
+        [
+          { platillo: 'arrachera', cantidad: 1 },
+          { platillo: 'guacamole', cantidad: 1 },
+        ],
+        [{ platillo: 'arrachera', cantidad: 1 }],
+      ]);
+      const hija = div.hijas[0]?.ordenId ?? '';
+      expect((await respaldoDe(hija))[0]).toEqual(['gerente']);
 
-    const guacamole = (await vivas(hija)).ls.find((l) => l.producto_nombre.startsWith('Guac'));
-    const r = await quitarYRevaluar(hija, guacamole?.id ?? '');
-    // $329.90 con ~$84 de descuento es el ~25 %: cabe en el 30 % de la gerente.
-    expect(r.quitado).toBe(false);
-    expect(r.descuento).toBeGreaterThan(0n);
-  });
+      const guacamole = (await vivas(hija)).ls.find((l) => l.producto_nombre.startsWith('Guac'));
+      const r = await quitarYRevaluar(hija, guacamole?.id ?? '');
+      // $329.90 con ~$84 de descuento es el ~25 %: cabe en el 30 % de la gerente.
+      expect(r.quitado).toBe(false);
+      expect(r.descuento).toBeGreaterThan(0n);
+    },
+  );
 
-  it('la parte pierde su descuento si ya no cabe en el tope de quien lo autorizó', { timeout: T }, async () => {
-    const { ordenId } = await sentarYPedir(salon, 5, [
-      { platillo: 'arrachera', cantidad: '2' },
-      { platillo: 'guacamole', cantidad: '1' },
-    ]);
-    await descontar(ordenId, 'gerente', 22_000); // 29,3 %
-    const div = await dividirEn(salon, ordenId, [
-      [{ platillo: 'arrachera', cantidad: 1 }, { platillo: 'guacamole', cantidad: 1 }],
-      [{ platillo: 'arrachera', cantidad: 1 }],
-    ]);
-    const hija = div.hijas[0]?.ordenId ?? '';
-    expect((await respaldoDe(hija))[0]).toEqual(['gerente']);
-    const guacamole = (await vivas(hija)).ls.find((l) => l.producto_nombre.startsWith('Guac'));
-    const r = await quitarYRevaluar(hija, guacamole?.id ?? '');
-    // Sin el guacamole la parte vale $329.90 y los ~$123 de descuento son el ~37 %: pasa del 30 %.
-    expect(r.quitado).toBe(true);
-    expect(r.descuento).toBe(0n);
-  });
+  it(
+    'la parte pierde su descuento si ya no cabe en el tope de quien lo autorizó',
+    { timeout: T },
+    async () => {
+      const { ordenId } = await sentarYPedir(salon, 5, [
+        { platillo: 'arrachera', cantidad: '2' },
+        { platillo: 'guacamole', cantidad: '1' },
+      ]);
+      await descontar(ordenId, 'gerente', 22_000); // 29,3 %
+      const div = await dividirEn(salon, ordenId, [
+        [
+          { platillo: 'arrachera', cantidad: 1 },
+          { platillo: 'guacamole', cantidad: 1 },
+        ],
+        [{ platillo: 'arrachera', cantidad: 1 }],
+      ]);
+      const hija = div.hijas[0]?.ordenId ?? '';
+      expect((await respaldoDe(hija))[0]).toEqual(['gerente']);
+      const guacamole = (await vivas(hija)).ls.find((l) => l.producto_nombre.startsWith('Guac'));
+      const r = await quitarYRevaluar(hija, guacamole?.id ?? '');
+      // Sin el guacamole la parte vale $329.90 y los ~$123 de descuento son el ~37 %: pasa del 30 %.
+      expect(r.quitado).toBe(true);
+      expect(r.descuento).toBe(0n);
+    },
+  );
 });

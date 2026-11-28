@@ -101,7 +101,9 @@ describe('A-04 · venta.agregar_linea audita el descuento que quitó', () => {
     );
 
     expect(r.descuentoQuitado).toMatchObject({ centavos: '5000', porque: 'sin_quien_lo_respalde' });
-    expect((await ultimaAuditoria('venta.agregar_linea', ordenId))['descuentoQuitado']).toMatchObject({
+    expect(
+      (await ultimaAuditoria('venta.agregar_linea', ordenId))['descuentoQuitado'],
+    ).toMatchObject({
       centavos: '5000',
       porque: 'sin_quien_lo_respalde',
     });
@@ -123,7 +125,9 @@ describe('H2 · ferreteria.agregar_partida audita y devuelve el descuento que qu
 
     expect(r.ordenId).toBe(ordenId);
     expect(r.descuentoQuitado).toMatchObject({ centavos: '5000', porque: 'sin_quien_lo_respalde' });
-    expect((await ultimaAuditoria('ferreteria.agregar_partida', ordenId))['descuentoQuitado']).toMatchObject({
+    expect(
+      (await ultimaAuditoria('ferreteria.agregar_partida', ordenId))['descuentoQuitado'],
+    ).toMatchObject({
       centavos: '5000',
       porque: 'sin_quien_lo_respalde',
     });
@@ -131,38 +135,42 @@ describe('H2 · ferreteria.agregar_partida audita y devuelve el descuento que qu
 });
 
 describe('N1 · R16 · el respaldo sale de la auditoría de la propia organización', () => {
-  it('una fila de otra organización sobre la misma orden no respalda nada', { timeout: T }, async () => {
-    const ordenId = await carritoConDescuentoSinRespaldo();
-    const otro = await sembrarNegocio({
-      nombre: 'Otra ferretería',
-      rol: 'dueno',
-      giro: 'ferreteria',
-      paquete: 'ferreteria',
-    });
-    await obtenerDb()
-      .insertInto('auditoria')
-      .values({
-        organizacion_id: otro.organizacionId,
-        identidad_id: null,
-        terminal_id: null,
-        accion: 'venta.aplicar_descuento',
-        entidad: 'orden',
-        entidad_id: ordenId,
-        payload: JSON.stringify({ ordenId, pidioRol: 'dueno', autorizadoRol: 'dueno' }),
-        ip: null,
-        correlation_id: null,
-      })
-      .execute();
+  it(
+    'una fila de otra organización sobre la misma orden no respalda nada',
+    { timeout: T },
+    async () => {
+      const ordenId = await carritoConDescuentoSinRespaldo();
+      const otro = await sembrarNegocio({
+        nombre: 'Otra ferretería',
+        rol: 'dueno',
+        giro: 'ferreteria',
+        paquete: 'ferreteria',
+      });
+      await obtenerDb()
+        .insertInto('auditoria')
+        .values({
+          organizacion_id: otro.organizacionId,
+          identidad_id: null,
+          terminal_id: null,
+          accion: 'venta.aplicar_descuento',
+          entidad: 'orden',
+          entidad_id: ordenId,
+          payload: JSON.stringify({ ordenId, pidioRol: 'dueno', autorizadoRol: 'dueno' }),
+          ip: null,
+          correlation_id: null,
+        })
+        .execute();
 
-    const propia = await conTransaccion((tx) =>
-      puestosQueRespaldan(tx, negocio.organizacionId, [ordenId]),
-    );
-    const ajena = await conTransaccion((tx) =>
-      puestosQueRespaldan(tx, otro.organizacionId, [ordenId]),
-    );
+      const propia = await conTransaccion((tx) =>
+        puestosQueRespaldan(tx, negocio.organizacionId, [ordenId]),
+      );
+      const ajena = await conTransaccion((tx) =>
+        puestosQueRespaldan(tx, otro.organizacionId, [ordenId]),
+      );
 
-    expect(propia).toEqual([[null]]);
-    // El control: la fila SÍ es visible para quien la escribió, así que el filtro es lo único que la separa.
-    expect(ajena).toEqual([['dueno']]);
-  });
+      expect(propia).toEqual([[null]]);
+      // El control: la fila SÍ es visible para quien la escribió, así que el filtro es lo único que la separa.
+      expect(ajena).toEqual([['dueno']]);
+    },
+  );
 });

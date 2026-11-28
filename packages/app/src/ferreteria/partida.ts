@@ -125,7 +125,9 @@ export const agregarPartida = definirComando<
       lineaId: puesta.lineaId,
       subtotalCentavos: puesta.subtotalCentavos,
       ventaNueva: abierta === null,
-      ...(puesta.descuentoQuitado === undefined ? {} : { descuentoQuitado: puesta.descuentoQuitado }),
+      ...(puesta.descuentoQuitado === undefined
+        ? {}
+        : { descuentoQuitado: puesta.descuentoQuitado }),
     };
   },
 });
