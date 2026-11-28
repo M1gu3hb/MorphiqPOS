@@ -217,7 +217,7 @@ describe('ferretería: el almacén paga del cajón (valor por omisión de su pla
         }),
         'compras.politica_del_cajon',
       );
-      expect(lectura).toEqual({ almacenPaga: false });
+      expect(lectura).toEqual({ almacenPaga: false, cajeroPaga: true });
     },
   );
 

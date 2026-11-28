@@ -62,10 +62,12 @@ export function puedeRegistrarCompras(puesto) {
  */
 export const PUESTOS_QUE_PAGAN_COMPRAS_DEL_CAJON = ['dueno', 'administrador', 'gerente'];
 
-export function puedePagarComprasDelCajon(puesto, almacenPaga = false) {
+export function puedePagarComprasDelCajon(puesto, politica = {}) {
   if (PUESTOS_QUE_PAGAN_COMPRAS_DEL_CAJON.includes(puesto)) return true;
-  // A-64 · Que el almacén también pague es política del negocio: la dice el servidor, no una lista fija.
-  return puesto === 'almacen' && almacenPaga === true;
+  // A-64 · Que el almacén o el cajero también paguen es política del negocio: la dice el servidor, no una lista fija.
+  if (puesto === 'almacen') return politica.almacenPaga === true;
+  if (puesto === 'cajero') return politica.cajeroPaga === true;
+  return false;
 }
 
 /**
@@ -73,8 +75,8 @@ export function puedePagarComprasDelCajon(puesto, almacenPaga = false) {
  * el puesto no pague del cajón; sin elección, efectivo para quien lleva la caja y transferencia para el almacén.
  * Mientras el puesto no llega (`null`) nadie arranca en efectivo: se corrige solo al llegar.
  */
-export function metodoDeCompraPermitido(elegido, puesto, almacenPaga = false) {
-  const paga = puedePagarComprasDelCajon(puesto, almacenPaga);
+export function metodoDeCompraPermitido(elegido, puesto, politica = {}) {
+  const paga = puedePagarComprasDelCajon(puesto, politica);
   if (elegido && (elegido !== 'efectivo' || paga)) return elegido;
   return paga ? 'efectivo' : 'transferencia';
 }
