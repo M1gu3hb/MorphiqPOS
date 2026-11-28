@@ -8,11 +8,7 @@ import { clave, exigirOk, sembrarCompanero } from '../pruebas/negocio-real.ts';
 
 import { anularLineaComando } from './anulacion-linea.ts';
 import { descontarCuenta } from './descuento-de-cuenta.ts';
-import {
-  abrirLasCajas,
-  ambitoDeCaja,
-  sentarYPedir,
-} from './pruebas/salon-real.ts';
+import { abrirLasCajas, ambitoDeCaja, sentarYPedir } from './pruebas/salon-real.ts';
 import { salonEnFila } from './pruebas/union-en-el-plano.ts';
 
 /**
@@ -66,7 +62,6 @@ async function descontarConLaGerente(ordenId: string, monto: number): Promise<vo
   );
 }
 
-
 async function totalDe(ordenId: string): Promise<bigint> {
   const fila = await obtenerDb()
     .selectFrom('ordenes')
@@ -111,7 +106,7 @@ async function anularYMedir(ordenId: string, platillo: string, cantidad: string)
     .where('accion', '=', 'restaurante.anular_linea')
     .where('entidad_id', '=', ordenId)
     .execute();
-  return { hecho, caida, auditado: (filas[0]?.payload as { importeAnuladoCentavos?: string }) };
+  return { hecho, caida, auditado: filas[0]?.payload as { importeAnuladoCentavos?: string } };
 }
 
 describe('L4-02 · el importe anulado es lo que bajó el total', () => {
@@ -126,28 +121,36 @@ describe('L4-02 · el importe anulado es lo que bajó el total', () => {
     expect(auditado.importeAnuladoCentavos).toBe(caida.toString());
   });
 
-  it('con descuento fijo: es la caída del total, no el importe de la línea', { timeout: T }, async () => {
-    const { ordenId } = await sentarYPedir(salon, 1, [
-      { platillo: 'arrachera', cantidad: '2' },
-      { platillo: 'guacamole', cantidad: '1' },
-    ]);
-    await descontarConLaGerente(ordenId, 6_000);
-    const { hecho, caida, auditado } = await anularYMedir(ordenId, 'Guac', '1');
-    expect(hecho.descuentoQuitado).toBeUndefined();
-    expect(caida).not.toBe(0n);
-    expect(hecho.importeAnuladoCentavos).toBe(caida.toString());
-    expect(auditado.importeAnuladoCentavos).toBe(caida.toString());
-  });
+  it(
+    'con descuento fijo: es la caída del total, no el importe de la línea',
+    { timeout: T },
+    async () => {
+      const { ordenId } = await sentarYPedir(salon, 1, [
+        { platillo: 'arrachera', cantidad: '2' },
+        { platillo: 'guacamole', cantidad: '1' },
+      ]);
+      await descontarConLaGerente(ordenId, 6_000);
+      const { hecho, caida, auditado } = await anularYMedir(ordenId, 'Guac', '1');
+      expect(hecho.descuentoQuitado).toBeUndefined();
+      expect(caida).not.toBe(0n);
+      expect(hecho.importeAnuladoCentavos).toBe(caida.toString());
+      expect(auditado.importeAnuladoCentavos).toBe(caida.toString());
+    },
+  );
 
-  it('con el descuento quitado por la revaluación: es la caída del total', { timeout: T }, async () => {
-    const { ordenId } = await sentarYPedir(salon, 2, [
-      { platillo: 'arrachera', cantidad: '2' },
-      { platillo: 'guacamole', cantidad: '1' },
-    ]);
-    await descontarConLaGerente(ordenId, 22_000);
-    const { hecho, caida, auditado } = await anularYMedir(ordenId, 'Arra', '1');
-    expect(hecho.descuentoQuitado?.porque).toBe('ya_no_cabe_en_el_tope');
-    expect(hecho.importeAnuladoCentavos).toBe(caida.toString());
-    expect(auditado.importeAnuladoCentavos).toBe(caida.toString());
-  });
+  it(
+    'con el descuento quitado por la revaluación: es la caída del total',
+    { timeout: T },
+    async () => {
+      const { ordenId } = await sentarYPedir(salon, 2, [
+        { platillo: 'arrachera', cantidad: '2' },
+        { platillo: 'guacamole', cantidad: '1' },
+      ]);
+      await descontarConLaGerente(ordenId, 22_000);
+      const { hecho, caida, auditado } = await anularYMedir(ordenId, 'Arra', '1');
+      expect(hecho.descuentoQuitado?.porque).toBe('ya_no_cabe_en_el_tope');
+      expect(hecho.importeAnuladoCentavos).toBe(caida.toString());
+      expect(auditado.importeAnuladoCentavos).toBe(caida.toString());
+    },
+  );
 });

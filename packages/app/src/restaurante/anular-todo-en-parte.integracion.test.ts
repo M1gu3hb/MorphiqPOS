@@ -105,7 +105,11 @@ describe('H-039 · una parte sin líneas se cierra sola', () => {
     { timeout: T },
     async () => {
       // Arrange
-      const { madreId, mesaId, partes } = await cuentaDividida(0, [GUACAMOLE, ARRACHERA, ARRACHERA]);
+      const { madreId, mesaId, partes } = await cuentaDividida(0, [
+        GUACAMOLE,
+        ARRACHERA,
+        ARRACHERA,
+      ]);
       const [vacia, otraA, otraB] = partes as [string, string, string];
 
       // Act
@@ -116,7 +120,8 @@ describe('H-039 · una parte sin líneas se cierra sola', () => {
       const madre = await ordenPersistida(madreId);
       expect(madre.total_centavos).toBe(await sumaDeLasPartesVivas(madreId));
       expect(madre.total_centavos).toBe(
-        (await ordenPersistida(otraA)).total_centavos + (await ordenPersistida(otraB)).total_centavos,
+        (await ordenPersistida(otraA)).total_centavos +
+          (await ordenPersistida(otraB)).total_centavos,
       );
 
       // Las demás se cobran; la mesa sigue ocupada hasta la última y entonces pasa a limpieza.
