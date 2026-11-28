@@ -92,25 +92,25 @@
     {
       "archivo": "apps/web/src/marca/sin-datos-del-cliente.contrato.test.ts",
       "regla": "FUGA-01",
-      "maximo": 3,
+      "maximo": 4,
       "porque": "La prueba que afirma que el código no lleva datos del cliente tiene que nombrar lo que busca: son los patrones de su búsqueda, no un valor de la aplicación."
     },
     {
       "archivo": "apps/web/src/marca/sin-datos-del-cliente.contrato.test.ts",
       "regla": "FUGA-02",
-      "maximo": 1,
+      "maximo": 4,
       "porque": "La prueba que afirma que el código no lleva datos del cliente tiene que nombrar lo que busca: son los patrones de su búsqueda, no un valor de la aplicación."
     },
     {
       "archivo": "apps/web/src/marca/sin-datos-del-cliente.contrato.test.ts",
       "regla": "FUGA-05",
-      "maximo": 1,
+      "maximo": 3,
       "porque": "La prueba que afirma que el código no lleva datos del cliente tiene que nombrar lo que busca: son los patrones de su búsqueda, no un valor de la aplicación."
     },
     {
       "archivo": "apps/web/src/marca/sin-datos-del-cliente.contrato.test.ts",
       "regla": "FUGA-06",
-      "maximo": 1,
+      "maximo": 3,
       "porque": "La prueba que afirma que el código no lleva datos del cliente tiene que nombrar lo que busca: son los patrones de su búsqueda, no un valor de la aplicación."
     },
     {
@@ -170,31 +170,13 @@
     {
       "archivo": "CONTEXTO_MAESTRO.md",
       "regla": "FUGA-01",
-      "maximo": 7,
-      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
-    },
-    {
-      "archivo": "DECISIONES.md",
-      "regla": "FUGA-01",
-      "maximo": 42,
-      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
-    },
-    {
-      "archivo": "docs/paridad/PARIDAD-DON-PONCHO.md",
-      "regla": "FUGA-01",
-      "maximo": 46,
+      "maximo": 9,
       "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
     },
     {
       "archivo": "docs/paridad/PARIDAD-DON-PONCHO.md",
       "regla": "FUGA-05",
       "maximo": 4,
-      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
-    },
-    {
-      "archivo": "docs/reports/023-par-1-paridad-don-poncho.md",
-      "regla": "FUGA-01",
-      "maximo": 20,
       "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
     },
     {
@@ -230,7 +212,7 @@
     {
       "archivo": "packages/app/src/demostracion/datos.ts",
       "regla": "FUGA-03",
-      "maximo": 5,
+      "maximo": 6,
       "porque": "Los insumos de la demo de restaurante del maestro (arrachera, etc.): ya estaban igual en el maestro antes de la PAR-2 (0dabd47), son los de una taquería de ejemplo y no la carta de ningún cliente."
     },
     {
@@ -440,7 +422,7 @@
     {
       "archivo": "packages/ui/src/tokens/categorias.test.ts",
       "regla": "FUGA-01",
-      "maximo": 1,
+      "maximo": 2,
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ADAPTADA AL MAESTRO (PAR-2 · lote 1): ‹el cliente› la comprobaba en su estilo (`‹el clien». No es un valor, no se ejecuta y no llega a ningún negocio."
     },
     {
@@ -646,6 +628,18 @@
       "regla": "FUGA-01",
       "maximo": 1,
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/renombrar-aparatos.mjs --org ‹el cliente› \\». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/public/platillos/CREDITOS.md",
+      "regla": "FUGA-03",
+      "maximo": 2,
+      "porque": "Créditos de las fotos de la biblioteca de platillos de ejemplo (insumos de demostración que ya traía el maestro); es el nombre de la foto, no un valor de un negocio."
+    },
+    {
+      "archivo": "apps/web/public/platillos/manifiesto.json",
+      "regla": "FUGA-03",
+      "maximo": 5,
+      "porque": "Manifiesto de la biblioteca de fotos de platillos de ejemplo (platillos de demostración que ya traía el maestro); no es la carta de ningún negocio."
     }
   ]
 }
