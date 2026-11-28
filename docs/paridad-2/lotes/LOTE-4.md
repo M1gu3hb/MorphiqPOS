@@ -4,11 +4,11 @@ Rama `par2/lote-4-dinero`. Base de pruebas `par2_l4`. Parte de la revisión esc�
 
 ## Qué se hizo
 
-| Punto | Qué | Commit |
-|-------|-----|--------|
-| H-039 (L4-01) | Al anular la última línea viva de una PARTE de una cuenta dividida, la parte se cancela por el camino de «cancelar una parte» (`cerrarOrdenCancelada` + `cerrarLaParteCancelada`: ajusta madre y mesa), en la misma transacción, con el permiso que la anulación ya exigió. La auditoría de `restaurante.anular_linea` lleva `parteCerrada: 'sin_lineas'` y la respuesta `parteCancelada: true`. Una cuenta sin dividir no cambia. | PAR-2.L4.3 |
-| L4-02 | `importeAnuladoCentavos` (respuesta y auditoría) es lo que bajó el total de la cuenta. Sólo lo lee el registro de la web (`describir-accion.ts`), que lo muestra como importe: con este sentido es el correcto, no se tocó. | PAR-2.L4.4 |
-| Lo no comprobado | Propina en una parte, cambio de mesa, unión, pedir cuenta de una parte y carrera descontar(A)/cobrar(B) x20. | PAR-2.L4.5 |
+| Punto            | Qué                                                                                                                                                                                                                                                                                                                                                                                                                                | Commit     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| H-039 (L4-01)    | Al anular la última línea viva de una PARTE de una cuenta dividida, la parte se cancela por el camino de «cancelar una parte» (`cerrarOrdenCancelada` + `cerrarLaParteCancelada`: ajusta madre y mesa), en la misma transacción, con el permiso que la anulación ya exigió. La auditoría de `restaurante.anular_linea` lleva `parteCerrada: 'sin_lineas'` y la respuesta `parteCancelada: true`. Una cuenta sin dividir no cambia. | PAR-2.L4.3 |
+| L4-02            | `importeAnuladoCentavos` (respuesta y auditoría) es lo que bajó el total de la cuenta. Sólo lo lee el registro de la web (`describir-accion.ts`), que lo muestra como importe: con este sentido es el correcto, no se tocó.                                                                                                                                                                                                        | PAR-2.L4.4 |
+| Lo no comprobado | Propina en una parte, cambio de mesa, unión, pedir cuenta de una parte y carrera descontar(A)/cobrar(B) x20.                                                                                                                                                                                                                                                                                                                       | PAR-2.L4.5 |
 
 ## Evidencia (comando → resultado)
 
@@ -24,12 +24,12 @@ Comando de integración: `DATABASE_URL=<par2_l4> DATABASE_URL_PRUEBAS=<par2_l4> 
 
 ## Mutantes (cada uno restaurado desde una copia)
 
-| Mutante | Resultado |
-|---------|-----------|
+| Mutante                                                                  | Resultado           |
+| ------------------------------------------------------------------------ | ------------------- |
 | H-039: la condición de «sin líneas» nunca se cumple (`=== 0` → `=== -1`) | MUERE: 3 de 4 rojas |
-| H-039: se cancela la parte pero no se llama a `cerrarLaParteCancelada` | MUERE: 3 de 4 rojas |
-| L4-02: la respuesta vuelve al importe de la línea | MUERE: 2 de 3 rojas |
-| L4-02: la auditoría vuelve al importe de la línea | MUERE: 2 de 3 rojas |
+| H-039: se cancela la parte pero no se llama a `cerrarLaParteCancelada`   | MUERE: 3 de 4 rojas |
+| L4-02: la respuesta vuelve al importe de la línea                        | MUERE: 2 de 3 rojas |
+| L4-02: la auditoría vuelve al importe de la línea                        | MUERE: 2 de 3 rojas |
 
 No se corrió una mutación inocua explícita (renombrar la constante del motivo, reordenar imports): el mensaje del commit PAR-2.L4.3 afirma esas dos como «pasan» sin haberlas ejecutado; queda dicho aquí.
 
