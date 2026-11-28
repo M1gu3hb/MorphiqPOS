@@ -509,6 +509,29 @@ base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de mig
     `apps-arreglos`, la segunda vuelta del lote 10 y la del lote 4 (H-039); después lote 7 (e2e), lote
     6b (tacto, impresión y modo compatible por giro; H-041 y H-042), lote 9c y el catálogo.
 
+- **28-11 08:34 · Los revisores del lote 6a y del 9b: APROBAR CON CAMBIOS, sin críticos ni altos.**
+  Uso a las 08:31: 5 h en 70 %, 7 d en 64 %, 7 d Fable en 77 %.
+  - **`l6a-revisor`** (`rev-l6a-revisor.md`): H-015 cumple lo medible y H-029 cubre las 11 llamadas
+    reales, sin que falte pantalla. Medios: con canales de 8 bits un color queda en 2.988:1 (la prueba
+    mide en coma flotante); el ajuste dejó vecinos casi iguales (noche claro, categorías 10 y 11); el
+    contrato del aviso no vigila pantallas nuevas (lista fija); el aviso no se anuncia como alerta y
+    nunca se quita (sobrevive al cobro y al cambio de cajero). H-041 estaba mal planteado: en táctil el
+    interruptor ya tiene su blanco de 44 px; lo que falta es el de 24 px con ratón.
+  - **`l9b-revisor`** (`rev-l9b-revisor.md`): el contrato del folio quedó intacto, no hay pintado crudo
+    ni clave vestida, H-020 resiste. Medios: R1 el historial de turnos de cafetería pasó de «12» a
+    «CC-12» sin prefijo (regresión de la rama); R2 con prefijo se antepone también al folio del
+    PROVEEDOR y al rótulo del rollo.
+  - **Decisiones:** sin prefijo nada cambia, con prueba de tabla; el prefijo es sólo para los folios
+    que el negocio EMITE, nunca para un identificador ajeno; el contraste se mide a 8 bits y con margen
+    (≥ 3.05:1) y los vecinos no pueden parecerse más que antes; el contrato del aviso recorre todas las
+    pantallas; el aviso es una alerta que se quita cuando ya no aplica (cobro, cambio de cuenta o de
+    usuario) y lleva etiquetas en español.
+  - **Lanzadas las dos segundas vueltas** (cortas, las últimas que cambian código en esta ventana):
+    `l9b-r2` (worktree `l5`) y `l6a-r2` (worktree `l6`). Sigue `l8c-esceptico`.
+  - **Al entregar:** unir a `paridad-2` lo aprobado (lote 8 si su segundo escéptico no trae críticos ni
+    altos; lote 9a; lote 6a; lote 9b) y correr `verificar-arbol.sh` (no gasta ventana). Las unitarias
+    rojas tienen que quedar en 0.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
