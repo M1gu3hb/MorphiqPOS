@@ -610,6 +610,13 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/compras/politica-del-cajon",
+      "comando": "compras.politica_del_cajon",
+      "escribe": false,
+      "roles": ["administrador", "almacen", "dueno", "gerente"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/compras/recibir-nota",
       "comando": "compras.recibir_nota",
       "escribe": true,
@@ -620,13 +627,6 @@
       "ruta": "/api/compras/registrar",
       "comando": "compras.registrar",
       "escribe": true,
-      "roles": ["administrador", "almacen", "dueno", "gerente"],
-      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
-    },
-    {
-      "ruta": "/api/compras/politica-del-cajon",
-      "comando": "compras.politica_del_cajon",
-      "escribe": false,
       "roles": ["administrador", "almacen", "dueno", "gerente"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
