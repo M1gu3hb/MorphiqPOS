@@ -372,6 +372,40 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     la segunda vuelta de arreglos del lote 8, junto con lo que encuentre el escéptico. **El lote 8 no
     se une hasta cerrarlo.**
 
+- **28-11 07:16 · Terminó el flujo de revisión: los cuatro, APROBAR CON CAMBIOS, sin críticos ni altos.
+  Unidos EN LOCAL el lote 4 (`PAR-2.36`, `d7dcb899`) y los arreglos del lote 10 (`PAR-2.37`,
+  `386b29d7`); se empujan cuando `post-union-4` salga en verde** (lanzada 07:15, 25 a 40 minutos).
+  Uso: 5 h en 44 %, 7 d en 61 %, 7 d Fable en 75 %.
+  - **Lote 4** (`rev-l4-esceptico.md`): 10 carreras por pareja sin interbloqueo; madre = Σ partes en las
+    cuatro columnas; los reportes no cuentan doble (la madre queda `dividida` y los reportes filtran
+    por cobrada); los hermanos de H-034 se niegan con error de dominio. Queda **H-039 (L4-01, medio):**
+    anular TODAS las líneas de una parte la deja viva en $0 y sin poder cobrarse; la mesa se queda en
+    «cuenta solicitada» hasta que alguien cancela esa parte a mano. Segunda vuelta en
+    `par2/lote-4-dinero`: al anular la última línea viva de una parte, cerrarla con
+    `cerrarLaParteCancelada`. L4-02 (bajo, anterior): con descuento, `importeAnuladoCentavos` no es lo
+    que bajó el total (DP-P11). No comprobado: propina en una parte, cambiar o unir una cuenta dividida.
+  - **Arreglos del lote 10** (`rev-l10b-esceptico.md`, `rev-l10b-revisor.md`): H-032 resiste (el dato
+    sale sólo de la cookie firmada; los 9 comandos pasan por la barrera; dueño, administrador y gerente
+    sin marca, negados). **Decisiones para su segunda vuelta** (rama `par2/lote-10-arreglos`):
+    - `verify:acople`: exigir import Y uso también en las rutas, ver `definirComandoPublico` y
+      `definirComando(` sin genérico (la misma expresión del generador del catálogo), y quitar el
+      retroceso catastrófico de `IMPORTACION` (prueba con 5,000 espacios y tope de tiempo).
+    - `verify:fuga`: FUGA-01 sobre el texto completo (el nombre partido entre dos líneas), entidades,
+      `%20`, `\u{…}`; comentarios quitados con limpiador (no por línea); FUGA-03 sin distinguir
+      mayúsculas; los históricos por RUTA EXACTA y `scripts/paridad-2/` exento sólo de 01, 02 y 06.
+      `DECISIONES.md` sigue exento por decisión de la dirección (es el registro que nombra al cliente de
+      origen por oficio), pero por ruta exacta. Homóglifos y base64 quedan como límite declarado.
+    - H-032: pruebas para los dos mutantes vivos (el `where` de la organización del empleo y la clave
+      de espejo vacía); `marcar_plataforma` también se niega en un espejo; una sola lectura de «es
+      espejo»; mensaje propio para la sesión delegada.
+    - `quitar_bloqueo_de_operacion` sin `exigirPlataforma` en el comando (E-10): va a la segunda vuelta
+      del lote 8, que ya toca `operacion-real.ts`.
+  - **Lanzados** (`wf_71515fc2-ec2`): `lote-9a` (worktree `l9`: A-64, A-65, H-036, costo exacto del
+    sugerido) y `lote-6a` (worktree `l6`: H-015 y los avisos de «descuento quitado»). Sigue
+    `l8b-esceptico`. Al entregar el escéptico se lanza la segunda vuelta del lote 8 (H-038 + lo suyo).
+  - **El límite que manda hoy es el semanal de Fable (75 %; reinicia el 29-11 a las 02:00):** la
+    dirección agrupa llamadas, no sondea y lee sólo resúmenes y diffs de dinero o seguridad.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
