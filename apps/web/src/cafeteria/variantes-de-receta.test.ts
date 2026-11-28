@@ -160,6 +160,36 @@ describe('la tabla de variantes de la receta', () => {
     expect(avena?.aqui.centavos).toBe(720 + 1512);
   });
 
+  it('el costo exacto del insumo (sub-centavos, migración 195) no se redondea antes de multiplicar', () => {
+    // La leche entera a 2.4 ¢/ml llega del puente como $0.024. 259.2 ml × $0.024 = $6.2208 → 622 ¢.
+    // Redondeando el costo a 2 ¢ antes de multiplicar saldría 518 ¢ (−16.7 %): el error que cierra la 195.
+    const exactas = LINEAS.map((l) =>
+      l.id === 'r-leche' ? { ...l, costo_unitario_base_snapshot: 0.024 } : l,
+    );
+    const grande = variantesDeLaReceta(exactas, OPCIONES, INSUMOS, PRECIO).find(
+      (v) => v.opcionId === 'o-16',
+    );
+    // Café: 25.92 g × $0.40 = $10.368 → 1037 ¢ (como arriba). Leche: 622 ¢.
+    expect(grande?.aqui.centavos).toBe(1037 + 622);
+  });
+
+  it('el insumo que sustituye también se lee exacto: avena a 0.0825 ¢/ml × 180 ml × 1.05 de merma', () => {
+    // $0.000825/ml: 180 ml × $0.000825 = $0.1485 → ... con 5 % de merma $0.155925 → 16 ¢.
+    const avenaExacta: readonly InsumoDisponible[] = [
+      {
+        id: 'ins-avena',
+        nombre: 'Leche de avena',
+        unidad_base: 'ml',
+        costo_por_unidad_base: 0.000825,
+      },
+    ];
+    const conMerma = LINEAS.map((l) => (l.id === 'r-leche' ? { ...l, merma_porcentaje: 5 } : l));
+    const avena = variantesDeLaReceta(conMerma, OPCIONES, avenaExacta, PRECIO).find(
+      (v) => v.opcionId === 'o-avena',
+    );
+    expect(avena?.aqui.centavos).toBe(720 + 16);
+  });
+
   it('sin precio de venta hay costo pero no margen', () => {
     const avena = variantesDeLaReceta(LINEAS, OPCIONES, INSUMOS, null).find(
       (v) => v.opcionId === 'o-avena',

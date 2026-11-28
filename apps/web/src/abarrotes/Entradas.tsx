@@ -21,7 +21,7 @@ import { Check, ClipboardList, PackageOpen, Plus, TrendingUp, Truck } from 'luci
 import { useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
-import { centavosDe } from '~/cliente/dinero-del-puente';
+import { centavosDelCostoFino } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
 
 import { AgregarDelCatalogo, type InsumoDelCatalogo } from './entradas/AgregarDelCatalogo.tsx';
@@ -768,11 +768,8 @@ export function Entradas({ proveedoresIniciales, hoy }: EntradasProps) {
         cantidad: '',
         costoTotal: '',
         caducaEl: '',
-        costoAnteriorCentavos: centavosDe(
-          'Ingrediente',
-          'costo_por_unidad_base',
-          insumo.costo_por_unidad_base,
-        ),
+        // El costo exacto del insumo (195), redondeado al centavo como lo hace la base.
+        costoAnteriorCentavos: centavosDelCostoFino(insumo.costo_por_unidad_base),
         precioVentaCentavos: null,
       },
     ]);

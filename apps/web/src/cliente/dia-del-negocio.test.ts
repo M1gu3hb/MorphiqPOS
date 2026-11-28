@@ -76,6 +76,9 @@ const DIA_EN_UTC =
 const PERMITIDOS: Readonly<Record<string, string>> = {
   'src/registros/periodo-de-registros.ts':
     'suma días a un día que ya viene como AAAA-MM-DD (medianoche UTC a propósito); no pregunta qué día es hoy',
+  // PAR-2 · H-013: el maestro tiene un giro (estética) que DP no tenía.
+  'src/estetica-salon/AgendaDelDia.tsx':
+    '`diaSiguiente` suma un día a una fecha que ya viene como AAAA-MM-DD, a las 12:00 UTC a propósito; no pregunta qué día es hoy',
 };
 
 const sinComentarios = (texto: string): string =>
