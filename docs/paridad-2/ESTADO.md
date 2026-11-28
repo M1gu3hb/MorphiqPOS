@@ -7,8 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **TRABAJO** desde las 00:52 del 28-11 (la ventana nueva reinicia hacia las 05:50; 7 d: 43 %;
-  7 d Fable: 59 %).
+- Modo: **DIRECTOR** desde las 03:32 del 28-11 (5 h en 65 %; la ventana reinicia a las 05:50; 7 d: 52 %; 7 d Fable: 66 %). Al reiniciar: TRABAJO, y primero la cola-fable.
 
 ## Dónde está cada cosa (laptop)
 
@@ -125,6 +124,42 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
     10 hay que: sumar a `COMANDOS_SOLO_POR_GUION` los comandos que lista `LOTE-8.md` §7 y quitar de
     la puerta de fuga las 5 excepciones de los guiones (la puerta falla si sobran).
 
+- **28-11 03:32 · Cambio de modo: TRABAJO → DIRECTOR** (5 h en 65 %; 7 d 52 %; 7 d Fable 66 %; la
+  ventana reinicia a las 05:50). Fase 2. Desde aquí la dirección no escribe código ni lee diffs
+  grandes: lee informes y este archivo, une lo aprobado que no sea dinero y delega.
+  - **Antes del cambio, hecho por la dirección en TRABAJO:**
+    - **H-016 cerrado · `PAR-2.20` (`64599d8`)**: `domain/inventario/valuacion.ts` tolera hasta
+      cinco minutos de adelanto entre el reloj de la base y el del servidor (cero días, nunca
+      negativos); más que eso se rechaza como antes. Rojo antes 2 de 17; verde 17 de 17 y
+      `merma-en-negativo.integracion` 3 de 3. 5 mutantes muertos
+      (`herramientas\mutantes-h016.mjs`). Con esto la integración del árbol unido debe quedar entera.
+    - **Lectura línea por línea del servidor de H-017/H-018** (`revaluar-descuento.ts`,
+      `carrito.ts`, `descuento-de-mostrador.ts`, `cotizacion-a-nota.ts`, `errores.ts`, `comando.ts`
+      y el cableado de restaurante y cafetería). Veredicto de la dirección: **correcto**. La
+      aritmética es exacta (bigint; `repartirPorPesos` suma el descuento y ninguna línea queda
+      negativa porque el descuento es menor que la base); el respaldo se lee acotado por
+      organización y por orden; sólo cuentan líneas vivas; los descuentos son montos absolutos, así
+      que una cuenta que crece nunca agranda el descuento. Observaciones para el arreglo posterior:
+      1. `venta.agregar_linea` devuelve `descuentoQuitado` pero NO lo audita (los demás sí). BAJO.
+      2. Tras unir cuentas con descuentos de dos autorizadores que SÍ caben, la cuenta unida sólo
+         recuerda al autorizador de la principal: un cambio posterior se valora contra él y no
+         contra el más estricto. Hace falta dueño + gerente + unión + anulación con PIN: BAJO, se
+         anota como H-027 y se decide con el informe del escéptico.
+      3. Las partes de una cuenta dividida no tienen respaldo propio: al primer cambio pierden el
+         descuento («sin quien lo respalde»). Es lo seguro; se deja así.
+    - **Decisiones de la dirección sobre lo que el autor dejó abierto (van a `DECISIONES.md` como
+      A-63 al unir):** (1) el precio por debajo del catálogo SÍ cuenta como descuento al convertir
+      una cotización (honrar un precio viejo arriba del tope de quien convierte pide PIN: es un PIN
+      de más en un caso raro, contra un hueco de dinero); (2) al unir, la suma tiene que caber en
+      el tope de CADA autorizador o se quita (conservador); (3) el respaldo se lee de la auditoría,
+      sin migración por ahora (una columna en `ordenes` pediría una migración sólo del maestro, y
+      los números nuevos se reservan para cuando haga falta de verdad).
+  - **En curso:** el flujo de revisión `wf_20a2232c-4db` (6 Sonnet, sólo lectura).
+  - **Al entregar los revisores, en DIRECTOR:** unir a `paridad-2` lo aprobado de los lotes 10 y 8
+    (no son dinero; `paridad-2` no es `main`). H-017/H-018 (dinero): si los dos informes aprueban
+    sin críticos ni altos, se une (la dirección ya leyó el servidor en TRABAJO); si piden cambios,
+    los prepara un agente Sonnet en la misma rama y queda en `cola-fable` hasta las 05:50.
+
 ## Qué sigue (en orden)
 
 1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
@@ -157,6 +192,7 @@ Vacía: la dirección revisó y unió H-006 y el lote 5 a las 01:20 del 28-11.
 | 27-11 22:38 | TRABAJO → DIRECTOR                  | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos) |
 | 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio           |
 | 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                            |
+| 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                           |
 
 ## Para Miguel (no detiene nada)
 
