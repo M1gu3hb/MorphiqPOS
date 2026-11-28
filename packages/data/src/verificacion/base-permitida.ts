@@ -302,3 +302,17 @@ export function exigirBaseQueSePuedeTocar(
 function conOrigen(destino: DestinoDeBase, origen: 'local' | 'maestro'): DestinoPermitido {
   return conCadenaOculta({ ...destino, origen }, destino.cadena);
 }
+
+/**
+ * El proyecto vinculado del CLI de Supabase (`MORPHIQPOS_SUPABASE_PROJECT_REF`): tiene que ser el del
+ * maestro. Devuelve su ref; lanza con cualquier otro (sin repetirlo: viene del entorno).
+ */
+export function exigirProyectoVinculadoDelMaestro(ref: string): string {
+  if (ref.trim().toLocaleLowerCase('en-US') !== PROYECTO_DEL_MAESTRO) {
+    throw new Error(
+      'MORPHIQPOS_SUPABASE_PROJECT_REF no es el del maestro: las migraciones y los tipos sólo van a ' +
+        'la base local o al proyecto del maestro.',
+    );
+  }
+  return PROYECTO_DEL_MAESTRO;
+}

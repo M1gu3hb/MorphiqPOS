@@ -73,17 +73,13 @@ const cliPath = process.env['SUPABASE_CLI_PATH'];
  * Con un proyecto vinculado del CLI de Supabase, el ref tiene que ser el del maestro. La CI migra su
  * base de servicio en `localhost` y las bases desechables, en local: ambas pasan.
  */
-const { exigirBaseQueSePuedeTocar } = await import('../src/verificacion/base-permitida.ts');
+const { exigirBaseQueSePuedeTocar, exigirProyectoVinculadoDelMaestro } =
+  await import('../src/verificacion/base-permitida.ts');
 const { PROYECTO_DEL_MAESTRO } = await import('@morphiqpos/contracts/negocios');
 
 function decidirLaBase() {
   if (emitir === undefined && projectRef !== undefined && projectRef.length > 0) {
-    if (projectRef.toLowerCase() !== PROYECTO_DEL_MAESTRO) {
-      throw new Error(
-        'MORPHIQPOS_SUPABASE_PROJECT_REF no es el del maestro: las migraciones sólo van a la base ' +
-          'local o al proyecto del maestro.',
-      );
-    }
+    exigirProyectoVinculadoDelMaestro(projectRef);
     return `proyecto vinculado del maestro (${PROYECTO_DEL_MAESTRO})`;
   }
   return exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']).etiqueta;

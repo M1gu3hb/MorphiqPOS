@@ -174,3 +174,67 @@ describe('los demás guiones que abren una conexión pasan por la misma guarda',
     );
   });
 });
+
+/**
+ * PAR-2.L8 · B-8 · `demo-local.mjs --base` pasa por la guarda de la base con origen LOCAL. Corre con
+ * el gancho que aborta ante cualquier DNS o socket que no sea de esta máquina (salida 99): si la
+ * guarda falla, el proceso muere con 99 o intenta algo local, nunca llega a una base real.
+ */
+describe('demo-local.mjs --base · la misma guarda, y sólo local', () => {
+  const GANCHO = join(RAIZ, 'scripts', 'lib', 'gancho-sin-red.cjs');
+  const MAESTRO = 'wyqmzhliurwyxuyxznpb';
+
+  function demo(base: string, entornoExtra: Record<string, string> = {}) {
+    const entorno: Record<string, string> = {};
+    for (const [clave, valor] of Object.entries(process.env)) {
+      if (valor !== undefined && !clave.startsWith('PG') && clave !== 'DATABASE_URL') {
+        entorno[clave] = valor;
+      }
+    }
+    const r = spawnSync(
+      process.execPath,
+      [
+        '--conditions=react-server',
+        '--require',
+        GANCHO,
+        join('scripts', 'demo-local.mjs'),
+        'preparar',
+        '--base',
+        base,
+      ],
+      { cwd: RAIZ, env: { ...entorno, ...entornoExtra }, encoding: 'utf8', timeout: 60_000 },
+    );
+    return { estado: r.status ?? -1, texto: `${r.stdout}\n${r.stderr}` };
+  }
+
+  it.each([
+    ['?port=6543 sobre el host local', 'postgres://u:p@127.0.0.1:5432/x?port=6543'],
+    ['?options= sobre el host local', 'postgres://u:p@127.0.0.1:5432/x?options=-c%20a%3Db'],
+    ['?service=', 'postgres://u:p@127.0.0.1:5432/x?service=otro'],
+    ['el pooler 6543 en la URL', 'postgres://u:p@127.0.0.1:6543/x'],
+    ['un host remoto', 'postgres://u:p@h.invalid:5432/x'],
+    [
+      'el maestro (lo admite la guarda de los guiones, la demo sólo es local)',
+      `postgres://postgres:p@db.${MAESTRO}.supabase.co:5432/postgres`,
+    ],
+    ['el proyecto de otro cliente', `postgres://postgres.${OTRO_CLIENTE}:p@127.0.0.1:5432/x`],
+  ])('se niega con %s, sin intentar red', (_que, base) => {
+    const r = demo(base);
+    expect(r.texto).not.toMatch(/INTENTO DE RED/);
+    expect(r.estado).toBe(1);
+    expect(r.texto).toMatch(/✗/);
+    expect(r.texto).toMatch(/parámetro|ESTA máquina|6543|otro cliente|no está en la lista/);
+  });
+
+  it('PGHOST en el entorno la cambiaría: se niega', () => {
+    const r = demo('postgres:///x', { PGHOST: 'h.invalid' });
+    expect(r.texto).not.toMatch(/INTENTO DE RED/);
+    expect(r.estado).toBe(1);
+  });
+
+  it('el mensaje no repite texto de la cadena', () => {
+    const r = demo('postgres://u:CLAVE?FALSA@127.0.0.1/x');
+    expect(r.texto).not.toContain('FALSA');
+    expect(r.estado).toBe(1);
+  });
+});

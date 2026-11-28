@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { obtenerDb } from '../../packages/data/src/index.ts';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { correrGuion } from './guarda-de-negocio.mjs';
 import { sembrarCompanero } from '../../packages/app/src/pruebas/negocio-real.ts';
 import {
   sembrarSalon,
@@ -853,6 +854,66 @@ describe('H-8 y H-9 · lo que se dice una vez y lo que se cuenta exacto', () => 
       expect(r.estado).not.toBe(0);
       expect(r.texto).toMatch(/cuentas cobradas/);
       expect(identicas(antes, tomarHuella({ solo: n.slug }))).toBe(true);
+    },
+    T,
+  );
+});
+
+/**
+ * PAR-2.L8 · segunda vuelta · G01 y G02 · `--negocio-en-arranque` sólo vale con base LOCAL, probado en
+ * el CABLEADO del arnés: se inyecta el destino que la guarda de la base devolvería y se mira qué
+ * clase le toca al negocio. (La función pura `clasificarNegocio` ya se prueba aparte.)
+ */
+describe('G01 y G02 · el arnés pasa el origen de la base a la clasificación', () => {
+  const correrConOrigen = async (origen: 'local' | 'maestro', negocioId: string, slug: string) => {
+    const clasesVistas: string[] = [];
+    const previo = process.exitCode;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      await correrGuion(
+        { nombre: 'prueba-del-arnes', clases: ['nuevo'], uso: 'prueba' },
+        (contexto: { clase: string }) => {
+          clasesVistas.push(contexto.clase);
+          return Promise.resolve();
+        },
+        {
+          argv: ['--org', slug, '--negocio-en-arranque', negocioId],
+          guardaDeBase: () => ({
+            host: '127.0.0.1',
+            port: '5432',
+            usuario: 'u',
+            baseDeDatos: 'x',
+            etiqueta: '127.0.0.1:5432/x',
+            origen,
+          }),
+        },
+      );
+      return { clasesVistas, codigo: process.exitCode };
+    } finally {
+      process.exitCode = previo;
+      log.mockRestore();
+      error.mockRestore();
+    }
+  };
+
+  it(
+    'con una base local, el ID declarado hace al negocio «nuevo»',
+    async () => {
+      const viejo = await altaSuelta('don-poncho', 'Organización vieja');
+      const r = await correrConOrigen('local', viejo.id, viejo.slug);
+      expect(r.clasesVistas).toEqual(['nuevo']);
+    },
+    T,
+  );
+
+  it(
+    'con una base que no es local, el mismo ID declarado se niega y el trabajo no corre',
+    async () => {
+      const viejo = await altaSuelta('don-poncho', 'Organización vieja');
+      const r = await correrConOrigen('maestro', viejo.id, viejo.slug);
+      expect(r.clasesVistas).toEqual([]);
+      expect(r.codigo).toBe(1);
     },
     T,
   );

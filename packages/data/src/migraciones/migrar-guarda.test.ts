@@ -22,7 +22,11 @@ const GANCHO = join(RAIZ, 'scripts', 'lib', 'gancho-sin-red.cjs');
 const MIGRAR = join(RAIZ, 'packages', 'data', 'bin', 'migrar.mjs');
 const [CONFETTI = '', OTRO_CLIENTE = ''] = PROYECTOS_AJENOS;
 
-function migrar(entornoExtra: Record<string, string>, args: readonly string[] = ['--ensayo']) {
+function correrBin(
+  bin: string,
+  entornoExtra: Record<string, string>,
+  args: readonly string[] = ['--ensayo'],
+) {
   const entorno: Record<string, string> = {};
   for (const [clave, valor] of Object.entries(process.env)) {
     if (
@@ -35,11 +39,19 @@ function migrar(entornoExtra: Record<string, string>, args: readonly string[] = 
   }
   const r = spawnSync(
     process.execPath,
-    ['--conditions=react-server', '--require', GANCHO, MIGRAR, ...args],
+    [
+      '--conditions=react-server',
+      '--require',
+      GANCHO,
+      join(RAIZ, 'packages', 'data', 'bin', bin),
+      ...args,
+    ],
     { cwd: RAIZ, env: { ...entorno, ...entornoExtra }, encoding: 'utf8', timeout: 60_000 },
   );
   return { estado: r.status ?? -1, texto: `${r.stdout}\n${r.stderr}` };
 }
+
+const migrar = (entorno: Record<string, string>) => correrBin('migrar.mjs', entorno);
 
 function exigirNegadoSinRed(r: { estado: number; texto: string }, mensaje: RegExp) {
   expect(r.texto).not.toMatch(/INTENTO DE RED/);
@@ -103,5 +115,30 @@ describe('B-2 · migrar.mjs se niega antes de conectar', () => {
     expect(guarda).toBeGreaterThanOrEqual(0);
     expect(imprime).toBeGreaterThan(guarda);
     expect(aplica).toBeGreaterThan(imprime);
+  });
+});
+
+describe('H-038 · generar-tipos.mjs pasa por la misma guarda', () => {
+  it.each([
+    ['un host que no está en la lista', 'postgres://u:p@h.invalid:5432/x', /no está en la lista/],
+    ['el pooler 6543', 'postgres://u:p@127.0.0.1:6543/x', /6543/],
+    [
+      'el proyecto de otro cliente',
+      `postgres://postgres:p@db.${OTRO_CLIENTE}.supabase.co:5432/postgres`,
+      /no se toca ni para leer/,
+    ],
+  ])('%s', (_que, cadena, mensaje) => {
+    exigirNegadoSinRed(correrBin('generar-tipos.mjs', { DATABASE_URL: cadena }, []), mensaje);
+  });
+
+  it('el proyecto vinculado que no es el del maestro se niega', () => {
+    exigirNegadoSinRed(
+      correrBin(
+        'generar-tipos.mjs',
+        { MORPHIQPOS_SUPABASE_PROJECT_REF: 'zzzzzzzzzzzzzzzzzzzz' },
+        [],
+      ),
+      /no es el del maestro/,
+    );
   });
 });

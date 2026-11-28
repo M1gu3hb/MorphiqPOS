@@ -166,8 +166,12 @@ function fuenteDeRespuestaVinculada(salida) {
 }
 
 async function fuenteDesdeBase() {
+  // PAR-2.L8 · H-038 · La MISMA guarda de la base que los guiones: antes de conectar o de pedirle nada al CLI.
+  const { exigirBaseQueSePuedeTocar, exigirProyectoVinculadoDelMaestro } =
+    await import('../src/verificacion/base-permitida.ts');
   const url = process.env['DATABASE_URL'];
   if (url !== undefined && url !== '') {
+    exigirBaseQueSePuedeTocar(url);
     const { obtenerPool, cerrarDb } = await import('../src/cliente.ts');
     try {
       const { rows } = await obtenerPool().query(CONSULTA);
@@ -184,6 +188,7 @@ async function fuenteDesdeBase() {
     );
   }
 
+  exigirProyectoVinculadoDelMaestro(projectRef);
   const ejecutable = process.env['SUPABASE_CLI_PATH'] ?? 'supabase';
   const carpeta = mkdtempSync(join(tmpdir(), 'morphiqpos-tipos-'));
   const archivo = join(carpeta, 'generar-tipos.sql');

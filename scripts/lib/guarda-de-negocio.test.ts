@@ -535,3 +535,64 @@ describe('H4 · «ya opera» distingue el error de dominio de cualquier otro', (
     await expect(opera(cae, ErrorDeDominioDePrueba)).rejects.toThrow('connection terminated');
   });
 });
+
+describe('PAR-2.L8 · segunda vuelta · B-11 y G18 · los demás parámetros con valor tampoco se repiten', () => {
+  it.each([
+    ['--desde', ['--org', 'a', '--desde', '2026-01-01', '--desde', '2026-02-01']],
+    ['--ventas', ['--org', 'a', '--ventas', '3', '--ventas', '4']],
+    ['--mesa', ['--org', 'a', '--mesa', '1', '--mesa', '2']],
+    ['--motivo', ['--org', 'a', '--motivo', 'uno', '--motivo', 'otro']],
+    ['--entorno', ['--org', 'a', '--entorno', 'a.env', '--entorno', 'b.env']],
+  ])('%s repetido se niega', (nombre, argv) => {
+    const banderas = leer(argv as string[]);
+    expect(banderas.repetidas).toContain(String(nombre).replace('--', ''));
+    const v = evaluar({
+      guion: LOS_SIETE[1]!,
+      banderas,
+      negocio: NUEVO,
+      clase: 'nuevo',
+      incoherencia: null,
+      opera: false,
+    });
+    expect(v).toMatchObject({ ok: false, codigo: 'PARAMETRO_REPETIDO' });
+  });
+
+  it('dicho una sola vez, cada uno pasa', () => {
+    const banderas = leer([
+      '--org',
+      'a',
+      '--desde',
+      'x',
+      '--ventas',
+      '3',
+      '--mesa',
+      '1',
+      '--motivo',
+      'm',
+    ]);
+    expect(banderas.repetidas).toEqual([]);
+  });
+});
+
+describe('PAR-2.L8 · segunda vuelta · G09 · el slug de una lista con el ID de otro es una incoherencia', () => {
+  it('una organización con el slug de una demo pero otro ID no se clasifica como demo sin avisar', () => {
+    const impostora: Negocio = { id: 'ffffffff-0000-4000-8000-000000000009', slug: DEMO.slug };
+    const r = clasificar(impostora, LISTAS);
+    expect(r.incoherencia).toMatch(/pero el ID no coincide/);
+    expect(
+      evaluar({
+        guion: LOS_SIETE[1]!,
+        banderas: leer(['--org', DEMO.slug, '--aplicar']),
+        negocio: impostora,
+        clase: r.clase,
+        incoherencia: r.incoherencia,
+        opera: false,
+      }),
+    ).toMatchObject({ ok: false });
+  });
+
+  it('lo mismo con el slug de un real y con el de un negocio en arranque de la lista', () => {
+    const real = { id: 'ffffffff-0000-4000-8000-00000000000a', slug: REAL.slug };
+    expect(clasificar(real, LISTAS).incoherencia).toMatch(/pero el ID no coincide/);
+  });
+});

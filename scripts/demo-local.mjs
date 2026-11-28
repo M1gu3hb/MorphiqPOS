@@ -34,6 +34,7 @@ import { createRequire } from 'node:module';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { exigirBaseQueSePuedeTocar } from './lib/lectura-segura.mjs';
 import { DEMOS } from '../packages/contracts/src/negocios/index.ts';
 import { DUENO_DE_DEMO } from '../packages/contracts/src/negocios/equipo-demo.ts';
 
@@ -58,16 +59,17 @@ if (!['preparar', 'servir'].includes(accion ?? '') || base === '') {
   );
   process.exit(2);
 }
-const destino = new URL(base);
-// `?host=` o `?hostaddr=` pisan el servidor de la URL en el driver: no se admiten (PAR-1).
-if (
-  !['localhost', '127.0.0.1'].includes(destino.hostname) ||
-  destino.searchParams.has('host') ||
-  destino.searchParams.has('hostaddr')
-) {
-  console.error(
-    `✗ La demo sólo usa una base de ESTA máquina; «${destino.hostname}${destino.search}» no lo es.`,
-  );
+// PAR-2.L8 · B-8 · La MISMA guarda de la base que los demás guiones (la cadena leída como la lee el
+// driver: `?host=`, `?port=`, `?options=` y `PGHOST` no la burlan) y, además, sólo ESTA máquina.
+let destino;
+try {
+  const permitida = exigirBaseQueSePuedeTocar(base);
+  if (permitida.origen !== 'local') {
+    throw new Error(`La demo sólo usa una base de ESTA máquina; «${permitida.host}» no lo es.`);
+  }
+  destino = new URL(base);
+} catch (error) {
+  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }
 

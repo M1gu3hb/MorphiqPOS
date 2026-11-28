@@ -229,9 +229,16 @@ describe('con la operación activa', () => {
 });
 
 describe('quitar el bloqueo', () => {
-  it('sólo el dueño, y escribiendo el nombre del negocio', async () => {
-    const mal = await comando(quitarBloqueoDeOperacion, {
+  it('sólo el dueño de PLATAFORMA (E-10: la regla vive en el comando), y escribiendo el nombre del negocio', async () => {
+    // El dueño del restaurante, con el nombre bien escrito, tampoco: la regla es del servidor.
+    const duenoDelNegocio = await comando(quitarBloqueoDeOperacion, {
       ambito: dueno,
+      entrada: destructivos(nombre),
+      idempotencyKey: clave(),
+    });
+    expect(duenoDelNegocio.ok).toBe(false);
+    const mal = await comando(quitarBloqueoDeOperacion, {
+      ambito: plataforma,
       entrada: destructivos('Otro negocio'),
       idempotencyKey: clave(),
     });
@@ -246,13 +253,13 @@ describe('quitar el bloqueo', () => {
   });
 
   it(
-    'el dueño la quita, la auditoría guarda la fecha que tenía y entonces se puede purgar',
+    'el dueño de plataforma la quita, la auditoría guarda la fecha que tenía y entonces se puede purgar',
     { timeout: POR_COMANDOS },
     async () => {
       const tenia = await operacionDesde();
       const r = exigirOk(
         await comando(quitarBloqueoDeOperacion, {
-          ambito: dueno,
+          ambito: plataforma,
           entrada: destructivos(nombre),
           idempotencyKey: clave(),
         }),

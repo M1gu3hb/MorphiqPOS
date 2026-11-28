@@ -54,6 +54,7 @@ const CON_GUARDA_DE_BASE = [
   'importar-negocio.mjs',
   'huella-de-negocios.mjs',
   'sembrar-demos.mjs',
+  'demo-local.mjs',
 ] as const;
 
 /**
@@ -63,7 +64,6 @@ const CON_GUARDA_DE_BASE = [
 const BASE_PROPIA: Readonly<Record<string, string>> = {
   'base-desechable.mjs':
     'levanta su propio contenedor y arma una URL localhost; no lee DATABASE_URL',
-  'demo-local.mjs': 'se niega si el host no es localhost o 127.0.0.1; no lee DATABASE_URL del .env',
   'paridad-laptop.mjs': 'lee la base por huella-de-negocios (tomar), que usa la guarda de la base',
   'verificar-mutaciones-backend.mjs': 'trabaja sobre un Postgres que él mismo levanta en 127.0.0.1',
 };
@@ -263,5 +263,82 @@ describe('PAR-2.L8 · lo que se cerró en la revisión, atado al código', () =>
     const archivos = readdirSync(SCRIPTS);
     expect(archivos).not.toContain('inventariar-configuracion.mjs');
     expect(archivos).not.toContain('generar-guia-cliente.mjs');
+  });
+});
+
+/**
+ * PAR-2.L8 · H-038 · EL INVENTARIO DE LO QUE ABRE UNA CONEXIÓN, en `scripts/`, `qa/` y
+ * `packages/data/bin`. Cada archivo que abre una conexión pasa por la guarda (la lista positiva de
+ * `base-permitida.ts`, directa o por `exigirCopiaLocal`/`consultarEn`) o queda declarado aquí con su
+ * razón: sólo los que arman su propia URL local sin entrada del usuario.
+ */
+const RAIZ = process.cwd();
+const ABRE_CUALQUIER_CONEXION =
+  /new Client\(|new Pool\(|new pg\.Client\(|new pg\.Pool\(|obtenerDb\(|\bpostgres\(|new Kysely\(|obtenerPool\(/;
+const LA_GUARDA = /exigirBaseQueSePuedeTocar\(|exigirCopiaLocal\(|consultarViva\(|consultarEn\(/;
+
+function archivosDe(carpeta: string, salida: string[] = []): string[] {
+  for (const entrada of readdirSync(join(RAIZ, carpeta), { withFileTypes: true })) {
+    const ruta = `${carpeta}/${entrada.name}`;
+    if (entrada.isDirectory()) {
+      if (entrada.name !== 'node_modules') archivosDe(ruta, salida);
+    } else if (/\.(mjs|ts)$/.test(entrada.name) && !/\.test\.ts$/.test(entrada.name)) {
+      salida.push(ruta);
+    }
+  }
+  return salida;
+}
+
+/** Los que abren una conexión y NO llaman a la guarda, con su razón. Una entrada nueva se explica. */
+const CONEXION_PROPIA: Readonly<Record<string, string>> = {
+  'scripts/base-desechable.mjs':
+    'levanta su propio contenedor y arma una URL localhost; no lee DATABASE_URL',
+  'scripts/venta/mutaciones.mjs':
+    'sólo contiene TEXTO de una mutación (obtenerDb dentro de una cadena): no abre nada',
+};
+
+describe('PAR-2.L8 · H-038 · todo lo que abre una conexión pasa por la guarda o dice por qué no', () => {
+  const quienes = ['scripts', 'qa', 'packages/data/bin']
+    .flatMap((c) => archivosDe(c))
+    .filter((f) => ABRE_CUALQUIER_CONEXION.test(codigo(readFileSync(join(RAIZ, f), 'utf8'))));
+
+  it('no queda ninguno sin guarda y sin razón', () => {
+    const sinGuarda = quienes.filter(
+      (f) =>
+        !LA_GUARDA.test(codigo(readFileSync(join(RAIZ, f), 'utf8'))) && !(f in CONEXION_PROPIA),
+    );
+    expect(sinGuarda).toEqual([]);
+  });
+
+  it('las razones declaradas son de archivos que existen y que de verdad abren una conexión', () => {
+    for (const f of Object.keys(CONEXION_PROPIA)) {
+      expect(quienes, f).toContain(f);
+    }
+  });
+
+  it('migrar.mjs, el candado y consultarEn comparten el módulo único; ninguno lee la cadena con `new URL`', () => {
+    for (const f of [
+      'packages/data/bin/migrar.mjs',
+      'packages/data/src/verificacion/consulta-directa.ts',
+      'qa/simulador/candado.ts',
+      'scripts/lib/lectura-segura.mjs',
+    ]) {
+      const limpio = codigo(readFileSync(join(RAIZ, f), 'utf8'));
+      expect(limpio, f).toMatch(/base-permitida\.ts|lectura-segura\.mjs/);
+      // `referenciaDeLaCadena` (consulta-directa) sólo LEE el ref esperado; no decide a dónde va.
+      if (!f.endsWith('consulta-directa.ts')) {
+        expect(limpio, f).not.toMatch(/new URL\((cadena|databaseUrl|base|destino\.databaseUrl)\b/);
+      }
+    }
+    const consulta = codigo(
+      readFileSync(join(RAIZ, 'packages/data/src/verificacion/consulta-directa.ts'), 'utf8'),
+    );
+    const cuerpo = consulta.slice(consulta.indexOf('export async function consultarEn('));
+    const guarda = cuerpo.search(/exigirBaseQueSePuedeTocar\(/);
+    expect(guarda).toBeGreaterThanOrEqual(0);
+    expect(guarda).toBeLessThan(cuerpo.search(/new pg\.Client\(/));
+    expect(codigo(readFileSync(join(RAIZ, 'scripts/lib/lectura-segura.mjs'), 'utf8'))).not.toMatch(
+      /function destinoResultante|pg-connection-string/,
+    );
   });
 });

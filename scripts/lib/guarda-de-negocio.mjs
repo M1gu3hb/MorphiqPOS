@@ -32,7 +32,18 @@ import { exigirBaseQueSePuedeTocar } from './lectura-segura.mjs';
 export const CLASES_DE_NEGOCIO = ['demo', 'nuevo', 'real', 'desconocido'];
 
 /** Los parámetros que no pueden venir dos veces: con dos valores, cuál manda sería un azar. */
-const NO_SE_REPITEN = ['org', 'negocio-id', 'persona', 'perfil', 'negocio-en-arranque', 'entorno'];
+const NO_SE_REPITEN = [
+  'org',
+  'negocio-id',
+  'persona',
+  'perfil',
+  'negocio-en-arranque',
+  'entorno',
+  'desde',
+  'ventas',
+  'mesa',
+  'motivo',
+];
 
 /** Banderas que ya no existen o que llevarían un secreto: se niegan con su motivo. */
 const PROHIBIDAS = {
@@ -311,7 +322,9 @@ export function describirNegocio({ negocio, clase, conteos, base, aplicar, guion
  *
  * @param {Parameters<typeof evaluarGuarda>[0]['guion'] & { uso?: string }} guion
  * @param {(contexto: any) => Promise<void>} trabajo
- * @param {{ argv?: readonly string[] }} [opciones]
+ * @param {{ argv?: readonly string[], guardaDeBase?: typeof exigirBaseQueSePuedeTocar }} [opciones]
+ *   `guardaDeBase` sólo existe para probar el cableado (qué origen recibe la clasificación): por
+ *   omisión es la guarda de la base de siempre.
  */
 export async function correrGuion(guion, trabajo, opciones = {}) {
   const argv = opciones.argv ?? process.argv.slice(2);
@@ -340,7 +353,10 @@ export async function correrGuion(guion, trabajo, opciones = {}) {
     if (banderas.entorno !== null) cargarArchivoDeEntorno(banderas.entorno);
     else cargarEntorno();
     // A qué base entra, decidido ANTES de abrir una conexión y sobre el destino que el driver usaría.
-    const destino = exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']);
+    const destino =
+      opciones.guardaDeBase === undefined
+        ? exigirBaseQueSePuedeTocar(process.env['DATABASE_URL'])
+        : opciones.guardaDeBase(process.env['DATABASE_URL']);
     // Nunca el proyecto vinculado del CLI: los guiones van a ESTA base y a ninguna otra.
     delete process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'];
 
