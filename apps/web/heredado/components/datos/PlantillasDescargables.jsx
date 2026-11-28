@@ -59,10 +59,10 @@ const PLANTILLAS = [
     ],
     ejemplo: [
       {
-        nombre: 'Barbacoa de borrego ½ kg',
+        nombre: 'Carne asada ½ kg',
         categoria: 'Platillos',
         precio_venta: 420,
-        descripcion: 'Con tortillas, salsa y consomé',
+        descripcion: 'Con tortillas y salsa',
         area_preparacion: 'cocina',
         visible_en_pos: 'sí',
         activo: 'sí',
@@ -84,7 +84,7 @@ const PLANTILLAS = [
     ],
     ejemplo: [
       {
-        producto_nombre: 'Barbacoa de borrego ½ kg',
+        producto_nombre: 'Carne asada ½ kg',
         ingrediente_nombre: 'Carne de borrego',
         cantidad: 500,
         unidad: 'g',
@@ -92,7 +92,7 @@ const PLANTILLAS = [
         notas: '',
       },
       {
-        producto_nombre: 'Barbacoa de borrego ½ kg',
+        producto_nombre: 'Carne asada ½ kg',
         ingrediente_nombre: 'Salsa roja',
         cantidad: 100,
         unidad: 'ml',
@@ -100,7 +100,7 @@ const PLANTILLAS = [
         notas: '',
       },
       {
-        producto_nombre: 'Barbacoa de borrego ½ kg',
+        producto_nombre: 'Carne asada ½ kg',
         ingrediente_nombre: 'Tortilla de maíz',
         cantidad: 12,
         unidad: 'pieza',
@@ -123,10 +123,10 @@ const PLANTILLAS = [
     ],
     ejemplo: [
       {
-        nombre: 'Carnicería La Barranca',
-        contacto: 'Carlos R.',
+        nombre: 'Proveedor de ejemplo',
+        contacto: 'Nombre del contacto',
         telefono: '555-1234',
-        correo: 'ventas@labarranca.mx',
+        correo: 'ventas@ejemplo.com',
         notas: 'Entrega lunes y jueves',
         activo: 'sí',
       },

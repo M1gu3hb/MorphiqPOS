@@ -181,7 +181,7 @@ export type ResultadoDeCarpeta =
 /** Windows 1.0.2. Ninguna función lanza por un fallo: el motivo viene en el resultado. */
 export interface ArchivosDeCortes {
   guardar(corte: CorteParaGuardar): Promise<ResultadoDeGuardado>;
-  /** Sin parámetros: abre `Documentos\POS Don Poncho\Cortes` y ninguna otra carpeta. */
+  /** Sin parámetros: abre la carpeta de cortes de la app y ninguna otra. */
   abrirCarpeta(): Promise<ResultadoDeCarpeta>;
 }
 

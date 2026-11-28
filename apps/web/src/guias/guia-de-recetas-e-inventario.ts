@@ -1,10 +1,9 @@
 /**
  * LA GUÍA «¿CÓMO FUNCIONA?» DE RECETAS E INVENTARIO (DP-21 · Bloque 17 · M19). UNA sola fuente.
  *
- * De aquí salen las dos cosas que Alejandra y su equipo leen: el panel «¿Cómo funciona?» de la app
- * (`GuiaDeRecetasEInventario.tsx`) y el documento `docs/cliente/GUIA-RECETAS-E-INVENTARIO.md`
- * (`guiaEnMarkdown`, escrito por `scripts/generar-guia-cliente.mjs`). Un contrato compara el
- * documento con esto: si alguien cambia uno sin el otro, la prueba falla.
+ * De aquí sale lo que lee cada equipo: el panel «¿Cómo funciona?» de la app
+ * (`GuiaDeRecetasEInventario.tsx`) y, si un negocio lo pide, un documento en Markdown
+ * (`guiaEnMarkdown`). En el maestro la guía no nombra a ningún negocio: habla de «tu negocio».
  *
  * Y cada afirmación trae su ANCLA: el archivo del código (o su prueba) y el texto que lo comprueba.
  * `guia-de-recetas-e-inventario.contrato.test.ts` verifica que el ancla exista. Lo que no se pudo
@@ -26,7 +25,7 @@ export interface SeccionDeLaGuia {
   /** Lo esencial, en una o dos frases. */
   readonly en_corto: string;
   readonly pasos: readonly string[];
-  /** Un ejemplo del menú de Don Poncho; las cantidades de una receta las pone cada cocina. */
+  /** Un ejemplo con un platillo cualquiera; las cantidades de una receta las pone cada cocina. */
   readonly ejemplo?: string;
   /** Lo que la guía afirma, con dónde se comprueba. */
   readonly anclas: readonly Ancla[];
@@ -35,7 +34,7 @@ export interface SeccionDeLaGuia {
 export const TITULO_DE_LA_GUIA = '¿Cómo funciona? Recetas e inventario';
 
 export const INTRO_DE_LA_GUIA =
-  'Así funciona hoy, paso a paso, lo que vendes, compras y cuentas en Don Poncho. Si algo no se parece a lo que ves, avísanos.';
+  'Así funciona hoy, paso a paso, lo que vendes, compras y cuentas en tu negocio. Si algo no se parece a lo que ves, avísanos.';
 
 export const SECCIONES_DE_LA_GUIA: readonly SeccionDeLaGuia[] = [
   {
@@ -52,7 +51,7 @@ export const SECCIONES_DE_LA_GUIA: readonly SeccionDeLaGuia[] = [
       'Guarda. Desde ese momento, cada vez que se cobre ese platillo se descuentan sus ingredientes.',
     ],
     ejemplo:
-      'El «Taco suave de barbacoa» cuesta $95 en tu menú. Su receta lleva la carne y las tortillas; cuánto de cada una lo escribes tú, como lo prepara tu cocina.',
+      'Los «Tacos de guisado» cuestan $95 en tu menú. Su receta lleva la carne y las tortillas; cuánto de cada una lo escribes tú, como lo prepara tu cocina.',
     anclas: [
       {
         archivo: 'apps/web/heredado/pages/Recetas.jsx',
@@ -77,10 +76,6 @@ export const SECCIONES_DE_LA_GUIA: readonly SeccionDeLaGuia[] = [
           'la merma viene en POR CIENTO, no en puntos base',
         ],
       },
-      {
-        archivo: 'docs/cliente/menu-don-poncho.json',
-        contiene: ['"Taco suave de barbacoa"', '"precio": 9500'],
-      },
     ],
   },
   {
@@ -95,7 +90,7 @@ export const SECCIONES_DE_LA_GUIA: readonly SeccionDeLaGuia[] = [
       'Mientras la cocina prepara, el inventario no se mueve.',
     ],
     ejemplo:
-      'La «Barbacoa de horno» se vende a $795 el kilo, en ¼, ½ o 1 kilo. Si un cliente se lleva medio kilo y la cuenta se cobra, bajan 500 gramos del ingrediente que elegiste como base de esa barbacoa.',
+      'La «Carne asada» se vende a $795 el kilo, en ¼, ½ o 1 kilo. Si un cliente se lleva medio kilo y la cuenta se cobra, bajan 500 gramos del ingrediente que elegiste como base de esa carne.',
     anclas: [
       {
         archivo: 'packages/app/src/venta/cobrar.ts',
@@ -123,10 +118,6 @@ export const SECCIONES_DE_LA_GUIA: readonly SeccionDeLaGuia[] = [
           'queda con la estrategia insumo_base y la venta baja los gramos del queso',
           'el ingrediente base sin existencias no traba el cobro: queda en negativo para el conteo',
         ],
-      },
-      {
-        archivo: 'docs/cliente/menu-don-poncho.json',
-        contiene: ['"Barbacoa de horno"', '"precio": 79500', '"presets": [0.25, 0.5, 1]'],
       },
     ],
   },
@@ -304,10 +295,6 @@ export const SECCIONES_DE_LA_GUIA: readonly SeccionDeLaGuia[] = [
           'Lo que se vende en mostrador sin cocina',
         ],
       },
-      {
-        archivo: 'DECISIONES.md',
-        contiene: ['DP-D116 · Lo que pasó por cocina se cobra aunque el almacén diga que no había'],
-      },
     ],
   },
   {
@@ -371,8 +358,7 @@ export const NO_CONTIENEN: readonly {
 ];
 
 /**
- * El documento de `docs/cliente/GUIA-RECETAS-E-INVENTARIO.md`, tal cual sale de las secciones.
- * Determinista: el contrato lo compara carácter por carácter con el archivo.
+ * El documento en Markdown, tal cual sale de las secciones. Determinista: dos llamadas dan lo mismo.
  */
 export function guiaEnMarkdown(): string {
   const partes: string[] = [`# ${TITULO_DE_LA_GUIA}`, '', INTRO_DE_LA_GUIA, ''];

@@ -445,7 +445,7 @@ export default function RecetaFormDialog({
                 <Input
                   value={producto.nombre}
                   onChange={(e) => setProducto({ ...producto, nombre: e.target.value })}
-                  placeholder="Ej: Barbacoa de borrego"
+                  placeholder="Ej: Tacos al pastor"
                 />
               </div>
               <div>

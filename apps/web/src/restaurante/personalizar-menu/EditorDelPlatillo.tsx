@@ -64,7 +64,7 @@ export function EditorDelPlatillo({
         <Input
           id={idBuscar}
           value={buscar}
-          placeholder="Barbacoa, consomé, pulque…"
+          placeholder="Tacos, caldo, agua fresca…"
           onChange={(e) => {
             setBuscar(e.target.value);
           }}

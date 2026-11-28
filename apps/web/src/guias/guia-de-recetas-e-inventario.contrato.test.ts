@@ -16,27 +16,27 @@ import {
  *
  * Tres cosas, leídas del código y validadas mutándolo:
  *
- *  1 · El documento del cliente (`docs/cliente/GUIA-RECETAS-E-INVENTARIO.md`) es EXACTAMENTE lo que
- *      sale de la fuente del panel: no pueden divergir.
+ *  1 · El documento en Markdown sale de la fuente del panel: no pueden divergir.
  *  2 · Cada afirmación tiene su ancla —el archivo del servidor o de su prueba y el texto que lo
  *      comprueba—: si el código o la prueba cambian y la guía queda mintiendo, esto falla.
- *  3 · El lenguaje es el de la cocina: corto, sin palabras técnicas, con la marca de Don Poncho.
+ *  3 · El lenguaje es el de la cocina: corto, sin palabras técnicas, sin nombrar a ningún negocio.
  */
 const RAIZ = join(__dirname, '..', '..', '..', '..');
 const leer = (ruta: string): string => readFileSync(join(RAIZ, ruta), 'utf8');
 
 describe('el documento y el panel son la misma guía', () => {
-  it('docs/cliente/GUIA-RECETAS-E-INVENTARIO.md es lo que sale de la fuente, carácter por carácter', () => {
-    expect(leer('docs/cliente/GUIA-RECETAS-E-INVENTARIO.md')).toBe(guiaEnMarkdown());
-  });
-
-  it('el documento trae todos los títulos y todos los pasos del panel', () => {
-    const documento = leer('docs/cliente/GUIA-RECETAS-E-INVENTARIO.md');
+  it('el documento sale de la fuente del panel: trae su título, su intro, todos los títulos y todos los pasos', () => {
+    const documento = guiaEnMarkdown();
     expect(documento).toContain(TITULO_DE_LA_GUIA);
+    expect(documento).toContain(INTRO_DE_LA_GUIA);
     for (const seccion of SECCIONES_DE_LA_GUIA) {
       expect(documento, seccion.id).toContain(seccion.titulo);
       for (const paso of seccion.pasos) expect(documento, seccion.id).toContain(paso);
     }
+  });
+
+  it('es determinista', () => {
+    expect(guiaEnMarkdown()).toBe(guiaEnMarkdown());
   });
 });
 
@@ -79,9 +79,9 @@ describe('el lenguaje de la guía', () => {
     ...SECCIONES_DE_LA_GUIA.flatMap((s) => [s.titulo, s.en_corto, ...s.pasos, s.ejemplo ?? '']),
   ].join('\n');
 
-  it('no habla de Morphiq: la marca es Don Poncho', () => {
-    expect(todo).not.toMatch(/morphiq/i);
-    expect(todo).toContain('Don Poncho');
+  it('no nombra a ningún negocio: ni la marca de la plataforma ni la de un cliente', () => {
+    expect(todo).not.toMatch(/morphiq|don poncho/i);
+    expect(todo).toContain('tu negocio');
   });
 
   it('no usa palabras técnicas', () => {
@@ -110,11 +110,7 @@ describe('el lenguaje de la guía', () => {
     }
   });
 
-  it('los ejemplos son del menú de Don Poncho y no inventan cantidades de una receta', () => {
-    const menu = leer('docs/cliente/menu-don-poncho.json');
-    for (const nombre of ['Taco suave de barbacoa', 'Barbacoa de horno']) {
-      expect(menu).toContain(`"${nombre}"`);
-    }
+  it('los ejemplos no inventan cantidades de una receta', () => {
     // El ejemplo de la receta dice que la cantidad la pone la cocina: ni un gramo inventado.
     const receta = SECCIONES_DE_LA_GUIA.find((s) => s.id === 'receta')?.ejemplo ?? '';
     expect(receta).not.toMatch(/\d+\s*(g|gramos|kg|ml|piezas?)\b/);

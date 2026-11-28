@@ -88,7 +88,7 @@ export function ImpresionDelAparato({ rol }: { readonly rol: string | undefined 
           <div className="flex flex-col gap-(--espacio-3)">
             <Aviso
               tono="info"
-              titulo="Para imprimir directo y abrir el cajón, instala la app de POS Don Poncho."
+              titulo="Para imprimir directo y abrir el cajón, instala la app de Morphiq POS."
             />
             <p className="max-w-prose text-sm text-texto-sutil">
               Mientras tanto, imprimir sigue funcionando como hasta hoy: con el diálogo del
