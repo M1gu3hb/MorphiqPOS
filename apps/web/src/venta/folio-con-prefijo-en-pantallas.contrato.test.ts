@@ -51,7 +51,7 @@ export function argumentosDeLasLlamadas(codigo: string): string[][] {
 
 const archivos = GRUPOS.flatMap(({ carpeta, solo }) =>
   readdirSync(join(SRC, carpeta))
-    .filter((n) => /\.(ts|tsx)$/.test(n) && !/\.test\./.test(n))
+    .filter((n) => /\.(ts|tsx)$/.test(n) && !n.includes('.test.'))
     .filter((n) => solo === undefined || solo.includes(n))
     .map((n) => ({
       ruta: `${carpeta}/${n}`,
@@ -79,7 +79,7 @@ describe('A-65 · el prefijo del negocio llega al formateador del folio', () => 
     for (const { ruta, codigo } of conLlamada) {
       const esPantalla = ruta.endsWith('.tsx');
       const loRecibe = /\bconfig\s*:\s*ConFolios/.test(codigo);
-      const loLee = /useFoliosDelNegocio\(\)/.test(codigo);
+      const loLee = codigo.includes('useFoliosDelNegocio()');
       expect(esPantalla ? loLee || loRecibe : loRecibe, ruta).toBe(true);
     }
   });

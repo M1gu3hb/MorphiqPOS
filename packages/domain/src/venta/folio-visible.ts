@@ -182,7 +182,8 @@ export function entenderElFolio(
   const limpio = texto.toUpperCase().replace(/\s+/g, '');
   const prefijo = prefijoDeLosFolios(configuracion);
   // A-65 · «DP-REM-114»: el prefijo delante de otra serie; se entiende como «REM-114».
-  const sinPrefijo = prefijo !== null && limpio.startsWith(`${prefijo}-`) ? limpio.slice(prefijo.length + 1) : null;
+  const sinPrefijo =
+    prefijo !== null && limpio.startsWith(`${prefijo}-`) ? limpio.slice(prefijo.length + 1) : null;
   const delOtraSerie = sinPrefijo !== null && /^[A-Z]+-?\d+$/.test(sinPrefijo) ? sinPrefijo : null;
   const partes = /^(?:([A-Z]+)-?)?(\d+)$/.exec(delOtraSerie ?? limpio);
   if (partes === null) return null;

@@ -1484,6 +1484,6 @@ describe('A-65 · los folios del corte de mostrador llevan el prefijo del negoci
     expect(textos).toContain('CC-2');
     expect(textos).toContain('REM-4');
     expect(textos).toContain('F-9');
-    expect(folios({ folios: { prefijo: '' } as never })).toEqual(textos);
+    expect(folios({ folios: { prefijo: '' } })).toEqual(textos);
   });
 });
