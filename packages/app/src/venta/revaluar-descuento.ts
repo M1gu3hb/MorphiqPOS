@@ -202,7 +202,8 @@ export async function puestosQueRespaldan(
         const heredado = comoRespaldo(
           (p?.[LLAVE_DEL_RESPALDO] as Record<string, unknown> | undefined)?.[id],
         );
-        if (heredado !== null) return heredado;
+        // B-02 · Una herencia VACÍA no respalda nada: es «sin respaldo», no «ninguno que revisar».
+        if (heredado !== null) return heredado.length === 0 ? [null] : heredado;
         continue;
       }
       if (fila.entidad_id !== id && p?.['ordenId'] !== id) continue;
@@ -311,6 +312,8 @@ async function valorarElDescuento(
   if (descuento >= base) return { porque: 'lleva_la_venta_entera', respaldo: [] };
   // El respaldo de la cuenta es una LISTA de puestos y el descuento cabe en el tope de TODOS.
   const puestos = (await puestosQueRespaldan(ctx.tx, ctx.ambito.organizacionId, desde)).flat();
+  // B-02 · Falla cerrado: sin NINGÚN puesto que lo respalde, el descuento no se conserva.
+  if (puestos.length === 0) return { porque: 'sin_quien_lo_respalde', respaldo: [] };
   const respaldo: string[] = [];
   for (const puesto of puestos) {
     if (puesto === null || !(ROLES as readonly string[]).includes(puesto)) {

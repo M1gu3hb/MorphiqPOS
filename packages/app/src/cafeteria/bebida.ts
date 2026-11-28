@@ -5,6 +5,7 @@ import { repoOrdenes, repoVentaCatalogo, type Transaccion } from '@morphiqpos/da
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
+import { exigirBorrador } from '../venta/carrito.ts';
 import { porCantidad } from '../venta/escala.ts';
 import {
   descuentoVigenteDe,
@@ -136,6 +137,12 @@ export const agregarBebida = definirComando<
     const existente = await ctx.paso('buscar_borrador', () =>
       repoOrdenes.borradorDeTerminal(ctx.tx, organizacionId, terminalId),
     );
+    // B-01 · El borrador que ya había se toma con candado y se VUELVE A MIRAR: entre la búsqueda y
+    // aquí pudo confirmarse su cobro, y una bebida escrita en una venta cobrada es una línea que
+    // nadie pagó en un ticket que ya se imprimió. Si ya no es borrador, se dice y no se escribe.
+    if (existente !== null) {
+      await ctx.paso('exigir_borrador', () => exigirBorrador(ctx.tx, organizacionId, existente.id));
+    }
     const ordenId =
       existente?.id ??
       (await ctx.paso('crear_borrador', () =>
