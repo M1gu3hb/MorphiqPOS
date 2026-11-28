@@ -66,7 +66,8 @@ const CON_GUARDA_DE_BASE = [
 const BASE_PROPIA: Readonly<Record<string, string>> = {
   'base-desechable.mjs':
     'levanta su propio contenedor y arma una URL localhost; no lee DATABASE_URL',
-  'paridad-laptop.mjs': 'lee la base por huella-de-negocios (tomar), que usa la guarda de la base',
+  'paridad-laptop.mjs':
+    'lee la base por huella-de-negocios (tomar) y por emitirTanda; la base la decide ANTES exigirQueEsLaBaseDelMaestro (o exigirQueEsLaBaseLocal), el destino resultante de la guarda',
   'verificar-mutaciones-backend.mjs': 'trabaja sobre un Postgres que él mismo levanta en 127.0.0.1',
 };
 
@@ -314,7 +315,7 @@ const CONEXION_PROPIA: Readonly<Record<string, string>> = {
   'scripts/venta/mutaciones.mjs':
     'sólo contiene TEXTO de una mutación (obtenerDb dentro de una cadena): no abre nada',
   'scripts/paridad-laptop.mjs':
-    'lee la base por huella-de-negocios (que usa la guarda); el CLI de Supabase sólo se lanza con --version',
+    'lee la base por huella-de-negocios y por emitirTanda, ambas tras exigirQueEsLaBaseDelMaestro (o exigirQueEsLaBaseLocal) sobre DATABASE_URL; el CLI de Supabase sólo se lanza con --version',
   'scripts/verificar-mutaciones-backend.mjs':
     'lanza node/vitest sobre copias mutadas del código; nombra psql y supabase sólo dentro de textos de mutación',
   'scripts/verificar-rls.mjs':

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { exigirBaseQueSePuedeTocar, interpretarDestino } from './base-permitida.ts';
+import { PROYECTO_DEL_MAESTRO } from '@morphiqpos/contracts/negocios';
+
+import {
+  exigirBaseQueSePuedeTocar,
+  exigirQueEsLaBaseDelMaestro,
+  exigirQueEsLaBaseLocal,
+  interpretarDestino,
+} from './base-permitida.ts';
 
 /**
  * PAR-2.L8C · L8C-7 · Una contraseña que no se puede leer (con `%`, `#`, `?` o `/` sin codificar) dice
@@ -47,5 +54,48 @@ describe('lo que NO es una contraseña rota sigue diciendo lo suyo', () => {
     expect(() =>
       exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1:55433/db?host=x.invalid'),
     ).toThrow(/parámetros/);
+  });
+});
+
+/**
+ * PAR-2.L8C · L8D-1 · «Es la base del maestro» se decide por el DESTINO RESULTANTE de la guarda, no
+ * por el sufijo del usuario: un usuario `x.<ref>` con host local entra a una base local, y
+ * `paridad-laptop` migraba producción por la CLI tras leer el ledger de esa base local.
+ */
+describe('exigirQueEsLaBaseDelMaestro y exigirQueEsLaBaseLocal', () => {
+  const REF = PROYECTO_DEL_MAESTRO;
+
+  it('el usuario con el sufijo del maestro y host local NO es la base del maestro', () => {
+    expect(() => exigirQueEsLaBaseDelMaestro(`postgres://x.${REF}:p@127.0.0.1:55433/db`)).toThrow(
+      /no entra al proyecto del maestro/,
+    );
+  });
+
+  it('la conexión directa del maestro sí lo es', () => {
+    expect(
+      exigirQueEsLaBaseDelMaestro(`postgres://postgres:p@db.${REF}.supabase.co:5432/postgres`)
+        .origen,
+    ).toBe('maestro');
+  });
+
+  it('el pooler de transacción del maestro se niega', () => {
+    expect(() =>
+      exigirQueEsLaBaseDelMaestro(
+        `postgres://postgres.${REF}:p@aws-0-us-east-2.pooler.supabase.com:6543/postgres`,
+      ),
+    ).toThrow(/6543/);
+  });
+
+  it('un host cualquiera con el usuario del maestro se niega', () => {
+    expect(() => exigirQueEsLaBaseDelMaestro(`postgres://x.${REF}:p@h.invalid:5432/db`)).toThrow(
+      /no está en la lista/,
+    );
+  });
+
+  it('la base local pasa como local y la del maestro no', () => {
+    expect(exigirQueEsLaBaseLocal('postgres://u:p@127.0.0.1:55433/db').origen).toBe('local');
+    expect(() =>
+      exigirQueEsLaBaseLocal(`postgres://postgres:p@db.${REF}.supabase.co:5432/postgres`),
+    ).toThrow(/no es una base local/);
   });
 });

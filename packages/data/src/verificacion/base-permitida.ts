@@ -331,6 +331,37 @@ export function exigirBaseQueSePuedeTocar(
   );
 }
 
+/**
+ * PAR-2.L8C · L8D-1 · «Es la base del maestro» se decide por el DESTINO RESULTANTE de la guarda, no
+ * por el sufijo del usuario (`x.<ref>` con host local entra a una base local). Para todo guion que
+ * escribe o migra por la CLI vinculada: lo que lee tiene que ser de la misma base que se migrará.
+ */
+export function exigirQueEsLaBaseDelMaestro(
+  cadena: string | undefined,
+  entorno: EntornoDeConexion = process.env,
+): DestinoPermitido {
+  const destino = exigirBaseQueSePuedeTocar(cadena, entorno);
+  if (destino.origen !== 'maestro') {
+    throw new Error(
+      `La cadena no entra al proyecto del maestro (entra a ${destino.etiqueta}): lo que se lee tiene ` +
+        'que ser de la MISMA base que se va a migrar.',
+    );
+  }
+  return destino;
+}
+
+/** El destino resultante tiene que ser una base LOCAL (un ensayo en una base desechable). */
+export function exigirQueEsLaBaseLocal(
+  cadena: string | undefined,
+  entorno: EntornoDeConexion = process.env,
+): DestinoPermitido {
+  const destino = exigirBaseQueSePuedeTocar(cadena, entorno);
+  if (destino.origen !== 'local') {
+    throw new Error(`La cadena no es una base local (entra a ${destino.etiqueta}).`);
+  }
+  return destino;
+}
+
 /** El mismo destino con su origen; `cadena` sigue sin enumerarse. */
 function conOrigen(destino: DestinoDeBase, origen: 'local' | 'maestro'): DestinoPermitido {
   return conCadenaOculta({ ...destino, origen }, destino.cadena);
