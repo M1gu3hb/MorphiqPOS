@@ -102,7 +102,7 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
   sobre `d080a47`). Uso al leerla: 5 h 56 %, 7 d 51 %, 7 d Fable 65 %. Sigue el modo TRABAJO.
   - `par2/lote-8-guiones` (4 commits): H-024 cerrado según el autor. Una sola guarda
     (`scripts/lib/guarda-de-negocio.mjs`): `--org` obligatorio, ensayo por omisión, `--aplicar
-    --confirmo <slug>`, `--negocio-id` para los que borran dinero, clases demo/nuevo/real. Valores de
+--confirmo <slug>`, `--negocio-id` para los que borran dinero, clases demo/nuevo/real. Valores de
     Don Poncho fuera, a `--perfil`. Borró las librerías del menú de DP. 20 mutantes muertos.
     Pendiente suyo: `importar-negocio.mjs` sin probar de punta a punta; `inventariar-configuracion` y
     `generar-guia-cliente` no corren en el maestro (decide la dirección).
