@@ -64,7 +64,39 @@ const emitir = indiceEmitir === -1 ? undefined : process.argv[indiceEmitir + 1];
 const projectRef = process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'];
 const cliPath = process.env['SUPABASE_CLI_PATH'];
 
-const ejecutor = await import('../src/migraciones/ejecutor.ts');
+/**
+ * PAR-2.L8 · B-2 · A QUÉ BASE VA, decidido ANTES de conectar y dicho ANTES de aplicar nada.
+ *
+ * Este es el guion que más escribe (DDL), así que pasa por la MISMA lista positiva que los demás
+ * (`base-permitida.ts`): la base local o el proyecto del maestro por la conexión directa o la de
+ * sesión; nunca el pooler de la app (6543), un host fuera de la lista ni el proyecto de otro cliente.
+ * Con un proyecto vinculado del CLI de Supabase, el ref tiene que ser el del maestro. La CI migra su
+ * base de servicio en `localhost` y las bases desechables, en local: ambas pasan.
+ */
+const { exigirBaseQueSePuedeTocar } = await import('../src/verificacion/base-permitida.ts');
+const { PROYECTO_DEL_MAESTRO } = await import('@morphiqpos/contracts/negocios');
+
+function decidirLaBase() {
+  if (emitir === undefined && projectRef !== undefined && projectRef.length > 0) {
+    if (projectRef.toLowerCase() !== PROYECTO_DEL_MAESTRO) {
+      throw new Error(
+        'MORPHIQPOS_SUPABASE_PROJECT_REF no es el del maestro: las migraciones sólo van a la base ' +
+          'local o al proyecto del maestro.',
+      );
+    }
+    return `proyecto vinculado del maestro (${PROYECTO_DEL_MAESTRO})`;
+  }
+  return exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']).etiqueta;
+}
+
+let ejecutor;
+try {
+  console.log(`  Base: ${decidirLaBase()}`);
+  ejecutor = await import('../src/migraciones/ejecutor.ts');
+} catch (error) {
+  console.error(`\n✗ No se migra: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 let cerrar = () => Promise.resolve();
 
 try {

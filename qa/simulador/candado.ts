@@ -10,7 +10,11 @@
  */
 
 import { PROYECTOS_INTOCABLES } from '../../packages/contracts/src/negocios/index.ts';
-import { nombraAlProyecto } from '../../scripts/lib/lectura-segura.mjs';
+import {
+  exigirBaseQueSePuedeTocar,
+  interpretarDestino,
+  nombraAlProyecto,
+} from '../../packages/data/src/verificacion/base-permitida.ts';
 
 /** Lo que el entorno agrega a una lista del candado: valores separados por comas, en minúsculas. */
 function delEntorno(nombre: string): readonly string[] {
@@ -71,6 +75,45 @@ function nombraUnProyectoReal(texto: string): string | undefined {
   return PROYECTOS_REALES.find((ref) => nombraAlProyecto(texto, ref));
 }
 
+/**
+ * La base: la MISMA lista positiva que los guiones (`base-permitida.ts`, la cadena leída como la lee
+ * el driver), y además LOCAL y de QA. `?host=`, `?port=`, `?options=`, `PGHOST` y el pooler se niegan
+ * ahí; el simulador no admite ni el maestro: `copia.ts` hace `create database` y `create role`.
+ */
+function exigirBaseLocalDeQa(
+  cadena: string,
+  entorno: Readonly<Record<string, string | undefined>>,
+): void {
+  if (!/^postgres(?:ql)?:\/\//i.test(cadena)) {
+    throw new Error('Candado del simulador: la cadena de la base no es una URL postgres://…');
+  }
+  const dicho = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error);
+  let leido: ReturnType<typeof interpretarDestino>;
+  try {
+    leido = interpretarDestino(cadena, entorno);
+  } catch (error) {
+    throw new Error(`Candado del simulador: la base no se acepta (${dicho(error)})`);
+  }
+  if (!ANFITRIONES_LOCALES.has(leido.host)) {
+    throw new Error(`Candado del simulador: la base está en ${leido.host}, no en esta máquina.`);
+  }
+  let destino: ReturnType<typeof exigirBaseQueSePuedeTocar>;
+  try {
+    destino = exigirBaseQueSePuedeTocar(cadena, entorno);
+  } catch (error) {
+    throw new Error(`Candado del simulador: la base no se acepta (${dicho(error)})`);
+  }
+  if (destino.origen !== 'local') {
+    throw new Error(`Candado del simulador: la base está en ${destino.host}, no en esta máquina.`);
+  }
+  if (!destino.baseDeDatos.startsWith('qa_')) {
+    throw new Error(
+      `Candado del simulador: la base «${destino.baseDeDatos}» no es una copia de QA (qa_…).`,
+    );
+  }
+}
+
 /** Lanza si algo del destino no es la copia local. No devuelve nada: o pasa o aborta. */
 export function exigirCopiaLocal(destino: DestinoDelSimulador): void {
   const entorno = destino.entorno ?? {};
@@ -99,15 +142,6 @@ export function exigirCopiaLocal(destino: DestinoDelSimulador): void {
         `Candado del simulador: la base nombra el proyecto real ${real}. Sólo una copia local.`,
       );
     }
-    const base = url(destino.databaseUrl, 'la cadena de la base');
-    if (!ANFITRIONES_LOCALES.has(base.hostname.toLowerCase())) {
-      throw new Error(
-        `Candado del simulador: la base está en ${base.hostname}, no en esta máquina.`,
-      );
-    }
-    const nombre = decodeURIComponent(base.pathname.replace(/^\//, ''));
-    if (!nombre.startsWith('qa_')) {
-      throw new Error(`Candado del simulador: la base «${nombre}» no es una copia de QA (qa_…).`);
-    }
+    exigirBaseLocalDeQa(destino.databaseUrl, entorno);
   }
 }

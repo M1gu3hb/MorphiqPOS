@@ -99,3 +99,59 @@ describe('E-6 · el candado nombra a los proyectos ajenos, escritos como se escr
     }).toThrow(/proyecto real/);
   });
 });
+
+describe('PAR-2.L8 · B-1 · el candado lee la cadena como el driver y exige base LOCAL', () => {
+  it.each([
+    [
+      '?host= que manda sobre el host de la URL',
+      'postgres://u:p@127.0.0.1:55433/qa_x?host=evil.invalid',
+    ],
+    [
+      '?host= hacia un proyecto real',
+      'postgres://u:p@localhost/qa_x?host=db.abcdefghijklmnopqrst.supabase.co',
+    ],
+    ['?hostaddr=', 'postgres://u:p@127.0.0.1:55433/qa_x?hostaddr=10.0.0.1'],
+    ['?port=6543 (el pooler de la app)', 'postgres://u:p@127.0.0.1:55433/qa_x?port=6543'],
+    ['?options=', 'postgres://u:p@127.0.0.1:55433/qa_x?options=-c%20search_path%3Dx'],
+    ['?service=', 'postgres://u:p@localhost/qa_x?service=otro'],
+    ['varios hosts', 'postgres://u:p@127.0.0.1,evil.invalid/qa_x'],
+    ['el pooler 6543 en la URL', 'postgres://u:p@127.0.0.1:6543/qa_x'],
+  ])('aborta con %s', (_que, databaseUrl) => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl, entorno: {} });
+    }).toThrow(/Candado del simulador/);
+  });
+
+  it('aborta si PGHOST o PGOPTIONS del entorno encaminan la conexión', () => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: 'postgres:///qa_x', entorno: { PGHOST: 'evil.invalid' } });
+    }).toThrow(/Candado del simulador/);
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: COPIA, entorno: { PGOPTIONS: '-c x=1' } });
+    }).toThrow(/Candado del simulador/);
+  });
+
+  it('aborta con el maestro: aunque la guarda de los guiones lo admita, el simulador sólo usa una copia LOCAL', () => {
+    expect(() => {
+      exigirCopiaLocal({
+        databaseUrl: 'postgres://postgres:p@db.wyqmzhliurwyxuyxznpb.supabase.co:5432/qa_x',
+      });
+    }).toThrow(/Candado del simulador/);
+  });
+
+  it('la copia local de siempre sigue pasando, con sslmode', () => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: `${COPIA}?sslmode=disable`, entorno: {} });
+    }).not.toThrow();
+  });
+
+  it('el mensaje no repite texto de la cadena (la contraseña con ?)', () => {
+    try {
+      exigirCopiaLocal({ databaseUrl: 'postgres://u:CLAVE?FALSA@127.0.0.1/qa_x', entorno: {} });
+    } catch (error) {
+      expect(String(error)).not.toContain('FALSA');
+      return;
+    }
+    throw new Error('debía abortar');
+  });
+});

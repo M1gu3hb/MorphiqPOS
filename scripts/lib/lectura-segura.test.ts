@@ -340,3 +340,103 @@ describe('exigirBaseQueSePuedeTocar · las variables PG* del entorno', () => {
     expect(destino.etiqueta).toBe('127.0.0.1:55433/x');
   });
 });
+
+describe('PAR-2.L8 · segunda vuelta · B-4 · el TLS hacia el maestro lo fija el código, no la cadena', () => {
+  const MAESTRO_DIRECTO = `postgresql://postgres:x@db.${MAESTRO}.supabase.co:5432/postgres`;
+
+  it.each(['disable', 'no-verify', 'allow', 'require', 'verify-full'])(
+    'hacia el maestro se niega sslmode=%s',
+    (modo) => {
+      expect(() =>
+        exigirBaseQueSePuedeTocar(`${MAESTRO_DIRECTO}?sslmode=${modo}`, SIN_ENTORNO),
+      ).toThrow(/sslmode/);
+    },
+  );
+
+  it('hacia el maestro por el pooler de sesión también', () => {
+    expect(() =>
+      exigirBaseQueSePuedeTocar(
+        `postgresql://postgres.${MAESTRO}:x@aws-0-us-east-2.pooler.supabase.com:5432/postgres?sslmode=disable`,
+        SIN_ENTORNO,
+      ),
+    ).toThrow(/sslmode/);
+  });
+
+  it('en la base local sslmode sigue admitido', () => {
+    expect(
+      exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1:5432/x?sslmode=disable', SIN_ENTORNO)
+        .origen,
+    ).toBe('local');
+  });
+
+  it('el maestro sin sslmode sigue pasando', () => {
+    expect(exigirBaseQueSePuedeTocar(MAESTRO_DIRECTO, SIN_ENTORNO).origen).toBe('maestro');
+  });
+});
+
+describe('PAR-2.L8 · segunda vuelta · B-5 · el mensaje de parámetros no repite texto de la cadena', () => {
+  const nombra = (cadena: string): string => {
+    try {
+      exigirBaseQueSePuedeTocar(cadena, SIN_ENTORNO);
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+    return '';
+  };
+
+  it('una contraseña con ? sin codificar no sale en el mensaje, ni un pedazo', () => {
+    const mensaje = nombra('postgres://u:CLAVE?FALSA@127.0.0.1/db');
+    expect(mensaje).toMatch(/parámetro/);
+    expect(mensaje).toContain('(otro parámetro)');
+    expect(mensaje).not.toContain('FALSA');
+    expect(mensaje).not.toContain('CLAVE');
+    expect(mensaje).not.toContain('127.0.0.1/db');
+  });
+
+  it('los parámetros de una lista conocida se nombran; el valor nunca', () => {
+    const mensaje = nombra('postgres://u:p@127.0.0.1/db?host=otro.invalid&sslcert=/etc/secreto');
+    expect(mensaje).toContain('host');
+    expect(mensaje).toContain('sslcert');
+    expect(mensaje).not.toContain('otro.invalid');
+    expect(mensaje).not.toContain('/etc/secreto');
+  });
+
+  it('un nombre desconocido, aunque parezca inocente, no se repite', () => {
+    const mensaje = nombra('postgres://u:p@127.0.0.1/db?mi_parametro_raro=1');
+    expect(mensaje).toContain('(otro parámetro)');
+    expect(mensaje).not.toContain('mi_parametro_raro');
+  });
+});
+
+describe('PAR-2.L8 · segunda vuelta · mutantes M19, M26 y M31', () => {
+  it('M19 · un host que sólo CONTIENE el patrón del pooler no es el pooler', () => {
+    for (const host of [
+      'aws-0-us-east-2.pooler.supabase.com.evil.invalid',
+      'xaws-0-us-east-2.pooler.supabase.com',
+      'aws-0-us-east-2.pooler.supabase.com.',
+    ]) {
+      expect(() =>
+        exigirBaseQueSePuedeTocar(
+          `postgres://postgres.${MAESTRO}:p@${host}:5432/postgres`,
+          SIN_ENTORNO,
+        ),
+      ).toThrow(/no está en la lista/);
+    }
+  });
+
+  it('M26 · el nombre del proyecto en mayúsculas Y con %xx se reconoce', () => {
+    const mezcla = `%${OTRO_CLIENTE.charCodeAt(0).toString(16).toUpperCase()}${OTRO_CLIENTE.slice(1).toUpperCase()}`;
+    expect(() =>
+      exigirBaseQueSePuedeTocar(`postgres://postgres.${mezcla}:p@127.0.0.1:5432/x`, SIN_ENTORNO),
+    ).toThrow(/otro cliente/);
+  });
+
+  it('M31 · la cadena con la contraseña no sale en JSON.stringify del destino, de ninguna de las dos funciones', () => {
+    const cadena = 'postgres://yo:secretisima@127.0.0.1:5432/x';
+    expect(JSON.stringify(exigirConexionDirecta(cadena, SIN_ENTORNO))).not.toContain('secretisima');
+    expect(JSON.stringify(exigirBaseQueSePuedeTocar(cadena, SIN_ENTORNO))).not.toContain(
+      'secretisima',
+    );
+    expect(Object.keys(exigirConexionDirecta(cadena, SIN_ENTORNO))).not.toContain('cadena');
+  });
+});
