@@ -629,6 +629,44 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
   - **Cola de la dirección para el 29-11 02:00 (TRABAJO):** leer y unir `par2/lote-8-tercera`, `l9-r2`
     y `l4-r2`; verificar; PR único a `main`; Fase 4; Fase 5.
 
+- **28-11 12:35 · Entregó la tanda 4 (seis tareas, 98 minutos). Nada se une todavía: todo lo entregado
+  es dinero o seguridad sin su segunda revisión, o va a medias.** Modo DIRECTOR (semanal de Fable 87 %).
+  - **`l8d-esceptico` sobre `par2/lote-8-tercera`: APROBAR CON CAMBIOS, 0 críticos y 1 alto**
+    (`rev-l8d-esceptico.md`). Lo pedido quedó cerrado (1,038 de 1,038; el arnés, los dos `bin`, `--emitir`,
+    el vínculo de la CLI). **L8D-1 (alto):** `scripts/paridad-laptop.mjs` decide «es la misma base» por
+    el nombre del usuario y luego migra producción por la CLI. Medios: `verificar-rls` y
+    `verificar-esquema` lanzarían la CLI contra el proyecto que diga una variable de entorno, aunque
+    sea ajeno; libpq y el driver leen distinto una cadena con dos `@`. → cuarta vuelta, tarea `l8-r4`.
+    **Para la Fase 4: NO usar `paridad-laptop.mjs`; se migra con `pnpm db:migrate`.**
+  - **`lote-7` (e2e), PARCIAL** (`par2/lote-7-e2e`, `e769f1fe`, worktree `l1`): corrió en local la paridad
+    del restaurante (38 archivos: 28 verdes a la primera); arregló por causa 1 prueba y 2 defectos de
+    pantalla del aviso de «descuento quitado» (se borraba al instante en la caja; no se quitaba al
+    cobrar). Faltan: las suites de los otros 4 giros, el modo presentación, y casi todo lo que la CI
+    corre fuera de la paridad del restaurante. `jugo-mixto.spec.ts` depende de un guion de datos del
+    cliente de origen: **decisión: sale del maestro.** `next build` falló 3 veces con
+    `SecurityFatalError` y pasó al reintentar (H-047: averiguar la causa; no se sube Next).
+  - **`l9-r2`** (`par2/lote-9-politicas`, `2a5ce1b0`): el cajero entra a la política del cajón con su
+    interruptor (H-044). No pudo confirmar la integración de `caja/` (se le colgó dos veces) ni ESLint.
+    Dinero: `cola-fable`, con su escéptico en la tanda 5.
+  - **`l4-r2`** (`par2/lote-4-dinero`, `13fc50ff`): H-039 (la parte que se queda sin líneas se cancela
+    sola) y `importeAnuladoCentavos` = lo que bajó el total; integración de restaurante, venta, caja y
+    propinas 697 de 697. No probó «reabrir». Dinero: `cola-fable`, con su escéptico en la tanda 5.
+  - **`l10b-r2`** (`par2/lote-10-arreglos`, `c0818469`): las puertas (acople y fuga) con las decisiones
+    de la dirección, H-032 (los mutantes vivos, `marcar_plataforma` en un espejo, mensaje propio) y
+    H-046. Encontró y arregló fugas reales (ejemplos de platillos en el heredado de estaciones).
+    Metió un `@ts-expect-error` nuevo: lo mira su revisor en la tanda 5.
+  - **`apps-arreglos`** (repo de apps, `par2/cliente-morphiq`, `c13fead`): los cuatro arreglos del
+    revisor; el cliente de origen sale idéntico byte por byte. La huella de la llave va en el campo
+    `firmaSha256` de `clientes/morphiq.json` (vacío hasta que la dirección cree la llave).
+  - **Dos descuidos de agentes, sin daño conocido:** uno mató todos los `node.exe` de la máquina una
+    vez y otro todos los `java.exe`. Regla nueva en los encargos: sólo se mata el proceso propio, por
+    su PID.
+  - **Tanda 5, escrita y lista para las 15:51** (`wf-tanda-3b.js`, `args` en este orden): `l8-r4`,
+    `lote-7b`, `l9r2-esceptico`, `l4r2-esceptico`, `l10br2-revisor`, `lote-6b`, `catalogo`.
+    Temporizadores puestos: avisos a las 13:25, 14:18 y 15:11 (sólo para mantener la caché) y el de
+    lanzamiento a las 15:51. **Tanda 6 (20:50):** escéptico de `l8-r4`, revisor de las apps, lote 9c,
+    lo que deje el lote 7b y los revisores de los lotes 6b y 7.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
