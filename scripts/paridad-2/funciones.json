@@ -1475,7 +1475,7 @@
       "pruebas": ["apps/web/src/guias/"],
       "migraciones": [],
       "paquete_o_interruptor": "Siempre; el contenido es del cliente (ejemplos del menú de Don Poncho).",
-      "politica": "Los ejemplos (docs/cliente/menu-don-poncho.json) son de Don Poncho: deben volverse genéricos.",
+      "politica": "Los ejemplos (docs/cliente/menu-don-poncho.json) son de Don Poncho: deben volverse genéricos. NOTA PAR-2.L8: scripts/generar-guia-cliente.mjs sólo vive en POS Don Poncho (necesita docs/cliente/, que no entró al maestro); se borró del maestro.",
       "dinero_permisos_seguridad": false,
       "riesgo_multigiro": "La guía cita platillos de Don Poncho: ajustar por giro."
     },
@@ -1664,7 +1664,7 @@
       ],
       "migraciones": [],
       "paquete_o_interruptor": "Guiones a mano: pnpm dia-cero -- --org <slug> --en-serio.",
-      "politica": "La guarda acepta sólo NEGOCIO_DON_PONCHO o un restaurante de prueba; el slug por omisión es don-poncho.",
+      "politica": "La guarda acepta sólo NEGOCIO_DON_PONCHO o un restaurante de prueba; el slug por omisión es don-poncho. NOTA PAR-2.L8: en el maestro la guarda es otra (lib/guarda-de-negocio.mjs, por ID y con lista positiva) y scripts/inventariar-configuracion.mjs, que sólo vive en POS Don Poncho, se borró.",
       "dinero_permisos_seguridad": true,
       "riesgo_multigiro": "Guarda de negocio por slug: en el maestro con cuatro negocios reales hay que reescribirla."
     },
@@ -2273,7 +2273,7 @@
       ],
       "migraciones": [],
       "paquete_o_interruptor": "Guiones a mano por negocio (--org, --ensayo); son del cliente.",
-      "politica": "Todo el menú es de Don Poncho: sólo la mecánica del guion es reutilizable.",
+      "politica": "Todo el menú es de Don Poncho: sólo la mecánica del guion es reutilizable. NOTA PAR-2.L8: estas rutas (guiones y librerías del menú) sólo viven en POS Don Poncho; en el maestro se borraron (PAR-2.L8.1) y no hay que traerlas.",
       "dinero_permisos_seguridad": false,
       "riesgo_multigiro": "Cada guion nombra a don-poncho o a un restaurante de prueba como únicos permitidos."
     },

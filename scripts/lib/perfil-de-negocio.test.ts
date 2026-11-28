@@ -16,8 +16,17 @@ import {
  */
 
 type Resultado = { ok: true; perfil: Record<string, unknown> } | { ok: false; errores: string[] };
-const validar = validarPerfil as (crudo: unknown, opciones?: { org?: string }) => Resultado;
-const leer = leerPerfil as (ruta: string, opciones?: { org?: string }) => Resultado;
+const validarCrudo = validarPerfil as (crudo: unknown, opciones?: { org?: string }) => Resultado;
+const leerCrudo = leerPerfil as (ruta: string, opciones?: { org?: string }) => Resultado;
+
+/** El slug de ejemplo del perfil de ejemplo: el perfil dice para qué negocio es (H-10). */
+const SLUG_DE_EJEMPLO = 'negocio-de-ejemplo';
+const validar = (
+  crudo: unknown,
+  opciones: { org?: string } = { org: SLUG_DE_EJEMPLO },
+): Resultado => validarCrudo(crudo, opciones);
+const leer = (ruta: string, opciones: { org?: string } = { org: SLUG_DE_EJEMPLO }): Resultado =>
+  leerCrudo(ruta, opciones);
 
 const EJEMPLO = join(process.cwd(), 'scripts', 'perfiles', 'ejemplo.json');
 const valido = (): Record<string, unknown> =>
@@ -74,6 +83,23 @@ describe('validarPerfil', () => {
     delete sin['version'];
     expect(validar(sin).ok).toBe(false);
     expect(validar({ ...valido(), version: 2 }).ok).toBe(false);
+  });
+
+  it('H-10 · paraElNegocio es obligatorio: un perfil sin él no sirve a ningún negocio', () => {
+    const sin = { ...valido() };
+    delete sin['paraElNegocio'];
+    const r = validar(sin);
+    expect(r.ok).toBe(false);
+    expect(r.ok ? '' : r.errores.join(' ')).toMatch(/paraElNegocio/);
+  });
+
+  it('H-10 · sin --org con el que compararlo, el perfil se rechaza', () => {
+    expect(validar(valido(), {}).ok).toBe(false);
+  });
+
+  it('H-10 · el perfil de ejemplo lleva un slug de ejemplo y no sirve a otro negocio', () => {
+    expect(valido()['paraElNegocio']).toBe(SLUG_DE_EJEMPLO);
+    expect(validar(valido(), { org: 'cliente-b' }).ok).toBe(false);
   });
 
   it('si el perfil dice para qué negocio es, se niega con otro slug', () => {

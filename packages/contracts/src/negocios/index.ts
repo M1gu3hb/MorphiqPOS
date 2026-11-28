@@ -115,7 +115,7 @@ export const PROYECTO_DEL_MAESTRO = 'wyqmzhliurwyxuyxznpb';
 export const PROYECTOS_AJENOS: readonly string[] = [
   // Pastelería Confetti.
   'ivqcxdpqxwjxfohiswqb',
-  // La producción de POS Don Poncho.
+  // La producción de otro cliente (el del heredado de este producto).
   'mqlcusxwqrefpfttjjks',
 ];
 

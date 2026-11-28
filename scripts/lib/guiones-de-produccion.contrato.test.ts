@@ -215,3 +215,53 @@ describe('cada guion tiene su comando npm', () => {
     });
   }
 });
+
+describe('PAR-2.L8 · lo que se cerró en la revisión, atado al código', () => {
+  const arnes = codigo(leer('lib', 'guarda-de-negocio.mjs'));
+
+  it('A6 · el arnés quita el proyecto vinculado del CLI DESPUÉS de comprobar la base y ANTES de conectar', () => {
+    const base = arnes.search(/exigirBaseQueSePuedeTocar\(/);
+    const quita = arnes.search(/delete process\.env\['MORPHIQPOS_SUPABASE_PROJECT_REF'\]/);
+    const conecta = arnes.search(/obtenerDb\(\)/);
+    expect(base).toBeGreaterThanOrEqual(0);
+    expect(quita).toBeGreaterThan(base);
+    expect(quita).toBeLessThan(conecta);
+  });
+
+  it('el arnés busca el negocio por igualdad de slug, no por prefijo', () => {
+    expect(arnes).toMatch(/\.where\('slug', '=', banderas\.org\)/);
+    expect(arnes).not.toMatch(/'like'|ilike/i);
+  });
+
+  it('H5 · marcar-plataforma sólo traduce SIN_DUENO y relanza lo demás', () => {
+    const limpio = codigo(leer('marcar-plataforma.mjs'));
+    expect(limpio).toMatch(/error instanceof ErrorDeGuarda\s*&&\s*error\.codigo === 'SIN_DUENO'/);
+    expect(limpio).toMatch(/throw error;/);
+  });
+
+  it.each(['marcar-plataforma.mjs', 'renombrar-aparatos.mjs'])(
+    'H-5 · %s sobre un real exige además --negocio-id',
+    (guion) => {
+      expect(codigo(leer(guion))).toMatch(/exigeNegocioIdEnReal: true/);
+    },
+  );
+
+  it('H-6 · operacion-real firma con el usuario de plataforma, también al quitar el bloqueo', () => {
+    const limpio = codigo(leer('operacion-real.mjs'));
+    expect(limpio).toMatch(/await actuarComoPlataforma\(banderas\.persona\)/);
+    expect(limpio).not.toMatch(/\bactuarComo\(/);
+  });
+
+  it('el ejemplo de perfil dice para qué negocio es y ese negocio no existe', () => {
+    const ejemplo = JSON.parse(readFileSync(join(SCRIPTS, 'perfiles', 'ejemplo.json'), 'utf8')) as {
+      paraElNegocio?: string;
+    };
+    expect(ejemplo.paraElNegocio).toBe('negocio-de-ejemplo');
+  });
+
+  it('los guiones que no corren en el maestro ya no están (rutas de otro repositorio)', () => {
+    const archivos = readdirSync(SCRIPTS);
+    expect(archivos).not.toContain('inventariar-configuracion.mjs');
+    expect(archivos).not.toContain('generar-guia-cliente.mjs');
+  });
+});

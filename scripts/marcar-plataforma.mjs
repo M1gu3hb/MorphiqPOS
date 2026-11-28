@@ -30,6 +30,8 @@ import { correrGuion, ErrorDeGuarda } from './lib/guarda-de-negocio.mjs';
 const GUION = {
   nombre: 'marcar-plataforma',
   clases: ['demo', 'nuevo', 'real'],
+  // Sobre un negocio real que cobra, escribir exige además su --negocio-id (PAR-2.L8 · H-5).
+  exigeNegocioIdEnReal: true,
   uso:
     'marcar-plataforma.mjs --org <slug> --persona "<dueño>" ' +
     '[--quitar | --reemplazar-por "<otro dueño>"] [--aplicar --confirmo <slug>]',
@@ -52,11 +54,15 @@ await correrGuion(GUION, async ({ db, negocio, aplicar, banderas, actuarComo }) 
   if (reemplazarPor !== null) {
     try {
       otro = await actuarComo(reemplazarPor);
-    } catch {
-      throw new ErrorDeGuarda(
-        'SIN_DUENO',
-        `«${reemplazarPor}» no es un dueño activo de «${negocio.slug}»: no se pasa la marca.`,
-      );
+    } catch (error) {
+      // Sólo «no hay ese dueño» se traduce; cualquier otra causa (la base, un permiso) sube con su mensaje.
+      if (error instanceof ErrorDeGuarda && error.codigo === 'SIN_DUENO') {
+        throw new ErrorDeGuarda(
+          'SIN_DUENO',
+          `«${reemplazarPor}» no es un dueño activo de «${negocio.slug}»: no se pasa la marca.`,
+        );
+      }
+      throw error;
     }
   }
 

@@ -165,6 +165,9 @@ export function textoDeUso(guion) {
   } else {
     lineas.push('                      .');
   }
+  if (guion.exigeNegocioIdEnReal === true) {
+    lineas.push('  Sobre un negocio real exige además --negocio-id <uuid>.');
+  }
   if (guion.destruyeDinero === true) {
     lineas.push(
       '  Un negocio que ya opera (hay cuentas posteriores al arranque) no se toca con este guion.',
@@ -412,7 +415,7 @@ export async function correrGuion(guion, trabajo, opciones = {}) {
   } catch (error) {
     if (error instanceof ErrorDeGuarda) {
       console.error(`✗ ${error.message}`);
-      process.exitCode = error.codigo === 'FALTA_ORG' ? 2 : 1;
+      process.exitCode = ['FALTA_ORG', 'PARAMETRO_REPETIDO'].includes(error.codigo) ? 2 : 1;
     } else {
       console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
       process.exitCode = 1;

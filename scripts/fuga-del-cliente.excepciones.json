@@ -6,6 +6,18 @@
   ],
   "excepciones": [
     {
+      "archivo": "CONTEXTO_MAESTRO.md",
+      "regla": "FUGA-01",
+      "maximo": 7,
+      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
+    },
+    {
+      "archivo": "DECISIONES.md",
+      "regla": "FUGA-01",
+      "maximo": 42,
+      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
+    },
+    {
       "archivo": "apps/web/heredado/components/configuracion/EstacionesPreparacionSection.jsx",
       "regla": "FUGA-03",
       "maximo": 1,
@@ -166,18 +178,6 @@
       "regla": "FUGA-01",
       "maximo": 1,
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « «siempre» (‹el cliente›) todo descuento lo pide; «sobre el tope» (el mostrador), sólo el ». No es un valor, no se ejecuta y no llega a ningún negocio."
-    },
-    {
-      "archivo": "CONTEXTO_MAESTRO.md",
-      "regla": "FUGA-01",
-      "maximo": 7,
-      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
-    },
-    {
-      "archivo": "DECISIONES.md",
-      "regla": "FUGA-01",
-      "maximo": 42,
-      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
     },
     {
       "archivo": "docs/paridad/PARIDAD-DON-PONCHO.md",
@@ -384,6 +384,12 @@
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « La migración 078 sembró los topes por puesto para todo negocio que existía; ‹el cliente› ». No es un valor, no se ejecuta y no llega a ningún negocio."
     },
     {
+      "archivo": "packages/contracts/src/negocios/index.ts",
+      "regla": "FUGA-05",
+      "maximo": 1,
+      "porque": "La referencia del proyecto de producción de otro cliente en PROYECTOS_AJENOS: es la ÚNICA mención permitida, y es para NEGARLA. Toda guarda de base (lectura-segura.mjs, el candado del simulador, las pruebas) se niega a conectar a una cadena que la nombre, aunque esté en mayúsculas o con %xx (PAR-2.L8 · H-030)."
+    },
+    {
       "archivo": "packages/data/src/migraciones/paridad-2.contrato.test.ts",
       "regla": "FUGA-01",
       "maximo": 1,
@@ -574,6 +580,24 @@
       "regla": "FUGA-01",
       "maximo": 1,
       "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « el `.env` y los argumentos. Viene de POS ‹el cliente› (DP-5h), sin lo que sólo usaban sus». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/lib/guiones-de-produccion.contrato.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Prueba negativa: afirma que el código de los guiones NO trae el slug de otro cliente (un `not.toMatch`). Escribe el patrón para poder buscarlo; no es un valor ni se ejecuta contra ningún negocio."
+    },
+    {
+      "archivo": "scripts/lib/guiones-de-produccion.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 5,
+      "porque": "Prueba negativa (H-031): una organización vieja con el slug de otro cliente, sin ventas, en la base del maestro, tiene que ser rechazada por los siete guiones y no cambiar. Necesita el slug para crearla; la base es desechable y local."
+    },
+    {
+      "archivo": "scripts/lib/guiones-de-produccion.integracion.test.ts",
+      "regla": "FUGA-06",
+      "maximo": 3,
+      "porque": "El slug de la organización vieja de la prueba negativa de H-031 (altaSuelta), en una base local desechable. No lo usa ningún guion como valor: se prueba que lo rechazan."
     },
     {
       "archivo": "scripts/medir-fluidez.mjs",

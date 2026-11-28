@@ -100,6 +100,11 @@ await correrGuion(GUION, async ({ db, negocio, aplicar, banderas }) => {
         negocio.slug,
         '--negocio-id',
         negocio.id,
+        // La declaración de «en arranque» (PAR-2.L8 · H-031) viaja a cada paso: cada guion hijo pasa
+        // por la misma guarda y no deduce nada.
+        ...(banderas.negocioEnArranque === null
+          ? []
+          : ['--negocio-en-arranque', banderas.negocioEnArranque]),
         ...argumentos,
       ],
       { cwd: RAIZ, env: process.env, stdio: 'inherit' },

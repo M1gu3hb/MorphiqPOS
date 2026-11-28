@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -90,6 +90,20 @@ interface Negocio {
   readonly slug: string;
   readonly id: string;
   readonly nombre: string;
+  /** Un negocio que arranca: se declara con `--negocio-en-arranque <ID>` (H-031), por ser de una base local. */
+  readonly arranque?: boolean;
+}
+
+/** Las banderas con las que un guion sabe que ese negocio está en arranque. */
+const declarar = (n: Negocio): string[] =>
+  n.arranque === true ? ['--negocio-en-arranque', n.id] : [];
+
+/** Un perfil de ejemplo hecho para ese negocio (el perfil dice para quién es, H-10). */
+function perfilPara(slug: string): string {
+  const ruta = join(carpeta, `perfil-${slug}.json`);
+  const base = JSON.parse(readFileSync(PERFIL, 'utf8')) as Record<string, unknown>;
+  writeFileSync(ruta, JSON.stringify({ ...base, paraElNegocio: slug }));
+  return ruta;
 }
 
 async function datosDe(slug: string): Promise<Negocio> {
@@ -139,7 +153,7 @@ async function negocioNuevo(
   etiqueta: string,
   conCuenta: boolean,
   plataforma = true,
-): Promise<Negocio & { readonly salon: Salon }> {
+): Promise<Negocio & { readonly salon: Salon; readonly arranque: true }> {
   const salon = await sembrarSalon({ nombre: `Fonda L8 ${etiqueta}`, mesas: 3, terminales: 2 });
   const empleoId = await sembrarCompanero(salon.negocio, { nombre: DUENO, rol: 'dueno' });
   const db = obtenerDb();
@@ -158,10 +172,14 @@ async function negocioNuevo(
   const negocio = await datosDe(fila.slug);
   if (plataforma) {
     // Los comandos que borran o renombran los ejecuta SÓLO el usuario de plataforma del negocio.
-    const marca = guion('marcar-plataforma.mjs', [...escribir(negocio, false), '--persona', DUENO]);
+    const marca = guion('marcar-plataforma.mjs', [
+      ...escribir({ ...negocio, arranque: true }, false),
+      '--persona',
+      DUENO,
+    ]);
     expect(marca.estado, marca.texto).toBe(0);
   }
-  return { ...negocio, salon };
+  return { ...negocio, salon, arranque: true };
 }
 
 const cuantas = async (tabla: 'ordenes' | 'terminales', negocio: Negocio): Promise<number> => {
@@ -190,6 +208,7 @@ const escribir = (n: Negocio, conId: boolean): string[] => [
   '--confirmo',
   n.slug,
   ...(conId ? ['--negocio-id', n.id] : []),
+  ...declarar(n),
 ];
 
 let demoA: Negocio;
@@ -248,7 +267,12 @@ async function recorrer(opciones: {
   const suyo0 = tomarHuella({ solo: objetivo.slug });
 
   // (b) Ensayo: dice a quién tocaría y no escribe nada.
-  const ensayo = guion(opciones.guion, ['--org', objetivo.slug, ...opciones.extra]);
+  const ensayo = guion(opciones.guion, [
+    '--org',
+    objetivo.slug,
+    ...declarar(objetivo),
+    ...opciones.extra,
+  ]);
   expect(ensayo.estado, ensayo.texto).toBe(0);
   expect(ensayo.texto).toContain(objetivo.id);
   expect(ensayo.texto).toMatch(/ENSAYO \(no escribe\)/);
@@ -263,6 +287,7 @@ async function recorrer(opciones: {
     '--confirmo',
     otro,
     ...(opciones.conId ? ['--negocio-id', objetivo.id] : []),
+    ...declarar(objetivo),
     ...opciones.extra,
   ]);
   expect(malConfirmado.estado).not.toBe(0);
@@ -274,6 +299,7 @@ async function recorrer(opciones: {
     '--org',
     objetivo.slug,
     '--aplicar',
+    ...declarar(objetivo),
     ...opciones.extra,
   ]);
   expect(sinConfirmo.estado).not.toBe(0);
@@ -301,7 +327,9 @@ describe('dejar-en-ceros', () => {
         objetivo: n,
         extra: ['--persona', DUENO, '--desde', '2000-01-01', '--ventas', '0'],
         conId: true,
-        hizoLoSuyo: async () => { expect(await cuantas('ordenes', n)).toBe(0); },
+        hizoLoSuyo: async () => {
+          expect(await cuantas('ordenes', n)).toBe(0);
+        },
       });
     },
     T,
@@ -323,6 +351,7 @@ describe('dejar-en-ceros', () => {
         n.slug,
         '--negocio-id',
         demoA.id,
+        ...declarar(n),
         ...base,
       ]);
       expect(idAjeno.estado).not.toBe(0);
@@ -365,7 +394,9 @@ describe('limpiar-ventas-de-prueba', () => {
         objetivo: n,
         extra: ['--persona', DUENO, '--mesa', '1', '--motivo', 'Prueba'],
         conId: true,
-        hizoLoSuyo: async () => { expect(await cuantas('ordenes', n)).toBe(0); },
+        hizoLoSuyo: async () => {
+          expect(await cuantas('ordenes', n)).toBe(0);
+        },
       });
     },
     T,
@@ -392,7 +423,9 @@ describe('renombrar-aparatos', () => {
         objetivo: n,
         extra: ['--persona', DUENO],
         conId: false,
-        hizoLoSuyo: async () => { expect(await nombres()).toEqual(['Aparato 1', 'Aparato 2']); },
+        hizoLoSuyo: async () => {
+          expect(await nombres()).toEqual(['Aparato 1', 'Aparato 2']);
+        },
       });
     },
     T,
@@ -480,7 +513,7 @@ describe('configurar-produccion', () => {
       await recorrer({
         guion: 'configurar-produccion.mjs',
         objetivo: n,
-        extra: ['--persona', DUENO, '--perfil', PERFIL, '--primer-folio'],
+        extra: ['--persona', DUENO, '--perfil', perfilPara(n.slug), '--primer-folio'],
         conId: false,
         hizoLoSuyo: async () => {
           const folios = (await configDe(n))['folios'] as { prefijo?: string } | undefined;
@@ -497,11 +530,11 @@ describe('configurar-produccion', () => {
       const n = await negocioNuevo('configurar-otro', false);
       const ruta = join(carpeta, 'perfil-ajeno.json');
       const perfil = JSON.parse(readFileSync(PERFIL, 'utf8')) as Record<string, unknown>;
-      const { writeFileSync } = await import('node:fs');
       writeFileSync(ruta, JSON.stringify({ ...perfil, paraElNegocio: 'otro-cliente' }));
       const r = guion('configurar-produccion.mjs', [
         '--org',
         n.slug,
+        ...declarar(n),
         '--persona',
         DUENO,
         '--perfil',
@@ -522,7 +555,16 @@ describe('dia-cero', () => {
       await recorrer({
         guion: 'dia-cero.mjs',
         objetivo: n,
-        extra: ['--persona', DUENO, '--perfil', PERFIL, '--desde', '2000-01-01', '--ventas', '0'],
+        extra: [
+          '--persona',
+          DUENO,
+          '--perfil',
+          perfilPara(n.slug),
+          '--desde',
+          '2000-01-01',
+          '--ventas',
+          '0',
+        ],
         conId: true,
         hizoLoSuyo: async () => {
           expect(await cuantas('ordenes', n)).toBe(0);
@@ -563,6 +605,7 @@ describe('(e) lo que ya opera y lo que es de un cliente real no se deja en ceros
         const r = guion(d.guion, [
           '--org',
           n.slug,
+          ...declarar(n),
           ...(aplicar ? ['--aplicar', '--confirmo', n.slug, '--negocio-id', n.id] : []),
           ...d.extra,
         ]);
@@ -605,6 +648,211 @@ describe('(e) lo que ya opera y lo que es de un cliente real no se deja en ceros
       ]);
       expect(r.estado).not.toBe(0);
       expect(r.texto).toMatch(/no existe en esta base/);
+    },
+    T,
+  );
+});
+
+/** Un negocio dado de alta con `alta-negocio` y su dueño, que no está en ninguna lista. */
+async function altaSuelta(slug: string, nombre: string): Promise<Negocio> {
+  const existe = await obtenerDb()
+    .selectFrom('organizaciones')
+    .select('id')
+    .where('slug', '=', slug)
+    .executeTakeFirst();
+  if (existe === undefined) {
+    const alta = node([
+      join('packages', 'app', 'bin', 'alta-negocio.mjs'),
+      '--slug',
+      slug,
+      '--nombre',
+      nombre,
+      '--giro',
+      'restaurante',
+      '--paquete',
+      'restaurante',
+    ]);
+    expect(alta.estado, alta.texto).toBe(0);
+    const dueno = node([
+      join('packages', 'app', 'bin', 'bootstrap.mjs'),
+      '--org',
+      slug,
+      '--persona',
+      DUENO,
+    ]);
+    expect(dueno.estado, dueno.texto).toBe(0);
+  }
+  return datosDe(slug);
+}
+
+describe('H-031 · una organización que no está en ninguna lista no se toca', () => {
+  const LOS_SIETE: readonly { guion: string; extra: readonly string[] }[] = [
+    { guion: 'configurar-produccion.mjs', extra: ['--persona', DUENO] },
+    {
+      guion: 'dejar-en-ceros.mjs',
+      extra: ['--persona', DUENO, '--desde', '2000-01-01', '--ventas', '0'],
+    },
+    {
+      guion: 'dia-cero.mjs',
+      extra: ['--persona', DUENO, '--desde', '2000-01-01', '--ventas', '0'],
+    },
+    {
+      guion: 'limpiar-ventas-de-prueba.mjs',
+      extra: ['--persona', DUENO, '--mesa', '1', '--motivo', 'Prueba'],
+    },
+    { guion: 'marcar-plataforma.mjs', extra: ['--persona', DUENO] },
+    { guion: 'operacion-real.mjs', extra: ['--persona', DUENO] },
+    { guion: 'renombrar-aparatos.mjs', extra: ['--persona', DUENO] },
+  ];
+
+  it.each(LOS_SIETE)(
+    '$guion rechaza a la organización vieja sin ventas, en ensayo y aplicando, y su configuración no cambia',
+    async (d) => {
+      const viejo = await altaSuelta('don-poncho', 'Organización vieja');
+      const antes = tomarHuella({ solo: viejo.slug });
+      const configAntes = JSON.stringify(await configDe(viejo));
+      for (const aplicar of [false, true]) {
+        const r = guion(d.guion, [
+          '--org',
+          viejo.slug,
+          ...(aplicar ? ['--aplicar', '--confirmo', viejo.slug, '--negocio-id', viejo.id] : []),
+          ...d.extra,
+        ]);
+        expect(r.estado, r.texto).not.toBe(0);
+        expect(r.texto).toMatch(/no es una demo, ni uno de los negocios reales, ni está declarado/);
+      }
+      expect(identicas(antes, tomarHuella({ solo: viejo.slug }))).toBe(true);
+      expect(JSON.stringify(await configDe(viejo))).toBe(configAntes);
+    },
+    T,
+  );
+
+  it(
+    'declarado con --negocio-en-arranque en esta base local sí se sirve (ensayo)',
+    async () => {
+      const viejo = await altaSuelta('don-poncho', 'Organización vieja');
+      const r = guion('renombrar-aparatos.mjs', [
+        '--org',
+        viejo.slug,
+        '--negocio-en-arranque',
+        viejo.id,
+        '--persona',
+        DUENO,
+      ]);
+      expect(r.estado, r.texto).toBe(0);
+      expect(r.texto).toMatch(/clase nuevo/);
+    },
+    T,
+  );
+
+  it(
+    'con el ID de OTRO negocio en --negocio-en-arranque se niega',
+    async () => {
+      const viejo = await altaSuelta('don-poncho', 'Organización vieja');
+      const r = guion('renombrar-aparatos.mjs', [
+        '--org',
+        viejo.slug,
+        '--negocio-en-arranque',
+        demoA.id,
+        '--persona',
+        DUENO,
+      ]);
+      expect(r.estado).not.toBe(0);
+      expect(r.texto).toMatch(/--negocio-en-arranque/);
+    },
+    T,
+  );
+});
+
+describe('H-5 · marcar-plataforma y renombrar-aparatos sobre un real exigen además --negocio-id', () => {
+  it.each([
+    { guion: 'marcar-plataforma.mjs', extra: ['--persona', 'Mariana'] },
+    { guion: 'renombrar-aparatos.mjs', extra: ['--persona', 'Mariana'] },
+  ])(
+    '$guion con --aplicar --confirmo y sin --negocio-id se niega y no cambia nada',
+    (d) => {
+      const antes = tomarHuella({ solo: REAL });
+      const r = guion(d.guion, [...escribir(real, false), ...d.extra]);
+      expect(r.estado, r.texto).not.toBe(0);
+      expect(r.texto).toMatch(/--negocio-id/);
+      expect(identicas(antes, tomarHuella({ solo: REAL }))).toBe(true);
+    },
+    T,
+  );
+});
+
+describe('H-6 · operacion-real --quitar exige al usuario de plataforma', () => {
+  it(
+    'quien no es plataforma no levanta el bloqueo de un negocio que opera',
+    async () => {
+      const n = await negocioNuevo('quitar-sin-plataforma', false);
+      const activar = guion('operacion-real.mjs', [...escribir(n, false), '--persona', DUENO]);
+      expect(activar.estado, activar.texto).toBe(0);
+      const sinMarca = guion('marcar-plataforma.mjs', [
+        ...escribir(n, false),
+        '--persona',
+        DUENO,
+        '--quitar',
+      ]);
+      expect(sinMarca.estado, sinMarca.texto).toBe(0);
+      const antes = tomarHuella({ solo: n.slug });
+      const r = guion('operacion-real.mjs', [...escribir(n, true), '--persona', DUENO, '--quitar']);
+      expect(r.estado).not.toBe(0);
+      expect(r.texto).toMatch(/usuario de plataforma/);
+      expect(typeof (await configDe(n))['operacion_desde']).toBe('string');
+      expect(identicas(antes, tomarHuella({ solo: n.slug }))).toBe(true);
+    },
+    T,
+  );
+});
+
+describe('H-7 · el slug se busca por igualdad, no por prefijo', () => {
+  it(
+    'con «abc» y «abc-2» en la base, --org abc toca sólo «abc»',
+    async () => {
+      // «abc-2» primero: con una búsqueda por prefijo, la base lo devolvería antes que «abc».
+      const segundo = await altaSuelta('abc-l8-2', 'Segundo');
+      const primero = await altaSuelta('abc-l8', 'Primero');
+      const r = guion('renombrar-aparatos.mjs', [
+        '--org',
+        primero.slug,
+        '--negocio-en-arranque',
+        primero.id,
+        '--persona',
+        DUENO,
+      ]);
+      expect(r.estado, r.texto).toBe(0);
+      expect(r.texto).toContain(primero.id);
+      expect(r.texto).not.toContain(segundo.id);
+    },
+    T,
+  );
+});
+
+describe('H-8 y H-9 · lo que se dice una vez y lo que se cuenta exacto', () => {
+  it('un --org repetido se rechaza antes de leer la base', () => {
+    const r = guion('dejar-en-ceros.mjs', ['--org', DEMO_A, '--org', DEMO_B, '--persona', DUENO]);
+    expect(r.estado).toBe(2);
+    expect(r.texto).toMatch(/Parámetro repetido \(--org\)/);
+  });
+
+  it(
+    '--ventas distinto de lo cobrado se niega aunque sea mayor',
+    async () => {
+      const n = await negocioNuevo('ventas-exactas', false);
+      const antes = tomarHuella({ solo: n.slug });
+      const r = guion('dejar-en-ceros.mjs', [
+        ...escribir(n, true),
+        '--persona',
+        DUENO,
+        '--desde',
+        '2000-01-01',
+        '--ventas',
+        '1',
+      ]);
+      expect(r.estado).not.toBe(0);
+      expect(r.texto).toMatch(/cuentas cobradas/);
+      expect(identicas(antes, tomarHuella({ solo: n.slug }))).toBe(true);
     },
     T,
   );

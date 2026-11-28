@@ -22,6 +22,8 @@ import { correrGuion, ErrorDeGuarda } from './lib/guarda-de-negocio.mjs';
 const GUION = {
   nombre: 'renombrar-aparatos',
   clases: ['demo', 'nuevo', 'real'],
+  // Sobre un negocio real que cobra, escribir exige además su --negocio-id (PAR-2.L8 · H-5).
+  exigeNegocioIdEnReal: true,
   uso: 'renombrar-aparatos.mjs --org <slug> --persona "<dueño>" [--aplicar --confirmo <slug>]',
 };
 

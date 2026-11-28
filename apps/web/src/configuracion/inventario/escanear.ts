@@ -8,8 +8,8 @@
  * dé lo mismo antes y después de mover un componente, y lo bastante fino para que un control que
  * desaparece o cambia de nombre se note.
  *
- * Lo usan `scripts/inventariar-configuracion.mjs` (que escribe la fotografía de «antes») y la
- * prueba de la mudanza (`mudanza.contrato.test.ts`), que busca cada control en su sitio nuevo.
+ * Lo usa la prueba de la mudanza (`mudanza.contrato.test.ts`), que busca cada control en su sitio
+ * nuevo. (El guion que escribía la fotografía de «antes» sólo vive en el heredado de un cliente.)
  */
 
 export type FuenteDelTexto =

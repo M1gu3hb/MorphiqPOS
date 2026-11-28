@@ -9,7 +9,7 @@
  *
  * Campos (obligatorios salvo los marcados con «?»):
  *   version                 1
- *   paraElNegocio?          el slug al que pertenece; si está, el guion se niega con otro `--org`
+ *   paraElNegocio           el slug al que pertenece: tiene que ser el `--org` con el que se corre
  *   folios                  { prefijo: 2-4 letras A-Z | null, primerFolioDeCuentas, primerFolioDeCortes }
  *   impuesto                { puntosBase: 0 | 800 | 1600, incluidoEnPrecio }
  *   cajas                   { simultaneas: 1 | 2, nombres: [uno por caja, hasta 4] }
@@ -34,7 +34,7 @@ const PRIMER_FOLIO_MAXIMO = 99_999_999;
 const esquema = z.strictObject({
   version: z.literal(VERSION_DEL_PERFIL),
   descripcion: z.string().max(500).optional(),
-  paraElNegocio: z.string().min(3).max(60).optional(),
+  paraElNegocio: z.string().min(3).max(60),
   folios: z.strictObject({
     prefijo: z
       .string()
@@ -79,11 +79,14 @@ export function validarPerfil(crudo, opciones = {}) {
     };
   }
   const { paraElNegocio } = r.data;
-  if (paraElNegocio !== undefined && opciones.org !== undefined && paraElNegocio !== opciones.org) {
+  // Un perfil sin dueño, o usado sin decir con qué negocio, valdría para cualquiera: no se acepta.
+  if (opciones.org === undefined || paraElNegocio !== opciones.org) {
     return {
       ok: false,
       errores: [
-        `paraElNegocio: este perfil es de «${paraElNegocio}» y se está usando con «${opciones.org}».`,
+        opciones.org === undefined
+          ? 'paraElNegocio: no se dijo con qué --org se usa el perfil.'
+          : `paraElNegocio: este perfil es de «${paraElNegocio}» y se está usando con «${opciones.org}».`,
       ],
     };
   }
