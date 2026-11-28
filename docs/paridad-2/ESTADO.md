@@ -406,6 +406,27 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
   - **El límite que manda hoy es el semanal de Fable (75 %; reinicia el 29-11 a las 02:00):** la
     dirección agrupa llamadas, no sondea y lee sólo resúmenes y diffs de dinero o seguridad.
 
+- **28-11 07:29 · Escéptico de los arreglos del lote 8: APROBAR CON CAMBIOS, 0 críticos y 2 altos**
+  (`.work\par2\resumenes\rev-l8b-esceptico.md`). Uso: 5 h en 49 %, 7 d en 61 %, 7 d Fable en 76 %.
+  - **Lo que resiste:** `lectura-segura.mjs` no deja pasar nada fuera de la lista positiva (unas 150
+    cadenas por 13 entornos, cada «pasa» comparado con lo que el driver usa de verdad; 66 corridas con
+    gancho de red, ninguna intenta salir). H-031: 84 corridas (7 guiones × ensayo y aplicar × 6
+    negocios), todas se niegan y la huella queda idéntica. Números del autor, reproducidos.
+  - **H-040 (alto), lo que NO pasa por la guarda:** B-2 el ejecutor de migraciones
+    (`packages/data/bin/migrar.mjs`, `pnpm db:migrate`) no tiene guarda y aplica DDL a donde apunte la
+    cadena; B-1 el candado del simulador (`qa/simulador/candado.ts`) se burla con `?host=`; B-3 es el
+    H-038 de la dirección (`consulta-directa.ts`). Medios: B-4 `sslmode=disable` se admite hacia el
+    maestro; B-5 el mensaje de error repite el nombre del parámetro (con una contraseña que lleve `?`
+    saldría su cola por pantalla); B-6 mutantes vivos de «en arranque sólo en base local».
+  - **Lanzada la segunda vuelta** (`wf` de la tanda 3b, tarea `l8-r2`, rama `par2/lote-8-guiones`):
+    trae `paridad-2` con merge (recuenta las excepciones de fuga con la puerta nueva), UNA sola
+    implementación de la lista positiva en `packages/data` para las dos capas, guarda en el ejecutor
+    de migraciones, el candado del simulador por la misma guarda, `sslmode` sólo en local, el mensaje
+    sin eco, `quitar_bloqueo_de_operacion` con `exigirPlataforma` en el comando, y las pruebas de los
+    mutantes vivos. **La Fase 4 no migra hasta que esto esté unido: el ejecutor sin guarda es justo
+    lo que la Fase 4 corre.**
+  - En curso: `lote-9a`, `lote-6a`, `l8-r2` y la verificación `post-union-4`.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
