@@ -23,6 +23,9 @@ import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
 
 import { importeDeLinea, precioConDescuento } from './importes-de-cotizacion.ts';
+import { PinDeSupervisor } from '~/venta/PinDeSupervisor';
+
+import { montoQuePideElPin } from './pin-al-convertir.ts';
 import { tomarLoACotizar, type PartidaGuardada } from './nota-del-mostrador.ts';
 
 /**
@@ -367,6 +370,8 @@ export function Cotizacion({
     null,
   );
   const [nota, setNota] = useState<{ readonly texto: string; readonly malo: boolean } | null>(null);
+  /** H-017 · El descuento que pasa del tope de quien convierte: el monto por el que se pide el PIN. */
+  const [pinParaConvertir, setPinParaConvertir] = useState<number | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
@@ -525,12 +530,20 @@ export function Cotizacion({
    * detrás. El folio de la nota se dice como lo dice el mostrador: es lo que el cliente
    * canta en la caja.
    */
-  function convertir(): void {
+  function convertir(autorizacion?: string): void {
     if (creada === null) return;
     void conLaPantallaOcupada(async () => {
+      // H-017 · El descuento de la cotización pasa por la regla de todos: si pasa del tope de quien
+      // convierte, el servidor dice cuánto y se pide el PIN de un supervisor por ESE monto.
       const nota = await invocarComando<{ readonly folio: string }>('/api/cotizacion/convertir', {
         cotizacionId: creada.id,
+        ...(autorizacion === undefined ? {} : { autorizacion }),
+      }).catch((fallo: unknown) => {
+        const monto = montoQuePideElPin(fallo);
+        if (monto !== null) setPinParaConvertir(monto);
+        throw fallo;
       });
+      setPinParaConvertir(null);
       setSeguimiento('ganada');
       return `${voc.titulo('orden')} ${nota.folio} está en la caja.`;
     });
@@ -684,6 +697,22 @@ export function Cotizacion({
           <Aviso tono="exito" titulo={nota.texto} />
         ))}
 
+      {pinParaConvertir !== null && (
+        <div className="flex flex-col gap-(--espacio-2)">
+          <Aviso tono="atencion" titulo="El descuento de esta cotización pasa de tu tope.">
+            Lo autoriza un gerente, administrador o dueño con su PIN, por ese monto.
+          </Aviso>
+          <PinDeSupervisor
+            para="descuento"
+            montoCentavos={pinParaConvertir}
+            idDelCampo="cotizacion-convertir-pin"
+            alAutorizar={(autorizada) => {
+              convertir(autorizada.token);
+            }}
+          />
+        </div>
+      )}
+
       <div className="grid gap-(--espacio-3) xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start">
         {/* El buscador, en UNA columna como la pantalla 1. No existe bajo `md`. */}
         <Superficie
@@ -771,7 +800,9 @@ export function Cotizacion({
             variant="secondary"
             disabled={sinPartidas || creada === null || enviando}
             title={creada === null ? 'Primero mándala: se convierte una cotización con folio' : ''}
-            onClick={convertir}
+            onClick={() => {
+              convertir();
+            }}
           >
             Convertir en venta o pedido
           </Button>

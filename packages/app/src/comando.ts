@@ -8,7 +8,7 @@ import type { ZodType } from 'zod';
 
 import { auditar } from './auditoria.ts';
 import { type ContextoComando, type DefinicionComando } from './definicion.ts';
-import { fallo, mensajeDe, validar } from './errores.ts';
+import { fallo, mensajeDe, montoQueSePide, validar } from './errores.ts';
 import {
   atenderReintento,
   PasoInexistente,
@@ -366,7 +366,7 @@ export function crearComando<TX>(deps: Dependencias<TX>) {
           error: {
             codigo: 'REGLA_DE_NEGOCIO',
             mensaje: error.message,
-            datos: { regla: error.codigo },
+            datos: { regla: error.codigo, ...montoQueSePide(error) },
           },
           correlationId,
         };

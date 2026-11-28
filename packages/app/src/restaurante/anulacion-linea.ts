@@ -7,6 +7,11 @@ import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
 import { cotizar } from '../venta/cotizar.ts';
+import {
+  descuentoVigenteDe,
+  revaluarElDescuento,
+  type DescuentoQuitado,
+} from '../venta/revaluar-descuento.ts';
 import { ajustarComandasTrasAnular } from './ajustar-comandas-tras-anular.ts';
 import { tomarCandadosDeCocina } from './candados-de-cocina.ts';
 import { exigirPermisoParaCancelar, gastarElPermisoParaCancelar } from './cancelar-con-permiso.ts';
@@ -59,6 +64,8 @@ export interface ResultadoAnulacion {
   readonly totalCentavos: string;
   readonly itemsCancelados: number;
   readonly itemsReducidos: number;
+  /** H-018 · Si la cuenta traía un descuento y con lo que quedó ya no cupo en su tope, se quitó. */
+  readonly descuentoQuitado?: DescuentoQuitado;
 }
 
 /**
@@ -145,6 +152,9 @@ export const anularLineaComando = definirComando<
       gastarElPermisoParaCancelar(ctx.tx, organizacionId, permiso),
     );
     const autorizadoPor = permiso?.supervisor ?? null;
+
+    // H-018 · Lo que valía el descuento ANTES de anular: la cuenta se achica, el descuento se revalora.
+    const descuentoAntes = await descuentoVigenteDe(ctx.tx, organizacionId, orden.id);
 
     const linea = await ctx.paso('cargar_linea', () =>
       ctx.tx
@@ -235,6 +245,8 @@ export const anularLineaComando = definirComando<
       ahora: ctx.ahora,
     });
 
+    const { descuentoQuitado } = await revaluarElDescuento(ctx, orden.id, descuentoAntes);
+
     // Los totales se recalculan desde las líneas VIVAS, con la misma `cotizar`
     // del cobro. Restarle el importe anulado al total guardado sería un segundo
     // sitio donde se calcula un total, que es la señal 4 de desviación
@@ -272,6 +284,7 @@ export const anularLineaComando = definirComando<
         entera: partida.restante === null,
         itemsCancelados: escrita.itemsCancelados,
         itemsReducidos: escrita.itemsReducidos,
+        ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
         autorizadoPor,
         // DP-25 · La firma gastada: `gastarLaAutorizacion` la busca aquí y no la deja reusar.
         ...(permiso === null ? {} : { autorizacion: permiso.n }),
@@ -286,6 +299,7 @@ export const anularLineaComando = definirComando<
       totalCentavos: totales.totalCentavos.toString(),
       itemsCancelados: escrita.itemsCancelados,
       itemsReducidos: escrita.itemsReducidos,
+      ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
     };
   },
 });

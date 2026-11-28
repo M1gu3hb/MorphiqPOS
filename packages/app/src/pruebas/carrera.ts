@@ -89,10 +89,47 @@ export async function enCarrera<T>(
     await resultados;
     throw error;
   }
-  return (await resultados).map((resultado) => {
+  return desenvolver(await resultados);
+}
+
+function desenvolver<T>(resultados: readonly PromiseSettledResult<T>[]): T[] {
+  return resultados.map((resultado) => {
     if (resultado.status === 'fulfilled') return resultado.value;
     throw resultado.reason instanceof Error
       ? resultado.reason
       : new Error('Una corredora se cayó sin un Error.');
   });
+}
+
+/**
+ * Como `enCarrera`, pero las corredoras se FORMAN EN ORDEN: cada una sale cuando la anterior ya
+ * espera el candado. Postgres atiende a quienes esperan una fila en orden de llegada (para eso
+ * existe su candado de tupla), así que al soltar la barrera pasa primero la primera.
+ *
+ * Sirve para lo que `enCarrera` no decide: «B se formó cuando A todavía no confirmaba, y despertó
+ * cuando A ya había confirmado». Aquí la barrera SÍ es la fila en disputa, porque lo que se prueba
+ * no es que el candado exista sino lo que hace la segunda al despertar: ¿vuelve a mirar, o sigue
+ * con lo que leyó antes de formarse?
+ */
+export async function enFila<T>(
+  candado: (tx: Transaccion) => Promise<unknown>,
+  corredoras: readonly (() => Promise<T>)[],
+): Promise<T[]> {
+  const lanzadas: Promise<T>[] = [];
+  let resultados: Promise<PromiseSettledResult<T>[]> = Promise.resolve([]);
+  try {
+    await conTransaccion(async (tx) => {
+      await candado(tx);
+      for (const correr of corredoras) {
+        lanzadas.push(correr());
+        // Con quien atienda su rechazo desde que sale, igual que en `enCarrera`.
+        resultados = Promise.allSettled(lanzadas);
+        await esperarFormadas(lanzadas.length);
+      }
+    });
+  } catch (error) {
+    await resultados;
+    throw error;
+  }
+  return desenvolver(await resultados);
 }

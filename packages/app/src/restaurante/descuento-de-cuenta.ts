@@ -137,6 +137,7 @@ export const descontarCuenta = definirComando<
         autorizadoRol: hecho.autorizadoRol,
         // DP-14.2 · El nonce gastado: `gastarLaAutorizacion` lo busca aquí.
         autorizacion: hecho.autorizacion,
+        pidioRol: hecho.pidioRol,
       },
     });
     return {

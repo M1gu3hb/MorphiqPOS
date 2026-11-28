@@ -22,6 +22,12 @@ import {
 } from '../restaurante/opciones-de-la-linea.ts';
 import { precioConLasOpciones } from '../restaurante/precio-de-las-opciones.ts';
 import { valorarPresentacion } from './presentacion.ts';
+import {
+  bloquearLasOrdenes,
+  descuentoVigenteDe,
+  revaluarElDescuento,
+  type DescuentoQuitado,
+} from './revaluar-descuento.ts';
 import { valorarLinea } from './valorar.ts';
 
 /**
@@ -87,7 +93,7 @@ export const crearOrden = definirComando<
 export const agregarLinea = definirComando<
   Transaccion,
   typeof entradaAgregarLinea,
-  { lineaId: string; subtotalCentavos: string }
+  { lineaId: string; subtotalCentavos: string; descuentoQuitado?: DescuentoQuitado }
 >({
   nombre: 'venta.agregar_linea',
   entidad: 'orden',
@@ -108,10 +114,20 @@ export const agregarLinea = definirComando<
         lineaId: puesta.lineaId,
         productoId: entrada.productoId,
         cantidad: puesta.cantidad,
+        // A-04 · Lo que se quitó también queda en el rastro, como en los demás comandos.
+        ...(puesta.descuentoQuitado === undefined
+          ? {}
+          : { descuentoQuitado: puesta.descuentoQuitado }),
       },
     });
 
-    return { lineaId: puesta.lineaId, subtotalCentavos: puesta.subtotalCentavos };
+    return {
+      lineaId: puesta.lineaId,
+      subtotalCentavos: puesta.subtotalCentavos,
+      ...(puesta.descuentoQuitado === undefined
+        ? {}
+        : { descuentoQuitado: puesta.descuentoQuitado }),
+    };
   },
 });
 
@@ -132,16 +148,38 @@ export const agregarLinea = definirComando<
 export async function ejecutarAgregarLinea(
   ctx: ContextoComando<Transaccion>,
   ordenId: string,
-  entrada: {
-    readonly productoId: string;
-    readonly cantidad: string;
-    // Con `| undefined` explícito: `exactOptionalPropertyTypes` distingue «sin la
-    // propiedad» de «la propiedad en undefined», y quien llama tiene la segunda.
-    readonly unidad?: string | undefined;
-    readonly presentacionId?: string | undefined;
-    /** DP-14.6-3 · La elección de opciones del platillo (estructurada). */
-    readonly opciones?: readonly EleccionPedida[] | undefined;
-  },
+  entrada: EntradaDeLinea,
+): Promise<LineaPuesta> {
+  // H-018 · Si la orden ya traía un descuento, la cuenta cambió: se vuelve a valorar (y a repartir).
+  const antes = await descuentoVigenteDe(ctx.tx, ctx.ambito.organizacionId, ordenId);
+  const puesta = await insertarLaLinea(ctx, ordenId, entrada);
+  const { descuentoQuitado } = await revaluarElDescuento(ctx, ordenId, antes);
+  return descuentoQuitado === null ? puesta : { ...puesta, descuentoQuitado };
+}
+
+/** Lo que se le pide a `ejecutarAgregarLinea`. */
+interface EntradaDeLinea {
+  readonly productoId: string;
+  readonly cantidad: string;
+  // Con `| undefined` explícito: `exactOptionalPropertyTypes` distingue «sin la
+  // propiedad» de «la propiedad en undefined», y quien llama tiene la segunda.
+  readonly unidad?: string | undefined;
+  readonly presentacionId?: string | undefined;
+  /** DP-14.6-3 · La elección de opciones del platillo (estructurada). */
+  readonly opciones?: readonly EleccionPedida[] | undefined;
+}
+
+interface LineaPuesta {
+  readonly lineaId: string;
+  readonly subtotalCentavos: string;
+  readonly cantidad: string;
+  readonly descuentoQuitado?: DescuentoQuitado;
+}
+
+async function insertarLaLinea(
+  ctx: ContextoComando<Transaccion>,
+  ordenId: string,
+  entrada: EntradaDeLinea,
 ): Promise<{ lineaId: string; subtotalCentavos: string; cantidad: string }> {
   const { organizacionId } = ctx.ambito;
 
@@ -346,7 +384,7 @@ export const vaciarOrden = definirComando<
 export const quitarLinea = definirComando<
   Transaccion,
   typeof entradaQuitarLinea,
-  { quitada: true }
+  { quitada: true; descuentoQuitado?: DescuentoQuitado }
 >({
   nombre: 'venta.quitar_linea',
   entidad: 'orden',
@@ -358,6 +396,8 @@ export const quitarLinea = definirComando<
   async ejecutar(ctx, entrada) {
     const { organizacionId } = ctx.ambito;
     await exigirBorrador(ctx.tx, organizacionId, entrada.ordenId);
+    // H-018 · Lo que valía el descuento ANTES de quitar: si la cuenta se achica, se vuelve a valorar.
+    const antes = await descuentoVigenteDe(ctx.tx, organizacionId, entrada.ordenId);
 
     const borradas = await ctx.paso('quitar_linea', () =>
       repoOrdenes.quitarLinea(ctx.tx, organizacionId, entrada.ordenId, entrada.lineaId),
@@ -367,15 +407,23 @@ export const quitarLinea = definirComando<
       throw new ErrorDominio('LINEA_NO_ENCONTRADA', 'Esa línea ya no está en la venta.');
     }
 
-    ctx.auditar({ entidadId: entrada.ordenId, payload: { lineaId: entrada.lineaId } });
-    return { quitada: true as const };
+    const { descuentoQuitado } = await revaluarElDescuento(ctx, entrada.ordenId, antes);
+
+    ctx.auditar({
+      entidadId: entrada.ordenId,
+      payload: {
+        lineaId: entrada.lineaId,
+        ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
+      },
+    });
+    return { quitada: true as const, ...(descuentoQuitado === null ? {} : { descuentoQuitado }) };
   },
 });
 
 export const cambiarCantidad = definirComando<
   Transaccion,
   typeof entradaCambiarCantidad,
-  { subtotalCentavos: string }
+  { subtotalCentavos: string; descuentoQuitado?: DescuentoQuitado }
 >({
   nombre: 'venta.cambiar_cantidad',
   entidad: 'orden',
@@ -387,6 +435,8 @@ export const cambiarCantidad = definirComando<
   async ejecutar(ctx, entrada) {
     const { organizacionId } = ctx.ambito;
     await exigirBorrador(ctx.tx, organizacionId, entrada.ordenId);
+    // H-018 · Lo que valía el descuento ANTES del cambio: si la cuenta se achica, se vuelve a valorar.
+    const antes = await descuentoVigenteDe(ctx.tx, organizacionId, entrada.ordenId);
 
     const lineas = await repoOrdenes.lineasDeOrden(ctx.tx, organizacionId, entrada.ordenId);
     const linea = lineas.find((l) => l.id === entrada.lineaId);
@@ -442,12 +492,21 @@ export const cambiarCantidad = definirComando<
       }),
     );
 
+    const { descuentoQuitado } = await revaluarElDescuento(ctx, entrada.ordenId, antes);
+
     ctx.auditar({
       entidadId: entrada.ordenId,
-      payload: { lineaId: entrada.lineaId, cantidad: valorada.cantidad },
+      payload: {
+        lineaId: entrada.lineaId,
+        cantidad: valorada.cantidad,
+        ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
+      },
     });
 
-    return { subtotalCentavos: valorada.precio.subtotalCentavos.toString() };
+    return {
+      subtotalCentavos: valorada.precio.subtotalCentavos.toString(),
+      ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
+    };
   },
 });
 
@@ -457,6 +516,9 @@ export async function exigirBorrador(
   organizacionId: string,
   ordenId: string,
 ): Promise<repoOrdenes.OrdenBorrador> {
+  // A-01 · El candado de la orden ANTES de leerla: el estado que se comprueba es el que dejó el
+  // comando que iba delante (si un cobro simultáneo la dejó cobrada, éste ya no la edita).
+  await bloquearLasOrdenes(tx, organizacionId, [ordenId]);
   const orden = await repoOrdenes.ordenPorId(tx, organizacionId, ordenId);
   if (orden === null) {
     throw new ErrorDominio('ORDEN_NO_ENCONTRADA', 'Esa venta ya no existe.');
