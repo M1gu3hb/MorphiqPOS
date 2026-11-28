@@ -20,7 +20,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
 import { useFoliosDelNegocio } from '~/venta/usar-folios';
-import { folioAjeno, folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
+import { folioAjeno, folioVisible } from '@morphiqpos/domain/venta';
 
 /**
  * PANTALLA · ferreteria · material
@@ -221,9 +221,7 @@ function columnasDePiezas({
   recomendada,
   elegida,
   elegir,
-  config,
 }: {
-  readonly config: ConFolios | null;
   readonly recomendada: string | null;
   readonly elegida: string;
   readonly elegir: (piezaId: string) => void;
@@ -635,7 +633,7 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
       ? null
       : Number(piezaDelCorte.medidaRestanteBase) - descuentoBase;
   const abiertosBase = piezas.reduce((suma, p) => suma + Number(p.medidaRestanteBase), 0);
-  const columnas = columnasDePiezas({ recomendada, elegida: corte.piezaId, elegir, config });
+  const columnas = columnasDePiezas({ recomendada, elegida: corte.piezaId, elegir });
 
   // EL ORDEN DEL DOCUMENTO ES EL DE LA LECTURA: la pregunta y la lista, el corte y,
   // al final, abrir un rollo. En la PC la rejilla pone el corte a la derecha y abrir

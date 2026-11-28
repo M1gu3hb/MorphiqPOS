@@ -15,5 +15,5 @@ export function useFoliosDelNegocio(): ConFolios | null {
 
 /** `false` mientras la configuración del negocio carga: el prefijo aún no se sabe. */
 export function useFoliosListos(): boolean {
-  return foliosListos(useConfig() as unknown as { readonly isLoading?: boolean } | undefined);
+  return foliosListos(useConfig());
 }

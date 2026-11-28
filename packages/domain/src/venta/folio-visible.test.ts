@@ -215,8 +215,8 @@ describe('R3 · el formateador no viste dos veces', () => {
   it('un folio ya vestido sale igual: f(f(x)) = f(x), con serie o sin ella', () => {
     for (const [serie, folio] of ENTRADAS) {
       const una = folioVisible(serie, folio, ZZ);
-      expect(folioVisible(null, una, ZZ), `${serie}/${folio}`).toBe(una);
-      expect(folioVisible(serie, una, ZZ), `${serie}/${folio} con serie`).toBe(una);
+      expect(folioVisible(null, una, ZZ), `${String(serie)}/${String(folio)}`).toBe(una);
+      expect(folioVisible(serie, una, ZZ), `${String(serie)}/${String(folio)} con serie`).toBe(una);
     }
   });
 
