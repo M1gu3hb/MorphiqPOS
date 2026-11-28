@@ -91,6 +91,7 @@ interface ConfiguracionLeida {
   readonly port?: string | number | null;
   readonly user?: string | null;
   readonly database?: string | null;
+  readonly password?: string | null;
 }
 
 /**
@@ -206,6 +207,13 @@ export function interpretarDestino(
   ) {
     throw errorDeCadenaIlegible();
   }
+  // L8D-3: el driver y libpq leen distinto una autoridad con más de un `@`: se niega, no se adivina.
+  const autoridad = /^[^:]+:\/\/([^/?#]*)/.exec(texto)?.[1] ?? '';
+  if (autoridad.split('@').length > 2) {
+    throw new Error(
+      'La cadena trae más de un @ antes del host: el @ de la contraseña va codificado como %40.',
+    );
+  }
   const sobrantes = parametrosDeLaConsulta(texto).filter((p) => !PARAMETROS_ADMITIDOS.has(p));
   if (sobrantes.length > 0) {
     const dichos = [...new Set(sobrantes.map(nombreParaDecir))];
@@ -241,6 +249,26 @@ export function interpretarDestino(
   const destino = { host, port, usuario, baseDeDatos, etiqueta: `${host}:${port}/${baseDeDatos}` };
   // La cadena trae la contraseña: no sale en `JSON.stringify` ni en `console.log` del destino.
   return conCadenaOculta(destino, texto);
+}
+
+/**
+ * PAR-2.L8C · L8D-3 · Las variables que `psql` (libpq) necesita, armadas desde el destino YA
+ * interpretado por la guarda (el del driver), no desde la cadena: así libpq no la vuelve a leer a su
+ * manera. La contraseña sale decodificada, como la usa el driver.
+ */
+export function entornoDeLibpq(
+  cadena: string | undefined,
+  entorno: EntornoDeConexion = process.env,
+): Readonly<Record<string, string>> {
+  const destino = interpretarDestino(cadena, entorno);
+  const contrasena = conValor(leerCadenaComoElDriver(destino.cadena).password);
+  return {
+    PGHOST: destino.host,
+    PGPORT: destino.port,
+    PGUSER: destino.usuario,
+    PGDATABASE: destino.baseDeDatos,
+    ...(contrasena === '' ? {} : { PGPASSWORD: contrasena }),
+  };
 }
 
 function exigirQueNoEsElPooler(destino: DestinoDeBase): void {

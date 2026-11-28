@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process';
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { exigirBaseDesechable } from '../../packages/testing/src/postgres.ts';
+
 import {
   abrirElQrDeLaMesa,
   abrirLaCaja,
@@ -63,9 +65,9 @@ async function comando(page: Page, ruta: string, datos: Record<string, unknown>)
 /** El guion de producción, contra la base DESECHABLE de la prueba (nunca otra). */
 function correrElGuion(ensayo: boolean): string {
   const url = process.env['DATABASE_URL'] ?? '';
-  if (!/^postgres:\/\/[^@]*@(localhost|127\.0\.0\.1):\d+\//.test(url)) {
-    throw new Error('Sólo contra la base desechable local.');
-  }
+  // La misma guarda común que el resto (local; `?host=`, el 6543 y los demás destinos se niegan).
+  if (url === '') throw new Error('Sólo contra la base desechable local.');
+  exigirBaseDesechable(url);
   const salida = spawnSync(
     process.execPath,
     [

@@ -44,3 +44,32 @@ describe('sqlLocal: la base la decide la guarda común', () => {
     expect(cuerpo).toMatch(/url\s*===\s*''/);
   });
 });
+
+describe('sqlLocal: a psql no se le pasa la cadena (L8D-3)', () => {
+  const cuerpo = cuerpoSinComentarios('sqlLocal');
+
+  it('arma las variables PG* desde el destino interpretado por la guarda', () => {
+    expect(cuerpo).toMatch(/entornoDeLibpq\(\s*url\s*\)/);
+    expect(cuerpo).toMatch(/env:\s*\{[^}]*\.\.\.entornoDeLibpq\(/);
+  });
+
+  it('la URL no viaja como argumento de psql', () => {
+    const argumentos = /spawnSync\(\s*psql\s*,\s*\[([^\]]*)\]/.exec(cuerpo)?.[1] ?? '';
+    expect(argumentos).not.toBe('');
+    expect(argumentos).not.toMatch(/\burl\b/);
+  });
+});
+
+describe('los e2e que corren guiones usan la guarda común, sin regex propia (L8D-9)', () => {
+  const RUTAS = [
+    '../../../pruebas/e2e/jugo-mixto.spec.ts',
+    '../../../pruebas/e2e/qa-final/ajustes-finales/reiniciar.spec.ts',
+  ];
+  it.each(RUTAS)('%s', (ruta) => {
+    const fuente = readFileSync(fileURLToPath(new URL(ruta, import.meta.url)), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    expect(fuente).toMatch(/exigirBaseDesechable\(\s*url\s*\)/);
+    expect(fuente).not.toMatch(/\^postgres:/);
+  });
+});

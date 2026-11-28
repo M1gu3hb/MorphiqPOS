@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PROYECTO_DEL_MAESTRO } from '@morphiqpos/contracts/negocios';
 
 import {
+  entornoDeLibpq,
   exigirBaseQueSePuedeTocar,
   exigirQueEsLaBaseDelMaestro,
   exigirQueEsLaBaseLocal,
@@ -97,5 +98,56 @@ describe('exigirQueEsLaBaseDelMaestro y exigirQueEsLaBaseLocal', () => {
     expect(() =>
       exigirQueEsLaBaseLocal(`postgres://postgres:p@db.${REF}.supabase.co:5432/postgres`),
     ).toThrow(/no es una base local/);
+  });
+});
+
+/**
+ * PAR-2.L8C · L8D-3 · El driver (`pg`) y libpq (`psql`) leen distinto una cadena con más de un `@` en la
+ * autoridad: `postgres://a@evil.invalid:5432@127.0.0.1/x` es host 127.0.0.1 para el driver y
+ * evil.invalid para libpq. La guarda la niega, y a psql no se le pasa la cadena: se le arman las
+ * variables PG* desde el destino YA interpretado.
+ */
+describe('más de un @ en la autoridad', () => {
+  const DOS_ARROBAS = 'postgres://a@evil.invalid:5432@127.0.0.1/x';
+
+  it('interpretarDestino lo niega sin repetir nada de la cadena', () => {
+    let mensaje = '';
+    try {
+      interpretarDestino(DOS_ARROBAS);
+    } catch (error) {
+      mensaje = error instanceof Error ? error.message : String(error);
+    }
+    expect(mensaje).toMatch(/más de un @/);
+    expect(mensaje).not.toContain('evil');
+  });
+
+  it('la guarda lo niega', () => {
+    expect(() => exigirBaseQueSePuedeTocar(DOS_ARROBAS)).toThrow(/más de un @/);
+  });
+
+  it('un @ codificado como %40 en la contraseña sigue pasando', () => {
+    expect(() => exigirBaseQueSePuedeTocar('postgres://u:p%40ss@127.0.0.1:55433/db')).not.toThrow();
+  });
+});
+
+describe('entornoDeLibpq', () => {
+  it('arma las variables PG* desde el destino interpretado, con la contraseña decodificada', () => {
+    expect(entornoDeLibpq('postgres://u:p%40ss@127.0.0.1:55433/db')).toEqual({
+      PGHOST: '127.0.0.1',
+      PGPORT: '55433',
+      PGUSER: 'u',
+      PGDATABASE: 'db',
+      PGPASSWORD: 'p@ss',
+    });
+  });
+
+  it('sin contraseña no pone PGPASSWORD', () => {
+    expect(entornoDeLibpq('postgres://u@localhost:5433/db')).not.toHaveProperty('PGPASSWORD');
+  });
+
+  it('lo que la guarda niega no llega a libpq', () => {
+    expect(() => entornoDeLibpq('postgres://a@evil.invalid:5432@127.0.0.1/x')).toThrow(
+      /más de un @/,
+    );
   });
 });

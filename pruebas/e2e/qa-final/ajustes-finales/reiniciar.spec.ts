@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
+import { exigirBaseDesechable } from '../../../../packages/testing/src/postgres.ts';
 import { CARTA } from '../../ayudantes/mesas-heredadas.ts';
 import { exigirDemostracion } from '../../ayudantes/sesion.ts';
 import { escribirEnCampo, irASeccion } from '../arnes/configuracion.ts';
@@ -26,9 +27,9 @@ const OTRO_NEGOCIO =
 
 function marcarPlataforma(): void {
   const url = process.env['DATABASE_URL'] ?? '';
-  if (!/^postgres:\/\/[^@]*@(localhost|127\.0\.0\.1):\d+\//.test(url)) {
-    throw new Error('Sólo contra la base desechable local.');
-  }
+  // La misma guarda común que el resto (local; `?host=`, el 6543 y los demás destinos se niegan).
+  if (url === '') throw new Error('Sólo contra la base desechable local.');
+  exigirBaseDesechable(url);
   const salida = spawnSync(
     process.execPath,
     [
