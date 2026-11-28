@@ -46,7 +46,7 @@ let duenoId = '';
 beforeAll(async () => {
   salon = await salonEnFila('Respaldo del descuento', 8);
   gerenteId = await sembrarCompanero(salon.negocio, { nombre: 'La Gerente', rol: 'gerente' });
-  duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+  duenoId = await sembrarCompanero(salon.negocio, { nombre: 'El Dueño', rol: 'dueno' });
   await abrirLasCajas(salon);
 }, T);
 

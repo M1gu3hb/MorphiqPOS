@@ -48,7 +48,7 @@ interface Mundo {
 
 async function sembrar(salon: Salon): Promise<Mundo> {
   const gerenteId = await sembrarCompanero(salon.negocio, { nombre: 'La Gerente', rol: 'gerente' });
-  const duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+  const duenoId = await sembrarCompanero(salon.negocio, { nombre: 'El Dueño', rol: 'dueno' });
   await abrirLasCajas(salon);
   return { salon, gerenteId, duenoId };
 }
