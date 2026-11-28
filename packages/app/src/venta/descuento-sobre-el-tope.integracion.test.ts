@@ -394,7 +394,10 @@ describe('H-006 · el restaurante sigue pidiendo PIN siempre, y el interruptor e
 
   beforeAll(async () => {
     salon = await sembrarSalon({ nombre: 'Restaurante de la política', mesas: 6 });
-    duenoDelSalon = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+    duenoDelSalon = await sembrarCompanero(salon.negocio, {
+      nombre: 'Dueño de prueba',
+      rol: 'dueno',
+    });
     await abrirLasCajas(salon);
   }, POR_COMANDOS);
 

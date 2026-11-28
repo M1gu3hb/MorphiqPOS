@@ -67,6 +67,6 @@ describe('negocioDe', () => {
     expect(sin.logoUrl).toBe('https://x.example/logo.png');
     expect(sin.direccion).toBe('Av. Siempre Viva 1');
     expect(sin.telefono).toBe('5555555555');
-    expect(sin.marca).toBe('POS Don Poncho');
+    expect(sin.marca).toBe('MorphiqPOS');
   });
 });

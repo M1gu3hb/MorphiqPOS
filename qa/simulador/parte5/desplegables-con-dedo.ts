@@ -91,7 +91,7 @@ try {
     });
     const pagina = await contexto.newPage();
     pagina.setDefaultTimeout(60_000);
-    await entrarConDespertador(pagina, entorno, 'Dueño Don Poncho');
+    await entrarConDespertador(pagina, entorno, 'Demo');
 
     // 1 · Recetas → Nueva receta
     await pagina.goto(`${entorno.appUrl}/recetas`, { waitUntil: 'domcontentloaded' });

@@ -263,7 +263,7 @@ test('a tu gusto: lo apagado no sale ni en pantalla ni en el papel, y lo que nun
   expect(apagado.texto).not.toContain('Descuento:');
   expect(apagado.texto).not.toContain('Cambio:');
   // Lo que nunca se quita.
-  for (const siempre of ['Barbacoa de borrego', 'Subtotal:', 'TOTAL', 'Don Poncho']) {
+  for (const siempre of ['Pechuga de pollo en', 'Subtotal:', 'TOTAL', 'Negocio de prueba']) {
     expect(apagado.texto, siempre).toContain(siempre);
   }
   expect(apagado.alto).toBeLessThan(completo.alto);

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { matrizDelContenido } from './codificar';
 import { leerPixeles } from './leer-qr';
 
-const CONTENIDO = 'https://pos-don-poncho.vercel.app/qr/Zx9_a8Kq2LmN4pQr7sTu1vWx3yZb5cDe';
+const CONTENIDO = 'https://morphiqpos.vercel.app/qr/Zx9_a8Kq2LmN4pQr7sTu1vWx3yZb5cDe';
 
 /** La matriz pintada a píxeles RGBA, con su margen: lo que «vería» una cámara perfecta. */
 function pixeles(

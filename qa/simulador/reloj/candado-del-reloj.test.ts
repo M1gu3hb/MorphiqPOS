@@ -19,7 +19,7 @@ const PRECARGA = join(CARPETA, 'precarga.ts');
 const EN_LA_BASE = join(CARPETA, 'en-la-base.ts');
 const COPIA = 'postgres://morphiqpos@localhost:5460/qa_dp18_prueba';
 const PRODUCCION =
-  'postgres://postgres.mqlcusxwqrefpfttjjks:x@aws-0-us-east-2.pooler.supabase.com:5432/postgres';
+  'postgres://postgres.ivqcxdpqxwjxfohiswqb:x@aws-0-us-east-2.pooler.supabase.com:5432/postgres';
 
 const temporal = mkdtempSync(join(tmpdir(), 'reloj-qa-'));
 const ARCHIVO = join(temporal, 'reloj.json');
@@ -81,11 +81,11 @@ describe('el reloj de QA en el servidor (precarga.ts)', { timeout: 30_000 }, () 
       DATABASE_URL: PRODUCCION,
     });
     expect(conBase.status).not.toBe(0);
-    expect(conBase.stderr).toMatch(/proyecto real mqlcusxwqrefpfttjjks/);
+    expect(conBase.stderr).toMatch(/proyecto real ivqcxdpqxwjxfohiswqb/);
 
     const conUrl = conLaPrecarga({
       MORPHIQPOS_RELOJ_QA: ARCHIVO,
-      APP_URL: 'https://pos-don-poncho.vercel.app',
+      APP_URL: 'https://morphiqpos.vercel.app',
       DATABASE_URL: COPIA,
     });
     expect(conUrl.status).not.toBe(0);
@@ -110,7 +110,7 @@ describe('el reloj de QA en la base (en-la-base.ts)', { timeout: 30_000 }, () =>
   it('se niega con la base de producción antes de conectarse', () => {
     const r = conLaBase(PRODUCCION);
     expect(r.status).not.toBe(0);
-    expect(r.stderr).toMatch(/proyecto real mqlcusxwqrefpfttjjks/);
+    expect(r.stderr).toMatch(/proyecto real ivqcxdpqxwjxfohiswqb/);
   });
 
   it('se niega con una base local que no es copia de QA y dentro de Vercel', () => {

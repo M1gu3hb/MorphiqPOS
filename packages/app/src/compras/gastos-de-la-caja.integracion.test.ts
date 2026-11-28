@@ -40,7 +40,10 @@ let sinCaja: Ambito;
 
 beforeAll(async () => {
   salon = await sembrarSalon({ nombre: 'Fonda del Gasto', mesas: 2, terminales: 2 });
-  const duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+  const duenoId = await sembrarCompanero(salon.negocio, {
+    nombre: 'Dueño de prueba',
+    rol: 'dueno',
+  });
   enLaCaja = { ...ambitoDeCaja(salon, 0), rol: 'dueno', empleoId: duenoId };
   sinCaja = { ...ambitoDeCaja(salon, 1), rol: 'dueno', empleoId: duenoId };
   exigirOk(

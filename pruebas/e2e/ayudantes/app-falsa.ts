@@ -64,7 +64,7 @@ export function instalarAppFalsa(): void {
     plataforma: () => Promise.resolve('windows'),
     diagnostico: () =>
       Promise.resolve({
-        app: { nombre: 'POS Don Poncho', version: '0.1.0', cliente: 'don-poncho' },
+        app: { nombre: 'Morphiq POS', version: '0.1.0', cliente: 'demo-acople-restaurante' },
         plataforma: 'windows',
         sistema: { nombre: 'Windows 10 Pro', version: '10.0.19045', bits: 64, marca: 'Prueba' },
         memoria: { totalMb: 4096, libreMb: 1800 },

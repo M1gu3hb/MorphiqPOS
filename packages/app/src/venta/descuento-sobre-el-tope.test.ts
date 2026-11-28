@@ -395,7 +395,7 @@ describe('H-019 · las cuatro combinaciones (siempre / sobre el tope × atada / 
   const SIEMPRE = { descuento_siempre_pide_pin: true };
   const SOBRE_EL_TOPE = { descuento_siempre_pide_pin: false };
 
-  it('restaurante «siempre» (Don Poncho), atada: hasta $1 pide firma; sin cuenta no vale; con la cuenta sí', async () => {
+  it('restaurante «siempre» (valor del giro restaurante), atada: hasta $1 pide firma; sin cuenta no vale; con la cuenta sí', async () => {
     const sola = baseDe({ giro: 'restaurante', valores: null });
     expect(await fallo(pedir(sola, 'cajero', { descuentoCentavos: 100 }).resultado)).toBe(
       'PUESTO_NO_OTORGABLE',

@@ -46,7 +46,7 @@ test.describe('QA-1 · 06 · cortes, cierre y conciliación', () => {
     try {
       const estado = leerEstado();
       const [duena, caja, gerente] = [
-        await j.pagina('Dueño Don Poncho', 'pc'),
+        await j.pagina('Demo', 'pc'),
         await j.pagina('Caja', 'pc'),
         await j.pagina('Gerente', 'tableta'),
       ];

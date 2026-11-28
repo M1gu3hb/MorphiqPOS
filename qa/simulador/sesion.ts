@@ -21,7 +21,7 @@ import { guionDelNavegador, parametrosValidos } from './reloj/formula.ts';
 
 /** Segundos que se le da a una pantalla antes de darla por perdida (la máquina de QA es lenta). */
 const ESPERA_MS = 60_000;
-const SLUG = 'don-poncho';
+const SLUG = 'demo-acople-restaurante';
 
 export type ResultadoDeEntrada = 'entro' | 'pin_rechazado' | 'bloqueado';
 

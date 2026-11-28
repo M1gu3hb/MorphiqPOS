@@ -80,7 +80,7 @@ describe('el lenguaje de la guía', () => {
   ].join('\n');
 
   it('no nombra a ningún negocio: ni la marca de la plataforma ni la de un cliente', () => {
-    expect(todo).not.toMatch(/morphiq|don poncho/i);
+    expect(todo).not.toMatch(new RegExp(['morphiq', ['don', 'poncho'].join(' ')].join('|'), 'i'));
     expect(todo).toContain('tu negocio');
   });
 

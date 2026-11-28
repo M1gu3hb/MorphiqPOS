@@ -61,7 +61,7 @@ test.describe('QA-1 · 05 · cámara, pulsación larga y modo espera', () => {
     const j = new Jornada(browser, info);
     const fallos: (() => void)[] = [];
     try {
-      const duena = await j.pagina('Dueño Don Poncho', 'pc');
+      const duena = await j.pagina('Demo', 'pc');
       const mesero = await j.pagina('Mesero 1', 'tableta');
       fallos.push(vigilarFallos(duena), vigilarFallos(mesero));
       await mesero.context().grantPermissions(['camera']);

@@ -55,7 +55,7 @@ export interface ResultadoDelPaso {
   readonly detalle: string;
 }
 
-const DUENA = 'Dueño Don Poncho';
+const DUENA = 'Demo';
 /** Lo que se espera (real) a que el mesero dado de baja entregue sus cuentas antes de desactivarlo. */
 const ESPERA_DE_LA_ENTREGA_MS = 150_000;
 

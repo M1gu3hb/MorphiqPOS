@@ -216,12 +216,10 @@ describe('portal_qr_mensaje_bienvenida y portal_qr_mostrar_sin_imagen', () => {
     const caso = await negocioDelPortal();
     const token = await mesaNueva(caso, 50);
     await fijar(caso.negocio.organizacionId, {
-      portal_qr_mensaje_bienvenida: 'Bienvenidos a la barbacoa de Don Poncho',
+      portal_qr_mensaje_bienvenida: 'Bienvenidos a la demo',
     });
     const con = await payloadDelPortal(caso.negocio.organizacionId, token, PIMIENTA);
-    expect(con.negocio.portal_qr_mensaje_bienvenida).toBe(
-      'Bienvenidos a la barbacoa de Don Poncho',
-    );
+    expect(con.negocio.portal_qr_mensaje_bienvenida).toBe('Bienvenidos a la demo');
     await fijar(caso.negocio.organizacionId, { portal_qr_mensaje_bienvenida: '' });
     const sin = await payloadDelPortal(caso.negocio.organizacionId, token, PIMIENTA);
     expect(sin.negocio.portal_qr_mensaje_bienvenida).toBe('');

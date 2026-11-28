@@ -99,6 +99,11 @@ jobs:
       - name: Contrato de historico/
         run: pnpm verify:historico
 
+      # El maestro es de cada negocio: ni el nombre, ni la carta, ni la organización, ni las URLs
+      # de un cliente como valor fijo (PAR-2 · lote 10).
+      - name: Nada de un cliente como valor fijo
+        run: pnpm verify:fuga
+
       - name: TypeScript estricto
         run: pnpm verify:tsconfig
 

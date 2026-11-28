@@ -2,21 +2,39 @@
  * EL CANDADO DEL SIMULADOR: los bots, el reloj de QA y el servidor del simulador sólo corren contra
  * una COPIA en esta máquina. PRODUCCIÓN NO SE USA PARA PROBAR.
  *
- * Aborta (lanza) si la URL de la app no es local (`pos-don-poncho.vercel.app` o cualquier otro
- * dominio), si la base no es local, si nombra un proyecto de Supabase real (la propia de Don Poncho,
- * la compartida de MorphiqPOS o la de Confetti), si su nombre no empieza con `qa_`, o si el proceso
+ * Aborta (lanza) si la URL de la app no es local (el dominio de producción de MorphiqPOS o
+ * cualquier otro dominio), si la base no es local, si nombra un proyecto de Supabase real (los de
+ * `PROYECTOS_INTOCABLES` y los que el entorno agregue), si su nombre no empieza con `qa_`, o si el proceso
  * corre en Vercel. Lo usan el lanzador de los bots, el servidor del simulador y el reloj (en el
  * servidor y en la base): ninguna de esas piezas arranca sin pasar por aquí.
  */
 
-/** Los dominios de producción conocidos. Cualquier dominio no local ya se rechaza; éstos, por nombre. */
-export const DOMINIOS_DE_PRODUCCION: readonly string[] = ['pos-don-poncho.vercel.app'];
+import { PROYECTOS_INTOCABLES } from '../../packages/contracts/src/negocios/index.ts';
 
-/** Los proyectos de Supabase reales: la propia de Don Poncho, la compartida y la de Confetti. */
+/** Lo que el entorno agrega a una lista del candado: valores separados por comas, en minúsculas. */
+function delEntorno(nombre: string): readonly string[] {
+  return (process.env[nombre] ?? '')
+    .split(',')
+    .map((valor) => valor.trim().toLowerCase())
+    .filter((valor) => valor !== '');
+}
+
+/**
+ * Los dominios de producción conocidos. Cualquier dominio no local ya se rechaza; éstos, por nombre.
+ * Los de los clientes se agregan en `MORPHIQ_QA_DOMINIOS_REALES`: no se copian al repositorio.
+ */
+export const DOMINIOS_DE_PRODUCCION: readonly string[] = [
+  'morphiqpos.vercel.app',
+  ...delEntorno('MORPHIQ_QA_DOMINIOS_REALES'),
+];
+
+/**
+ * Los proyectos de Supabase reales: los intocables del producto (la lista es la de
+ * `@morphiqpos/contracts`) y los que el entorno agregue en `MORPHIQ_QA_PROYECTOS_REALES`.
+ */
 export const PROYECTOS_REALES: readonly string[] = [
-  'mqlcusxwqrefpfttjjks',
-  'wyqmzhliurwyxuyxznpb',
-  'ivqcxdpqxwjxfohiswqb',
+  ...PROYECTOS_INTOCABLES,
+  ...delEntorno('MORPHIQ_QA_PROYECTOS_REALES'),
 ];
 
 const ANFITRIONES_LOCALES: ReadonlySet<string> = new Set([

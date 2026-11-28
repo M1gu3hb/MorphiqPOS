@@ -168,7 +168,7 @@ describe('el mapa y la pantalla dicen lo mismo', () => {
     expect(pantalla).not.toMatch(/ConfiguracionNegocio\.update/);
   });
 
-  it('diecisiete secciones (las 16 de Don Poncho y Presentación, del maestro), cada una con al menos una tarjeta y una línea de para qué sirve', () => {
+  it('diecisiete secciones (las 16 de la Configuración por secciones y Presentación, del maestro), cada una con al menos una tarjeta y una línea de para qué sirve', () => {
     expect(SECCIONES).toHaveLength(17);
     for (const s of SECCIONES) {
       expect(

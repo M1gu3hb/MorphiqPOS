@@ -58,13 +58,13 @@ async function esperarAlFinDelDia(ctx: ContextoDelBot, plan: PlanDelDueno): Prom
 
 async function jornada(ctx: ContextoDelBot, bot: Bot, plan: PlanDelDueno): Promise<void> {
   const lugar = { bot, pantalla: 'Dueño' };
-  const { contexto, pagina } = await abrirSesion(ctx, 'Dueño Don Poncho', 'pc-1920');
+  const { contexto, pagina } = await abrirSesion(ctx, 'Demo', 'pc-1920');
   const carpeta = join(carpetaDelDia(ctx.entorno.salida, ctx.entorno.dia), 'dueno');
   await esperarAlFinDelDia(ctx, plan);
   // Entró a las 8:00 y lee al cierre, más de 8 h después: su sesión ya venció (quinta corrida del
   // día 1: el bot se cayó y no bajó el CSV ni leyó el Tablero). Vuelve a entrar antes de leer.
   try {
-    await asegurarSesion(pagina, ctx.entorno, 'Dueño Don Poncho');
+    await asegurarSesion(pagina, ctx.entorno, 'Demo');
   } catch (error: unknown) {
     await registrarFallo(ctx, lugar, pagina, 'Volver a entrar', 'La sesión del dueño sigue', error);
   }

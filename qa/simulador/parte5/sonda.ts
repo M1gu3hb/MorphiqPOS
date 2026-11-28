@@ -13,12 +13,7 @@ const arg = (n: string): string => {
 };
 const navegador = await abrirNavegador();
 try {
-  const { pagina } = await sesionDe(
-    navegador,
-    entorno,
-    arg('quien') || 'Dueño Don Poncho',
-    'tableta-1024',
-  );
+  const { pagina } = await sesionDe(navegador, entorno, arg('quien') || 'Demo', 'tableta-1024');
   ponerElDedo(pagina);
   await pagina.goto(`${entorno.appUrl}${arg('ruta')}`, { waitUntil: 'domcontentloaded' });
   await pagina.waitForTimeout(Number(arg('espera') || '8000'));
