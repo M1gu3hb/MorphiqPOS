@@ -460,6 +460,32 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
   verdes y las mismas 7 rojas con dueño (de 8,975); **integración 1,429 de 1,429** (230 archivos); las
   nueve puertas sueltas en verde.
 
+- **28-11 08:14 · Entregó la segunda vuelta del lote 8 (`par2/lote-8-guiones`, `0484d5cf`, commits
+  `PAR-2.L8.11` a `.15`).** Uso a las 08:10: 5 h en 61 %, 7 d en 63 %, 7 d Fable en 77 %.
+  - Dice que cerró H-038 y H-040: UNA sola lista positiva (`packages/data/src/verificacion/
+base-permitida.ts`) para `lectura-segura.mjs`, `consultarEn`, el ejecutor de migraciones, el
+    candado del simulador, `demo-local` y `generar-tipos`; `sslmode` negado hacia el maestro; el
+    mensaje sin eco de la cadena; `quitar_bloqueo_de_operacion` con `exigirPlataforma`; pruebas para los
+    mutantes vivos. Trajo `paridad-2` y recontó la fuga: 100 excepciones, suma 150 (el contrato baja
+    de 106/154). `vitest run scripts qa/simulador packages/data` 924 de 924; integración de los guiones
+    44 de 44 y de mantenimiento 33 de 33; una base nueva migrada con el ejecutor ya guardado
+    («Base: 127.0.0.1:55433/…», 130 aplicadas); `typecheck` 0.
+  - **Leído por la dirección en TRABAJO** (`base-permitida.ts` sin comentarios, `bin/migrar.mjs` entero y
+    el candado): la guarda del ejecutor decide con las MISMAS condiciones con las que luego elige el
+    modo (`--emitir`, proyecto vinculado, `DATABASE_URL`), el proyecto vinculado tiene que ser el del
+    maestro y el cliente usa la misma `DATABASE_URL` que la guarda aprobó. Correcto. Como la
+    `DATABASE_URL` de la app es el pooler 6543, migrar con el `.env` de la app se niega solo: la Fase 4
+    migra por el proyecto vinculado o por la conexión directa.
+  - **Lanzado su segundo escéptico** (tarea `l8c-esceptico`; informe `rev-l8c-esceptico.md`): los tres
+    modos del ejecutor, el inventario de conexiones, la batería de cadenas contra el módulo nuevo y los
+    mutantes. Si no trae críticos ni altos, el lote 8 se une a `paridad-2`.
+  - **H-042 (medio):** `pnpm verify:acople` no queda en verde en ningún árbol: además de lo que pide
+    entorno (base de verificación, URL de despliegue, `gh`), tiene 2 pendientes de VOCABULARIO que vienen
+    de `paridad-2`: 6 pantallas con la palabra de otro giro y 17 con una palabra escrita a mano. Va al
+    lote 6b; tiene que estar en verde para el `pnpm verify` final.
+  - Pendientes que deja: B-9 (un túnel a `127.0.0.1` cuenta como local; la defensa es la lista de IDs)
+    y B-10 (un real renombrado queda bloqueado: falla cerrado). Se aceptan y se anotan.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
