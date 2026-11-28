@@ -1,5 +1,5 @@
 {
-  "commit": "17e30cc5",
+  "commit": "7fdb1fc0",
   "puestos": [
     { "puesto": "dueno", "nombre": "Dueño" },
     { "puesto": "administrador", "nombre": "Administrador" },
@@ -138,7 +138,7 @@
           "titulo": "Pendientes del día"
         }
       ],
-      "lineas": 16947,
+      "lineas": 16997,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente"],
       "cobertura": null
@@ -153,7 +153,7 @@
         "apps/web/src/abarrotes/AltaRapida.tsx"
       ],
       "ventanas": [],
-      "lineas": 720,
+      "lineas": 721,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -183,7 +183,7 @@
         "apps/web/src/venta/use-umbral-de-retiro.ts"
       ],
       "ventanas": [],
-      "lineas": 2189,
+      "lineas": 2206,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -224,7 +224,7 @@
           "titulo": null
         }
       ],
-      "lineas": 4623,
+      "lineas": 4778,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -244,7 +244,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 1654,
+      "lineas": 1736,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -292,7 +292,7 @@
         "apps/web/src/venta/tarjetas-del-cajon.ts"
       ],
       "ventanas": [],
-      "lineas": 6207,
+      "lineas": 6289,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -305,6 +305,7 @@
       "archivos": [
         "apps/web/app/(modelos)/abarrotes/entradas/page.tsx",
         "apps/web/src/abarrotes/Entradas.tsx",
+        "apps/web/src/abarrotes/aviso-de-costo.ts",
         "apps/web/src/abarrotes/conteo/MotivoDeLaDiferencia.tsx",
         "apps/web/src/abarrotes/entradas/AgregarDelCatalogo.tsx",
         "apps/web/src/abarrotes/entradas/CanjeDeLaNota.tsx",
@@ -312,7 +313,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 1803,
+      "lineas": 1966,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -345,7 +346,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 1258,
+      "lineas": 1340,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -368,7 +369,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 2438,
+      "lineas": 2520,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -386,7 +387,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 1088,
+      "lineas": 1170,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -403,7 +404,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 1285,
+      "lineas": 1367,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -415,10 +416,11 @@
       "principal": "apps/web/src/cafeteria/AccesoPorPin.tsx",
       "archivos": [
         "apps/web/app/(modelos)/cafeteria/acceso-por-pin/page.tsx",
-        "apps/web/src/cafeteria/AccesoPorPin.tsx"
+        "apps/web/src/cafeteria/AccesoPorPin.tsx",
+        "apps/web/src/compatibilidad/velo-de-color.ts"
       ],
       "ventanas": [],
-      "lineas": 630,
+      "lineas": 680,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -491,7 +493,7 @@
           "titulo": null
         }
       ],
-      "lineas": 6445,
+      "lineas": 6528,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -508,7 +510,7 @@
         "apps/web/src/cafeteria/programa-de-sellos.ts"
       ],
       "ventanas": [],
-      "lineas": 1080,
+      "lineas": 1081,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -546,7 +548,7 @@
           "titulo": "Cargando el menú"
         }
       ],
-      "lineas": 3008,
+      "lineas": 3150,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -565,7 +567,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 1275,
+      "lineas": 1357,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -588,7 +590,7 @@
           "titulo": "Conteo de leche"
         }
       ],
-      "lineas": 1523,
+      "lineas": 1524,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -623,7 +625,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 1138,
+      "lineas": 1220,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -642,7 +644,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 1271,
+      "lineas": 1353,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -666,7 +668,7 @@
         "apps/web/src/cliente/unidades-del-puente.ts"
       ],
       "ventanas": [],
-      "lineas": 2092,
+      "lineas": 2179,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -730,7 +732,7 @@
         "apps/web/src/venta/pagos-por-separado.ts"
       ],
       "ventanas": [],
-      "lineas": 6517,
+      "lineas": 6599,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1007,7 +1009,7 @@
           "titulo": null
         }
       ],
-      "lineas": 23895,
+      "lineas": 23954,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero"],
       "cobertura": null
@@ -1191,7 +1193,7 @@
           "titulo": null
         }
       ],
-      "lineas": 4782,
+      "lineas": 4768,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "almacen"],
       "cobertura": null
@@ -1215,6 +1217,7 @@
         "apps/web/heredado/components/configuracion/FilaDeUsuario.jsx",
         "apps/web/heredado/components/configuracion/IdentidadNegocio.jsx",
         "apps/web/heredado/components/configuracion/MapaDeMesasDeConfiguracion.jsx",
+        "apps/web/heredado/components/configuracion/ModoPresentacion.jsx",
         "apps/web/heredado/components/configuracion/ProveedoresSection.jsx",
         "apps/web/heredado/components/configuracion/ReiniciarSistemaSection.jsx",
         "apps/web/heredado/components/configuracion/UnidadesMedidaSection.jsx",
@@ -1277,8 +1280,10 @@
         "apps/web/src/configuracion/FoliosDelNegocio.tsx",
         "apps/web/src/configuracion/IvaDelNegocio.tsx",
         "apps/web/src/configuracion/ModoEsperaDelAparato.tsx",
+        "apps/web/src/configuracion/ModoPresentacionAlCliente.tsx",
         "apps/web/src/configuracion/NombresDeLasCajas.tsx",
         "apps/web/src/configuracion/PapelATuGusto.tsx",
+        "apps/web/src/configuracion/PresentacionDelDueno.tsx",
         "apps/web/src/configuracion/PruebaDeLaVozDeComandas.tsx",
         "apps/web/src/configuracion/QuienEligeLaPropina.tsx",
         "apps/web/src/configuracion/SelectorDeApariencia.tsx",
@@ -1475,7 +1480,7 @@
           "titulo": null
         }
       ],
-      "lineas": 25554,
+      "lineas": 26412,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente"],
       "cobertura": null
@@ -1533,7 +1538,7 @@
         "apps/web/src/estetica-salon/quien-da-el-servicio.ts"
       ],
       "ventanas": [],
-      "lineas": 1420,
+      "lineas": 1421,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1594,7 +1599,7 @@
         "apps/web/src/venta/use-umbral-de-retiro.ts"
       ],
       "ventanas": [],
-      "lineas": 7358,
+      "lineas": 7374,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -1613,7 +1618,7 @@
         "apps/web/src/estetica-salon/quien-da-el-servicio.ts"
       ],
       "ventanas": [],
-      "lineas": 1281,
+      "lineas": 1363,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1639,7 +1644,7 @@
         "apps/web/src/servidor/costo-de-la-cita.ts"
       ],
       "ventanas": [],
-      "lineas": 1996,
+      "lineas": 2083,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1656,7 +1661,7 @@
         "apps/web/src/estetica-salon/GaleriaDeLaClienta.tsx"
       ],
       "ventanas": [],
-      "lineas": 1126,
+      "lineas": 1127,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1680,7 +1685,7 @@
         "apps/web/src/estetica-salon/lista-por-cobrar.ts"
       ],
       "ventanas": [],
-      "lineas": 2415,
+      "lineas": 2497,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -1712,7 +1717,7 @@
         "apps/web/src/estetica-salon/HistorialDeLaClienta.tsx"
       ],
       "ventanas": [],
-      "lineas": 1095,
+      "lineas": 1177,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1724,13 +1729,14 @@
       "principal": "apps/web/src/estetica-salon/Liquidacion.tsx",
       "archivos": [
         "apps/web/app/(modelos)/estetica-salon/liquidacion/page.tsx",
+        "apps/web/src/cliente/dia-del-negocio.ts",
         "apps/web/src/estetica-salon/Liquidacion.tsx",
         "apps/web/src/estetica-salon/ReglaDeComision.tsx",
         "apps/web/src/estetica-salon/liquidacion-en-dos-pasos.ts",
         "apps/web/src/estetica-salon/regla-de-comision.ts"
       ],
       "ventanas": [],
-      "lineas": 1426,
+      "lineas": 1497,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1748,7 +1754,7 @@
         "apps/web/src/estetica-salon/mi-dia.ts"
       ],
       "ventanas": [],
-      "lineas": 1180,
+      "lineas": 1262,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1769,7 +1775,7 @@
         "apps/web/src/estetica-salon/productos-del-salon.ts"
       ],
       "ventanas": [],
-      "lineas": 1636,
+      "lineas": 1718,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -1804,7 +1810,7 @@
         "apps/web/src/ferreteria/cobro-de-nota.ts"
       ],
       "ventanas": [],
-      "lineas": 1980,
+      "lineas": 2063,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -1838,7 +1844,7 @@
         "apps/web/src/ferreteria/corte-por-tipo.ts"
       ],
       "ventanas": [],
-      "lineas": 1234,
+      "lineas": 1317,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1886,7 +1892,7 @@
         "apps/web/src/venta/tarjetas-del-cajon.ts"
       ],
       "ventanas": [],
-      "lineas": 6205,
+      "lineas": 6287,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -1905,7 +1911,7 @@
         "apps/web/src/ferreteria/nota-del-mostrador.ts"
       ],
       "ventanas": [],
-      "lineas": 1339,
+      "lineas": 1422,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1940,7 +1946,7 @@
           "titulo": "Cliente de crédito nuevo"
         }
       ],
-      "lineas": 2630,
+      "lineas": 2713,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -1979,7 +1985,7 @@
         "apps/web/src/ferreteria/Existencias.tsx"
       ],
       "ventanas": [],
-      "lineas": 1463,
+      "lineas": 1545,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -1996,7 +2002,7 @@
         "apps/web/src/ferreteria/Facturacion.tsx"
       ],
       "ventanas": [],
-      "lineas": 1023,
+      "lineas": 1105,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -2014,7 +2020,7 @@
         "apps/web/src/ferreteria/nota-del-mostrador.ts"
       ],
       "ventanas": [],
-      "lineas": 1326,
+      "lineas": 1408,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -2044,7 +2050,7 @@
         "apps/web/src/venta/use-umbral-de-retiro.ts"
       ],
       "ventanas": [],
-      "lineas": 2191,
+      "lineas": 2208,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero", "mesero", "cocina", "almacen"],
       "cobertura": null
@@ -2097,7 +2103,7 @@
           "titulo": "Descuento"
         }
       ],
-      "lineas": 2938,
+      "lineas": 3081,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -2117,7 +2123,7 @@
         "apps/web/src/ferreteria/surtido-de-lista.ts"
       ],
       "ventanas": [],
-      "lineas": 1913,
+      "lineas": 1995,
       "conSesion": true,
       "puestos": [],
       "cobertura": null
@@ -2201,7 +2207,7 @@
           "titulo": null
         }
       ],
-      "lineas": 5422,
+      "lineas": 5408,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "almacen"],
       "cobertura": null
@@ -2513,7 +2519,7 @@
           "titulo": null
         }
       ],
-      "lineas": 19349,
+      "lineas": 19490,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "mesero"],
       "cobertura": null
@@ -2888,7 +2894,7 @@
           "titulo": "Agotados del día"
         }
       ],
-      "lineas": 7587,
+      "lineas": 7573,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "almacen"],
       "cobertura": null
@@ -3032,7 +3038,7 @@
           "titulo": null
         }
       ],
-      "lineas": 5385,
+      "lineas": 5371,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "almacen"],
       "cobertura": null
@@ -3172,7 +3178,7 @@
           "titulo": null
         }
       ],
-      "lineas": 13972,
+      "lineas": 13992,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente"],
       "cobertura": null
@@ -3223,7 +3229,7 @@
         "apps/web/src/venta/use-umbral-de-retiro.ts"
       ],
       "ventanas": [],
-      "lineas": 3145,
+      "lineas": 3243,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente"],
       "cobertura": null
@@ -3281,7 +3287,7 @@
           "titulo": null
         }
       ],
-      "lineas": 6351,
+      "lineas": 6433,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "cajero"],
       "cobertura": null
@@ -3330,7 +3336,7 @@
           "titulo": null
         }
       ],
-      "lineas": 3636,
+      "lineas": 3777,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente"],
       "cobertura": null
@@ -3368,7 +3374,7 @@
         "apps/web/src/restaurante/ajuste-de-inventario.ts"
       ],
       "ventanas": [],
-      "lineas": 1650,
+      "lineas": 1732,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente"],
       "cobertura": null
@@ -3503,7 +3509,7 @@
           "titulo": null
         }
       ],
-      "lineas": 5526,
+      "lineas": 5624,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "mesero"],
       "cobertura": null
@@ -3604,7 +3610,7 @@
         "apps/web/src/venta/se-menciona-el-iva.ts"
       ],
       "ventanas": [],
-      "lineas": 1665,
+      "lineas": 1747,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente", "mesero"],
       "cobertura": null
@@ -3622,7 +3628,7 @@
         "apps/web/src/restaurante/receta-pendiente.ts"
       ],
       "ventanas": [],
-      "lineas": 983,
+      "lineas": 1065,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente"],
       "cobertura": null
@@ -3640,7 +3646,7 @@
         "apps/web/src/restaurante/receta-pendiente.ts"
       ],
       "ventanas": [],
-      "lineas": 1309,
+      "lineas": 1391,
       "conSesion": true,
       "puestos": ["dueno", "administrador", "gerente"],
       "cobertura": null
@@ -4036,7 +4042,7 @@
         "lectores": [
           "apps/web/src/abarrotes/BasculaDeEtiquetas.tsx:119",
           "apps/web/src/abarrotes/BasculaDeEtiquetas.tsx:143",
-          "apps/web/src/abarrotes/Cobrar.tsx:243"
+          "apps/web/src/abarrotes/Cobrar.tsx:246"
         ],
         "pruebasQueLaNombran": ["packages/app/src/puente/configuracion-limites.test.ts"],
         "efecto": {
@@ -4192,7 +4198,7 @@
         ],
         "efecto": {
           "efecto": "El color de acento de todo el sistema interno, con sesión (el acceso lleva el de la casa).",
-          "valores": ["#ac8a5f", "otro"],
+          "valores": ["#a38660", "otro"],
           "pruebas": [
             "pruebas/e2e/qa-final/ajustes.identidad.spec.ts",
             "apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"
@@ -4236,7 +4242,7 @@
         ],
         "efecto": {
           "efecto": "El color primario de todo el sistema interno, con sesión (el acceso lleva el de la casa).",
-          "valores": ["#83653f", "otro"],
+          "valores": ["#7a5c3e", "otro"],
           "pruebas": [
             "pruebas/e2e/qa-final/ajustes.identidad.spec.ts",
             "apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"
@@ -4511,6 +4517,46 @@
         }
       },
       {
+        "clave": "descuento_siempre_pide_pin",
+        "ambito": "negocio",
+        "seccion": "Ventas y cobro",
+        "tarjeta": "Todo descuento pide el PIN de un supervisor",
+        "visiblePara": "mando",
+        "con": "configuracion.descuento_siempre_pide_pin",
+        "editable": true,
+        "publica": false,
+        "soloPorComando": true,
+        "conValorPorOmision": false,
+        "escritores": [],
+        "lectores": [
+          "apps/web/src/registros/describir-accion.ts:256",
+          "packages/app/src/venta/politica-de-descuento.ts:32",
+          "packages/app/src/venta/politica-de-descuento.ts:136",
+          "packages/domain/src/auditoria/grupos.ts:32",
+          "packages/app/src/venta/index.ts:40",
+          "packages/app/src/venta/politica-de-descuento.ts:88",
+          "packages/app/src/venta/politica-de-descuento.ts:150"
+        ],
+        "pruebasQueLaNombran": [
+          "apps/web/src/configuracion/descuento-pide-pin.contrato.test.ts",
+          "packages/app/src/venta/descuento-de-mostrador.integracion.test.ts",
+          "packages/app/src/venta/descuento-sobre-el-tope.integracion.test.ts",
+          "packages/app/src/venta/descuento-sobre-el-tope.test.ts",
+          "packages/app/src/venta/politica-de-descuento.test.ts"
+        ],
+        "efecto": {
+          "efecto": "Si todo descuento pide la firma (PIN) de un supervisor, aun el que está por debajo del tope del puesto. Apagado, sólo la pide el que pasa del tope. El valor por omisión sale del giro (restaurante: encendido; mostrador y salón: apagado). Sólo el dueño lo cambia, y el servidor lo exige otra vez al descontar.",
+          "valores": [true, false],
+          "pruebas": [
+            "packages/app/src/venta/descuento-sobre-el-tope.test.ts",
+            "packages/app/src/venta/descuento-sobre-el-tope.integracion.test.ts",
+            "apps/web/src/configuracion/descuento-pide-pin.contrato.test.ts"
+          ],
+          "estado": "comprobado",
+          "nota": "Las dos ramas del servidor (con la bandera encendida y apagada, por giro) y la sección de Configuración que la fija, con sus mutantes (H-006)."
+        }
+      },
+      {
         "clave": "descuentos_permitidos",
         "ambito": "negocio",
         "seccion": "Ventas y cobro",
@@ -4527,7 +4573,7 @@
           "apps/web/src/venta/use-descuentos-permitidos.ts:19",
           "apps/web/src/venta/use-descuentos-permitidos.ts:21",
           "apps/web/src/venta/use-descuentos-permitidos.ts:25",
-          "packages/app/src/venta/descuento-de-mostrador.ts:162",
+          "packages/app/src/venta/descuento-de-mostrador.ts:163",
           "packages/app/src/venta/descuentos-permitidos.ts:23",
           "packages/app/src/venta/descuentos-permitidos.ts:28",
           "packages/app/src/venta/descuentos-permitidos.ts:77",
@@ -4573,8 +4619,8 @@
           "apps/web/heredado/pages/Dashboard.jsx:228",
           "apps/web/src/corte/HojaDelCorte.tsx:197",
           "apps/web/src/corte/hoja.ts:64",
-          "apps/web/src/estetica-salon/Agendar.tsx:503",
           "apps/web/src/estetica-salon/Agendar.tsx:504",
+          "apps/web/src/estetica-salon/Agendar.tsx:505",
           "apps/web/src/impresion/pantallas/LabAparato.tsx:114",
           "apps/web/src/impresion/pantallas/LabPerfil.tsx:28",
           "apps/web/src/impresion/pantallas/LabPerfil.tsx:30",
@@ -4878,38 +4924,38 @@
           "apps/web/src/abarrotes/Existencias.tsx:654",
           "apps/web/src/abarrotes/Existencias.tsx:668",
           "apps/web/src/abarrotes/Existencias.tsx:702",
-          "apps/web/src/abarrotes/cobro/BloqueDeCobro.tsx:24",
           "apps/web/src/abarrotes/cobro/BloqueDeCobro.tsx:25",
           "apps/web/src/abarrotes/cobro/BloqueDeCobro.tsx:26",
-          "apps/web/src/abarrotes/cobro/BloqueDeCobro.tsx:56",
-          "apps/web/src/abarrotes/cobro/BloqueDeCobro.tsx:119",
+          "apps/web/src/abarrotes/cobro/BloqueDeCobro.tsx:27",
+          "apps/web/src/abarrotes/cobro/BloqueDeCobro.tsx:57",
+          "apps/web/src/abarrotes/cobro/BloqueDeCobro.tsx:120",
           "apps/web/src/abarrotes/cobro/TeclasRapidas.tsx:31",
           "apps/web/src/abarrotes/cobro/TeclasRapidas.tsx:32",
           "apps/web/src/abarrotes/cobro/TeclasRapidas.tsx:50",
           "apps/web/src/abarrotes/cobro/TeclasRapidas.tsx:57",
           "apps/web/src/abarrotes/cobro/TeclasRapidas.tsx:64",
           "apps/web/src/abarrotes/cobro/TeclasRapidas.tsx:69",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:241",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:306",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:243",
           "apps/web/src/cafeteria/AccesoPorPin.tsx:308",
           "apps/web/src/cafeteria/AccesoPorPin.tsx:310",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:311",
           "apps/web/src/cafeteria/AccesoPorPin.tsx:312",
           "apps/web/src/cafeteria/AccesoPorPin.tsx:313",
           "apps/web/src/cafeteria/AccesoPorPin.tsx:314",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:315",
           "apps/web/src/cafeteria/AccesoPorPin.tsx:316",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:319",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:320",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:479",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:481",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:482",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:485",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:494",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:495",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:496",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:497",
-          "apps/web/src/cafeteria/AccesoPorPin.tsx:498",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:318",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:321",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:322",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:484",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:486",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:487",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:490",
           "apps/web/src/cafeteria/AccesoPorPin.tsx:499",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:500",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:501",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:502",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:503",
+          "apps/web/src/cafeteria/AccesoPorPin.tsx:504",
           "apps/web/src/cliente/lector-teclado.ts:95",
           "apps/web/src/cliente/lector-teclado.ts:96",
           "apps/web/src/cliente/lector-teclado.ts:111",
@@ -5013,7 +5059,7 @@
         "soloPorComando": true,
         "conValorPorOmision": false,
         "escritores": [
-          "apps/web/heredado/pages/Configuracion.jsx:181",
+          "apps/web/heredado/pages/Configuracion.jsx:187",
           "apps/web/src/configuracion/FoliosDelNegocio.tsx:48",
           "apps/web/src/configuracion/FoliosDelNegocio.tsx:70",
           "apps/web/src/configuracion/FoliosDelNegocio.tsx:99",
@@ -5038,10 +5084,10 @@
           "apps/web/src/registros/describir-accion.ts:178",
           "apps/web/src/registros/describir-accion.ts:212",
           "apps/web/src/registros/describir-accion.ts:213",
-          "apps/web/src/registros/describir-accion.ts:272",
-          "apps/web/src/registros/describir-accion.ts:275",
-          "apps/web/src/registros/describir-accion.ts:285",
-          "apps/web/src/registros/describir-accion.ts:291",
+          "apps/web/src/registros/describir-accion.ts:276",
+          "apps/web/src/registros/describir-accion.ts:279",
+          "apps/web/src/registros/describir-accion.ts:289",
+          "apps/web/src/registros/describir-accion.ts:295",
           "apps/web/src/restaurante/Registros.tsx:323",
           "apps/web/src/restaurante/Registros.tsx:342",
           "apps/web/src/restaurante/Registros.tsx:380",
@@ -5198,7 +5244,7 @@
           "packages/app/src/configuracion/index.ts:47"
         ],
         "lectores": [
-          "apps/web/src/abarrotes/AltaRapida.tsx:394",
+          "apps/web/src/abarrotes/AltaRapida.tsx:395",
           "apps/web/src/abarrotes/CatalogoDeProductos.tsx:198",
           "apps/web/src/abarrotes/Producto.tsx:741",
           "apps/web/src/abarrotes/Producto.tsx:744",
@@ -5246,6 +5292,7 @@
           "packages/app/src/configuracion/impuesto-del-negocio.test.ts",
           "packages/app/src/configuracion/impuesto.integracion.test.ts",
           "packages/app/src/demostracion/dueno-general.test.ts",
+          "packages/app/src/demostracion/propina-del-reseteo.integracion.test.ts",
           "packages/app/src/presentacion/historial-plan.test.ts",
           "packages/app/src/qa-final/cambios-a-media-operacion.integracion.test.ts",
           "packages/app/src/qa-final/pares.integracion.test.ts",
@@ -5587,8 +5634,8 @@
           "apps/web/heredado/components/configuracion/IdentidadNegocio.jsx:71",
           "apps/web/heredado/components/configuracion/IdentidadNegocio.jsx:102",
           "apps/web/heredado/components/configuracion/UnidadesMedidaSection.jsx:70",
-          "apps/web/heredado/pages/Configuracion.jsx:140",
-          "apps/web/heredado/pages/Configuracion.jsx:333",
+          "apps/web/heredado/pages/Configuracion.jsx:145",
+          "apps/web/heredado/pages/Configuracion.jsx:342",
           "apps/web/src/configuracion/ajustes-de-tarjetas.ts:61"
         ],
         "lectores": [
@@ -5632,7 +5679,7 @@
         ],
         "efecto": {
           "efecto": "El nombre del negocio en la barra, el ticket, el corte, el portal y los PDF (el acceso lo toma de la lista de personas).",
-          "valores": ["Don Poncho", "otro"],
+          "valores": ["Negocio de prueba", "otro"],
           "pruebas": ["pruebas/impresion/ajustes-del-papel.spec.ts"],
           "estado": "comprobado",
           "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
@@ -5673,7 +5720,7 @@
         ],
         "efecto": {
           "efecto": "El nombre del sistema al pie de los PDF (el acceso, sin sesión, lleva el de la casa).",
-          "valores": ["POS Don Poncho", "otro"],
+          "valores": ["Morphiq POS", "otro"],
           "pruebas": [
             "pruebas/impresion/ajustes-del-papel.spec.ts",
             "packages/app/src/caja/corte/negocio.test.ts"
@@ -5809,9 +5856,9 @@
         "soloPorComando": true,
         "conValorPorOmision": true,
         "escritores": [
-          "apps/web/heredado/pages/Configuracion.jsx:89",
-          "apps/web/heredado/pages/Configuracion.jsx:90",
-          "apps/web/heredado/pages/Configuracion.jsx:112"
+          "apps/web/heredado/pages/Configuracion.jsx:94",
+          "apps/web/heredado/pages/Configuracion.jsx:95",
+          "apps/web/heredado/pages/Configuracion.jsx:117"
         ],
         "lectores": [
           "apps/web/heredado/components/common/AppLayout.jsx:63",
@@ -5980,7 +6027,7 @@
         ],
         "efecto": {
           "efecto": "La marca de plataforma en la barra y el corte.",
-          "valores": ["POS Don Poncho"],
+          "valores": ["Morphiq POS"],
           "pruebas": [
             "pruebas/impresion/ajustes-del-papel.spec.ts",
             "packages/app/src/caja/corte/negocio.test.ts"
@@ -6792,6 +6839,7 @@
         ],
         "pruebasQueLaNombran": [
           "apps/web/src/venta/propina-en-la-caja.test.ts",
+          "packages/app/src/demostracion/propina-del-reseteo.integracion.test.ts",
           "packages/app/src/propinas/una-sola-verdad.test.ts",
           "packages/app/src/qa-final/pares.integracion.test.ts"
         ],
@@ -7117,26 +7165,26 @@
           "apps/web/src/abarrotes/Servicios.tsx:712",
           "apps/web/src/abarrotes/Servicios.tsx:714",
           "apps/web/src/abarrotes/Servicios.tsx:719",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:35",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:46",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:87",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:105",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:138",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:149",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:154",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:175",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:236",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:238",
-          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:311",
-          "apps/web/src/cafeteria/ClientesYSellos.tsx:94",
-          "apps/web/src/cafeteria/ClientesYSellos.tsx:225",
-          "apps/web/src/cafeteria/ClientesYSellos.tsx:452",
-          "apps/web/src/cafeteria/ClientesYSellos.tsx:517",
-          "apps/web/src/cafeteria/ClientesYSellos.tsx:533",
-          "apps/web/src/cafeteria/ClientesYSellos.tsx:675",
-          "apps/web/src/cafeteria/ClientesYSellos.tsx:809",
-          "apps/web/src/cafeteria/ClientesYSellos.tsx:811",
-          "apps/web/src/cafeteria/ClientesYSellos.tsx:817",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:36",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:47",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:88",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:106",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:139",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:150",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:155",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:176",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:237",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:239",
+          "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:312",
+          "apps/web/src/cafeteria/ClientesYSellos.tsx:95",
+          "apps/web/src/cafeteria/ClientesYSellos.tsx:226",
+          "apps/web/src/cafeteria/ClientesYSellos.tsx:453",
+          "apps/web/src/cafeteria/ClientesYSellos.tsx:518",
+          "apps/web/src/cafeteria/ClientesYSellos.tsx:534",
+          "apps/web/src/cafeteria/ClientesYSellos.tsx:676",
+          "apps/web/src/cafeteria/ClientesYSellos.tsx:810",
+          "apps/web/src/cafeteria/ClientesYSellos.tsx:812",
+          "apps/web/src/cafeteria/ClientesYSellos.tsx:818",
           "apps/web/src/cafeteria/MenuPublicoYPedidoAnticipado.tsx:352",
           "apps/web/src/cafeteria/MenuPublicoYPedidoAnticipado.tsx:461",
           "apps/web/src/cafeteria/MenuPublicoYPedidoAnticipado.tsx:471",
@@ -7148,20 +7196,20 @@
           "apps/web/src/cafeteria/programa-de-sellos.ts:19",
           "apps/web/src/corte/HojaDelCorte.tsx:198",
           "apps/web/src/corte/hoja.ts:65",
-          "apps/web/src/estetica-salon/Agendar.tsx:119",
-          "apps/web/src/estetica-salon/Agendar.tsx:468",
-          "apps/web/src/estetica-salon/Agendar.tsx:556",
-          "apps/web/src/estetica-salon/Agendar.tsx:809",
-          "apps/web/src/estetica-salon/Clientas.tsx:99",
-          "apps/web/src/estetica-salon/Clientas.tsx:126",
-          "apps/web/src/estetica-salon/Clientas.tsx:406",
-          "apps/web/src/estetica-salon/Clientas.tsx:425",
-          "apps/web/src/estetica-salon/Clientas.tsx:435",
-          "apps/web/src/estetica-salon/Clientas.tsx:439",
-          "apps/web/src/estetica-salon/Clientas.tsx:627",
+          "apps/web/src/estetica-salon/Agendar.tsx:120",
+          "apps/web/src/estetica-salon/Agendar.tsx:469",
+          "apps/web/src/estetica-salon/Agendar.tsx:557",
+          "apps/web/src/estetica-salon/Agendar.tsx:810",
+          "apps/web/src/estetica-salon/Clientas.tsx:100",
+          "apps/web/src/estetica-salon/Clientas.tsx:127",
+          "apps/web/src/estetica-salon/Clientas.tsx:407",
+          "apps/web/src/estetica-salon/Clientas.tsx:426",
+          "apps/web/src/estetica-salon/Clientas.tsx:436",
+          "apps/web/src/estetica-salon/Clientas.tsx:440",
           "apps/web/src/estetica-salon/Clientas.tsx:628",
-          "apps/web/src/estetica-salon/Clientas.tsx:763",
-          "apps/web/src/estetica-salon/Clientas.tsx:766",
+          "apps/web/src/estetica-salon/Clientas.tsx:629",
+          "apps/web/src/estetica-salon/Clientas.tsx:764",
+          "apps/web/src/estetica-salon/Clientas.tsx:767",
           "apps/web/src/estetica-salon/HistorialDeLaClienta.tsx:85",
           "apps/web/src/estetica-salon/HistorialDeLaClienta.tsx:147",
           "apps/web/src/estetica-salon/HistorialDeLaClienta.tsx:148",
@@ -7180,13 +7228,13 @@
           "apps/web/src/ferreteria/Cuentas.tsx:544",
           "apps/web/src/ferreteria/Cuentas.tsx:548",
           "apps/web/src/ferreteria/Cuentas.tsx:863",
-          "apps/web/src/ferreteria/ElegirClienteDelMostrador.tsx:113",
+          "apps/web/src/ferreteria/ElegirClienteDelMostrador.tsx:114",
           "apps/web/src/ferreteria/EstadoDeCuenta.tsx:52",
           "apps/web/src/ferreteria/EstadoDeCuenta.tsx:56",
           "apps/web/src/ferreteria/EstadoDeCuenta.tsx:110",
-          "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:36",
-          "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:49",
-          "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:112",
+          "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:37",
+          "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:50",
+          "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:113",
           "apps/web/src/ferreteria/ObrasYQuienRecoge.tsx:31",
           "apps/web/src/ferreteria/ObrasYQuienRecoge.tsx:50",
           "apps/web/src/ferreteria/ObrasYQuienRecoge.tsx:235",
@@ -7558,7 +7606,11 @@
         "escritores": [],
         "lectores": ["apps/web/src/restaurante/use-avisos-de-listo.ts:28"],
         "pruebasQueLaNombran": [],
-        "efecto": null
+        "efecto": {
+          "efecto": "Los avisos de «platillo listo» que el mesero ya quitó, por empleo, en este aparato: un platillo quitado no vuelve a avisar y uno nuevo sí. No es un ajuste.",
+          "pruebas": ["apps/web/src/restaurante/avisos-de-listo.test.ts"],
+          "estado": "memoria del aparato"
+        }
       },
       {
         "clave": "mh_cocina_notified_nuevos",
@@ -7885,7 +7937,11 @@
         "escritores": [],
         "lectores": ["apps/web/src/ferreteria/nota-del-mostrador.ts:139"],
         "pruebasQueLaNombran": [],
-        "efecto": null
+        "efecto": {
+          "efecto": "Las partidas que el mostrador de la ferretería le deja a la cotización mientras se arma; se leen una vez y se borran. No es un ajuste.",
+          "pruebas": ["apps/web/src/ferreteria/nota-del-mostrador.test.ts"],
+          "estado": "memoria del aparato"
+        }
       },
       {
         "clave": "morphiqpos.ferreteria.nota-del-mostrador",
@@ -7901,7 +7957,11 @@
         "escritores": [],
         "lectores": ["apps/web/src/ferreteria/nota-del-mostrador.ts:28"],
         "pruebasQueLaNombran": [],
-        "efecto": null
+        "efecto": {
+          "efecto": "La nota a medio capturar en el mostrador de la ferretería, para no perderla al recargar. No es un ajuste.",
+          "pruebas": ["apps/web/src/ferreteria/nota-del-mostrador.test.ts"],
+          "estado": "memoria del aparato"
+        }
       },
       {
         "clave": "morphiqpos.ferreteria.notas-en-espera",
@@ -7917,7 +7977,11 @@
         "escritores": [],
         "lectores": ["apps/web/src/ferreteria/notas-en-espera.ts:25"],
         "pruebasQueLaNombran": [],
-        "efecto": null
+        "efecto": {
+          "efecto": "Las notas que el mostrador de la ferretería apartó para atender a otro cliente, en este aparato. No es un ajuste.",
+          "pruebas": ["apps/web/src/ferreteria/notas-en-espera.test.ts"],
+          "estado": "memoria del aparato"
+        }
       },
       {
         "clave": "morphiqpos.ferreteria.por-agregar",
@@ -7933,7 +7997,11 @@
         "escritores": [],
         "lectores": ["apps/web/src/ferreteria/nota-del-mostrador.ts:29"],
         "pruebasQueLaNombran": [],
-        "efecto": null
+        "efecto": {
+          "efecto": "La partida que otra pantalla le pasa al mostrador de la ferretería para que la agregue a la nota; se lee una vez y se borra. No es un ajuste.",
+          "pruebas": ["apps/web/src/ferreteria/nota-del-mostrador.test.ts"],
+          "estado": "memoria del aparato"
+        }
       },
       {
         "clave": "morphiqpos.modo-espera",
@@ -8079,7 +8147,12 @@
         "titulo": "El orden del menú",
         "con": "catalogo.ordenar_categorias · catalogo.ordenar_productos · catalogo.mostrar_en_menu",
         "visiblePara": "portal",
-        "efecto": null
+        "efecto": {
+          "efecto": "El orden de las secciones y de los platillos del menú digital, y qué platillos se ven ahí. Guarda con comandos del catálogo (con auditoría); sólo el dueño.",
+          "pruebas": ["pruebas/e2e/orden-y-color-del-menu.spec.ts"],
+          "estado": "por comprobar",
+          "nota": "La prueba de navegador existe (con el dedo, tres aparatos) pero no se corrió en el lote 10: sin navegador en la corrida. Los comandos que usa tienen sus pruebas de servidor."
+        }
       },
       {
         "id": "categorias",
@@ -8258,6 +8331,21 @@
         }
       },
       {
+        "id": "modo-presentacion",
+        "seccion": "Presentación",
+        "titulo": "Presentación de Morphiq",
+        "con": "/api/presentacion (el negocio que se presenta; no guarda en `configuracion.valores`)",
+        "visiblePara": "administrador",
+        "efecto": {
+          "efecto": "Enciende y apaga el modo presentación del negocio (el espejo con el que el dueño general enseña el sistema sin tocar lo real) y fija su contraseña. Sólo el administrador; el servidor pide el PIN del dueño general en cada petición.",
+          "pruebas": [
+            "apps/web/src/configuracion/presentacion-en-la-configuracion.contrato.test.ts"
+          ],
+          "estado": "comprobado",
+          "nota": "Contrato sobre la sección (quién la ve y con qué comandos guarda), con mutantes del lote 5."
+        }
+      },
+      {
         "id": "reiniciar-sistema",
         "seccion": "Mantenimiento",
         "titulo": "Reiniciar sistema para cliente",
@@ -8271,7 +8359,7 @@
         }
       }
     ],
-    "tarjetas": 52
+    "tarjetas": 54
   },
   "flujos": [
     {
@@ -9176,7 +9264,7 @@
       "ruta": "/api/agenda/cita",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
-      "llamadas": ["apps/web/src/estetica-salon/Agendar.tsx:560"],
+      "llamadas": ["apps/web/src/estetica-salon/Agendar.tsx:561"],
       "pantallas": ["/estetica-salon/agendar"]
     },
     {
@@ -9226,7 +9314,7 @@
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "llamadas": [
         "apps/web/src/estetica-salon/AgendaDelDia.tsx:1194",
-        "apps/web/src/estetica-salon/Agendar.tsx:483"
+        "apps/web/src/estetica-salon/Agendar.tsx:484"
       ],
       "pantallas": ["/", "/estetica-salon/agenda-del-dia", "/estetica-salon/agendar"]
     },
@@ -9259,7 +9347,7 @@
       "ruta": "/api/clientes/por-volver",
       "escribe": false,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/estetica-salon/Clientas.tsx:90"],
+      "llamadas": ["apps/web/src/estetica-salon/Clientas.tsx:91"],
       "pantallas": ["/estetica-salon/clientas"]
     },
     {
@@ -9300,7 +9388,7 @@
       "escribe": false,
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "llamadas": [
-        "apps/web/src/estetica-salon/Agendar.tsx:432",
+        "apps/web/src/estetica-salon/Agendar.tsx:433",
         "apps/web/src/estetica-salon/LaCabinaContraLaAgenda.tsx:23"
       ],
       "pantallas": ["/estetica-salon/agendar", "/estetica-salon/productos"]
@@ -9326,7 +9414,7 @@
       "ruta": "/api/turno/presencia/abrir",
       "escribe": true,
       "puestos": ["administrador", "cajero", "cocina", "dueno", "gerente", "mesero"],
-      "llamadas": ["apps/web/src/cafeteria/AccesoPorPin.tsx:157"],
+      "llamadas": ["apps/web/src/cafeteria/AccesoPorPin.tsx:159"],
       "pantallas": ["/cafeteria/acceso-por-pin"]
     },
     {
@@ -9350,7 +9438,7 @@
       "ruta": "/api/cafeteria/contar-leche",
       "escribe": false,
       "puestos": ["administrador", "almacen", "cajero", "cocina", "dueno", "gerente", "mesero"],
-      "llamadas": ["apps/web/src/cafeteria/Inventario.tsx:119"],
+      "llamadas": ["apps/web/src/cafeteria/Inventario.tsx:120"],
       "pantallas": ["/cafeteria/inventario"]
     },
     {
@@ -9384,7 +9472,7 @@
       "puestos": ["administrador", "cajero", "cocina", "dueno", "gerente"],
       "llamadas": [
         "apps/web/src/cafeteria/Barra.tsx:69",
-        "apps/web/src/cafeteria/CierreDeTurno.tsx:109"
+        "apps/web/src/cafeteria/CierreDeTurno.tsx:110"
       ],
       "pantallas": ["/cafeteria/barra", "/cafeteria/cierre-de-turno-y-arqueo"]
     },
@@ -9403,7 +9491,7 @@
       "puestos": ["administrador", "cajero", "cocina", "dueno", "gerente"],
       "llamadas": [
         "apps/web/src/cafeteria/Barra.tsx:70",
-        "apps/web/src/cafeteria/CierreDeTurno.tsx:110"
+        "apps/web/src/cafeteria/CierreDeTurno.tsx:111"
       ],
       "pantallas": ["/cafeteria/barra", "/cafeteria/cierre-de-turno-y-arqueo"]
     },
@@ -9436,7 +9524,7 @@
       "ruta": "/api/propinas/repartir-bote",
       "escribe": true,
       "puestos": ["administrador", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/cafeteria/CierreDeTurno.tsx:108"],
+      "llamadas": ["apps/web/src/cafeteria/CierreDeTurno.tsx:109"],
       "pantallas": ["/cafeteria/cierre-de-turno-y-arqueo"]
     },
     {
@@ -9455,7 +9543,7 @@
       "llamadas": [
         "apps/web/heredado/pages/Caja.jsx:1021",
         "apps/web/heredado/pages/CorteCaja.jsx:124",
-        "apps/web/src/abarrotes/Caja.tsx:88",
+        "apps/web/src/abarrotes/Caja.tsx:89",
         "apps/web/src/cafeteria/Turno.tsx:408",
         "apps/web/src/estetica-salon/CajaYCorte.tsx:96",
         "apps/web/src/restaurante/Caja.tsx:619"
@@ -9485,7 +9573,7 @@
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
       "llamadas": [
         "apps/web/heredado/components/caja/CierreDiarioDialog.jsx:77",
-        "apps/web/src/configuracion/CajaYDescuentos.tsx:50",
+        "apps/web/src/configuracion/CajaYDescuentos.tsx:56",
         "apps/web/src/restaurante/CierreDiario.tsx:467"
       ],
       "pantallas": ["/caja", "/configuracion", "/restaurante/cierre-diario-y-arqueo"]
@@ -9523,7 +9611,7 @@
         "apps/web/heredado/pages/Caja.jsx:1142",
         "apps/web/heredado/pages/CorteCaja.jsx:151",
         "apps/web/src/abarrotes/Cortes.tsx:73",
-        "apps/web/src/cafeteria/CierreDeTurno.tsx:107",
+        "apps/web/src/cafeteria/CierreDeTurno.tsx:108",
         "apps/web/src/estetica-salon/CajaYCorte.tsx:97",
         "apps/web/src/restaurante/CierreDiario.tsx:507"
       ],
@@ -9594,7 +9682,7 @@
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
       "llamadas": [
-        "apps/web/src/abarrotes/Caja.tsx:89",
+        "apps/web/src/abarrotes/Caja.tsx:90",
         "apps/web/src/cafeteria/Turno.tsx:424",
         "apps/web/src/venta/EntradaDeCambio.tsx:28"
       ],
@@ -9614,8 +9702,8 @@
       "llamadas": [
         "apps/web/heredado/components/caja/CierreDiarioDialog.jsx:142",
         "apps/web/heredado/lib/useCajaAbierta.js:56",
-        "apps/web/src/abarrotes/Caja.tsx:90",
-        "apps/web/src/abarrotes/Cobrar.tsx:223",
+        "apps/web/src/abarrotes/Caja.tsx:91",
+        "apps/web/src/abarrotes/Cobrar.tsx:226",
         "apps/web/src/abarrotes/Cortes.tsx:74",
         "apps/web/src/cafeteria/Turno.tsx:338",
         "apps/web/src/cliente/caja-de-la-terminal.ts:34",
@@ -9656,7 +9744,7 @@
       "ruta": "/api/caja/fijar-cajas-simultaneas",
       "escribe": true,
       "puestos": ["administrador", "dueno"],
-      "llamadas": ["apps/web/src/configuracion/CajaYDescuentos.tsx:58"],
+      "llamadas": ["apps/web/src/configuracion/CajaYDescuentos.tsx:64"],
       "pantallas": ["/configuracion"]
     },
     {
@@ -9689,7 +9777,7 @@
       "escribe": false,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
       "llamadas": [
-        "apps/web/src/cafeteria/CierreDeTurno.tsx:500",
+        "apps/web/src/cafeteria/CierreDeTurno.tsx:501",
         "apps/web/src/corte/CorteEnPdf.tsx:100",
         "apps/web/src/corte-heredado/extras-del-corte.ts:37",
         "apps/web/src/estetica-salon/CobrosDelDia.tsx:49"
@@ -9760,6 +9848,14 @@
       "pantallas": ["/caja", "/restaurante/caja"]
     },
     {
+      "comando": "caja.ventas_del_dia",
+      "ruta": "/api/caja/ventas-del-dia",
+      "escribe": false,
+      "puestos": ["administrador", "cajero", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/corte-heredado/ventas-del-dia.ts:39"],
+      "pantallas": ["/", "/caja", "/registros"]
+    },
+    {
       "comando": "catalogo.aplicar_precio_sugerido",
       "ruta": "/api/precios/aplicar-sugerido",
       "escribe": true,
@@ -9774,6 +9870,14 @@
       "puestos": ["administrador", "dueno", "gerente"],
       "llamadas": [],
       "pantallas": []
+    },
+    {
+      "comando": "catalogo.asignar_grupos_de_opciones",
+      "ruta": "/api/catalogo/asignar-grupos-de-opciones",
+      "escribe": true,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/catalogo/opciones/OpcionesDelPlatilloDialog.tsx:48"],
+      "pantallas": ["/productos"]
     },
     {
       "comando": "catalogo.asignar_ubicacion",
@@ -9896,8 +10000,80 @@
       "pantallas": ["/ferreteria/ficha-de-pieza"]
     },
     {
+      "comando": "catalogo.grupos_de_opciones",
+      "ruta": "/api/catalogo/grupos-de-opciones",
+      "escribe": false,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/catalogo/opciones/OpcionesDelPlatilloDialog.tsx:46"],
+      "pantallas": ["/productos"]
+    },
+    {
+      "comando": "catalogo.guardar_categoria",
+      "ruta": "/api/catalogo/guardar-categoria",
+      "escribe": true,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": [],
+      "pantallas": []
+    },
+    {
+      "comando": "catalogo.guardar_grupo_de_opciones",
+      "ruta": "/api/catalogo/guardar-grupo-de-opciones",
+      "escribe": true,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/catalogo/opciones/OpcionesDelPlatilloDialog.tsx:47"],
+      "pantallas": ["/productos"]
+    },
+    {
       "comando": "catalogo.guardar_modificadores",
       "ruta": "/api/catalogo/modificadores",
+      "escribe": true,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": [],
+      "pantallas": []
+    },
+    {
+      "comando": "catalogo.marcar_agotado",
+      "ruta": "/api/catalogo/marcar-agotado",
+      "escribe": true,
+      "puestos": ["administrador", "cocina", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/restaurante/AgotadosDelDia.tsx:55"],
+      "pantallas": ["/cocina", "/productos"]
+    },
+    {
+      "comando": "catalogo.mostrar_en_menu",
+      "ruta": "/api/catalogo/mostrar-en-menu",
+      "escribe": true,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/restaurante/personalizar-menu/use-orden-del-menu.ts:39"],
+      "pantallas": ["/configuracion"]
+    },
+    {
+      "comando": "catalogo.mover_a_categoria",
+      "ruta": "/api/catalogo/mover-a-categoria",
+      "escribe": true,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": [],
+      "pantallas": []
+    },
+    {
+      "comando": "catalogo.ordenar_categorias",
+      "ruta": "/api/catalogo/ordenar-categorias",
+      "escribe": true,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/restaurante/personalizar-menu/use-orden-del-menu.ts:37"],
+      "pantallas": ["/configuracion"]
+    },
+    {
+      "comando": "catalogo.ordenar_productos",
+      "ruta": "/api/catalogo/ordenar-productos",
+      "escribe": true,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/restaurante/personalizar-menu/use-orden-del-menu.ts:38"],
+      "pantallas": ["/configuracion"]
+    },
+    {
+      "comando": "catalogo.unir_categorias",
+      "ruta": "/api/catalogo/unir-categorias",
       "escribe": true,
       "puestos": ["administrador", "dueno", "gerente"],
       "llamadas": [],
@@ -9909,12 +10085,12 @@
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
       "llamadas": [
-        "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:147",
-        "apps/web/src/estetica-salon/Agendar.tsx:554",
-        "apps/web/src/estetica-salon/Clientas.tsx:89",
-        "apps/web/src/estetica-salon/Clientas.tsx:91",
+        "apps/web/src/abarrotes/cobro/ElegirCliente.tsx:148",
+        "apps/web/src/estetica-salon/Agendar.tsx:555",
+        "apps/web/src/estetica-salon/Clientas.tsx:90",
+        "apps/web/src/estetica-salon/Clientas.tsx:92",
         "apps/web/src/ferreteria/Facturacion.tsx:70",
-        "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:47"
+        "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:48"
       ],
       "pantallas": [
         "/abarrotes/cobrar",
@@ -9929,7 +10105,7 @@
       "ruta": "/api/comision/asignar-regla",
       "escribe": true,
       "puestos": ["administrador", "dueno"],
-      "llamadas": ["apps/web/src/estetica-salon/ReglaDeComision.tsx:115"],
+      "llamadas": ["apps/web/src/estetica-salon/ReglaDeComision.tsx:113"],
       "pantallas": ["/estetica-salon/liquidacion"]
     },
     {
@@ -9953,7 +10129,7 @@
       "ruta": "/api/comision/regla",
       "escribe": true,
       "puestos": ["administrador", "dueno"],
-      "llamadas": ["apps/web/src/estetica-salon/ReglaDeComision.tsx:98"],
+      "llamadas": ["apps/web/src/estetica-salon/ReglaDeComision.tsx:96"],
       "pantallas": ["/estetica-salon/liquidacion"]
     },
     {
@@ -10025,7 +10201,7 @@
       "ruta": "/api/compras/recibir-nota",
       "escribe": true,
       "puestos": ["administrador", "almacen", "cajero", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/abarrotes/Entradas.tsx:84"],
+      "llamadas": ["apps/web/src/abarrotes/Entradas.tsx:91"],
       "pantallas": ["/abarrotes/entradas"]
     },
     {
@@ -10042,7 +10218,7 @@
       "escribe": false,
       "puestos": ["administrador", "almacen", "dueno", "gerente"],
       "llamadas": [
-        "apps/web/src/abarrotes/Entradas.tsx:85",
+        "apps/web/src/abarrotes/Entradas.tsx:92",
         "apps/web/src/ferreteria/Entradas.tsx:611"
       ],
       "pantallas": ["/abarrotes/entradas", "/ferreteria/entradas"]
@@ -10054,6 +10230,14 @@
       "puestos": ["administrador", "almacen", "dueno", "gerente"],
       "llamadas": [],
       "pantallas": []
+    },
+    {
+      "comando": "configuracion.descuento_siempre_pide_pin",
+      "ruta": "/api/configuracion/descuento-siempre-pide-pin",
+      "escribe": true,
+      "puestos": ["administrador", "dueno"],
+      "llamadas": ["apps/web/src/configuracion/CajaYDescuentos.tsx:218"],
+      "pantallas": ["/configuracion"]
     },
     {
       "comando": "configuracion.fijar_candado_de_mando",
@@ -10108,7 +10292,7 @@
       "ruta": "/api/configuracion/permitir-descuentos",
       "escribe": true,
       "puestos": ["administrador", "dueno"],
-      "llamadas": ["apps/web/src/configuracion/CajaYDescuentos.tsx:137"],
+      "llamadas": ["apps/web/src/configuracion/CajaYDescuentos.tsx:143"],
       "pantallas": ["/configuracion"]
     },
     {
@@ -10132,7 +10316,7 @@
       "ruta": "/api/cotizacion/cerrar",
       "escribe": true,
       "puestos": ["administrador", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:542"],
+      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:543"],
       "pantallas": ["/ferreteria/cotizacion"]
     },
     {
@@ -10140,7 +10324,7 @@
       "ruta": "/api/cotizacion/convertir",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:530"],
+      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:531"],
       "pantallas": ["/ferreteria/cotizacion"]
     },
     {
@@ -10148,7 +10332,7 @@
       "ruta": "/api/cotizacion",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:485"],
+      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:486"],
       "pantallas": ["/ferreteria/cotizacion"]
     },
     {
@@ -10156,7 +10340,7 @@
       "ruta": "/api/cotizacion/aprobar",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:515"],
+      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:516"],
       "pantallas": ["/ferreteria/cotizacion"]
     },
     {
@@ -10164,7 +10348,7 @@
       "ruta": "/api/cotizacion/enviar",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:502"],
+      "llamadas": ["apps/web/src/ferreteria/Cotizacion.tsx:503"],
       "pantallas": ["/ferreteria/cotizacion"]
     },
     {
@@ -10265,7 +10449,7 @@
       "puestos": ["administrador", "dueno"],
       "llamadas": [
         "apps/web/src/ferreteria/LlaveYLimite.tsx:226",
-        "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:53"
+        "apps/web/src/ferreteria/NuevoClienteDeCredito.tsx:54"
       ],
       "pantallas": ["/ferreteria/cuentas"]
     },
@@ -10300,7 +10484,7 @@
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
       "llamadas": [
         "apps/web/src/ferreteria/Caja.tsx:1044",
-        "apps/web/src/ferreteria/Mostrador.tsx:582"
+        "apps/web/src/ferreteria/Mostrador.tsx:583"
       ],
       "pantallas": ["/ferreteria/caja", "/ferreteria/mostrador"]
     },
@@ -10324,11 +10508,19 @@
       "pantallas": ["/abarrotes/fiado", "/ferreteria/caja"]
     },
     {
+      "comando": "cuenta.fijar_propina",
+      "ruta": "/api/venta/fijar-propina",
+      "escribe": true,
+      "puestos": ["administrador", "cajero", "dueno", "gerente"],
+      "llamadas": ["apps/web/heredado/pages/Caja.jsx:641"],
+      "pantallas": ["/caja"]
+    },
+    {
       "comando": "envase.mover_deposito",
       "ruta": "/api/envase/deposito",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/abarrotes/cobro/DepositoDeEnvase.tsx:58"],
+      "llamadas": ["apps/web/src/abarrotes/cobro/DepositoDeEnvase.tsx:59"],
       "pantallas": ["/abarrotes/cobrar"]
     },
     {
@@ -10369,7 +10561,7 @@
       "escribe": true,
       "puestos": ["administrador", "almacen", "cajero", "dueno", "gerente", "mesero"],
       "llamadas": [
-        "apps/web/src/ferreteria/CorteDeMaterial.tsx:493",
+        "apps/web/src/ferreteria/CorteDeMaterial.tsx:494",
         "apps/web/src/ferreteria/Material.tsx:78"
       ],
       "pantallas": ["/ferreteria/corte-de-material", "/ferreteria/material"]
@@ -10379,7 +10571,7 @@
       "ruta": "/api/venta/mandar-a-caja",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
-      "llamadas": ["apps/web/src/ferreteria/Mostrador.tsx:530"],
+      "llamadas": ["apps/web/src/ferreteria/Mostrador.tsx:531"],
       "pantallas": ["/ferreteria/mostrador"]
     },
     {
@@ -10389,9 +10581,24 @@
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
       "llamadas": [
         "apps/web/src/abarrotes/Fiado.tsx:604",
-        "apps/web/src/abarrotes/cobro/AbonoRapido.tsx:61"
+        "apps/web/src/abarrotes/cobro/AbonoRapido.tsx:62"
       ],
       "pantallas": ["/abarrotes/cobrar", "/abarrotes/fiado"]
+    },
+    {
+      "comando": "gastos.cajon_para_pagar",
+      "ruta": "/api/gastos/cajon-para-pagar",
+      "escribe": false,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/venta/cajon-para-pagar.ts:39"],
+      "pantallas": [
+        "/abarrotes/caja",
+        "/caja",
+        "/compras",
+        "/estetica-salon/caja-y-corte",
+        "/ferreteria/fondo-y-movimientos",
+        "/restaurante/caja"
+      ]
     },
     {
       "comando": "gastos.guardar_plantilla",
@@ -10399,6 +10606,14 @@
       "escribe": true,
       "puestos": ["administrador", "dueno", "gerente"],
       "llamadas": ["apps/web/heredado/components/compras/PlantillaGastoDialog.jsx:103"],
+      "pantallas": ["/compras"]
+    },
+    {
+      "comando": "gastos.pagos_de_la_caja",
+      "ruta": "/api/gastos/pagos-de-la-caja",
+      "escribe": false,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/heredado/pages/Compras.jsx:87"],
       "pantallas": ["/compras"]
     },
     {
@@ -10430,9 +10645,17 @@
       "llamadas": [
         "apps/web/heredado/components/configuracion/UsuariosPOSSection.jsx:106",
         "apps/web/heredado/components/configuracion/UsuariosPOSSection.jsx:131",
-        "apps/web/src/configuracion/secciones.ts:525"
+        "apps/web/src/configuracion/secciones.ts:546"
       ],
       "pantallas": ["/", "/configuracion"]
+    },
+    {
+      "comando": "identidad.pines_visibles",
+      "ruta": "/api/identidad/pines-visibles",
+      "escribe": false,
+      "puestos": ["dueno"],
+      "llamadas": ["apps/web/heredado/components/configuracion/UsuariosPOSSection.jsx:64"],
+      "pantallas": ["/configuracion"]
     },
     {
       "comando": "inventario.abrir_conteo",
@@ -10547,6 +10770,14 @@
       "pantallas": ["/abarrotes/conteo"]
     },
     {
+      "comando": "inventario.insumos_bajos",
+      "ruta": "/api/inventario/insumos-bajos",
+      "escribe": false,
+      "puestos": ["administrador", "almacen", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/inventario/AvisoDeInsumosBajos.tsx:22"],
+      "pantallas": ["/"]
+    },
+    {
       "comando": "inventario.kardex",
       "ruta": "/api/inventario/kardex",
       "escribe": false,
@@ -10641,7 +10872,7 @@
       "ruta": "/api/lealtad/ajustar",
       "escribe": true,
       "puestos": ["administrador", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/cafeteria/ClientesYSellos.tsx:80"],
+      "llamadas": ["apps/web/src/cafeteria/ClientesYSellos.tsx:81"],
       "pantallas": ["/cafeteria/clientes-y-sellos"]
     },
     {
@@ -10649,7 +10880,7 @@
       "ruta": "/api/lealtad/canjear",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
-      "llamadas": ["apps/web/src/cafeteria/ClientesYSellos.tsx:79"],
+      "llamadas": ["apps/web/src/cafeteria/ClientesYSellos.tsx:80"],
       "pantallas": ["/cafeteria/clientes-y-sellos"]
     },
     {
@@ -10682,8 +10913,8 @@
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
       "llamadas": [
-        "apps/web/src/estetica-salon/Agendar.tsx:568",
-        "apps/web/src/estetica-salon/Agendar.tsx:603",
+        "apps/web/src/estetica-salon/Agendar.tsx:569",
+        "apps/web/src/estetica-salon/Agendar.tsx:604",
         "apps/web/src/estetica-salon/ListaDeEspera.tsx:56"
       ],
       "pantallas": ["/", "/estetica-salon/agenda-del-dia", "/estetica-salon/agendar"]
@@ -10817,6 +11048,19 @@
       "pantallas": []
     },
     {
+      "comando": "propinas.del_rango",
+      "ruta": "/api/propinas/del-rango",
+      "escribe": false,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": [
+        "apps/web/heredado/components/propinas/PropinasDashboardSection.jsx:42",
+        "apps/web/heredado/components/propinas/PropinasDashboardSection.jsx:43",
+        "apps/web/heredado/components/propinas/PropinasDashboardSection.jsx:44",
+        "apps/web/heredado/components/propinas/PropinasRegistros.jsx:95"
+      ],
+      "pantallas": ["/", "/registros"]
+    },
+    {
       "comando": "propinas.entregar",
       "ruta": "/api/propinas/entregar",
       "escribe": true,
@@ -10852,6 +11096,22 @@
       "pantallas": ["/", "/caja", "/registros"]
     },
     {
+      "comando": "registros.lo_mas_vendido",
+      "ruta": "/api/registros/lo-mas-vendido",
+      "escribe": false,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/registros/LoMasVendido.tsx:47"],
+      "pantallas": ["/registros"]
+    },
+    {
+      "comando": "registros.resumen",
+      "ruta": "/api/registros/resumen",
+      "escribe": false,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/heredado/pages/Registros.jsx:221"],
+      "pantallas": ["/registros"]
+    },
+    {
       "comando": "renta.devolver",
       "ruta": "/api/renta/devolver",
       "escribe": true,
@@ -10866,6 +11126,14 @@
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
       "llamadas": [],
       "pantallas": []
+    },
+    {
+      "comando": "reportes.auditoria_reciente",
+      "ruta": "/api/reportes/auditoria-reciente",
+      "escribe": false,
+      "puestos": ["administrador", "dueno"],
+      "llamadas": ["apps/web/src/registros/AuditoriaReciente.tsx:65"],
+      "pantallas": ["/registros"]
     },
     {
       "comando": "restaurante.abrir_mesa",
@@ -11258,7 +11526,7 @@
       "escribe": false,
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "llamadas": [
-        "apps/web/src/estetica-salon/Agendar.tsx:404",
+        "apps/web/src/estetica-salon/Agendar.tsx:405",
         "apps/web/src/estetica-salon/CatalogoDeServicios.tsx:90"
       ],
       "pantallas": ["/estetica-salon/agendar", "/estetica-salon/catalogo-de-servicios"]
@@ -11272,6 +11540,14 @@
       "pantallas": ["/estetica-salon/catalogo-de-servicios"]
     },
     {
+      "comando": "tablero.serie",
+      "ruta": "/api/tablero/serie",
+      "escribe": false,
+      "puestos": ["administrador", "dueno", "gerente"],
+      "llamadas": ["apps/web/src/tablero/ComoVaTuSemana.tsx:50"],
+      "pantallas": ["/"]
+    },
+    {
       "comando": "venta.agregar_linea",
       "ruta": "/api/venta/agregar-linea",
       "escribe": true,
@@ -11282,14 +11558,6 @@
         "apps/web/heredado/pages/POS.jsx:412"
       ],
       "pantallas": ["/pos"]
-    },
-    {
-      "comando": "venta.autorizar_descuento",
-      "ruta": "/api/venta/autorizar-descuento",
-      "escribe": true,
-      "puestos": ["administrador", "dueno", "gerente"],
-      "llamadas": [],
-      "pantallas": []
     },
     {
       "comando": "venta.buscar",
@@ -11312,7 +11580,7 @@
       "ruta": "/api/venta/cancelar-apartada",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
-      "llamadas": ["apps/web/src/abarrotes/cobro/EnEspera.tsx:118"],
+      "llamadas": ["apps/web/src/abarrotes/cobro/EnEspera.tsx:119"],
       "pantallas": ["/abarrotes/cobrar"]
     },
     {
@@ -11391,7 +11659,7 @@
       "ruta": "/api/venta/en-espera",
       "escribe": false,
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
-      "llamadas": ["apps/web/src/abarrotes/cobro/EnEspera.tsx:64"],
+      "llamadas": ["apps/web/src/abarrotes/cobro/EnEspera.tsx:65"],
       "pantallas": ["/abarrotes/cobrar"]
     },
     {
@@ -11403,7 +11671,7 @@
         "apps/web/heredado/pages/Caja.jsx:495",
         "apps/web/heredado/pages/POS.jsx:198",
         "apps/web/src/restaurante/lineas-vivas.ts:76",
-        "apps/web/src/venta/DescuentoDeVenta.tsx:100"
+        "apps/web/src/venta/DescuentoDeVenta.tsx:116"
       ],
       "pantallas": [
         "/abarrotes/cobrar",
@@ -11422,7 +11690,7 @@
       "ruta": "/api/venta/mas-vendidos",
       "escribe": false,
       "puestos": ["administrador", "cajero", "dueno", "gerente"],
-      "llamadas": ["apps/web/src/abarrotes/Cobrar.tsx:247"],
+      "llamadas": ["apps/web/src/abarrotes/Cobrar.tsx:250"],
       "pantallas": ["/abarrotes/cobrar"]
     },
     {
@@ -11447,6 +11715,14 @@
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "llamadas": ["apps/web/heredado/pages/POS.jsx:460", "apps/web/heredado/pages/POS.jsx:481"],
       "pantallas": ["/pos"]
+    },
+    {
+      "comando": "venta.registrar_impresion",
+      "ruta": "/api/venta/registrar-impresion",
+      "escribe": true,
+      "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
+      "llamadas": ["apps/web/src/impresion/imprimir-documento.ts:58"],
+      "pantallas": ["/", "/caja", "/mesero", "/pos", "/productos", "/registros", "/ventas"]
     },
     {
       "comando": "venta.registrar_redondeo",
@@ -11477,7 +11753,7 @@
       "ruta": "/api/venta/retomar",
       "escribe": true,
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
-      "llamadas": ["apps/web/src/abarrotes/cobro/EnEspera.tsx:98"],
+      "llamadas": ["apps/web/src/abarrotes/cobro/EnEspera.tsx:99"],
       "pantallas": ["/abarrotes/cobrar"]
     },
     {
@@ -11502,7 +11778,8 @@
       "escribe": false,
       "puestos": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "llamadas": [
-        "apps/web/src/venta/DescuentoDeVenta.tsx:119",
+        "apps/web/src/configuracion/CajaYDescuentos.tsx:207",
+        "apps/web/src/venta/DescuentoDeVenta.tsx:135",
         "apps/web/src/venta/PinDeSupervisor.tsx:97"
       ],
       "pantallas": [
@@ -11527,7 +11804,7 @@
       "ruta": "/api/venta/topes-de-los-puestos",
       "escribe": false,
       "puestos": ["administrador", "dueno"],
-      "llamadas": ["apps/web/src/configuracion/CajaYDescuentos.tsx:196"],
+      "llamadas": ["apps/web/src/configuracion/CajaYDescuentos.tsx:286"],
       "pantallas": ["/configuracion"]
     }
   ],
