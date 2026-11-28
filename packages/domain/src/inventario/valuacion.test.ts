@@ -183,6 +183,31 @@ describe('F-108 · lo que lleva dormido', () => {
       }),
     ).toThrow();
   });
+
+  // H-016 · El movimiento lo fecha el reloj de la BASE y `ahora` es el del SERVIDOR: dos relojes
+  // nunca marcan lo mismo. Un movimiento recién hecho puede quedar unos milisegundos «adelante».
+  it('un movimiento de hace nada, fechado por otro reloj unos milisegundos adelante, lleva cero días', () => {
+    const cincoMilisegundosAdelante = new Date(AHORA.getTime() + 5);
+    const valuacion = valuarInventario(
+      [articulo({ ultimoMovimiento: cincoMilisegundosAdelante })],
+      { metodo: 'promedio', ahora: AHORA },
+    );
+
+    expect(valuacion.lineas[0]?.diasSinMovimiento).toBe(0);
+    expect(valuacion.valorDormidoCentavos).toBe(0n);
+  });
+
+  it('tolera el desfase de dos relojes hasta cinco minutos, y ni un milisegundo más', () => {
+    const cincoMinutos = 5 * 60 * 1000;
+    const valuar = (adelanto: number) =>
+      valuarInventario([articulo({ ultimoMovimiento: new Date(AHORA.getTime() + adelanto) })], {
+        metodo: 'promedio',
+        ahora: AHORA,
+      });
+
+    expect(valuar(cincoMinutos).lineas[0]?.diasSinMovimiento).toBe(0);
+    expect(() => valuar(cincoMinutos + 1)).toThrow(/futuro/);
+  });
 });
 
 describe('F-108 · valuación PEPS', () => {

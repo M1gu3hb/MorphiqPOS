@@ -275,3 +275,63 @@ el carrito compartido de una mesa, «Enviar» fallaba para TODOS (`PRODUCTO_NO_E
 - **Consecuencia:** el ledger del maestro salta de la 187 a la 189; el ejecutor acepta huecos (Don
   Poncho mismo salta la 198-200, 202 y 203). El esquema que resulta es idéntico al de Don Poncho en
   la 204. Evidencia: `docs/paridad-2/lotes/LOTE-2.md`.
+
+## A-62 · 28-nov-2026 · PAR-2 · las políticas de Don Poncho son configuración del negocio, con el valor por omisión según su plantilla; la primera, los descuentos
+
+- **Elección:** lo que POS Don Poncho fijó en código como regla de SU restaurante y en otro negocio
+  puede ser distinto se vuelve configuración del negocio (`configuracion.valores`, con su comando,
+  su auditoría y su interruptor). El valor por omisión depende de la plantilla del negocio: en la
+  plantilla restaurante, el de Don Poncho; en las de mostrador y salón, el que ya tenían en el
+  maestro. Nadie cambia de comportamiento sin pedirlo.
+- **La primera, los descuentos (H-006):** `descuento_siempre_pide_pin`. Encendida (restaurante por
+  omisión, DP-D61): todo descuento, aunque sea de $1, lo firma un supervisor con su PIN. Apagada
+  (tienda, cafetería, ferretería, estética por omisión; F-205 y D-28): cada puesto descuenta solo
+  hasta su tope y, por encima, firma el supervisor. Lo decide `venta/politica-de-descuento.ts`, una
+  función pura, y lo aplica `descontarLaOrden`, el único sitio donde se descuenta.
+- **Lo que NO es configurable:** que la firma vaya atada a la cuenta. Va atada donde la cuenta existe
+  antes de pedir el PIN (plantilla restaurante); en el mostrador la orden nace después del PIN y la
+  firma lleva el monto exacto y es de un solo uso. Un negocio o una plantilla que no se reconoce cae
+  en lo estricto en las dos cosas.
+- **Alternativas descartadas:** dejar la regla de Don Poncho para todos (la tienda, la cafetería y la
+  ferretería se quedaban sin descuentos: su orden no existe cuando el supervisor teclea el PIN);
+  volver a la regla del maestro para todos (el restaurante perdería lo que Don Poncho endureció); una
+  copia de la regla por giro (la que se queda atrás el día que el tope cambie).
+- **Consecuencia:** el restaurante se comporta exactamente como en Don Poncho (sus pruebas pasan sin
+  tocarse). El cobro del salón de la estética descuenta por su propio camino (`salon/cobro.ts`) con
+  su tope: el interruptor no lo gobierna todavía. Las demás políticas (el PIN del cajero al cancelar,
+  qué puestos pagan del cajón, quién mueve una cuenta, el folio por giro) siguen esta misma decisión
+  en el lote 9. Evidencia: `docs/paridad-2/lotes/H-006.md`.
+
+## A-63 · 28-nov-2026 · PAR-2 · si la cuenta cambia, el descuento se vuelve a valorar; y una cotización que se vuelve dinero pasa por la misma regla
+
+- **Elección (H-018):** un descuento se autoriza para UNA cuenta. Todo comando que cambia las líneas
+  de una orden con descuento lo vuelve a valorar en su misma transacción
+  (`venta/revaluar-descuento.ts`, el único sitio que decide): se conserva sólo si sigue siendo menor
+  que la venta y cabe en el tope de quien lo respalda; si no, **se quita**, y el comando lo dice en
+  su respuesta y en su auditoría. Nunca se ajusta solo a otro monto: un descuento nuevo pide su
+  propia autorización. Los descuentos son montos en centavos, no porcentajes: una cuenta que crece
+  nunca agranda el descuento.
+- **Quién lo respalda:** el puesto que lo autorizó con su PIN o, si se aplicó libre, el de quien lo
+  pidió (`pidioRol`). El respaldo se lee de la auditoría del comando que lo aplicó. Es una LISTA:
+  cuando las cuentas se unen o se dividen, la cuenta que resulta hereda los respaldos de las de
+  origen y el descuento tiene que caber en el tope de TODOS. Un descuento sin respaldo (anterior a
+  esta regla y aplicado libre) se quita al primer cambio de la cuenta; quien cobra lo vuelve a
+  aplicar.
+- **Elección (H-017):** una cotización es una propuesta; la nota es dinero. Al convertirla, el
+  descuento global Y la rebaja por debajo del precio de catálogo pasan por `descontarLaOrden`, como
+  cualquier descuento: bajo el tope de quien convierte, libre; por encima, la firma de un
+  supervisor por ESE monto, de un solo uso. Honrar un precio cotizado cuando el catálogo subió
+  también cuenta: es un PIN de más en un caso raro, contra un hueco de dinero.
+- **Atómico:** todo comando que cambia líneas, descuenta o cobra bloquea primero la fila de la orden
+  (`FOR UPDATE`). Sin eso la regla se burla con dos peticiones a la vez (H-027).
+- **Sin migración:** el respaldo no vive en una columna de `ordenes`. La numeración de migraciones se
+  comparte con POS Don Poncho y una del maestro pide reservar un número; se hará si la lectura de la
+  auditoría llega a pesar (hoy va por el índice `auditoria_por_accion`).
+- **Descartado:** ajustar el descuento al tope cuando ya no cabe (cambia un monto que nadie
+  autorizó); comparar con el puesto de quien edita (el dueño que corrige una cuenta «lavaría» el
+  descuento libre de la cajera); guardar el precio de catálogo del día de la cotización para
+  distinguir «el catálogo subió» de «se cotizó por debajo» (no hay esa columna y pide migración).
+- **Consecuencia:** en el restaurante («siempre con PIN») anular un platillo puede quitar el
+  descuento; la pantalla avisa y el supervisor lo vuelve a firmar. A la cajera de la ferretería ya no
+  le basta cotizar para descontar por encima de su tope. Evidencia y ataques:
+  `docs/paridad-2/lotes/H-017-H-018.md` y los informes de revisión en `.work\par2\resumenes\`.

@@ -35,7 +35,7 @@ beforeAll(async () => {
     cajero: await sembrarCompanero(negocio, { nombre: 'La Cajera', rol: 'cajero' }),
     gerente: await sembrarCompanero(negocio, { nombre: 'La Gerente', rol: 'gerente' }),
     admin: await sembrarCompanero(negocio, { nombre: 'El Admin', rol: 'administrador' }),
-    dueno: await sembrarCompanero(negocio, { nombre: 'Don Poncho', rol: 'dueno' }),
+    dueno: await sembrarCompanero(negocio, { nombre: 'Dueño de prueba', rol: 'dueno' }),
   };
   cajero = { ...ambitoDeCaja(salon), rol: 'cajero', empleoId: ids.cajero };
   gerente = { ...ambitoDeCaja(salon), rol: 'gerente', empleoId: ids.gerente };

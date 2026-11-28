@@ -420,7 +420,7 @@ try {
   const mesero = (await sesionDe(navegador, entorno, 'Mesero 1', 'android-412')).pagina;
   const caja = (await sesionDe(navegador, entorno, 'Caja', 'tableta-1024')).pagina;
   const cocina = (await sesionDe(navegador, entorno, 'Cocina', 'tableta-1024')).pagina;
-  const dueno = (await sesionDe(navegador, entorno, 'Dueño Don Poncho', 'tableta-1024')).pagina;
+  const dueno = (await sesionDe(navegador, entorno, 'Demo', 'tableta-1024')).pagina;
   ponerElDedo(dueno);
   ponerElDedo(mesero);
   ponerElDedo(caja);

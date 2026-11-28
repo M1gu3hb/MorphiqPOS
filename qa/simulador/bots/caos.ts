@@ -28,7 +28,7 @@ async function teclear(pagina: Page, pin: string): Promise<void> {
 }
 
 async function elegirTarjeta(pagina: Page, ctx: ContextoDelBot, persona: string): Promise<void> {
-  await pagina.goto(`${ctx.entorno.appUrl}/n/don-poncho/login-pos`, {
+  await pagina.goto(`${ctx.entorno.appUrl}/n/demo-acople-restaurante/login-pos`, {
     waitUntil: 'domcontentloaded',
   });
   await pagina

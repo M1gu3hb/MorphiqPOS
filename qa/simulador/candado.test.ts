@@ -16,16 +16,16 @@ describe('el candado del simulador', () => {
 
   it('aborta con la URL de producción y con cualquier dominio que no sea esta máquina', () => {
     expect(() => {
-      exigirCopiaLocal({ appUrl: 'https://pos-don-poncho.vercel.app/login-pos' });
+      exigirCopiaLocal({ appUrl: 'https://morphiqpos.vercel.app/login-pos' });
     }).toThrow(/PRODUCCIÓN/);
     expect(() => {
-      exigirCopiaLocal({ appUrl: 'https://POS-DON-PONCHO.vercel.app' });
+      exigirCopiaLocal({ appUrl: 'https://MORPHIQPOS.vercel.app' });
     }).toThrow(/PRODUCCIÓN/);
     expect(() => {
-      exigirCopiaLocal({ appUrl: 'https://pos-don-poncho-git-x.vercel.app' });
+      exigirCopiaLocal({ appUrl: 'https://morphiqpos-git-x.vercel.app' });
     }).toThrow(/no es esta máquina/);
     expect(() => {
-      exigirCopiaLocal({ appUrl: 'https://donponcho.mx' });
+      exigirCopiaLocal({ appUrl: 'https://cliente.example' });
     }).toThrow(/no es esta máquina/);
   });
 
@@ -33,11 +33,11 @@ describe('el candado del simulador', () => {
     expect(() => {
       exigirCopiaLocal({
         databaseUrl:
-          'postgres://postgres.mqlcusxwqrefpfttjjks:x@aws-0-us-east-2.pooler.supabase.com:5432/postgres',
+          'postgres://postgres.ivqcxdpqxwjxfohiswqb:x@aws-0-us-east-2.pooler.supabase.com:5432/postgres',
       });
-    }).toThrow(/mqlcusxwqrefpfttjjks/);
+    }).toThrow(/ivqcxdpqxwjxfohiswqb/);
     expect(() => {
-      exigirCopiaLocal({ databaseUrl: 'postgres://u@localhost:5432/qa_mqlcusxwqrefpfttjjks' });
+      exigirCopiaLocal({ databaseUrl: 'postgres://u@localhost:5432/qa_ivqcxdpqxwjxfohiswqb' });
     }).toThrow(/proyecto real/);
     expect(() => {
       exigirCopiaLocal({

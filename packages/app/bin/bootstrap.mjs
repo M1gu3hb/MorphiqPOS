@@ -49,7 +49,7 @@ const real = negocioReal(organizacionSlug);
 if (real !== null) {
   console.error(
     `✗ «${organizacionSlug}» es ${real.nombre}, un negocio REAL que cobra. db:bootstrap no crea ` +
-      'dueños ni rota PIN en él: su dueño lo cambia desde Configuración → Accesos.',
+      'dueños ni rota PIN en él: su dueño lo cambia desde Configuración → Personas y seguridad → Usuarios POS.',
   );
   process.exit(1);
 }

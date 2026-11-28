@@ -4,200 +4,280 @@
 Se actualiza después de cada paso. Horas de CDMX.
 
 - Encargo: PAR-2 (el maestro al nivel de POS Don Poncho en restaurante, y luego la pasada completa).
-- Última actualización: **27-11-2026, 22:45**.
-- Fase en curso: **Fase 2** (la paridad por lotes). Lotes 0 y 2 hechos. Lote 5 y H-006 entregados
-  en su rama y en revisión (`cola-fable`). Lote 1 todavía trabajando.
-- Modo: **TRABAJO** desde las 00:52 del 28-11 (5 h: 0 %, la ventana nueva reinicia hacia las 05:50; 7 d: 43 %; 7 d Fable: 59 %).
+- Última actualización: **28-11-2026, 01:35**.
+- Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
+  los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
+- Modo: **DIRECTOR** desde las 03:32 del 28-11 (5 h en 65 %; la ventana reinicia a las 05:50; 7 d: 52 %; 7 d Fable: 66 %). Al reiniciar: TRABAJO, y primero la cola-fable.
 
 ## Dónde está cada cosa (laptop)
 
-| Qué                                           | Dónde                                                                              | Nota                                                                                                                        |
-| --------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Este archivo y la rama de integración         | `D:\MIS PROYECTOS\MORPHIQ POS\.work\par2\m` · rama `paridad-2` (en GitHub)         | worktree del director; aquí se integra todo                                                                                 |
-| Lote 1 (agente, trabajando)                   | `.work\par2\l1` · rama local `par2/lote-1-nombres`                                 | bases `par2_l1*`                                                                                                            |
-| Lote 5 (entregado)                            | `.work\par2\l5` · rama local `par2/lote-5-pantallas` (6 commits, hasta `2bb68da`)  | **cola-fable** (lleva el costo exacto, H-007)                                                                               |
-| H-006 (entregado)                             | `.work\par2\h006` · rama local `par2/h006-descuentos` (5 commits, hasta `7a2a00c`) | base `par2_h006`; **cola-fable**                                                                                            |
-| Lote 2 (dirección)                            | base `par2_l2` (el maestro desde cero en la 204)                                   | informe en `docs/paridad-2/lotes/LOTE-2.md`                                                                                 |
-| Maestro en `main` sin cambios (línea base)    | `.work\par2\base`                                                                  | bases `par2_m`, `par2_m_integ`, `par2_m_204`                                                                                |
-| Maestro, checkout de Miguel                   | `D:\MIS PROYECTOS\MORPHIQ POS\MorphiqPOS` · `main`                                 | no se trabaja aquí (7 worktrees viejos en `.claude/worktrees`)                                                              |
-| Don Poncho, sólo lectura                      | `.work\par2\dp` (clon en `a6c2649`) y el remoto `donponcho` del maestro            | push deshabilitado en los dos; bases `par2_dp*`                                                                             |
-| Ensayos (desechables)                         | `.work\par2\ensayo-a`, `ensayo-b` · ramas `ensayo/ruta-a`, `ensayo/ruta-b`         | se pueden borrar                                                                                                            |
-| Entregables de los agentes                    | `.work\par2\resumenes\`                                                            | resúmenes, `funciones.json`, `renombres.json`, `politicas.json`, `f1-*.md`, `f0-linea-base.md`, y las revisiones `rev-*.md` |
-| Herramientas de la dirección (fuera del repo) | `.work\par2\herramientas\`                                                         | `resolver.mjs` (choques por trozo), `estado-de-choques.mjs`                                                                 |
-| Mediciones                                    | `D:\mpos-tmp\par2\`                                                                | `ensayos\`, `tc0..tc2\` (tipos por paquete), esquemas volcados                                                              |
-| Postgres desechable                           | `127.0.0.1:55433` (clúster en `.work\pg\data`)                                     | arrancar: `pg_ctl -D ".work/pg/data" start` (sin tubería: se cuelga)                                                        |
-| Monitor de uso                                | `C:\Users\mighu\.claude\morphiq-uso.json`                                          | se llena con `get_usage` (PAR2-D1)                                                                                          |
+| Qué                                                  | Dónde                                                                                              | Nota                                                                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Este archivo y la rama de integración                | `D:\MIS PROYECTOS\MORPHIQ POS\.work\par2\m` · rama `paridad-2` (en GitHub, `d080a47` + documentos) | worktree del director; aquí se integra todo. Su `.env` es local y apunta a `par2_int`                              |
+| Lote 8 (agente, trabajando)                          | `.work\par2\l8` · rama local `par2/lote-8-guiones`                                                 | bases `par2_l8*`                                                                                                   |
+| Lote 10 (agente, trabajando)                         | `.work\par2\l10` · rama local `par2/lote-10-puertas`                                               | bases `par2_l10*`                                                                                                  |
+| H-017 y H-018 (agente, trabajando)                   | `.work\par2\h017` · rama local `par2/h017-h018-tope`                                               | bases `par2_h017*`; **dinero y permisos: lo revisa la dirección**                                                  |
+| Ramas ya unidas (se pueden borrar con sus worktrees) | `l1`, `l5`, `h006` · `par2/lote-1-nombres`, `par2/lote-5-pantallas`, `par2/h006-descuentos`        |                                                                                                                    |
+| Maestro en `main` sin cambios (línea base)           | `.work\par2\base`                                                                                  | bases `par2_m`, `par2_m_integ`, `par2_m_204`                                                                       |
+| Maestro, checkout de Miguel                          | `D:\MIS PROYECTOS\MORPHIQ POS\MorphiqPOS` · `main`                                                 | no se trabaja aquí (7 worktrees viejos en `.claude/worktrees`)                                                     |
+| Don Poncho, sólo lectura                             | `.work\par2\dp` (clon en `a6c2649`) y el remoto `donponcho` del maestro                            | push deshabilitado en los dos                                                                                      |
+| Entregables de los agentes                           | `.work\par2\resumenes\`                                                                            | resúmenes, catálogos, línea base y revisiones `rev-*.md`                                                           |
+| Herramientas de la dirección (fuera del repo)        | `.work\par2\herramientas\`                                                                         | `resolver.mjs`, `estado-de-choques.mjs`, `novedad.mjs` (agrega una novedad a este archivo), `anexar-hallazgos.mjs` |
+| Mediciones                                           | `D:\mpos-tmp\par2\`                                                                                | `ensayos\`, `tc0..tc2\`, `post-union-1\` (verificación del árbol unido)                                            |
+| Postgres desechable                                  | `127.0.0.1:55433` (clúster en `.work\pg\data`)                                                     | arrancar: `pg_ctl -D ".work/pg/data" start` (sin tubería: se cuelga)                                               |
+| Monitor de uso                                       | `C:\Users\mighu\.claude\morphiq-uso.json`                                                          | se llena con `get_usage` (PAR2-D1)                                                                                 |
 
 Entorno de cada shell Bash: `source "/d/MIS PROYECTOS/MORPHIQ POS/.work/env.sh"`.
 
-**Regla de la casa para quien escribe comandos:** nunca texto con comillas invertidas dentro de un
-comando de shell (el shell lo ejecuta). Los archivos se escriben con la herramienta de archivos y
-los mensajes de commit van en un archivo (`git commit -F`).
+**Reglas de la casa para quien escribe comandos:** nunca texto con comillas invertidas dentro de un
+comando de shell (el shell lo ejecuta); los archivos se escriben con la herramienta de archivos y
+los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una variable sin proteger.
 
 ## Decisiones de la dirección (las grandes van además en `DECISIONES.md`)
 
-- **PAR2-D1 · El uso se lee con `get_usage`** (la app de escritorio no ejecuta el «status line»).
-  La semanal de Fable por encima de 85 % también manda a modo DIRECTOR. Tres agentes Sonnet a la
-  vez gastan cerca de un punto de la ventana por minuto: se cuenta antes de lanzar.
-- **PAR2-D2 · Ruta A en bloque** (A-60, ADR 0002): fusión de tres vías con base `6ade1d9`, el
-  maestro como tronco, rama `paridad-2`; a `main` entra un solo PR después de migrar.
-- **PAR2-D3 · Skills.** La dirección carga sólo las que rigen su trabajo; cada agente, las de su papel.
+- **PAR2-D1 · El uso se lee con `get_usage`.** Tres agentes Sonnet a la vez gastan cerca de un punto
+  de la ventana por minuto: se cuenta antes de lanzar. La semanal de Fable sobre 85 % también manda
+  a modo DIRECTOR.
+- **PAR2-D2 · Ruta A en bloque** (A-60, ADR 0002); a `main` entra un solo PR después de migrar.
+- **PAR2-D3 · Skills:** la dirección carga las que rigen su trabajo; cada agente, las de su papel.
 - **PAR2-D4 · Los documentos de Don Poncho no se copian**; su código de QA (`qa/`) sí entra.
-- **PAR2-D5 · Política → configuración, con el valor por omisión según el giro.** En el giro
-  restaurante, el valor de Don Poncho; en los giros de mostrador y salón, el que ya tenían en el
-  maestro. Nadie cambia de comportamiento sin pedirlo. (Se escribe en `DECISIONES.md` al unir la
-  primera política: los descuentos, H-006.)
-- **PAR2-D6 · La 188 de Don Poncho no entra** (A-61, `PAR-2.7`).
-- **PAR2-D7 · Lo que Don Poncho borró y nadie importa, se borra**; lo que es de lo multigiro, se queda.
+- **PAR2-D5 · Política → configuración, con el valor por omisión según la plantilla** (A-62).
+- **PAR2-D6 · La 188 de Don Poncho no entra** (A-61).
+- **PAR2-D7 · Lo que Don Poncho borró y nadie importa, se borra**; lo multigiro se queda.
+- **PAR2-D8 · Los dos huecos viejos del tope (H-017, H-018) se arreglan ahora**, en su propio lote:
+  «si la cuenta cambia, el descuento se vuelve a valorar» y «una cotización que se vuelve dinero
+  pasa por la misma regla que cualquier descuento».
 
 ## Hecho
 
-- **Fase 0.** Monitor de uso. Repos al día. Instalaciones en verde. `docs/paridad-2/` abierto.
-- **Fase 1.** Mediciones, ADR 0002 y A-60, `MAPA.md` generado (con su §9: 90 funciones), `PLAN.md`,
-  16 resúmenes de documentos, catálogo de funciones, 61 renombres de DP-2, 32 políticas (5 por
-  volver configuración) y la lista de la fuga del cliente.
+- **Fase 0**, completa (monitor de uso, repos, instalaciones, bases, skills, `docs/paridad-2/`).
+- **Fase 1**, completa: ADR 0002 y A-60, `MAPA.md` generado (90 funciones), `PLAN.md`, catálogos.
 - **Línea base** (`resumenes\f0-linea-base.md`): maestro `main` 5,405 unitarias y 294 de integración
-  en verde; 37 de 41 puertas. Don Poncho: 7,646 unitarias en verde; integración 1,264 de 1,265 (la
-  roja es suya: DP-P1 en `PARA-DON-PONCHO.md`).
-- **Fase 2 · lote 0.** `PAR-2.2` (`c21a7b6`): la importación mecánica, 1,938 archivos, 48 con marcas.
-  `PAR-2.3`: el lockfile. `ORIGEN-PAR2.md` y `CHOQUES.md`.
-- **Fase 2 · choques.** `PAR-2.4` (`25ff812`): 45 de 48 resueltos. `PAR-2.5` (`40ceead`): H-012
-  arreglado con prueba y 4 mutantes.
-- **Fase 2 · lote 2.** `PAR-2.7` (`e9339d0`): migraciones byte por byte, la 188 fuera (A-61), base
-  desde cero en la 204 con el esquema de Don Poncho, convivencia comprobada. `lotes/LOTE-2.md`.
-- **Entregado por agentes, sin unir** (ver «Cola para Fable»):
-  - H-006: la política `descuento_siempre_pide_pin`, dos ramas en `descontarLaOrden`, el diálogo
-    en dos modos, el interruptor en Configuración; cerró además que la nota de la ferretería no
-    gastaba la firma. Dice: 29 mutantes del servidor y 13 de la pantalla, muertos.
-  - Lote 5: la sección «Presentación» (H-010), los contratos adaptados (H-013), el costo exacto en
-    cafetería y abarrotes (H-007), la fuga del cliente en `apps/web`.
+  en verde, 37 de 41 puertas. Don Poncho: 7,646 unitarias; integración 1,264 de 1,265.
+- **Fase 2, unido a `paridad-2`:**
+  - Lote 0 · `PAR-2.2`/`2.3`: la importación mecánica (1,938 archivos, 48 con marcas).
+  - Choques · `PAR-2.4`: 45 de 48. Quedan 3, del lote 10.
+  - H-012 · `PAR-2.5`: la raíz del dueño general se renueva al usar su contexto.
+  - Lote 2 · `PAR-2.7`: migraciones byte por byte, la 188 fuera (A-61).
+  - Lote 1 · `PAR-2.14`: nombres traducidos (224 → 0), carpeta de demos, tipos de `packages` en cero.
+  - Lote 5 · `PAR-2.15`: Presentación (H-010), contratos (H-013), costo exacto (H-007, H-020, H-021),
+    fuga del cliente en `apps/web` (H-023).
+  - H-006 · `PAR-2.16` (A-62): la política de descuentos por negocio y H-019.
+- Las tres uniones entraron sin choques. Revisadas por revisor y escéptico; el servidor de los
+  descuentos y las cuentas del costo, línea por línea por la dirección.
 
-## En curso (agentes)
+## En curso
 
-- `lote-1-nombres` (flujo `wf_0eddafdd-7a4`, Sonnet): lleva 5 commits (`PAR-2.L1.1` a `L1.5`); le
-  falta la tabla de la integración de todos los giros y su informe.
-- Revisión (flujo `wf_521cf236-f92`, Sonnet, sólo lectura, de dos en dos): revisor y escéptico de
-  H-006, y luego revisor y escéptico del lote 5. Escriben `resumenes\rev-h006-revisor.md`,
-  `rev-h006-esceptico.md`, `rev-l5-revisor.md` y `rev-l5-esceptico.md`.
-- Si se cortan: relanzar el flujo con su guion y su run id (carpeta de la sesión); los que ya
-  escribieron su archivo no hace falta repetirlos.
+- **Verificación del árbol unido** (tarea en segundo plano, lanzada 01:25): instalar, migrar
+  `par2_int` desde cero, tipos por paquete, todas las unitarias y toda la integración. Resultado en
+  `D:\mpos-tmp\par2\post-union-1\resumen.txt`; se copia aquí como novedad.
+- **Flujo `par2-tanda-2`** (`wf_1dc5524f-fff`, tres agentes Sonnet, lanzado 01:30):
+  - `lote-8-guiones`: los guiones de producción, genéricos y seguros (H-024).
+  - `lote-10-puertas`: los 3 choques que quedan, lo generado, las cuentas, la puerta contra la fuga
+    del cliente, H-009, y el cuadro de `pnpm verify` puerta por puerta.
+  - `h017-h018-tope`: los dos huecos viejos del tope de descuento (PAR2-D8).
+- Si se cortan: relanzar el flujo con su guion y su run id (carpeta de la sesión), o relanzar el
+  lote sobre su misma rama.
 
 ## Novedades (lo más nuevo abajo; al retomar, léelas después de «Hecho»)
 
-- **22:55 · El lote 1 entregó** (`par2/lote-1-nombres`, 6 commits hasta `9cefc98`, 110 archivos,
-  árbol limpio; informe en `lotes/LOTE-1.md` de su rama). Sin unir: le falta su revisor.
-  - Nombres de Don Poncho sin traducir: de 224 a 0 (`node scripts/paridad-2/nombres.mjs --verificar`).
-    `negocio-de-prueba/` y `huella-ajena.mjs` ya no existen.
-  - Tipos en cero en `packages/*`, `pruebas`, `qa/simulador`, `qa/qa-final` y la raíz.
-  - **Integración completa contra una base desde cero en la 204: 217 archivos, 1,343 pruebas,
-    1,342 verdes.** La roja es de reloj (ver abajo). La importación no rompió ninguna prueba de
-    integración de los otros giros.
-  - Unitarias de `packages`, `scripts` y `qa`: 8 rojas de 5,234. Cuatro son de la ferretería y son
-    de la dirección: 2 por H-006 (las arregla `par2/h006-descuentos`) y 2 por DP-D115 (el almacén
-    ya no puede registrar compras en efectivo: en la ferretería del maestro sí podía → otra política
-    por giro, H-014). Cuatro son de contraste de la paleta de categorías en estilos del maestro
-    (relieve, noche, taller: no llega a 3:1) → Diseño, H-015.
-  - Arregló de paso que `configuracion.fijar_contrasena_presentacion` reescribía el documento de
-    configuración sin candado.
-  - **H-016 (para la dirección, dinero):** `costo-exacto.integracion` y `merma-en-negativo.integracion`
-    fallan por turnos porque el Postgres local va unos 4.5 ms adelante de Node y la valuación
-    (`packages/domain/src/inventario/valuacion.ts`, `diasSinMoverse`) no tolera un movimiento «en
-    el futuro». En producción la app y la base tampoco comparten reloj. Propuesta: tolerar hasta
-    1 s. Es la misma falla que Don Poncho trae en su árbol (DP-P1).
-- **22:55 · El revisor de H-006: APROBAR CON CAMBIOS** (`resumenes\rev-h006-revisor.md`).
-  - **A-1 (alto):** si un negocio de mostrador ENCIENDE «todo descuento pide PIN», ningún descuento
-    se puede aplicar: la rama «siempre» ata la firma a la cuenta y el mostrador firma sin cuenta.
-    Arreglo que decidirá la dirección: «pide PIN siempre» y «la firma va atada a la cuenta» son dos
-    cosas distintas; lo segundo depende de si el flujo tiene cuenta previa (la cuenta del
-    restaurante sí; la nota de ferretería y el cobro de tienda y cafetería no).
-  - M-3: el valor por omisión sale de la plantilla (una cafetería con servicio de sala queda en
-    «siempre»): se queda así, la plantilla es la forma de operar; se escribe en A-62.
-  - M-4: la estética descuenta por su propio camino, que no pasa por `descontarLaOrden`: el
-    interruptor no la gobierna. No se rompió nada; queda anotado para el lote 9.
-  - M-1 y M-2: las pruebas de pantalla son contratos de texto (falta una de componente) y la matriz
-    de permisos sin regenerar (lote 10).
-- **Modo:** 84 % a las 22:52. Con dos revisores en vuelo no se lanza nada más hasta el reinicio.
+- **28-11 02:00 · Verificación del árbol unido** (`paridad-2` en `d080a47`; registros en
+  `D:\mpos-tmp\par2\post-union-1\`):
+  - **Tipos: cero errores** en `contracts`, `domain`, `data`, `app`, `ui`, `web` y `pruebas`.
+  - **Unitarias: 8,870 verdes, 18 rojas (14 archivos), 3 saltadas** de 8,891.
+  - **Integración: 1,362 verdes, 1 roja** de 1,363 (218 archivos), contra una base desde cero en la 204. La roja es H-016 (`merma-en-negativo`: «el último movimiento está en el futuro»).
+  - Las 18 rojas, con dueño: `ui/tokens/categorias` ×4 (H-015, lote 6); `ferreteria/entrada` ×2
+    (H-014, lote 9); `venta/folio.contrato` (folio por giro, lote 9);
+    `configuracion/botones-segun-el-puesto` y `registros/propinas-del-servidor` (matriz de permisos
+    sin regenerar, lote 10). **Sin dueño todavía, se asignan al entregar el lote 10 (H-026):**
+    `scripts/lib/unidades.test.ts`, `data/verificacion/restauracion.test.ts`,
+    `mantenimiento/plataforma.test.ts`, `venta/categorias-de-gasto.contrato`,
+    `configuracion/destinos-de-los-textos.contrato`, `sistema/ventanas.contrato`,
+    `seguridad/cabeceras.test.ts`, `impresion/aislado-compilado.test.ts` y
+    `cliente/escrituras-con-cabecera.contrato` (una cada una).
+  - Nota: la base `par2_int` no se creó a la primera (el paso de crearla falló callado dentro de la
+    cadena); se creó y migró a mano antes de la integración. `migrate=1` en el resumen es de eso.
 
-- **23:05 · Las cuatro revisiones, entregadas** (`resumenes\rev-h006-revisor.md`,
-  `rev-h006-esceptico.md`, `rev-l5-revisor.md`, `rev-l5-esceptico.md`). Las cuatro dicen APROBAR
-  CON CAMBIOS; ninguna trae críticos. Lo alto quedó en `HALLAZGOS.md` como H-017 a H-021.
-  - **H-006, escéptico:** 40 de 42 ataques repelidos (firmas malas, reúso, firma cruzada, política
-    por negocio, montos raros). Los dos que rompieron son huecos VIEJOS del maestro: H-017 (la
-    cajera de ferretería salta el tope por cotización → nota) y H-018 (cambiar la cantidad después
-    de descontar). Dos mutantes suyos sobreviven (H-022).
-  - **Lote 5, revisor:** la sección «Presentación» la ve sólo el administrador, igual que antes, y
-    el servidor es la barrera (pide el PIN del dueño general en cada petición). El costo exacto no
-    cambia ningún importe con costos de centavos enteros. Ninguna prueba se debilitó (3,461 →
-    3,537; 5 rojas, las que declara el autor). Pide H-023.
-  - **Lote 5, escéptico:** el commit del costo no cambia importes ni unidad (rejilla contra la
-    fórmula de `0dabd47`: 0 diferencias). Quedan lecturas sin adaptar que redondean por línea:
-    H-020 (Entradas de abarrotes) y H-021 (receta de cafetería y material de estética).
-- **Lo que hay que hacer al volver a modo TRABAJO, en este orden:**
-  1. Rama `par2/h006-descuentos`: arreglar H-019 (separar «pide PIN siempre» de «firma atada a la
-     cuenta»), H-017 y H-018 (prueba primero), y las dos pruebas que faltan de H-022 (carrera de la
-     firma y volver a aplicar). Lo hace o lo revisa línea por línea la dirección. Luego A-62.
-  2. Rama `par2/lote-5-pantallas`: H-020, H-021, las dos pruebas de H-022 que le tocan y los tres
-     primeros puntos de H-023. Agente de pantallas; la dirección revisa lo del costo.
-  3. Rama `par2/lote-1-nombres`: un revisor (no lo ha tenido) y unir.
-  4. Orden de unión a `paridad-2`: lote 1 → lote 5 → H-006 (H-006 toca `Configuracion.jsx`,
-     `secciones.ts` y `puente/configuracion.ts`, que también tocaron los otros dos: habrá choques
-     chicos; se resuelven al unir).
+- **28-11 03:25 · Entregó la tanda 2** (flujo `wf_1dc5524f-fff`; las tres ramas con el árbol limpio,
+  sobre `d080a47`). Uso al leerla: 5 h 56 %, 7 d 51 %, 7 d Fable 65 %. Sigue el modo TRABAJO.
+  - `par2/lote-8-guiones` (4 commits): H-024 cerrado según el autor. Una sola guarda
+    (`scripts/lib/guarda-de-negocio.mjs`): `--org` obligatorio, ensayo por omisión, `--aplicar
+--confirmo <slug>`, `--negocio-id` para los que borran dinero, clases demo/nuevo/real. Valores de
+    Don Poncho fuera, a `--perfil`. Borró las librerías del menú de DP. 20 mutantes muertos.
+    Pendiente suyo: `importar-negocio.mjs` sin probar de punta a punta; `inventariar-configuracion` y
+    `generar-guia-cliente` no corren en el maestro (decide la dirección).
+  - `par2/lote-10-puertas` (7 commits): los 3 choques resueltos; `pnpm verify` 39 de 44 puertas
+    verdes (rojas: `verify:esquema` y `verify:rls`, que son de la Fase 4; `verify:acople` por lo
+    remoto y 23 líneas de vocabulario; `test:unit` 7 de 8,921 (H-014, H-015, folio);
+    `test:integracion` 1 (H-016)). Puerta nueva `verify:fuga`. H-009 cerrado. H-026 queda resuelto
+    de paso (de las 9 sin dueño, 4 eran suyas y las demás eran de entorno: se confirma al verificar
+    el árbol unido).
+  - `par2/h017-h018-tope` (6 commits): `venta/revaluar-descuento.ts` cableado en 9 comandos;
+    `convertir_en_nota` pasa por `descontarLaOrden`. 38 mutantes muertos; integración completa
+    1,394 de 1,394 en su rama. Decisiones suyas que la dirección confirma o cambia al revisar: el
+    precio bajo catálogo cuenta como descuento; unir mesas con dos autorizadores; el respaldo se lee
+    de la auditoría.
+  - **Revisión lanzada** (flujo `par2-revision-tanda-2`, `wf_20a2232c-4db`, 6 Sonnet de tres en
+    tres, sólo lectura): informes en `.work\par2\resumenes\rev-{h017,l8,l10}-{revisor,esceptico}.md`.
+    La dirección lee mientras el servidor de H-017/H-018 línea por línea.
+  - Orden de unión cuando aprueben: lote 10 → lote 8 → H-017/H-018. Al unir el lote 8 después del
+    10 hay que: sumar a `COMANDOS_SOLO_POR_GUION` los comandos que lista `LOTE-8.md` §7 y quitar de
+    la puerta de fuga las 5 excepciones de los guiones (la puerta falla si sobran).
 
-- **23:20 · F0.4 hecha:** las cuatro skills que faltaban quedaron instaladas en el usuario
-  (`C:\Users\mighu\.claude\skills\`): `systematic-debugging`, `verification-before-completion` y
-  `test-driven-development` (obra/superpowers `22f0b46`) y `webapp-testing` (anthropics/skills
-  `e4bb5d9`). Un agente Haiku las leyó completas, con sus guiones, antes de copiarlas: sin texto
-  sospechoso. Informe: `resumenes\f0-skills.md`. Con esto la Fase 0 queda completa.
-- **Aviso programado:** una tarea en segundo plano despierta a la dirección a las 00:52, cuando la
-  ventana de 5 horas ya se reinició.
+- **28-11 03:32 · Cambio de modo: TRABAJO → DIRECTOR** (5 h en 65 %; 7 d 52 %; 7 d Fable 66 %; la
+  ventana reinicia a las 05:50). Fase 2. Desde aquí la dirección no escribe código ni lee diffs
+  grandes: lee informes y este archivo, une lo aprobado que no sea dinero y delega.
+  - **Antes del cambio, hecho por la dirección en TRABAJO:**
+    - **H-016 cerrado · `PAR-2.20` (`64599d8`)**: `domain/inventario/valuacion.ts` tolera hasta
+      cinco minutos de adelanto entre el reloj de la base y el del servidor (cero días, nunca
+      negativos); más que eso se rechaza como antes. Rojo antes 2 de 17; verde 17 de 17 y
+      `merma-en-negativo.integracion` 3 de 3. 5 mutantes muertos
+      (`herramientas\mutantes-h016.mjs`). Con esto la integración del árbol unido debe quedar entera.
+    - **Lectura línea por línea del servidor de H-017/H-018** (`revaluar-descuento.ts`,
+      `carrito.ts`, `descuento-de-mostrador.ts`, `cotizacion-a-nota.ts`, `errores.ts`, `comando.ts`
+      y el cableado de restaurante y cafetería). Veredicto de la dirección: **correcto**. La
+      aritmética es exacta (bigint; `repartirPorPesos` suma el descuento y ninguna línea queda
+      negativa porque el descuento es menor que la base); el respaldo se lee acotado por
+      organización y por orden; sólo cuentan líneas vivas; los descuentos son montos absolutos, así
+      que una cuenta que crece nunca agranda el descuento. Observaciones para el arreglo posterior:
+      1. `venta.agregar_linea` devuelve `descuentoQuitado` pero NO lo audita (los demás sí). BAJO.
+      2. Tras unir cuentas con descuentos de dos autorizadores que SÍ caben, la cuenta unida sólo
+         recuerda al autorizador de la principal: un cambio posterior se valora contra él y no
+         contra el más estricto. Hace falta dueño + gerente + unión + anulación con PIN: BAJO, se
+         anota como H-027 y se decide con el informe del escéptico.
+      3. Las partes de una cuenta dividida no tienen respaldo propio: al primer cambio pierden el
+         descuento («sin quien lo respalde»). Es lo seguro; se deja así.
+    - **Decisiones de la dirección sobre lo que el autor dejó abierto (van a `DECISIONES.md` como
+      A-63 al unir):** (1) el precio por debajo del catálogo SÍ cuenta como descuento al convertir
+      una cotización (honrar un precio viejo arriba del tope de quien convierte pide PIN: es un PIN
+      de más en un caso raro, contra un hueco de dinero); (2) al unir, la suma tiene que caber en
+      el tope de CADA autorizador o se quita (conservador); (3) el respaldo se lee de la auditoría,
+      sin migración por ahora (una columna en `ordenes` pediría una migración sólo del maestro, y
+      los números nuevos se reservan para cuando haga falta de verdad).
+  - **En curso:** el flujo de revisión `wf_20a2232c-4db` (6 Sonnet, sólo lectura).
+  - **Al entregar los revisores, en DIRECTOR:** unir a `paridad-2` lo aprobado de los lotes 10 y 8
+    (no son dinero; `paridad-2` no es `main`). H-017/H-018 (dinero): si los dos informes aprueban
+    sin críticos ni altos, se une (la dirección ya leyó el servidor en TRABAJO); si piden cambios,
+    los prepara un agente Sonnet en la misma rama y queda en `cola-fable` hasta las 05:50.
 
-- **28-11 00:52 · La ventana se reinició (5 h en 0 %): modo TRABAJO otra vez.** Lo primero, la cola.
-- **28-11 00:55 · Lanzado el flujo `par2-cola-arreglos`** (`wf_701a989f-a9a`, tres agentes Sonnet):
-  - `h006-arreglos`, en `par2/h006-descuentos`: H-019 con el diseño de la dirección (la política
-    dice dos cosas: `siemprePidePin`, configurable, y `firmaAtadaALaCuenta`, que no es
-    configurable y vale sólo en la plantilla restaurante), las dos pruebas que faltan de H-022
-    (carrera de la firma y volver a aplicar) y el texto desfasado del cobro. **No** toca H-017 ni
-    H-018: van en un lote aparte, después de unir H-006.
-  - `l5-arreglos`, en `par2/lote-5-pantallas`: H-020, H-021, lo suyo de H-022 y H-023 (a, b, c).
-  - `l1-revisor`, sólo lectura: escribe `resumenes\rev-l1-revisor.md`.
-- **Al terminar:** la dirección lee línea por línea el núcleo de H-006
-  (`venta/politica-de-descuento.ts`, `venta/descuento-de-mostrador.ts`, `autorizacion-de-un-uso.ts`,
-  `ferreteria/nota-de-mostrador.ts`) y el commit del costo del lote 5, y une a `paridad-2` en el
-  orden lote 1 → lote 5 → H-006. Luego A-62 en `DECISIONES.md` y el lote de H-017 y H-018.
+- **28-11 04:15 · Terminó la revisión de la tanda 2** (flujo `wf_20a2232c-4db`, 6 Sonnet; informes en
+  `.work\par2\resumenes\rev-{h017,l8,l10}-{revisor,esceptico}.md`). Uso al leerla: 5 h 71 %.
+  **Nada se unió todavía.**
+  - **H-017/H-018 (dinero): APROBAR CON CAMBIOS los dos.** En secuencia resiste todo. Se rompe con
+    dos peticiones a la vez (H-027, alto: se cobró un 90 % con firma para el 30 %), el respaldo no
+    sobrevive a unir ni a dividir (H-028) y dos comandos no auditan el descuento quitado (H-029).
+    6 mutantes del escéptico sobreviven a las pruebas del autor.
+  - **Lote 8 (guiones): revisor APROBAR CON CAMBIOS, escéptico RECHAZAR.** Aguanta el ensayo (54
+    corridas sin una escritura) y la confirmación. Se rompe la guarda de la base (H-030, crítico:
+    lista negativa, `?port=6543`, `sembrar-demos` sin guarda) y la clase `nuevo` por descarte
+    (H-031, crítico: la organización vieja «Don Poncho» queda al alcance). **Bloquean `main` y la
+    Fase 4.**
+  - **Lote 10 (puertas): APROBAR CON CAMBIOS los dos.** El CI y la cadena `verify` conservan todo lo
+    del maestro. Abre H-032 (alto, permisos: `exigirPlataforma` no niega espejo ni sesión delegada;
+    preexistente) y H-033 (medio: `verify:fuga` y `verify:acople` se pueden burlar).
+  - **Decisión A-63** en `DECISIONES.md` (la regla del descuento que cambia y de la cotización).
+    `HALLAZGOS.md` con H-027 a H-034; `PARA-DON-PONCHO.md` con DP-P5 a DP-P8.
+  - **En curso:** flujo `par2-arreglos-h017` (`wf_ae3d83b0-66f`, un Sonnet, lanzado 04:08) sobre
+    `par2/h017-h018-tope`: H-027, H-028, H-029 (servidor), las pruebas que matan N1 a N6. Al
+    entregar queda en **`cola-fable`**.
+  - **Por el uso (71 %, y tres agentes gastan un punto por minuto) no se lanza nada más hasta el
+    reinicio de las 05:50.** Entonces, en TRABAJO y en este orden:
+    1. La dirección lee el commit de H-009 del lote 10 (`f017f1de`, permisos, pequeño) y une el
+       lote 10 a `paridad-2` tal cual (sus hallazgos se arreglan en rama aparte).
+    2. Lanza tres agentes: **arreglos del lote 8** (en su rama, trayendo antes `paridad-2` con
+       merge; además suma sus comandos a `COMANDOS_SOLO_POR_GUION` y quita de la puerta de fuga las
+       excepciones de los guiones), **arreglos del lote 10** (rama nueva
+       `par2/lote-10-arreglos` desde `paridad-2`: H-032 y H-033) y **Fase 3 · apps**.
+    3. La dirección lee línea por línea el arreglo de H-017/H-018 (`cola-fable`), lanza su revisor
+       y su escéptico cuando haya hueco, y une.
+    4. Con las tres unidas: verificación del árbol entero y la tanda de los lotes 7, 9, 6 y 4.
+
+- **28-11 04:35 · Lista la tanda 3a, sin lanzar** (espera el reinicio de las 05:50): el guion del flujo está en
+  `.work\par2\herramientas\wf-tanda-3a.js` (tres Sonnet: arreglos del lote 8, arreglos del lote 10 y Fase 3 de
+  las apps). Se lanza con la herramienta de flujos por su ruta, DESPUÉS de unir el lote 10 a `paridad-2`
+  (el encargo de los arreglos lo da por unido). Decisiones que lleva dentro: la guarda de la base es una
+  lista positiva (local y el proyecto del maestro); `nuevo` sólo por lista declarada `NEGOCIOS_EN_ARRANQUE`
+  (hoy vacía) o, en base local, con `--negocio-en-arranque`; la plataforma se niega en el servidor desde un
+  espejo y desde una sesión delegada; `inventariar-configuracion` y `generar-guia-cliente` se borran; las
+  apps del maestro: cliente `morphiq`, appId `mx.morphiq.pos.maestro`, canal `canal-morphiq`, sobre
+  `origin/main` de `morphiq-pos-apps` (más el commit de DP-24 si es genérico), worktree `.work\par2\apps`.
+
+- **28-11 04:35 · Unido el lote 10 (`PAR-2.25`, `6def83b`, fusión limpia) y verificado el árbol
+  entero** contra una base desde cero (registros en `D:\mpos-tmp\par2\post-union-2\`; el guion que
+  lo hace es `.work\par2\herramientas\verificar-arbol.sh <carpeta>`, 23 minutos):
+  - `typecheck` 0, `lint` 0, `format:check` 0.
+  - **Unitarias: 8,913 verdes, 7 rojas, 3 saltadas de 8,923.** Las 7 tienen dueño:
+    `ui/tokens/categorias` ×4 (H-015, lote 6), `ferreteria/entrada` ×2 (H-014, lote 9) y
+    `venta/folio.contrato` ×1 (el folio por giro, lote 9). H-026 queda cerrado.
+  - **Integración: 1,363 de 1,363** (218 archivos). H-016 confirmado en el árbol unido.
+  - Puertas sueltas: `lecturas`, `matriz`, `cobertura`, `pruebas`, `residuos`, `escrituras`,
+    `aspecto` y `estructura` en verde. `verify:fuga` salió roja por una sola cosa: `DECISIONES.md`
+    tenía 35 menciones al cliente cuando el lote 10 fijó su excepción y hoy tiene 42 (A-62 y A-63 se
+    escribieron después). Se subió el máximo a 42 (`PAR-2.26`) y la puerta volvió a verde; el
+    arreglo de fondo (que el registro de la paridad sea un documento histórico declarado y no una
+    cuenta) va en los arreglos del lote 10.
+  - Uso: 5 h en 81 % a las 04:32. **No se lanza nada más hasta las 05:50.**
+  - Corrección de horas: las novedades fechadas «04:15» y «04:35 · Lista la tanda 3a» se
+    escribieron a las 04:02 y 04:07; el cambio a DIRECTOR fue a las 03:20, no a las 03:32.
+
+- **28-11 04:38 · Entregó el arreglo de H-017/H-018** (flujo `wf_ae3d83b0-66f`, 32 minutos; rama
+  `par2/h017-h018-tope`, 6 commits más: `1d8aca5f` … `a16c2ba0`, árbol limpio). **Queda en
+  `cola-fable`: es dinero y la dirección lee su diff en TRABAJO antes de unir.** Uso: 5 h en 83 %.
+  - H-027 (la carrera): un solo bloqueo compartido, `bloquearLasOrdenes` (`for update`, varias
+    órdenes en una consulta y por orden de id), que llaman `descuentoVigenteDe`,
+    `descuentoDeLasCuentas` y `exigirBorrador`. Rojo sin candado 3 de 4 (se cobraba $20 por $200);
+    verde 4 de 4 y 10 corridas seguidas. El cobro ya bloqueaba.
+  - H-028 (el respaldo): es una lista de puestos; `unir_mesas`, `agregar_a_la_union` y
+    `dividir_cuenta` anotan `respaldoDelDescuento` en su auditoría. Rojo 4 de 4 → verde.
+  - H-029 (servidor): `agregar_linea` y `agregar_partida` auditan el descuento quitado.
+  - Los seis mutantes del escéptico (N1 a N6) mueren; 14 mutantes en total, todos rojos.
+  - Su árbol: integración de venta, restaurante, ferretería, cafetería y caja 666 de 666; tsc 0.
+  - **H-034 confirmado y es real (anterior a la PAR-2, viene de Don Poncho):** anular un platillo
+    en una PARTE de una cuenta dividida revienta con `sqlstate 23514` (el disparador diferido
+    `division_cuadra`, migraciones 070 y 185): la anulación recalcula el total de la parte y no
+    llama a `ajustarLaMadreASusPartes`. No lo arregló. Sube a **alto** (una función del
+    restaurante no sirve) y lo arregla la dirección o su agente en la tanda siguiente.
+  - **Lanzado ahora, con lo que queda de ventana:** un escéptico Sonnet sobre el arreglo (carreras
+    nuevas, interbloqueos, la lista de respaldo). Su informe:
+    `.work\par2\resumenes\rev-h017b-esceptico.md`. La lectura de la dirección, a las 05:50.
+
+- **28-11 04:45 · El escéptico del arreglo de H-017/H-018: APROBAR CON CAMBIOS, sin críticos ni altos**
+  (`.work\par2\resumenes\rev-h017b-esceptico.md`; uso 5 h en 85 %). La carrera quedó cerrada (sus tres
+  carreras 20 veces cada una y cuatro nuevas de mostrador y restaurante; ningún cobro de un total viejo;
+  uniones cruzadas sin interbloqueo; no encuentra ciclo de candados). El respaldo en lista y la auditoría,
+  cerrados. **Lo que la dirección arregla al leer el diff, en TRABAJO (05:50), antes de unir:**
+  - B-02 (reproducido): una lista de respaldo VACÍA respalda cualquier descuento (hoy nadie la escribe):
+    que falle cerrado, «sin quien lo respalde», con su prueba.
+  - B-01 (sospecha): `cafeteria.agregar_bebida` busca el borrador sin candado y no relee el estado después
+    de bloquear: releer `estado = borrador` tras el candado, con su prueba de cobro contra bebida.
+  - B-05: dos mutantes del bloqueo sobreviven (no ordenar por id, bloquear sólo la primera): su prueba.
+  - Para el lote 4, con H-034: B-06 (la cuenta madre conserva `descuento_centavos` tras dividir) y B-03
+    (`ordenes.total_centavos` viejo cuando no hay descuento; el cobro recalcula). B-04 (rendimiento: 35 ms con
+    50 mil filas de auditoría de descuentos de un negocio, sin índice) se anota; no pide migración hoy.
 
 ## Qué sigue (en orden)
 
-1. **Al reiniciarse la ventana (00:50) o al bajar de 65 %: modo TRABAJO, y lo primero es la cola.**
-   Leer las cuatro revisiones; revisar yo el diff de `par2/h006-descuentos` (servidor: línea por
-   línea) y el commit `PAR-2.L5.2` del costo exacto; pedir los arreglos que salgan; unir a
-   `paridad-2` con fusión sin avance rápido; escribir A-62 (PAR2-D5) en `DECISIONES.md`.
-2. Unir el lote 1 cuando entregue (revisor antes). Su tabla de integración decide el lote 4.
-3. Con los lugares libres y la ventana fresca, lanzar (máximo 3 a la vez):
-   - **Lote 10 · puertas:** quedan con marcas `.github/workflows/verificar.yml`,
-     `scripts/verificar-acople.mjs` y `scripts/aspecto-permitido.json`; regenerar
-     `matriz-de-permisos.json` y `aislamiento.json` (H-006 agregó una ruta); la cuenta de
-     `verificar-lecturas.mjs`; la puerta nueva contra la fuga del cliente; el trabajo de CI
-     `modelo: caja`, que apunta a un demo que no existe; H-009 (`es_plataforma` en presentación).
+1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
+   se anota y se asigna.
+2. Al entregar la tanda 2: revisor y escéptico de cada rama (los de H-017/H-018, sí o sí, y la
+   dirección lee su servidor línea por línea); unir en el orden lote 10 → lote 8 → H-017/H-018.
+3. Siguiente tanda (máximo 3 a la vez; contar la ventana antes):
    - **Fase 3 · apps** (`morphiq-pos-apps`, repo PÚBLICO: cero secretos): `clientes/morphiq.json`,
-     `canal-morphiq`, descargas por cliente, pruebas con el puente simulado. La firma del `.apk` y
-     publicar los releases `morphiq-vX.Y.Z` los hace la dirección.
-   - **Lote 8 · guiones de producción con `--org`:** 12 guiones aceptan sólo «Don Poncho o un
-     restaurante de prueba» y traen `don-poncho` por omisión; **borran datos**: sin `--org`
-     explícito se niegan. También `scripts/lib/plan-del-menu` y `leer-el-menu`: genéricos o fuera.
-   - **Lote 4 · integración de todos los giros**; **lote 9 · las otras políticas** (PO-01, PO-25,
-     PO-23, PO-32, y los 18 comandos con `PAQUETES_RESTAURANTE` que sirven a otros giros);
-     **lote 7 · e2e**; **lote 6 · impresión, tacto y modo compatible en cada giro**.
-4. F0.4 pendiente: instalar en el usuario las skills que faltan (`systematic-debugging`,
-   `verification-before-completion`, `test-driven-development`, `webapp-testing`), leyendo antes su
-   `SKILL.md` completo.
-5. Fases 4 (producción: `lotes/LOTE-2.md` dice cómo migrar) y 5 (la pasada completa).
+     `canal-morphiq`, descargas por cliente, pruebas con el puente simulado. La firma del `.apk`
+     (keystore en `_PRIVADO\apps`) y publicar `morphiq-vX.Y.Z` los hace la dirección.
+   - **Lote 7 · e2e** traducidas (H-025) y las de los otros giros y el modo presentación.
+   - **Lote 9 · las otras políticas:** PO-01 (PIN del cajero al cancelar), H-014 (qué puestos pagan
+     del cajón), PO-25 (el mesero mueve sólo sus cuentas: hoy la regla vive en la pantalla, contra
+     R11), el folio por giro, PO-23 (zona horaria fija en 15 archivos), y generalizar los 18
+     comandos con `PAQUETES_RESTAURANTE` que sirven a otros giros (`propinas.*`, `marcar_agotado`).
+   - **Lote 4:** H-016 (la valuación y el reloj; dirección) y el costo del sugerido de compras.
+   - **Lote 6:** impresión, tacto y modo compatible en cada giro; H-015 (contraste de la paleta).
+4. `docs/CATALOGO-DE-FUNCIONES.md`, generado desde `scripts/paridad-2/funciones.json`.
+5. Fase 4 (producción: `lotes/LOTE-2.md` dice cómo migrar) y Fase 5 (la pasada completa).
 
 ## Cola para Fable (`cola-fable`)
 
-| Rama                                | Qué                                                                           | Estado                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `par2/h006-descuentos` (`7a2a00c`)  | H-006: la política de descuentos y el diálogo en dos modos. Dinero y permisos | entregado; revisor y escéptico corriendo; falta la revisión de la dirección         |
-| `par2/lote-5-pantallas` (`2bb68da`) | Lote 5; lleva el costo exacto (H-007, dinero) en `PAR-2.L5.2`                 | entregado; revisor y escéptico en cola; falta la revisión de la dirección del costo |
+Vacía: la dirección revisó y unió H-006 y el lote 5 a las 01:20 del 28-11.
 
 ## Cambios de modo
 
@@ -207,6 +287,7 @@ los mensajes de commit van en un archivo (`git commit -F`).
 | 27-11 22:38 | TRABAJO → DIRECTOR                  | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos) |
 | 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio           |
 | 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                            |
+| 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                           |
 
 ## Para Miguel (no detiene nada)
 
@@ -216,3 +297,5 @@ los mensajes de commit van en un archivo (`git commit -F`).
   conservar sus 8 horas? Hoy conserva las 8 horas, como antes.
 - La firma del `.apk` de Morphiq necesita el keystore de `_PRIVADO\apps`: lo usa la dirección al
   compilar, sin imprimirlo.
+- Nadie ha probado en un navegador el diálogo nuevo del descuento ni su interruptor: van en las
+  pruebas de navegador del lote 7 y en la pasada de la Fase 5.

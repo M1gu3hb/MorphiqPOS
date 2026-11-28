@@ -105,15 +105,27 @@
     { "de": "EQUIPO_DE_PRUEBA", "a": "EQUIPO_DE_DEMO", "nota": "Tabla del equipo." },
     { "de": "equipoDePrueba", "a": "equipoDeDemo", "nota": "Función del equipo por giro." },
     { "de": "EmpleadoDePrueba", "a": "EmpleadoDemo", "nota": "Tipo." },
-    { "de": "darDeAltaLasPruebas", "a": "darDeAltaLasDemos", "nota": "Arranque global de las e2e." },
+    {
+      "de": "darDeAltaLasPruebas",
+      "a": "darDeAltaLasDemos",
+      "nota": "Arranque global de las e2e."
+    },
     {
       "de": "PROPINA_DE_PRUEBA",
       "a": "PROPINA_DE_DEMO",
       "nuevo": true,
       "nota": "Nueva de DP-21: la casilla «la elige el mesero». En el maestro sólo la demo de restaurante la enciende."
     },
-    { "de": "scripts/sembrar-pruebas.mjs", "a": "scripts/sembrar-demos.mjs", "nota": "Guion de siembra." },
-    { "de": "scripts/sembrar-prueba.mjs", "a": "scripts/sembrar-demo.mjs", "nota": "Guion de siembra por HTTP." },
+    {
+      "de": "scripts/sembrar-pruebas.mjs",
+      "a": "scripts/sembrar-demos.mjs",
+      "nota": "Guion de siembra."
+    },
+    {
+      "de": "scripts/sembrar-prueba.mjs",
+      "a": "scripts/sembrar-demo.mjs",
+      "nota": "Guion de siembra por HTTP."
+    },
     { "de": "sembrar-pruebas", "a": "sembrar-demos", "nota": "Mención suelta del guion." },
     { "de": "equipo-de-prueba", "a": "equipo-demo", "nota": "Archivo de contracts/negocios." },
     {
@@ -153,7 +165,11 @@
       "a": "DUENO_DE_DEMO",
       "nota": "El nombre visible también cambia: «Dueña de prueba» ↔ «Demo»."
     },
-    { "de": "GiroDePrueba", "a": "GiroDeDemo", "nota": "DP: sólo 'restaurante'; maestro: los cinco." },
+    {
+      "de": "GiroDePrueba",
+      "a": "GiroDeDemo",
+      "nota": "DP: sólo 'restaurante'; maestro: los cinco."
+    },
     { "de": "esGiroDePrueba", "a": "esGiroDeDemo", "nota": "Ídem." },
     {
       "de": "CreditoDeMorphiq",

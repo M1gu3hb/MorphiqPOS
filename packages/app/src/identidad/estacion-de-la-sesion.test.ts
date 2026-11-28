@@ -9,14 +9,14 @@ import { estacionDeLaSesion } from './estacion-de-la-sesion.ts';
  * fija ve la pantalla vacía y sin aviso: es lo que pasaba en producción el 27-10.
  */
 
-const COCINA = { id: 'e-cocina', nombre: 'Cocina', color: '#83653f' };
+const COCINA = { id: 'e-cocina', nombre: 'Cocina', color: '#7a5c3e' };
 
 describe('estacionDeLaSesion', () => {
   it('el cocinero con estación ve SÓLO la suya, con su nombre y su color', () => {
     expect(estacionDeLaSesion('cocina', { veTodas: false, estacion: COCINA })).toEqual({
       estacion_preparacion_id: 'e-cocina',
       estacion_preparacion_nombre: 'Cocina',
-      estacion_preparacion_color: '#83653f',
+      estacion_preparacion_color: '#7a5c3e',
       puede_ver_todas_estaciones: false,
     });
   });

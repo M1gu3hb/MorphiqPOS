@@ -85,7 +85,7 @@
   },
   "color_acento": {
     "efecto": "El color de acento de todo el sistema interno, con sesión (el acceso lleva el de la casa).",
-    "valores": ["#ac8a5f", "otro"],
+    "valores": ["#a38660", "otro"],
     "pruebas": [
       "pruebas/e2e/qa-final/ajustes.identidad.spec.ts",
       "apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"
@@ -95,7 +95,7 @@
   },
   "color_primario": {
     "efecto": "El color primario de todo el sistema interno, con sesión (el acceso lleva el de la casa).",
-    "valores": ["#83653f", "otro"],
+    "valores": ["#7a5c3e", "otro"],
     "pruebas": [
       "pruebas/e2e/qa-final/ajustes.identidad.spec.ts",
       "apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"
@@ -319,14 +319,14 @@
   },
   "nombre_negocio": {
     "efecto": "El nombre del negocio en la barra, el ticket, el corte, el portal y los PDF (el acceso lo toma de la lista de personas).",
-    "valores": ["Don Poncho", "otro"],
+    "valores": ["Negocio de prueba", "otro"],
     "pruebas": ["pruebas/impresion/ajustes-del-papel.spec.ts"],
     "estado": "comprobado",
     "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
   },
   "nombre_sistema": {
     "efecto": "El nombre del sistema al pie de los PDF (el acceso, sin sesión, lleva el de la casa).",
-    "valores": ["POS Don Poncho", "otro"],
+    "valores": ["Morphiq POS", "otro"],
     "pruebas": [
       "pruebas/impresion/ajustes-del-papel.spec.ts",
       "packages/app/src/caja/corte/negocio.test.ts"
@@ -386,7 +386,7 @@
   },
   "platform_brand": {
     "efecto": "La marca de plataforma en la barra y el corte.",
-    "valores": ["POS Don Poncho"],
+    "valores": ["Morphiq POS"],
     "pruebas": [
       "pruebas/impresion/ajustes-del-papel.spec.ts",
       "packages/app/src/caja/corte/negocio.test.ts"
@@ -873,5 +873,53 @@
     "pruebas": ["pruebas/e2e/qa-final/ajustes.aparato.spec.ts", "pruebas/e2e/tactil-barra.spec.ts"],
     "estado": "comprobado",
     "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "descuento_siempre_pide_pin": {
+    "efecto": "Si todo descuento pide la firma (PIN) de un supervisor, aun el que está por debajo del tope del puesto. Apagado, sólo la pide el que pasa del tope. El valor por omisión sale del giro (restaurante: encendido; mostrador y salón: apagado). Sólo el dueño lo cambia, y el servidor lo exige otra vez al descontar.",
+    "valores": [true, false],
+    "pruebas": [
+      "packages/app/src/venta/descuento-sobre-el-tope.test.ts",
+      "packages/app/src/venta/descuento-sobre-el-tope.integracion.test.ts",
+      "apps/web/src/configuracion/descuento-pide-pin.contrato.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Las dos ramas del servidor (con la bandera encendida y apagada, por giro) y la sección de Configuración que la fija, con sus mutantes (H-006)."
+  },
+  "mh_avisos_quitados_": {
+    "efecto": "Los avisos de «platillo listo» que el mesero ya quitó, por empleo, en este aparato: un platillo quitado no vuelve a avisar y uno nuevo sí. No es un ajuste.",
+    "pruebas": ["apps/web/src/restaurante/avisos-de-listo.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.ferreteria.a-cotizar": {
+    "efecto": "Las partidas que el mostrador de la ferretería le deja a la cotización mientras se arma; se leen una vez y se borran. No es un ajuste.",
+    "pruebas": ["apps/web/src/ferreteria/nota-del-mostrador.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.ferreteria.nota-del-mostrador": {
+    "efecto": "La nota a medio capturar en el mostrador de la ferretería, para no perderla al recargar. No es un ajuste.",
+    "pruebas": ["apps/web/src/ferreteria/nota-del-mostrador.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.ferreteria.notas-en-espera": {
+    "efecto": "Las notas que el mostrador de la ferretería apartó para atender a otro cliente, en este aparato. No es un ajuste.",
+    "pruebas": ["apps/web/src/ferreteria/notas-en-espera.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.ferreteria.por-agregar": {
+    "efecto": "La partida que otra pantalla le pasa al mostrador de la ferretería para que la agregue a la nota; se lee una vez y se borra. No es un ajuste.",
+    "pruebas": ["apps/web/src/ferreteria/nota-del-mostrador.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "tarjeta:portal-orden-del-menu": {
+    "efecto": "El orden de las secciones y de los platillos del menú digital, y qué platillos se ven ahí. Guarda con comandos del catálogo (con auditoría); sólo el dueño.",
+    "pruebas": ["pruebas/e2e/orden-y-color-del-menu.spec.ts"],
+    "estado": "por comprobar",
+    "nota": "La prueba de navegador existe (con el dedo, tres aparatos) pero no se corrió en el lote 10: sin navegador en la corrida. Los comandos que usa tienen sus pruebas de servidor."
+  },
+  "tarjeta:modo-presentacion": {
+    "efecto": "Enciende y apaga el modo presentación del negocio (el espejo con el que el dueño general enseña el sistema sin tocar lo real) y fija su contraseña. Sólo el administrador; el servidor pide el PIN del dueño general en cada petición.",
+    "pruebas": ["apps/web/src/configuracion/presentacion-en-la-configuracion.contrato.test.ts"],
+    "estado": "comprobado",
+    "nota": "Contrato sobre la sección (quién la ve y con qué comandos guarda), con mutantes del lote 5."
   }
 }

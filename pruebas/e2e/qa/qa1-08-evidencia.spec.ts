@@ -29,7 +29,7 @@ test('capturas y comprobaciones para los hallazgos', async ({ browser }, info) =
   try {
     const tokens = leerEstado()['tokens'] as Record<string, string>;
     const [duena, caja, mesero] = [
-      await j.pagina('Dueño Don Poncho', 'pc'),
+      await j.pagina('Demo', 'pc'),
       await j.pagina('Caja', 'pc'),
       await j.pagina('Mesero 1', 'tableta'),
     ];

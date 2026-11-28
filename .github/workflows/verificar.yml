@@ -99,6 +99,11 @@ jobs:
       - name: Contrato de historico/
         run: pnpm verify:historico
 
+      # El maestro es de cada negocio: ni el nombre, ni la carta, ni la organización, ni las URLs
+      # de un cliente como valor fijo (PAR-2 · lote 10).
+      - name: Nada de un cliente como valor fijo
+        run: pnpm verify:fuga
+
       - name: TypeScript estricto
         run: pnpm verify:tsconfig
 
@@ -459,7 +464,7 @@ jobs:
       # DP-20 · Sin aplicación ni base: el ticket se dibuja en el navegador, se codifica a ESC/POS
       # y la impresora falsa lee los bytes de vuelta. Una vez basta: no depende del estilo.
       - name: El ticket impreso es el de la pantalla, punto por punto
-        if: matrix.estilo == 'reducido' || matrix.estilo == 'don-poncho'
+        if: matrix.modelo == 'restaurante' && (matrix.estilo == 'reducido' || matrix.estilo == 'morphiq')
         run: pnpm test:impresion
 
       - name: El rol de la aplicación en la base
@@ -656,18 +661,9 @@ jobs:
           - modelo: restaurante
             suite: dia-completo-restaurante
             aparatos: --project=escritorio --project=tablet --project=telefono
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
           - modelo: estetica
             suite: dia-completo-estetica
             aparatos: --project=tablet
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-=======
-          # DP-24 · LA CAJA, en su propio trabajo (corre en paralelo con el día): la tarjeta de
-          # cobro con el dedo en las tres pantallas de la caja, y después lo demás del cobro.
-          - modelo: caja
-            suite: tarjeta-de-cobro
-            aparatos: --project=escritorio
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
 
     services:
       postgres:
@@ -779,110 +775,6 @@ jobs:
         if: matrix.modelo == 'restaurante'
         run: pnpm test:e2e pruebas/e2e/restaurante-operaciones.spec.ts --project=escritorio --workers=1 --retries=0
 
-<<<<<<< a812dfe60e2ce126a667983431204adf862eed23
-||||||| 6ade1d9e165f911d438aed68c165ea8ce36e4b9d
-      # LOS CAMBIOS DEL CLIENTE (DP-9): Recetas no pisa el área ni la visibilidad (DP-9.1); el
-      # portal sin asignación de mesas y los globos de solicitud sobre cada mesa, en los tres
-      # aparatos —el teléfono del mesero pinta las mesas como tarjetas, no como plano— (DP-9.2); la
-      # vista «Solicitudes» de Mesas, con la voz sólo ahí (DP-9.3); el teléfono de una estación de
-      # cocina, sin sesión, con la botonera (DP-9.4); los botones sobre la carta del menú QR y el
-      # aspecto del portal (DP-9.7); cada estación de cocina ve lo suyo (DP-10.1); el QR de una
-      # mesa unida lleva a la principal (DP-10.3); Morfi en el 404, el portal y la carga larga,
-      # con la mascota encendida y apagada (DP-11.1). En `fase-b`: el pedido compartido de la mesa
-      # (DP-9.5) y unir mesas arrastrándolas en el mapa, con su QR y separarlas (DP-9.6).
-      # Cada una resetea la demo al empezar.
-      - name: Los cambios del cliente
-        if: matrix.modelo == 'restaurante'
-        run: |
-          pnpm test:e2e pruebas/e2e/recetas-area-y-visibilidad.spec.ts --project=escritorio --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/portal-sin-asignacion.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/vista-de-solicitudes.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/telefono-de-cocina.spec.ts --project=escritorio --project=tablet --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/botones-del-menu-qr.spec.ts --project=escritorio --project=tablet --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/pedido-compartido.spec.ts --project=escritorio --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/unir-mesas-en-el-mapa.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/qr-de-mesas.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/estaciones-de-cocina.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/qr-de-mesa-unida.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/morfi.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/modo-espera.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/modo-espera-pin.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/sonidos.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-
-=======
-      # LOS CAMBIOS DEL CLIENTE (DP-9): Recetas no pisa el área ni la visibilidad (DP-9.1); el
-      # portal sin asignación de mesas y los globos de solicitud sobre cada mesa, en los tres
-      # aparatos —el teléfono del mesero pinta las mesas como tarjetas, no como plano— (DP-9.2); la
-      # vista «Solicitudes» de Mesas, con la voz sólo ahí (DP-9.3); el teléfono de una estación de
-      # cocina, sin sesión, con la botonera (DP-9.4); los botones sobre la carta del menú QR y el
-      # aspecto del portal (DP-9.7); cada estación de cocina ve lo suyo (DP-10.1); el QR de una
-      # mesa unida lleva a la principal (DP-10.3); Morfi en el 404, el portal y la carga larga,
-      # con la mascota encendida y apagada (DP-11.1). En `fase-b`: el pedido compartido de la mesa
-      # (DP-9.5) y unir mesas arrastrándolas en el mapa, con su QR y separarlas (DP-9.6).
-      # Cada una resetea la demo al empezar.
-      - name: Los cambios del cliente
-        if: matrix.modelo == 'restaurante'
-        run: |
-          pnpm test:e2e pruebas/e2e/recetas-area-y-visibilidad.spec.ts --project=escritorio --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/portal-sin-asignacion.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/vista-de-solicitudes.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/telefono-de-cocina.spec.ts --project=escritorio --project=tablet --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/botones-del-menu-qr.spec.ts --project=escritorio --project=tablet --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/pedido-compartido.spec.ts --project=escritorio --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/unir-mesas-en-el-mapa.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/qr-de-mesas.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/estaciones-de-cocina.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/qr-de-mesa-unida.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/morfi.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/modo-espera.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/modo-espera-pin.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/sonidos.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          # DP-18 · Lo que encontró Miguel: el modo del menú que «se regresaba», las cajas de los
-          # otros aparatos (la tableta y la PC) y «Personalizar menú».
-          pnpm test:e2e pruebas/e2e/configuracion-que-no-se-regresa.spec.ts --project=escritorio --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/cajas-del-negocio.spec.ts --project=escritorio --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/personalizar-menu.spec.ts --project=escritorio --workers=1 --retries=0
-          # DP-25 · Parte 8: dónde se ve un platillo (portal QR, POS o todo) y el jugo «Mixto» que agrega el guion.
-          pnpm test:e2e pruebas/e2e/donde-se-ve-el-platillo.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/jugo-mixto.spec.ts --project=telefono --workers=1 --retries=0
-          # DP-24 · Unir mesas poco a poco: «Agregar mesas» con el dedo, en la tableta y el teléfono del mesero.
-          pnpm test:e2e pruebas/e2e/agregar-mesas-al-tacto.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
-          # DP-25 · P6 · Unir mesas con una mesa que ya está en un grupo: se agrega, sin error; desde cualquier mesa del grupo.
-          pnpm test:e2e pruebas/e2e/unir-poco-a-poco-sin-error.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
-          # DP-25 · Pedir la cuenta con platillos sin entregar: el aviso con el dedo, desde el mapa del administrador y la tableta del mesero.
-          pnpm test:e2e pruebas/e2e/cuenta-con-pendientes.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
-          # DP-25 · Parte 3 · Lo que ve el mesero dentro de la mesa: el estado de cada platillo, «Michelado», la leyenda, el avance por estación y la cuenta que otro cerró.
-          pnpm test:e2e pruebas/e2e/lo-que-ve-el-mesero.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
-          # DP-25 · P9 · El editor del mapa de mesas: una arrastrada es UNA escritura (al soltar) y un número repetido se dice con palabras.
-          pnpm test:e2e pruebas/e2e/mapa-de-mesas-editor.spec.ts --project=escritorio --workers=1 --retries=0
-          # DP-24 · La cocina por platillo, el aviso de «listo» y la mini jornada con bots. Van al final: dejan mesas y personas de prueba que
-          # otras suites (cajas-del-negocio) no esperan.
-          pnpm test:e2e pruebas/e2e/cocina-por-platillo.spec.ts --project=tablet --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/mini-jornada-de-cocina.spec.ts --project=tablet --workers=1 --retries=0
-
-      # LA CAJA MANDA (DP-24): lo que la cajera hace con la cuenta sin salir de la tarjeta de cobro
-      # —agregar, para llevar, quitar con el PIN de un gerente— y las propinas en el corte, con lo
-      # entregado saliendo del cajón; la propina, una sola verdad entre la Caja y el portal; y lo
-      # que ya se cobraba desde ahí: lo quitado, el descuento en el ticket, el IVA, dividir la
-      # cuenta, los folios y lo que se vende por peso. Cada una resetea la demo al empezar.
-      - name: La Caja manda
-        if: matrix.modelo == 'caja'
-        run: |
-          # Cada suite corre aunque otra falle: así una vuelta de CI muestra TODO lo roto, y el
-          # trabajo falla igual al final.
-          fallo=0
-          pnpm test:e2e pruebas/e2e/la-caja-manda.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
-          pnpm test:e2e pruebas/e2e/propina-una-sola-verdad.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
-          pnpm test:e2e pruebas/e2e/quitado-en-la-caja.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
-          pnpm test:e2e pruebas/e2e/ticket-con-descuento.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
-          pnpm test:e2e pruebas/e2e/sin-iva.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
-          pnpm test:e2e pruebas/e2e/dividir-en-la-caja.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
-          pnpm test:e2e pruebas/e2e/sala-dp14c-cierre.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
-          pnpm test:e2e pruebas/e2e/folios-con-prefijo.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
-          pnpm test:e2e pruebas/e2e/barbacoa-por-kilo.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
-          exit $fallo
-
->>>>>>> a6c2649ffc928b0a88838520f061624427eaadba
       - name: Las trazas del día
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -895,7 +787,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # LO QUE TRAJO POS DON PONCHO (PAR-1), en el restaurante de demostración: cada cambio con su
+  # LO QUE TRAJO EL RESTAURANTE DE PRODUCCIÓN (PAR-1), en el restaurante de demostración: cada cambio con su
   # prueba de navegador, en los aparatos donde lo usa quien lo opera. Dos tandas en paralelo para
   # no alargar la jornada: la SALA (recetas, portal sin asignación y globos, «Solicitudes», cocina
   # en el teléfono, botones del menú QR, QR con diseño, estaciones, QR de la mesa unida, los
@@ -903,14 +795,14 @@ jobs:
   # y unir mesas desde el mapa) y la EXPERIENCIA (Morfi, el modo espera
   # con y sin PIN y los sonidos). Cada suite resetea la demo al empezar. Sin reintentos.
   paridad:
-    name: Lo de Don Poncho · ${{ matrix.tanda }}
+    name: Paridad del restaurante · ${{ matrix.tanda }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     strategy:
       fail-fast: false
       matrix:
-        tanda: [sala, experiencia]
+        tanda: [sala, experiencia, mesas-y-cocina, caja]
 
     services:
       postgres:
@@ -938,6 +830,9 @@ jobs:
       SESSION_SECRET: e2e_de_ci_firma_de_sesion_efimera_2026_x
       PIN_PEPPER: e2e_de_ci_pimienta_de_pin_efimera_2026_xx
       NODE_ENV: production
+      # Las capturas de la tarjeta de cobro (800×600, 1024×768, 1280×800) caen aquí y se suben con
+      # las trazas: una prueba que pasa no deja nada en `.resultados`, y hay que MIRARLAS.
+      MORPHIQPOS_CAPTURAS: ${{ github.workspace }}/capturas-caja
       TZ: America/Mexico_City
 
     steps:
@@ -1003,6 +898,51 @@ jobs:
           pnpm test:e2e pruebas/e2e/modo-espera-pin.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/sonidos.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
 
+      # Lo que se sumó después sobre el restaurante: lo que se vio en el uso diario (el modo del
+      # menú que «se regresaba», las cajas de los otros aparatos, «Personalizar menú»), dónde se
+      # ve un platillo, unir mesas poco a poco con el dedo, la cuenta con pendientes, lo que ve el
+      # mesero, el editor del mapa, y la cocina por platillo. Las dos últimas van al final: dejan
+      # mesas y personas de prueba que otras suites (cajas-del-negocio) no esperan.
+      - name: Las mesas y la cocina
+        if: matrix.tanda == 'mesas-y-cocina'
+        run: |
+          pnpm test:e2e pruebas/e2e/configuracion-que-no-se-regresa.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/cajas-del-negocio.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/personalizar-menu.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/donde-se-ve-el-platillo.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/jugo-mixto.spec.ts --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/agregar-mesas-al-tacto.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/unir-poco-a-poco-sin-error.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/cuenta-con-pendientes.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/lo-que-ve-el-mesero.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/mapa-de-mesas-editor.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/cocina-por-platillo.spec.ts --project=tablet --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/mini-jornada-de-cocina.spec.ts --project=tablet --workers=1 --retries=0
+
+      # LA CAJA MANDA: lo que la cajera hace con la cuenta sin salir de la tarjeta de cobro
+      # —agregar, para llevar, quitar con el PIN de un gerente— y las propinas en el corte, con lo
+      # entregado saliendo del cajón; la propina, una sola verdad entre la Caja y el portal; y lo
+      # que ya se cobraba desde ahí: lo quitado, el descuento en el ticket, el IVA, dividir la
+      # cuenta, los folios y lo que se vende por peso. Cada una resetea la demo al empezar. Corre
+      # sobre el restaurante: el maestro no tiene un modelo «caja» propio.
+      - name: La Caja manda
+        if: matrix.tanda == 'caja'
+        run: |
+          # Cada suite corre aunque otra falle: así una vuelta de CI muestra TODO lo roto, y el
+          # trabajo falla igual al final.
+          fallo=0
+          pnpm test:e2e pruebas/e2e/tarjeta-de-cobro.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/la-caja-manda.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/propina-una-sola-verdad.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/quitado-en-la-caja.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/ticket-con-descuento.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/sin-iva.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/dividir-en-la-caja.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/sala-dp14c-cierre.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/folios-con-prefijo.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/barbacoa-por-kilo.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          exit $fallo
+
       - name: Las trazas
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -1011,6 +951,7 @@ jobs:
           path: |
             pruebas/e2e/.resultados
             playwright-report
+            capturas-caja
           retention-days: 7
           if-no-files-found: ignore
 

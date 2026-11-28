@@ -11,9 +11,7 @@ import { tokenDelQrEscaneado } from './qr-escaneado';
 
 describe('el QR que escanea el mesero (DP-12.2)', () => {
   it('saca el token de la URL del QR de la mesa, con o sin diagonal final', () => {
-    expect(tokenDelQrEscaneado('https://pos-don-poncho.vercel.app/qr/AbC_123-xyz')).toBe(
-      'AbC_123-xyz',
-    );
+    expect(tokenDelQrEscaneado('https://morphiqpos.vercel.app/qr/AbC_123-xyz')).toBe('AbC_123-xyz');
     expect(tokenDelQrEscaneado(' http://192.168.1.20:3000/qr/AbC_123-xyz/ ')).toBe('AbC_123-xyz');
   });
 

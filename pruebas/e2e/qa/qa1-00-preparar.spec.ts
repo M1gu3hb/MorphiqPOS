@@ -37,7 +37,7 @@ test.describe('QA-1 · 00 · preparar la copia', () => {
     test.setTimeout(15 * 60_000);
     const j = new Jornada(browser, info);
     try {
-      const duena = await j.pagina('Dueño Don Poncho', 'pc');
+      const duena = await j.pagina('Demo', 'pc');
       const sinFallos = vigilarFallos(duena);
 
       await test.step('25 mesas: las 15 que faltan con «Nueva mesa»', async () => {
@@ -61,7 +61,9 @@ test.describe('QA-1 · 00 · preparar la copia', () => {
       });
 
       await test.step('meseros: 1 a 5 y 11 a 18 de Mesero 1; 6 a 10 y 19 a 25 de Mesero 2', async () => {
-        const lista = await duena.request.get('/api/auth/empleados?negocio=don-poncho');
+        const lista = await duena.request.get(
+          '/api/auth/empleados?negocio=demo-acople-restaurante',
+        );
         const { datos } = (await lista.json()) as {
           datos: { usuarios: { id: string; nombre: string }[] };
         };

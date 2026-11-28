@@ -28,7 +28,7 @@ import { conElPinTecleado } from '../ayudantes/roles.ts';
  * por git), para gastar pocas de las 20 entradas por 5 minutos que permite el servidor.
  */
 
-export const SLUG = 'don-poncho';
+export const SLUG = 'demo-acople-restaurante';
 /** Las de la copia (`QA1_PINES`) o un cocinero que creó la preparación («Cocina Postres QA»). */
 export type Persona = string;
 export type Aparato = 'pc' | 'tableta' | 'telefono';

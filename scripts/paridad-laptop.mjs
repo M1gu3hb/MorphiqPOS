@@ -22,7 +22,7 @@
  *      `MORPHIQPOS_SUPABASE_PROJECT_REF=wyqmzhliurwyxuyxznpb` (la sesión y el vínculo del CLI).
  *   3. Lo pendiente, con `emitirTanda` del ejecutor: lee el ledger y escribe la tanda en un
  *      archivo temporal; NO la aplica (`db:migrate -- --ensayo` sí aplica: no se usa).
- *   4. La 186 y la 187 del disco son las de Don Poncho byte por byte (su hash), y lo pendiente es
+ *   4. La 186 y la 187 del disco son las del restaurante de producción byte por byte (su hash), y lo pendiente es
  *      EXACTAMENTE la 186 y la 187. Si no, aborta sin tocar nada.
  *   5. La huella de todos los negocios.
  *   6. `pnpm db:migrate`.
@@ -259,19 +259,19 @@ try {
     `  ${String(antesDeMigrar.yaEstaban)} aplicadas; pendientes: ${antesDeMigrar.lista.join(', ') || 'ninguna'}`,
   );
 
-  paso(4, 'La 186 y la 187: las de Don Poncho, y exactamente lo pendiente');
+  paso(4, 'La 186 y la 187: las del restaurante de producción, y exactamente lo pendiente');
   const { leerMigraciones } = await import('../packages/data/src/migraciones/lectura.ts');
   const enDisco = new Map(leerMigraciones().map((m) => [m.archivo, m.hash]));
   for (const e of ESPERADAS) {
     const hash = enDisco.get(e.archivo);
     if (hash !== e.hash) {
       alto(
-        `${e.archivo} no es la de Don Poncho byte por byte (hash ${hash ?? 'ausente'}, debía ser ` +
+        `${e.archivo} no es la del restaurante de producción byte por byte (hash ${hash ?? 'ausente'}, debía ser ` +
           `${e.hash}). No se migra: una corrección va en una migración nueva (189+).`,
       );
     }
   }
-  console.log('✓ la 186 y la 187 del disco son las de Don Poncho (mismo hash)');
+  console.log('✓ la 186 y la 187 del disco son las del restaurante de producción (mismo hash)');
   if (reanudar === null) {
     if (!mismaLista(antesDeMigrar.lista, NOMBRES)) {
       // Sin pendientes (y el disco ya verificado): la base YA las tiene; que el pie lo diga.

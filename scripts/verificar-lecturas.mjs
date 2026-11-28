@@ -20,9 +20,9 @@ const CONTRATO = join(RAIZ, 'packages', 'app', 'src', 'puente', 'cobertura.test.
 const LECTURAS_PERMITIDAS = [
   {
     campo: 'descripcion',
-    cantidad: 51,
+    cantidad: 48,
     razon:
-      'Es un nombre compartido por productos, estaciones, menús, gastos y formularios; sólo se descarta en las entidades de categoría. PAR-1 (DP-9.7 de POS Don Poncho): 51 —las dos de la página del menú del portal pasaron a `src/restaurante/menu-qr/PaginaConBotones.tsx`—.',
+      'Es un nombre compartido por productos, estaciones, menús, gastos y formularios; sólo se descarta en las entidades de categoría. PAR-1 (DP-9.7 del restaurante de producción): 51 —las dos de la página del menú del portal pasaron a `src/restaurante/menu-qr/PaginaConBotones.tsx`—. PAR-2 (lote 10): 48. Es lo que la puerta MIDE sobre el heredado ya unido; ninguna lectura es nueva respecto de las 51 del maestro (se compararon una por una, archivo y texto, contra `0dabd47`) y se fueron tres: la del texto de búsqueda del marcador de platillo sin foto (el archivo `portalqr/ProductoPlaceholder.jsx` ya no existe: el menú del portal lo pinta `src/portal/menu-digital/`) y las dos de la tarjeta del producto del portal del cliente (`pages/PortalCliente.jsx` ya no las tiene: la descripción la pinta `src/portal/menu-digital/MenuALaCarta.tsx`, que es TypeScript con los tipos del puente).',
   },
   {
     campo: 'fecha',

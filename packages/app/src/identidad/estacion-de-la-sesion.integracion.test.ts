@@ -58,7 +58,7 @@ describe('leerEstacionDeLaSesion', () => {
     const org = negocio.organizacionId;
     caso = {
       negocio,
-      cocina: await estacion(org, 'Cocina', '#83653f'),
+      cocina: await estacion(org, 'Cocina', '#7a5c3e'),
       bebidas: await estacion(org, 'Bebidas', '#0891b2'),
       apagada: await estacion(org, 'Postres', '#db2777', false),
     };
@@ -73,7 +73,7 @@ describe('leerEstacionDeLaSesion', () => {
     expect(await leer(deCocina, 'cocina')).toEqual({
       estacion_preparacion_id: caso.cocina,
       estacion_preparacion_nombre: 'Cocina',
-      estacion_preparacion_color: '#83653f',
+      estacion_preparacion_color: '#7a5c3e',
       puede_ver_todas_estaciones: false,
     });
     expect(await leer(deBebidas, 'cocina')).toEqual({

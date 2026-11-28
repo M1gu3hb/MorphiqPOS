@@ -82,7 +82,7 @@ test.describe('QA-1 · 04 · cancelar, anular, reabrir y solicitudes', () => {
     let esperandoRechazo = false;
     try {
       const tokens = leerEstado()['tokens'] as Record<string, string>;
-      const duena = await j.pagina('Dueño Don Poncho', 'pc');
+      const duena = await j.pagina('Demo', 'pc');
       const [caja, gerente] = [await j.pagina('Caja', 'pc'), await j.pagina('Gerente', 'tableta')];
       const mesero1 = await j.pagina('Mesero 1', 'tableta');
       const mesero2 = await j.pagina('Mesero 2', 'telefono');

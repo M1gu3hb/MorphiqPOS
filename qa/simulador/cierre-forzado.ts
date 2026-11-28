@@ -30,7 +30,7 @@ import { cierreDeLaCaja } from './pantallas/corte.ts';
 import { fijarElReloj } from './reloj/fijar.ts';
 import { abrirNavegador, sesionDe } from './sesion.ts';
 
-const DUENO = 'Dueño Don Poncho';
+const DUENO = 'Demo';
 /** Lo que ya no está abierto: cobrada, anulada, repartida en partes o devuelta. */
 const CUENTAS_CERRADAS = ['pagada', 'cancelada', 'cerrada', 'reembolsada', 'absorbida', 'dividida'];
 

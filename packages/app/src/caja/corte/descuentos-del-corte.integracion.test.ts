@@ -87,7 +87,7 @@ const leer = async (sesionCajaId: string) =>
 beforeAll(async () => {
   salon = await sembrarSalon({ nombre: 'Restaurante de los descuentos', mesas: 4, terminales: 2 });
   gerenteId = await sembrarCompanero(salon.negocio, { nombre: 'La Gerente', rol: 'gerente' });
-  duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+  duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Dueño de prueba', rol: 'dueno' });
   sesiones = await abrirLasCajas(salon);
 }, POR_COMANDOS);
 
@@ -148,7 +148,7 @@ describe('cada descuento en el corte, con quién y por qué', () => {
       expect(delDia.totalCentavos).toBe('7000');
       expect(delDia.descuentos.map((d) => [d.ordenId, d.autorizo, d.motivo])).toEqual([
         [enLaUno, 'La Gerente', 'Cliente frecuente'],
-        [enLaDos, 'Don Poncho', 'Cumpleaños del abuelo'],
+        [enLaDos, 'Dueño de prueba', 'Cumpleaños del abuelo'],
       ]);
     },
   );

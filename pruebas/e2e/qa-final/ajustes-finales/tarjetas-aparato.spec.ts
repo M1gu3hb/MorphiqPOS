@@ -64,7 +64,7 @@ test.describe('impresora y laboratorio sin hardware', () => {
       await irASeccion(sinApp.page, 'este-aparato');
       await expect(
         sinApp.page.getByText(
-          'Para imprimir directo y abrir el cajón, instala la app de POS Don Poncho.',
+          'Para imprimir directo y abrir el cajón, instala la app de Morphiq POS.',
         ),
       ).toBeVisible();
       await expect(sinApp.page.getByRole('button', { name: 'Página de prueba' })).toHaveCount(0);

@@ -11,7 +11,7 @@ import { anotar, escribir, Jornada } from './ayudantes-qa.ts';
  * se niega (el límite es de tres); y el salón queda limpio: sin cuentas, sin cortes, sin carritos ni solicitudes, y el almacén como al abrir.
  */
 
-const NEGOCIO = 'Don Poncho';
+const NEGOCIO = 'Demo del acople · restaurante';
 
 test.describe('QA-1 · 07 · purgas', () => {
   test('mesas negadas con cuenta abierta, ventas, cortes y movimientos purgados, salón limpio', async ({
@@ -20,7 +20,7 @@ test.describe('QA-1 · 07 · purgas', () => {
     test.setTimeout(10 * 60_000);
     const j = new Jornada(browser, info);
     try {
-      const duena = await j.pagina('Dueño Don Poncho', 'pc');
+      const duena = await j.pagina('Demo', 'pc');
       const miguel = await j.pagina('Miguel · Morphiq', 'pc');
 
       const antes = {

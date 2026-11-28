@@ -7,26 +7,26 @@ import { leerMigraciones } from './lectura.ts';
 /**
  * PAR-2 · LAS MIGRACIONES QUE ENTRARON DE POS DON PONCHO SON LAS SUYAS, BYTE POR BYTE.
  *
- * El maestro y Don Poncho comparten el esquema: mismo número, mismo contenido, mismo hash en el
+ * El maestro y el restaurante de producción comparten el esquema: mismo número, mismo contenido, mismo hash en el
  * ledger (`_migraciones`). Eso es lo que deja mudar un negocio de una base a otra y comparar dos
  * bases con `verify:esquema`. Una migración «casi igual» con el mismo número rompería las dos
- * cosas sin avisar: aquí se fija el hash de cada una, que es el que guardó la base de Don Poncho.
+ * cosas sin avisar: aquí se fija el hash de cada una, que es el que guardó la base del restaurante de producción.
  *
- * Los hashes son los de `lectura.ts` sobre POS-Don-Poncho `a6c2649` (los de la 186 y la 187 son
- * los que la PAR-1 dejó escritos en `docs/paridad/PARIDAD-DON-PONCHO.md`).
+ * Los hashes son los de `lectura.ts` sobre el repositorio del restaurante de producción `a6c2649` (los de la 186 y la 187 son
+ * los que la PAR-1 dejó escritos en el documento de paridad de la PAR-1 (`docs/paridad/`)).
  *
  * ── La 188 no entra, y el número se queda vacío ──────────────────────────────────────────────
- * En Don Poncho la 188 apaga los tres negocios de demostración de la 042 cuando la base no tiene
+ * En el restaurante de producción la 188 apaga los tres negocios de demostración de la 042 cuando la base no tiene
  * más negocios que ésos. En una base nueva del maestro —la de la CI, la de quien desarrolla, la de
  * un cliente recién extraído— esa condición SE CUMPLE: apagaría los demos, que en el maestro son
  * el producto. No se trae una 188 «neutra» con otro contenido: el mismo número con otro hash es
- * peor que un hueco (el ejecutor acepta huecos; Don Poncho mismo salta la 198-200, 202 y 203).
+ * peor que un hueco (el ejecutor acepta huecos; el restaurante de producción mismo salta la 198-200, 202 y 203).
  * Decisión A-61.
  */
 
 const CARPETA = fileURLToPath(new URL('./sql/', import.meta.url));
 
-const DE_DON_PONCHO: readonly (readonly [version: number, nombre: string, hash: string])[] = [
+const DE_LA_PARIDAD: readonly (readonly [version: number, nombre: string, hash: string])[] = [
   [186, 'pedido_compartido', '87b4fddc36c87efa'],
   [187, 'unir_mesas_desde_el_mapa', '280af1ec0f6a38af'],
   [189, 'agotado_del_dia', 'e5f05c6206d71a8a'],
@@ -42,15 +42,15 @@ const DE_DON_PONCHO: readonly (readonly [version: number, nombre: string, hash: 
   [204, 'copia_cifrada_del_pin', '9b1c2aab9367d3e1'],
 ];
 
-/** Los números que Don Poncho usó y el maestro deja vacíos a propósito, o que nadie usó. */
+/** Los números que el restaurante de producción usó y el maestro deja vacíos a propósito, o que nadie usó. */
 const HUECOS_A_PROPOSITO = [188, 198, 199, 200, 202, 203];
 
-describe('PAR-2 · las migraciones compartidas con POS Don Poncho', () => {
+describe('PAR-2 · las migraciones compartidas con el restaurante de producción', () => {
   const migraciones = leerMigraciones(CARPETA);
   const porVersion = new Map(migraciones.map((m) => [m.version, m]));
 
-  it.each(DE_DON_PONCHO)(
-    'la %i (%s) es la de Don Poncho, byte por byte',
+  it.each(DE_LA_PARIDAD)(
+    'la %i (%s) es la del restaurante de producción, byte por byte',
     (version, nombre, hash) => {
       const migracion = porVersion.get(version);
       expect(migracion?.nombre).toBe(nombre);
@@ -58,13 +58,13 @@ describe('PAR-2 · las migraciones compartidas con POS Don Poncho', () => {
     },
   );
 
-  it('la 188 de Don Poncho no existe en el maestro: apagaría los demos de una base nueva', () => {
+  it('la 188 del restaurante de producción no existe en el maestro: apagaría los demos de una base nueva', () => {
     expect(porVersion.has(188)).toBe(false);
   });
 
   it('de la 186 en adelante no hay más migraciones que las de la lista, ni un número de los huecos', () => {
     const desdeLaPar1 = migraciones.filter((m) => m.version >= 186).map((m) => m.version);
-    expect(desdeLaPar1).toEqual(DE_DON_PONCHO.map(([version]) => version));
+    expect(desdeLaPar1).toEqual(DE_LA_PARIDAD.map(([version]) => version));
     for (const hueco of HUECOS_A_PROPOSITO)
       expect(porVersion.has(hueco), String(hueco)).toBe(false);
   });

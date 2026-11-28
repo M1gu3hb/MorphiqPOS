@@ -12,7 +12,7 @@ import {
  * recargar sigue con la cabecera de aquélla (`camera=()`), y abrir el escáner recarga una vez.
  */
 
-const ORIGEN = 'https://pos-don-poncho.vercel.app';
+const ORIGEN = 'https://morphiqpos.vercel.app';
 
 describe('¿el documento trae la cámara?', () => {
   it('cargado en el mesero o en el cobro, sí (también con su consulta)', () => {
@@ -21,7 +21,13 @@ describe('¿el documento trae la cámara?', () => {
   });
 
   it('cargado en la caja, la entrada por PIN o el tablero, no: entrar después sin recargar no la abre', () => {
-    for (const ruta of ['/caja', '/login-pos', '/', '/n/don-poncho/login-pos', '/pos/x']) {
+    for (const ruta of [
+      '/caja',
+      '/login-pos',
+      '/',
+      '/n/demo-acople-restaurante/login-pos',
+      '/pos/x',
+    ]) {
       expect(documentoConCamara(`${ORIGEN}${ruta}`), ruta).toBe(false);
     }
   });

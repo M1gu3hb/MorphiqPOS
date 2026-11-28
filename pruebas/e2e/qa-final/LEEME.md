@@ -1,6 +1,6 @@
 # QA final: el arnés fiel (DP-22)
 
-Emula los aparatos de Don Poncho (toque de verdad, tamaños, motores, teclado, red, reloj) y se
+Emula los aparatos de un restaurante real (toque de verdad, tamaños, motores, teclado, red, reloj) y se
 **prueba contra sí mismo**: una revisión que no puede fallar no prueba nada. No toca la app.
 
 ## Cómo se corre

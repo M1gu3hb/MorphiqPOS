@@ -148,7 +148,7 @@ async function sembrarPinesDePrueba(destino: URL, carpeta: string): Promise<numb
          join credenciales_pin cp on cp.identidad_id = i.id
          join personas p on p.id = e.persona_id
          join organizaciones o on o.id = e.organizacion_id
-        where o.slug = 'don-poncho' and e.activo
+        where o.slug = 'demo-acople-restaurante' and e.activo
         order by e.rol, p.nombre`,
     );
     const usados = new Set<string>();

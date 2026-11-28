@@ -106,7 +106,7 @@ function codigo<T>(resultado: Resultado<T>): string | null {
 beforeAll(async () => {
   salon = await sembrarSalon({ nombre: 'Restaurante de la clave', mesas: 12 });
   gerenteId = await sembrarCompanero(salon.negocio, { nombre: 'La Gerente', rol: 'gerente' });
-  duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Don Poncho', rol: 'dueno' });
+  duenoId = await sembrarCompanero(salon.negocio, { nombre: 'Dueño de prueba', rol: 'dueno' });
   await abrirLasCajas(salon);
 }, POR_COMANDOS);
 

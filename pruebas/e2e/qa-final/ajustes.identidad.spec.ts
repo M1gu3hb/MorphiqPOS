@@ -68,7 +68,7 @@ test.describe('identidad y apariencia', () => {
       await irASeccion(page, 'el-negocio');
       const datos = tarjeta(page, 'Datos del negocio');
       await escribirEnCampo(page, datos.getByLabel('Nombre del negocio'), 'Barbacoa La Güera');
-      await escribirEnCampo(page, datos.getByLabel('Dirección'), 'Calle Rosal 12, Atemoaya');
+      await escribirEnCampo(page, datos.getByLabel('Dirección'), 'Calle Rosal 12, Centro');
       await escribirEnCampo(page, datos.getByLabel('Teléfono'), '55 2468 1357');
       await escribirEnCampo(page, datos.getByLabel('Correo'), 'hola@laguera.example');
       await guardarTarjeta(page, datos);
@@ -84,7 +84,7 @@ test.describe('identidad y apariencia', () => {
         })
         .toEqual([
           'Barbacoa La Güera',
-          'Calle Rosal 12, Atemoaya',
+          'Calle Rosal 12, Centro',
           '55 2468 1357',
           'hola@laguera.example',
         ]);
@@ -178,18 +178,18 @@ test.describe('identidad y apariencia', () => {
       await acceso.page.reload();
       // El acceso no lee los colores del negocio (la configuración pide sesión y los colores no son
       // públicos a propósito: hallazgo del informe): sigue con los de la casa.
-      await expect.poll(() => variable(acceso.page, '--brand-primary')).toBe('#83653f');
-      await expect.poll(() => variable(acceso.page, '--brand-accent')).toBe('#ac8a5f');
+      await expect.poll(() => variable(acceso.page, '--brand-primary')).toBe('#7a5c3e');
+      await expect.poll(() => variable(acceso.page, '--brand-accent')).toBe('#a38660');
 
       // De vuelta a los de la casa.
       await escribir(page, '/api/datos/escribir', {
         entidad: 'ConfiguracionNegocio',
         operacion: 'update',
-        datos: { color_primario: '#83653f', color_acento: '#ac8a5f' },
+        datos: { color_primario: '#7a5c3e', color_acento: '#a38660' },
       });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await expect.poll(() => variable(page, '--brand-primary')).toBe('#83653f');
-      await expect.poll(() => variable(page, '--brand-accent')).toBe('#ac8a5f');
+      await expect.poll(() => variable(page, '--brand-primary')).toBe('#7a5c3e');
+      await expect.poll(() => variable(page, '--brand-accent')).toBe('#a38660');
     } finally {
       await aparatos.cerrar();
     }

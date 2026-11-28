@@ -1,0 +1,651 @@
+{
+  "_comentario": [
+    "Las excepciones de `verify:fuga`: UNA por archivo y por regla, con el número EXACTO de líneas que casan y su motivo.",
+    "Ni por carpeta ni con comodines. Una excepción que ya no hace falta (porque el archivo se limpió) falla la puerta: la lista sólo puede encogerse.",
+    "Las reglas y sus falsos positivos conocidos están en `scripts/lib/fuga-del-cliente.mjs`."
+  ],
+  "excepciones": [
+    {
+      "archivo": "apps/web/heredado/components/configuracion/EstacionesPreparacionSection.jsx",
+      "regla": "FUGA-03",
+      "maximo": 1,
+      "porque": "Texto de ayuda de un campo vacío que ya traía el maestro antes de la PAR-2 (0dabd47); es un ejemplo, no un valor, y cambiarlo mueve la puerta de aspecto."
+    },
+    {
+      "archivo": "apps/web/heredado/components/configuracion/MapaDeMesasDeConfiguracion.jsx",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Si la zona que se mira no es del negocio («Interior» en ‹el cliente›), la primera que sí.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/heredado/components/productos/TipoVentaSection.jsx",
+      "regla": "FUGA-03",
+      "maximo": 1,
+      "porque": "Texto de ayuda que ya traía el maestro antes de la PAR-2 (0dabd47); es un ejemplo de venta por peso, no un valor, y cambiarlo mueve la puerta de aspecto."
+    },
+    {
+      "archivo": "apps/web/heredado/pages/Dashboard.jsx",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « («‹el cliente›») nace puesto, así que lo que cuenta es la dirección, el teléfono o el RFC». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/heredado/utils/tipoVentaUtils.js",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « inventario, como vende ‹el cliente› la barbacoa (el servidor nunca lo exigió).». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/cliente/dia-del-negocio.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « organización (`reportes/dia.ts`); aquí vale la de ‹el cliente›, como en `espera/reloj.ts`». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/configuracion/CajaYDescuentos.tsx",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «     regla de ‹el cliente›); apagado, cada puesto descuenta hasta su tope y, por encima, p». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/configuracion/efectos-de-los-ajustes.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « PAR-2: en ‹el cliente› eran los de su marca; el maestro es multigiro y la marca es la de ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/espera/ModoEspera.tsx",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « aparato ni una fija (PAR-1: en ‹el cliente› era la de la Ciudad de México).». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/espera/reglas.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Las de cada giro del maestro (PAR-1): ‹el cliente› sólo tenía las del restaurante heredad». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/espera/reloj.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Va en la zona del NEGOCIO (`America/Mexico_City` en ‹el cliente›), no en la del aparato: ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/espera/zona.contrato.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « CONTRATO (PAR-1): la hora del modo espera es la del NEGOCIO. En ‹el cliente› la zona esta». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/inventario/almacen-de-la-sucursal.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « que ninguna pantalla lo llamara. La base de ‹el cliente› en producción no tiene almacén: ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/inventario/almacen-de-la-sucursal.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente› en producción no tenía ninguno.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/marca/sin-datos-del-cliente.contrato.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 3,
+      "porque": "La prueba que afirma que el código no lleva datos del cliente tiene que nombrar lo que busca: son los patrones de su búsqueda, no un valor de la aplicación."
+    },
+    {
+      "archivo": "apps/web/src/marca/sin-datos-del-cliente.contrato.test.ts",
+      "regla": "FUGA-02",
+      "maximo": 1,
+      "porque": "La prueba que afirma que el código no lleva datos del cliente tiene que nombrar lo que busca: son los patrones de su búsqueda, no un valor de la aplicación."
+    },
+    {
+      "archivo": "apps/web/src/marca/sin-datos-del-cliente.contrato.test.ts",
+      "regla": "FUGA-05",
+      "maximo": 1,
+      "porque": "La prueba que afirma que el código no lleva datos del cliente tiene que nombrar lo que busca: son los patrones de su búsqueda, no un valor de la aplicación."
+    },
+    {
+      "archivo": "apps/web/src/marca/sin-datos-del-cliente.contrato.test.ts",
+      "regla": "FUGA-06",
+      "maximo": 1,
+      "porque": "La prueba que afirma que el código no lleva datos del cliente tiene que nombrar lo que busca: son los patrones de su búsqueda, no un valor de la aplicación."
+    },
+    {
+      "archivo": "apps/web/src/portal/menu-digital/fondo-en-los-editores.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Con el módulo de recetas (el de ‹el cliente›) los platillos no se editan en «Productos → ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/portal/menu-digital/menu-digital.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Los fondos de omisión, alternados: un menú sin fotos (el de ‹el cliente› hoy) no se ve co». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/registros/periodo-de-registros.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « «N cobradas» y del CSV SIN AVISO. ‹el cliente› vende ~200 cuentas al día: llegaba al tope». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/restaurante/barbacoa-sin-insumo.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Comentario de procedencia (2 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente› vende la barbacoa por kilo y no lleva inventario de insumos: el servidor no ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/restaurante/receta-pendiente.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « En ‹el cliente› TODO el menú nace así: el dueño captura las recetas después, en Recetas. ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/sonidos/motor/reproducir.ts",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Comentario de procedencia (2 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. « Añadido en POS ‹el cliente› (DP-11.3): una síntesis que falla no se queda en la caché; el». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/tacto/toque-seguro.contrato.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « PAR-2 · H-013: el maestro tiene giros que ‹el cliente› no tenía.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/venta/DescuentoDeVenta.tsx",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « (`/api/venta/tope-de-descuento`): «siempre» (‹el cliente›) o sólo lo que pasa del tope de». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "apps/web/src/venta/tope-de-quien-autoriza.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « «siempre» (‹el cliente›) todo descuento lo pide; «sobre el tope» (el mostrador), sólo el ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "CONTEXTO_MAESTRO.md",
+      "regla": "FUGA-01",
+      "maximo": 7,
+      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
+    },
+    {
+      "archivo": "DECISIONES.md",
+      "regla": "FUGA-01",
+      "maximo": 42,
+      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
+    },
+    {
+      "archivo": "docs/paridad/PARIDAD-DON-PONCHO.md",
+      "regla": "FUGA-01",
+      "maximo": 46,
+      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
+    },
+    {
+      "archivo": "docs/paridad/PARIDAD-DON-PONCHO.md",
+      "regla": "FUGA-05",
+      "maximo": 4,
+      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
+    },
+    {
+      "archivo": "docs/reports/023-par-1-paridad-don-poncho.md",
+      "regla": "FUGA-01",
+      "maximo": 20,
+      "porque": "Documento histórico de la PAR-1 o de las decisiones del maestro: cuenta de dónde vino lo que se importó, y por eso nombra al cliente. No es código y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/caja/cajas-a-la-vez.ts",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Comentario de procedencia (2 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. « decidió que ‹el cliente› puede tener DOS cajas abiertas, nunca más: aquí se escribe el da». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/caja/corte/documento.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « La ventana de ‹el cliente› (DP-D50) con los extras por giro del maestro: todo lo que se l». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/catalogo/esquemas.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « por la cantidad vendida, 0.25 kg incluido. DP-5, la barbacoa de ‹el cliente›.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/configuracion/folios-del-negocio.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   · `folios.prefijo`: de 2 a 4 letras (para ‹el cliente›, «DP»). Sólo cambia cómo se LEE ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/configuracion/zona-horaria.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « En ‹el cliente› la zona estaba fija (Ciudad de México); en el maestro sale de». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/demostracion/datos.ts",
+      "regla": "FUGA-03",
+      "maximo": 5,
+      "porque": "Los insumos de la demo de restaurante del maestro (arrachera, etc.): ya estaban igual en el maestro antes de la PAR-2 (0dabd47), son los de una taquería de ejemplo y no la carta de ningún cliente."
+    },
+    {
+      "archivo": "packages/app/src/demostracion/propina-de-demo.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ADAPTADA AL MAESTRO (PAR-2 · lote 1): en ‹el cliente› la demo era una sola y siempre rest». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/demostracion/propina-del-reseteo.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente› enciende `propina_la_elige_mesero` en su restaurante de prueba (DP-21). En e». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/mantenimiento/en-ceros.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «     folio» (1001 y 101 en ‹el cliente›; 1 y 1 si nadie lo cambió). SÓLO esas dos series (». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/mantenimiento/operacion-real.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Mientras ‹el cliente› prueba, dejar el sistema en ceros es parte del trabajo. El día que ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/portal/banderas.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Un negocio que nunca eligió modo ve el menú digital; el que eligió uno lo conserva (‹el c». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/portal/estaciones.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « aunque estuviera apagada, con el nombre de una instantánea que en ‹el cliente›». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/propinas/quien-elige.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « mesero (al pedir la cuenta) y la Caja (al cobrar). Para ‹el cliente›, por omisión: comens». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/propinas/una-sola-verdad.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Por omisión: los comensales y la Caja, sin el mesero (lo que decidió Miguel para ‹el clie». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/puente/autorizacion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente› pidió liquidar desde el corte de la Caja, que cierra la cajera. Por eso». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/puente/configuracion.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « DP-14.2 · «Permitir descuentos». Sin escribir, SÍ: es lo que decidió Miguel para ‹el clie». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/reportes/exportar.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « La zona del negocio (`organizaciones.zona_horaria`); la de ‹el cliente› si no hay fila. *». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/restaurante/agregar-a-la-union.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente› junta las mesas conforme llega la gente: hoy, dos; en media hora, otras dos.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/restaurante/estacion-de-cada-comanda.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « nombre de una instantánea vacía. En ‹el cliente› eso es una comanda que la pantalla de Co». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/restaurante/estacion-general.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « por su categoría. En ‹el cliente› se crearon «Cocina» y «Bebidas» y ninguna quedó general». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/restaurante/estacion-general.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « (`restaurante.crear_estacion`), y ‹el cliente› se dio de alta con «Cocina» y «Bebidas» y». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/restaurante/reglas-de-agregar.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente› junta mesas poco a poco: llegan seis, se unen dos mesas; llegan cuatro más, ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/sesion/politica.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « reabrir la app el administrador entraba sin PIN (O10), y la jornada de ‹el cliente›, de 8». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/venta/descuento-de-mostrador.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « H-006 · Esto es la política «siempre» (‹el cliente›): la tienda de esta prueba la ENCIEND». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/venta/descuento-de-mostrador.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « H-006 · La política del negocio: «siempre» (‹el cliente›) o «sobre el tope» (el mostrador». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/venta/descuento-sobre-el-tope.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « pidiendo el PIN de un supervisor SIEMPRE (‹el cliente›). El interruptor cambia a un negoc». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/venta/descuento-sobre-el-tope.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Comentario de procedencia (2 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. «   · la autorización se valida con todo lo que endureció ‹el cliente›, salvo que puede no ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/venta/politica-de-descuento.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Comentario de procedencia (2 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. « y, si no la escribió, vale la de su giro: en el restaurante, sí (lo que decidió ‹el clien». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/venta/politica-de-descuento.ts",
+      "regla": "FUGA-01",
+      "maximo": 3,
+      "porque": "Comentario de procedencia (3 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. « POLÍTICA del negocio, no una ley del sistema. ‹el cliente› la quiere así; la tienda, la c». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/venta/topes-del-sistema.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « después sin sembrarlos (‹el cliente›) no tenía NINGUNO, y con «sin fila es cero» nadie po». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/app/src/venta/topes-sin-configurar.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « La migración 078 sembró los topes por puesto para todo negocio que existía; ‹el cliente› ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/data/src/migraciones/paridad-2.contrato.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « PAR-2 · LAS MIGRACIONES QUE ENTRARON DE POS ‹el cliente› SON LAS SUYAS, BYTE POR BYTE.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/data/src/migraciones/search-path-de-funciones.integracion.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « delante un objeto con el mismo nombre. En la base propia de ‹el cliente› el linter marcó ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/data/src/migraciones/sql/189_agotado_del_dia.sql",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Migración ya aplicada en la base del restaurante de producción: su hash está fijado por `paridad-2.contrato.test.ts` y editar el comentario del encabezado lo cambiaría. Sólo el nombre en un comentario de SQL."
+    },
+    {
+      "archivo": "packages/data/src/migraciones/sql/190_search_path_lealtad.sql",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Migración ya aplicada en la base del restaurante de producción: su hash está fijado por `paridad-2.contrato.test.ts` y editar el comentario del encabezado lo cambiaría. Sólo el nombre en un comentario de SQL."
+    },
+    {
+      "archivo": "packages/data/src/migraciones/sql/191_numero_para_llevar.sql",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Migración ya aplicada en la base del restaurante de producción: su hash está fijado por `paridad-2.contrato.test.ts` y editar el comentario del encabezado lo cambiaría. Sólo el nombre en un comentario de SQL."
+    },
+    {
+      "archivo": "packages/data/src/migraciones/sql/193_lugar_de_caja.sql",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Migración ya aplicada en la base del restaurante de producción: su hash está fijado por `paridad-2.contrato.test.ts` y editar el comentario del encabezado lo cambiaría. Sólo el nombre en un comentario de SQL."
+    },
+    {
+      "archivo": "packages/data/src/migraciones/sql/194_telefono_del_pedido_para_llevar.sql",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Migración ya aplicada en la base del restaurante de producción: su hash está fijado por `paridad-2.contrato.test.ts` y editar el comentario del encabezado lo cambiaría. Sólo el nombre en un comentario de SQL."
+    },
+    {
+      "archivo": "packages/data/src/migraciones/sql/195_costo_exacto_del_insumo.sql",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Migración ya aplicada en la base del restaurante de producción: su hash está fijado por `paridad-2.contrato.test.ts` y editar el comentario del encabezado lo cambiaría. Sólo el nombre en un comentario de SQL."
+    },
+    {
+      "archivo": "packages/domain/src/tiempo/fecha-del-negocio.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente›, la `organizaciones.zona_horaria`). Un CSV que corta el ISO en UTC dice 18:0». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "packages/ui/src/tokens/categorias.test.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ADAPTADA AL MAESTRO (PAR-2 · lote 1): ‹el cliente› la comprobaba en su estilo (`‹el clien». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pnpm-workspace.yaml",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Comentario de procedencia (2 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. «# POS ‹el cliente› (25-10-2026): llega por jspdf y las de <= 3.4.16 dejan pasar plantillas». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/ayudantes/caja-tactil.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « cobran con el dedo (`tap`, nunca el ratón) en los tamaños de las cajas de ‹el cliente›.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/estaciones-de-punta-a-punta.spec.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « DP-12.5 · LAS ESTACIONES DE PUNTA A PUNTA, con más de dos: ‹el cliente› tendrá varias, to». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/propina-una-sola-verdad.spec.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Lo de omisión de un negocio (y lo de ‹el cliente›): eligen los comensales y la Caja, no». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/qa-final/arnes/aparatos.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente›, con TACTO DE VERDAD (`hasTouch`, `(any-pointer: coarse)` y sin ratón), su t». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/qa-final/arnes/teclado.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « página, en los dos modos reales de los aparatos de ‹el cliente›, con la misma fracción (4». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/qa-final/toque-seguro/gestos.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Dos caminos de entrada, porque los POS de ‹el cliente› tienen los dos:». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/qa/ayudantes-qa.ts",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Comentario de procedencia (2 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. « QA-1 · LA JORNADA EN UNA COPIA DESECHABLE DE ‹el cliente› (`morphiqpos_qa`, puerto 3210).». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/qa/carta-qa.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « QA-1 · LA CARTA DE LA JORNADA: precios de ‹el cliente› (centavos) escritos aquí, no leído». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/qa/flujos-qa.ts",
+      "regla": "FUGA-01",
+      "maximo": 3,
+      "porque": "Comentario de procedencia (3 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente› (los que ya usan `dia-completo-restaurante` y `cancelacion-del-mesero`).». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/qa/portal-qa.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « QA-1 · EL PORTAL DEL COMENSAL en la copia de ‹el cliente›: el menú es una lista con «Agre». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "pruebas/e2e/qa/qa1-00-preparar.spec.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « ‹el cliente› no traía. Todo en la copia desechable.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "qa/simulador/aparatos.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « LOS APARATOS: cada bot en su contexto de navegador con un aparato real de ‹el cliente›.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "qa/simulador/arbitro/invariantes-sql.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « organización de ‹el cliente›. Generado del archivo de QA; no se edita a mano.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "qa/simulador/bots/zonas.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « Las zonas del salón de ‹el cliente›, sin pantalla: el Salón lleva las mesas 1 a 10 y la T». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "qa/simulador/dia0/caja-heredada.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « DÍA 0 · LA CAJA QUE QUEDÓ ABIERTA: la copia de ‹el cliente› trae una caja abierta en otro». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "qa/simulador/horario.ts",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « picos van de 13:30 a 16:30, como en ‹el cliente›.». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/configurar-produccion.mjs",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Guion de producción del lote de guiones (8): su prefijo de folio y su organización por omisión se vuelven argumentos obligatorios allí; hasta entonces el guion los lleva y se rehúsa a correr sin `--org`."
+    },
+    {
+      "archivo": "scripts/configurar-produccion.mjs",
+      "regla": "FUGA-04",
+      "maximo": 1,
+      "porque": "Guion de producción del lote de guiones (8): su prefijo de folio y su organización por omisión se vuelven argumentos obligatorios allí; hasta entonces el guion los lleva y se rehúsa a correr sin `--org`."
+    },
+    {
+      "archivo": "scripts/dejar-en-ceros.mjs",
+      "regla": "FUGA-01",
+      "maximo": 3,
+      "porque": "Comentario de procedencia (3 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/dejar-en-ceros.mjs --org ‹el cliente› \\». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/demo-local.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « LA DEMO LOCAL EN LA RED (PAR-1, de DP-9.9 de POS ‹el cliente›): una base DESECHABLE con u». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/dia-cero.mjs",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Guion de producción del lote de guiones (8): su organización por omisión se vuelve un argumento obligatorio allí; esta excepción desaparece con ese cambio."
+    },
+    {
+      "archivo": "scripts/dia-cero.mjs",
+      "regla": "FUGA-06",
+      "maximo": 1,
+      "porque": "Guion de producción del lote de guiones (8): su organización por omisión se vuelve un argumento obligatorio allí; esta excepción desaparece con ese cambio."
+    },
+    {
+      "archivo": "scripts/exportar-negocio.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « POS ‹el cliente›).». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/huella-de-negocios.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « LA HUELLA DE LOS NEGOCIOS (PAR-1, generalizada de `huella-ajena.mjs` de POS ‹el cliente›,». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/importar-negocio.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « IMPORTAR UN NEGOCIO a su base nueva (PAR-1, de DP-10.5 de POS ‹el cliente›), desde lo que». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/lib/estado-de-arranque.mjs",
+      "regla": "FUGA-04",
+      "maximo": 1,
+      "porque": "Biblioteca de los guiones de producción (lote 8): el prefijo de folio deseado del arranque se vuelve un parámetro allí; esta excepción desaparece con ese cambio."
+    },
+    {
+      "archivo": "scripts/lib/guion.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « el `.env` y los argumentos. Viene de POS ‹el cliente› (DP-5h), sin lo que sólo usaban sus». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/limpiar-ventas-de-prueba.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/limpiar-ventas-de-prueba.mjs --org ‹el cliente› ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/marcar-plataforma.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/marcar-plataforma.mjs --org ‹el cliente› \\». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/medir-fluidez.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. « MEDIR LA FLUIDEZ (PAR-1, de DP-11.0 de POS ‹el cliente›): cuadros por segundo con la CPU ». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/operacion-real.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/operacion-real.mjs --org ‹el cliente› \\». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/paridad-laptop.mjs",
+      "regla": "FUGA-01",
+      "maximo": 2,
+      "porque": "Comentario de procedencia (2 líneas): cuenta de qué decisión del cliente viene la regla, p. ej. « 186 y la 187, y comprobar que nadie más cambió. Ver `docs/paridad/PARIDAD-‹el cliente›.md». No es un valor, no se ejecuta y no llega a ningún negocio."
+    },
+    {
+      "archivo": "scripts/renombrar-aparatos.mjs",
+      "regla": "FUGA-01",
+      "maximo": 1,
+      "porque": "Comentario de procedencia (1 línea): cuenta de qué decisión del cliente viene la regla, p. ej. «   node --conditions=react-server scripts/renombrar-aparatos.mjs --org ‹el cliente› \\». No es un valor, no se ejecuta y no llega a ningún negocio."
+    }
+  ]
+}

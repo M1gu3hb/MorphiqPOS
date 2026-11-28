@@ -7,7 +7,7 @@ día, un **árbitro** compara lo que los bots saben que hicieron (el libro) cont
 sistema, al centavo y al gramo, y todo lo que no salió como debía queda como **incidente** con su
 evidencia.
 
-Se hizo para Don Poncho (DP-18) y sirve igual para el maestro y para cada cliente: cambian la copia,
+Se hizo para el restaurante que nació del maestro (DP-18) y sirve igual para el maestro y para cada cliente: cambian la copia,
 los nombres del personal y los perfiles.
 
 ## Lo primero: producción NO se usa para probar
