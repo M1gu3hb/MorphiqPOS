@@ -220,6 +220,27 @@ los mensajes de commit van en un archivo (`git commit -F`); nunca `rm` con una v
   - Corrección de horas: las novedades fechadas «04:15» y «04:35 · Lista la tanda 3a» se
     escribieron a las 04:02 y 04:07; el cambio a DIRECTOR fue a las 03:20, no a las 03:32.
 
+- **28-11 04:38 · Entregó el arreglo de H-017/H-018** (flujo `wf_ae3d83b0-66f`, 32 minutos; rama
+  `par2/h017-h018-tope`, 6 commits más: `1d8aca5f` … `a16c2ba0`, árbol limpio). **Queda en
+  `cola-fable`: es dinero y la dirección lee su diff en TRABAJO antes de unir.** Uso: 5 h en 83 %.
+  - H-027 (la carrera): un solo bloqueo compartido, `bloquearLasOrdenes` (`for update`, varias
+    órdenes en una consulta y por orden de id), que llaman `descuentoVigenteDe`,
+    `descuentoDeLasCuentas` y `exigirBorrador`. Rojo sin candado 3 de 4 (se cobraba $20 por $200);
+    verde 4 de 4 y 10 corridas seguidas. El cobro ya bloqueaba.
+  - H-028 (el respaldo): es una lista de puestos; `unir_mesas`, `agregar_a_la_union` y
+    `dividir_cuenta` anotan `respaldoDelDescuento` en su auditoría. Rojo 4 de 4 → verde.
+  - H-029 (servidor): `agregar_linea` y `agregar_partida` auditan el descuento quitado.
+  - Los seis mutantes del escéptico (N1 a N6) mueren; 14 mutantes en total, todos rojos.
+  - Su árbol: integración de venta, restaurante, ferretería, cafetería y caja 666 de 666; tsc 0.
+  - **H-034 confirmado y es real (anterior a la PAR-2, viene de Don Poncho):** anular un platillo
+    en una PARTE de una cuenta dividida revienta con `sqlstate 23514` (el disparador diferido
+    `division_cuadra`, migraciones 070 y 185): la anulación recalcula el total de la parte y no
+    llama a `ajustarLaMadreASusPartes`. No lo arregló. Sube a **alto** (una función del
+    restaurante no sirve) y lo arregla la dirección o su agente en la tanda siguiente.
+  - **Lanzado ahora, con lo que queda de ventana:** un escéptico Sonnet sobre el arreglo (carreras
+    nuevas, interbloqueos, la lista de respaldo). Su informe:
+    `.work\par2\resumenes\rev-h017b-esceptico.md`. La lectura de la dirección, a las 05:50.
+
 ## Qué sigue (en orden)
 
 1. Leer el resultado de la verificación del árbol unido; lo rojo que no esté ya en `HALLAZGOS.md`
