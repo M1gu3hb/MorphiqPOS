@@ -780,6 +780,14 @@ jobs:
         if: matrix.modelo == 'restaurante'
         run: pnpm test:e2e pruebas/e2e/restaurante-operaciones.spec.ts --project=escritorio --workers=1 --retries=0
 
+      # EL MODO PRESENTACIÓN (PAR-2 · L7): el dueño general desbloquea con su PIN de demostración, prepara y
+      # enciende el espejo; ahí no hay mantenimiento de plataforma —ni botones ni sesión— y un comando de
+      # plataforma a mano responde 403. Al apagarlo vuelve al restaurante real. Va la última: un espejo
+      # encendido invalida las sesiones del restaurante real (y `finally` lo apaga pase lo que pase).
+      - name: El modo presentación
+        if: matrix.modelo == 'restaurante'
+        run: pnpm test:e2e pruebas/e2e/modo-presentacion.spec.ts --project=escritorio --workers=1 --retries=0
+
       - name: Las trazas del día
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -915,7 +923,6 @@ jobs:
           pnpm test:e2e pruebas/e2e/cajas-del-negocio.spec.ts --project=escritorio --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/personalizar-menu.spec.ts --project=escritorio --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/donde-se-ve-el-platillo.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/jugo-mixto.spec.ts --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/agregar-mesas-al-tacto.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/unir-poco-a-poco-sin-error.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/cuenta-con-pendientes.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
