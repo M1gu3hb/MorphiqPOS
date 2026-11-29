@@ -47,6 +47,7 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { unaccent } from '@electric-sql/pglite/contrib/unaccent';
 
 import { leerMigraciones } from '../packages/data/src/migraciones/lectura.ts';
+import { particionarMigraciones, versionesHasta } from './lib/particion-de-migraciones.mjs';
 import {
   LEDGER,
   prepararSqlMigracion,
@@ -64,29 +65,32 @@ const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 const RESPALDOS = join(dirname(RAIZ), 'respaldos');
 
 /**
- * La última versión que producción tiene aplicada HOY, leída de su ledger.
+ * Las versiones que producción tiene aplicadas HOY, leídas de su ledger.
  *
  * Aquí había un `57` fijo con el comentario «se comprueba, no se supone», y producción
  * iba en la 177: el ensayo aplicaba 001-057, cargaba un respaldo de un esquema 120
  * migraciones más nuevo y reventaba con «column "tipo" of relation "almacenes" does not
  * exist» (2.4, al ensayar la 178). Ahora se lee del ledger vivo —sólo lectura, con el
- * proyecto comprobado— y `MORPHIQPOS_ENSAYO_FRONTERA` sólo sirve para forzarla a mano.
+ * proyecto comprobado— y `MORPHIQPOS_ENSAYO_FRONTERA` sólo sirve para forzarla a mano
+ * (entonces «aplicado» es todo lo de disco menor o igual a ese número).
+ *
+ * Se devuelve el CONJUNTO, no el máximo: el maestro numera sus propias migraciones desde la
+ * 900 (A-66), y con un máximo una 205 del cliente de origen que llegue después de la 900 se
+ * vería como ya aplicada y no se ensayaría (ver `lib/particion-de-migraciones.mjs`).
  */
-async function fronteraDeProduccion() {
+async function versionesAplicadasEnProduccion(enDisco) {
   const declarada = process.env['MORPHIQPOS_ENSAYO_FRONTERA'];
-  if (declarada !== undefined && declarada !== '') return Number(declarada);
+  if (declarada !== undefined && declarada !== '')
+    return versionesHasta(enDisco, Number(declarada));
   const { consultarViva } = await import('../packages/data/src/verificacion/consulta-directa.ts');
-  const { rows } = await consultarViva(
-    'select max(version)::int as ultima from public._migraciones',
-    {
-      proyectoEsperado: 'wyqmzhliurwyxuyxznpb',
-    },
-  );
-  const ultima = Number(rows[0]?.['ultima']);
-  if (!Number.isInteger(ultima) || ultima <= 0) {
-    throw new Error('No se pudo leer la última migración aplicada en producción.');
+  const { rows } = await consultarViva('select version::int as version from public._migraciones', {
+    proyectoEsperado: 'wyqmzhliurwyxuyxznpb',
+  });
+  const versiones = rows.map((fila) => Number(fila['version']));
+  if (versiones.length === 0 || !versiones.every((v) => Number.isInteger(v) && v > 0)) {
+    throw new Error('No se pudieron leer las migraciones aplicadas en producción.');
   }
-  return ultima;
+  return new Set(versiones);
 }
 
 /**
@@ -131,16 +135,23 @@ async function main() {
   }
 
   const enDisco = leerMigraciones();
-  const frontera = await fronteraDeProduccion();
-  const base = enDisco.filter((m) => m.version <= frontera);
-  const pendientes = enDisco.filter((m) => m.version > frontera);
+  const aplicadas = await versionesAplicadasEnProduccion(enDisco);
+  const { base, pendientes, sinArchivo } = particionarMigraciones(enDisco, aplicadas);
+  if (sinArchivo.length > 0) {
+    console.error(
+      `✗ Producción tiene aplicadas migraciones que no están en disco (${sinArchivo.join(', ')}): ` +
+        'el ensayo no puede reproducir su esquema.',
+    );
+    process.exit(2);
+  }
+  const frontera = Math.max(...base.map((m) => m.version));
 
   console.log('');
   console.log('ENSAYO CON DATOS · una copia de produccion y las pendientes encima');
   console.log('');
   console.log(`  respaldo    ${archivo}`);
   console.log(
-    `  frontera    ${frontera} · ${base.length} ya aplicadas · ${pendientes.length} pendientes`,
+    `  ultima base ${frontera} · ${base.length} ya aplicadas · ${pendientes.length} pendientes`,
   );
   console.log('');
 
@@ -169,7 +180,7 @@ async function main() {
   await paso('ledger _migraciones creado', `${LEDGER};`);
 
   await paso(
-    `migraciones 001-${String(frontera).padStart(3, '0')} · el esquema que produccion tiene hoy`,
+    `${base.length} migraciones (hasta la ${String(frontera).padStart(3, '0')}) · el esquema que produccion tiene hoy`,
     prepararTandaVinculada(base, false),
   );
 
