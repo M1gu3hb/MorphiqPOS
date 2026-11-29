@@ -2236,9 +2236,7 @@
         "apps/web/src/restaurante/personalizar-menu/donde-se-ve.ts",
         "packages/app/src/catalogo/orden-del-menu.ts"
       ],
-      "pruebas": [
-        "pruebas/e2e/donde-se-ve-el-platillo.spec.ts"
-      ],
+      "pruebas": ["pruebas/e2e/donde-se-ve-el-platillo.spec.ts"],
       "migraciones": [],
       "paquete_o_interruptor": "Siempre; el guion es del cliente.",
       "politica": "El jugo Mixto y el guion de producción son de Don Poncho (DEL CLIENTE).",

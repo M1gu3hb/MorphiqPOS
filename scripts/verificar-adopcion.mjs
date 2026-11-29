@@ -309,6 +309,36 @@ export const SIN_ESTADO = [
       'Lee la configuración del negocio que el armazón ya cargó (`useConfig`); mientras no llega pinta lo de omisión. No hace su propio viaje al servidor.',
   },
   {
+    pantalla: 'configuracion/PoliticasDeLaSala',
+    estado: 'vacio',
+    razon:
+      'Dos interruptores fijos (PO-25 y PO-01), uno por tarjeta: no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/QuienPagaDelCajon',
+    estado: 'vacio',
+    razon:
+      'Dos interruptores fijos de Configuración (el del almacén y el del cajero): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'impresion/TicketDeLaVenta',
+    estado: 'vacio',
+    razon:
+      'Lee UN ticket por su orden, no una lista: un ticket sin renglones lo dibuja PreCuentaTicket, que es el papel mismo.',
+  },
+  {
+    pantalla: 'venta/AvisoDeDescuentoQuitado',
+    estado: 'vacio',
+    razon:
+      'Es una región de avisos que debe estar siempre montada y sin texto hasta que llega un aviso (así se anuncia a un lector de pantalla); sin aviso no pinta nada a propósito.',
+  },
+  {
+    pantalla: 'venta/AvisoDeDescuentoQuitado',
+    estado: 'cargando',
+    razon:
+      'No lee nada del servidor: el aviso lo pone en el momento la acción que quita el descuento, así que no hay espera que pintar.',
+  },
+  {
     pantalla: 'configuracion/IvaDelNegocio',
     estado: 'vacio',
     razon:

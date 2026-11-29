@@ -38,7 +38,7 @@ describe('la región del aviso', () => {
 
   it('su botón de cerrar habla español y mide 24 px como mínimo (44 con el dedo)', () => {
     expect(componente).toContain('aria-label={ETIQUETA_DE_CERRAR_EL_AVISO}');
-    expect(componente).toContain('size-6');
+    expect(componente).toContain('size-[1.5rem]');
     expect(componente).toContain('any-pointer-coarse:size-(--altura-tactil)');
   });
 
