@@ -210,6 +210,71 @@ function analizarPeticionesRest(fuente) {
   return { abre: true, ok: true, razon: '' };
 }
 
+const CREA_UN_ALMACEN = /(?<![\w.])(?:crearAlmacenArchivos|new S3Client)\s*\(/g;
+const GUARDA_ALMACEN = /\bexigirAlmacenPermitido\s*\(/g;
+
+/**
+ * PAR-2.L8C · L8F-1 · El almacén de archivos: cada vez que el archivo crea un cliente de almacenamiento
+ * (`crearAlmacenArchivos(`, `new S3Client(`), `exigirAlmacenPermitido` se llamó ANTES (la primera
+ * creación) y los argumentos de CADA creación usan `<resultado>.endpoint` de una guarda anterior, sin
+ * leer `STORAGE_ENDPOINT` crudo.
+ */
+function analizarAlmacen(fuente) {
+  const codigo = sinComentarios(fuente);
+  const creaciones = [...codigo.matchAll(CREA_UN_ALMACEN)].map((m) => m.index);
+  if (creaciones.length === 0) return { abre: false, ok: true, razon: '' };
+  const guardas = [...codigo.matchAll(GUARDA_ALMACEN)].map((m) => m.index);
+  if (guardas.length === 0) {
+    return {
+      abre: true,
+      ok: false,
+      razon: 'crea un cliente del almacén de archivos y no llama a exigirAlmacenPermitido',
+    };
+  }
+  if (!guardas.some((posicion) => posicion < creaciones[0])) {
+    return {
+      abre: true,
+      ok: false,
+      razon: 'la guarda del almacén de archivos se llama DESPUÉS de crear el cliente',
+    };
+  }
+  const resultados = guardas
+    .map((posicion) => cadenaDeLaGuarda(codigo, posicion).resultado)
+    .filter((nombre) => nombre !== '');
+  const todasUsanLaGuardada = creaciones.every((posicion) => {
+    const parentesis = codigo.indexOf('(', posicion);
+    const { fin } = primerArgumento(codigo, parentesis);
+    const llamada = normalizar(codigo.slice(parentesis, cierreDe(codigo, parentesis, fin)));
+    return (
+      !/STORAGE_ENDPOINT/.test(llamada) &&
+      resultados.some((nombre) => llamada.includes(`${nombre}.endpoint`))
+    );
+  });
+  if (!todasUsanLaGuardada) {
+    return {
+      abre: true,
+      ok: false,
+      razon:
+        'el cliente del almacén no se crea con el endpoint que la guarda devolvió (`resultado.endpoint`)',
+    };
+  }
+  return { abre: true, ok: true, razon: '' };
+}
+
+/** La posición del paréntesis que cierra la llamada abierta en `parentesis`. */
+function cierreDe(codigo, parentesis, minimo) {
+  let profundidad = 0;
+  for (let i = parentesis; i < codigo.length; i += 1) {
+    const c = codigo[i];
+    if (c === '(' || c === '[' || c === '{') profundidad += 1;
+    else if (c === ')' || c === ']' || c === '}') {
+      profundidad -= 1;
+      if (profundidad === 0) return Math.max(i + 1, minimo);
+    }
+  }
+  return codigo.length;
+}
+
 /**
  * Analiza el código de UN archivo.
  * @returns {{ abre: boolean, ok: boolean, razon: string }}
@@ -217,9 +282,11 @@ function analizarPeticionesRest(fuente) {
 export function analizarConexiones(fuente) {
   const base = analizarBase(fuente);
   const rest = analizarPeticionesRest(fuente);
+  const almacen = analizarAlmacen(fuente);
   if (base.abre && !base.ok) return base;
   if (rest.abre && !rest.ok) return rest;
-  return { abre: base.abre || rest.abre, ok: true, razon: '' };
+  if (almacen.abre && !almacen.ok) return almacen;
+  return { abre: base.abre || rest.abre || almacen.abre, ok: true, razon: '' };
 }
 
 const escapar = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);

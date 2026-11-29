@@ -204,3 +204,74 @@ describe('analizarConexiones · peticiones a la API de Supabase', () => {
     expect(r.ok).toBe(false);
   });
 });
+
+/**
+ * PAR-2.L8C · L8F-1 · El almacén de archivos entra al inventario: quien crea un cliente de
+ * almacenamiento (`crearAlmacenArchivos`, `new S3Client`) llama antes a `exigirAlmacenPermitido` y crea
+ * el cliente con el endpoint que la guarda devolvió, nunca con el del entorno.
+ */
+describe('analizarConexiones · almacén de archivos', () => {
+  it.each(['crearAlmacenArchivos', 'new S3Client'])('niega %s sin guarda', (creador) => {
+    const r = veredicto(`
+      const almacen = ${creador}({ endpoint: process.env['STORAGE_ENDPOINT'] ?? '' });
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+    expect(r.razon).toMatch(/almacén/);
+  });
+
+  it('niega la guarda llamada DESPUÉS de crear el almacén', () => {
+    const r = veredicto(`
+      const almacen = crearAlmacenArchivos({ endpoint: aprobado.endpoint });
+      const aprobado = exigirAlmacenPermitido(process.env['STORAGE_ENDPOINT'], destino);
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+    expect(r.razon).toMatch(/DESPUÉS/);
+  });
+
+  it('niega crear el almacén con el endpoint crudo del entorno aunque haya guarda', () => {
+    const r = veredicto(`
+      const aprobado = exigirAlmacenPermitido(process.env['STORAGE_ENDPOINT'], destino);
+      const almacen = crearAlmacenArchivos({ endpoint: process.env['STORAGE_ENDPOINT'] ?? '' });
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+    expect(r.razon).toMatch(/endpoint que la guarda devolvió/);
+  });
+
+  it('niega UNA creación con el endpoint crudo aunque otra use el de la guarda', () => {
+    const r = veredicto(`
+      const aprobado = exigirAlmacenPermitido(process.env['STORAGE_ENDPOINT'], destino);
+      const a = crearAlmacenArchivos({ endpoint: aprobado.endpoint });
+      const b = crearAlmacenArchivos({ endpoint: ruta });
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+  });
+
+  it('niega el endpoint de la guarda si el mismo cliente lee también STORAGE_ENDPOINT crudo', () => {
+    const r = veredicto(`
+      const aprobado = exigirAlmacenPermitido(process.env['STORAGE_ENDPOINT'], destino);
+      const almacen = crearAlmacenArchivos({
+        endpoint: process.env['STORAGE_ENDPOINT'] ?? aprobado.endpoint,
+      });
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+  });
+
+  it('aprueba la guarda antes y el endpoint que devolvió', () => {
+    const r = veredicto(`
+      const aprobado = exigirAlmacenPermitido(process.env['STORAGE_ENDPOINT'], destino);
+      const almacen = crearAlmacenArchivos({
+        endpoint: aprobado.endpoint,
+        bucket: process.env['STORAGE_BUCKET'] ?? '',
+      });
+    `);
+    expect(r).toMatchObject({ abre: true, ok: true });
+  });
+
+  it('una guarda sólo comentada no cuenta', () => {
+    const r = veredicto(`
+      // const aprobado = exigirAlmacenPermitido(x, destino);
+      const almacen = crearAlmacenArchivos({ endpoint: aprobado.endpoint });
+    `);
+    expect(r.ok).toBe(false);
+  });
+});

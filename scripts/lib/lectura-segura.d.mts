@@ -47,3 +47,27 @@ export declare function decirLaBase(destino: { readonly etiqueta: string }): voi
 
 /** Imprime `Base: proyecto vinculado del maestro (<ref>)` antes de lanzar la CLI. */
 export declare function decirElProyectoVinculado(ref: string): void;
+
+/** El almacén de archivos aprobado (PAR-2.L8C · L8F-1). */
+export interface AlmacenPermitido {
+  readonly origen: 'local' | 'maestro';
+  readonly proyecto: string | undefined;
+  /** El endpoint exacto que se usa para conectar. */
+  readonly endpoint: string;
+  /** `<ref>.supabase.co` o `host:puerto`: lo que un guion imprime. */
+  readonly etiqueta: string;
+}
+
+export declare function exigirAlmacenPermitido(
+  endpoint: string | undefined,
+  base: { readonly origen: 'local' | 'maestro'; readonly etiqueta: string },
+): AlmacenPermitido;
+
+export declare function decirElAlmacen(almacen: { readonly etiqueta: string }): void;
+
+/** Niega (lanza) si lo de `otro` no es del mismo proyecto que la base aprobada. */
+export declare function exigirMismoProyectoQueLaBase(
+  nombre: string,
+  otro: { readonly origen: 'local' | 'maestro'; readonly etiqueta: string },
+  base: { readonly origen: 'local' | 'maestro'; readonly etiqueta: string },
+): void;

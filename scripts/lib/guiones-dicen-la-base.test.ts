@@ -155,3 +155,104 @@ describe('L8E-8 · un ref ajeno en MORPHIQPOS_PROYECTO_VERIFICADO falla con mens
     expect(r.estado).toBe(1);
   });
 });
+
+/**
+ * PAR-2.L8C · L8F-1 · EL ALMACÉN DE ARCHIVOS de `exportar-negocio` e `importar-negocio` pasa por la
+ * lista positiva ANTES de cualquier petición, se dice («Archivos: …») y tiene que ser del mismo
+ * proyecto que la base aprobada.
+ */
+describe('L8F-1 · el almacén de archivos de los guiones de mudanza', () => {
+  const AJENO = PROYECTOS_AJENOS[0] ?? '';
+  const ALMACEN_AJENO = `https://${AJENO}.supabase.co/storage/v1`;
+  const ALMACEN_MAESTRO = `https://${PROYECTO_DEL_MAESTRO}.supabase.co/storage/v1`;
+  const ALMACEN_LOCAL = 'http://localhost:9000';
+  const STORAGE = { STORAGE_BUCKET: 'b', STORAGE_ACCESS_KEY: 'a', STORAGE_SECRET_KEY: 's' };
+  const salida = (n: string) => join(carpeta, `sal-${n}`);
+  const exportar = (n: string, extra: Record<string, string>, args: readonly string[] = []) =>
+    correr('exportar-negocio.mjs', ['--org', 'x', '--id', ID, '--salida', salida(n), ...args], {
+      DATABASE_URL: LOCAL,
+      ...STORAGE,
+      ...extra,
+    });
+
+  function manifiestoDe(n: string): string {
+    const desde = join(carpeta, `desde-${n}`);
+    mkdirSync(desde, { recursive: true });
+    writeFileSync(
+      join(desde, 'manifiesto.json'),
+      JSON.stringify({ negocio: { id: ID, slug: 'x' }, tablas: [] }),
+    );
+    return desde;
+  }
+  const importar = (n: string, extra: Record<string, string>, args: readonly string[] = []) =>
+    correr(
+      'importar-negocio.mjs',
+      [
+        '--desde',
+        manifiestoDe(n),
+        '--id',
+        ID,
+        '--base',
+        LOCAL,
+        '--aplicar',
+        '--confirmo',
+        'x',
+        ...args,
+      ],
+      { ...STORAGE, ...extra },
+    );
+
+  it('exportar: un almacén de otro cliente se niega por nombre, después de la base y sin red', () => {
+    const r = exportar('ajeno', { STORAGE_ENDPOINT: ALMACEN_AJENO });
+    expect(r.texto).toContain(ETIQUETA_LOCAL);
+    expect(r.texto).toMatch(/✗ .*otro cliente/);
+    expect(r.texto).not.toMatch(/INTENTO DE RED/);
+    expect(r.estado).toBe(2);
+  });
+
+  it('exportar: un almacén del maestro con una base local se niega diciendo los dos', () => {
+    const r = exportar('maestro', { STORAGE_ENDPOINT: ALMACEN_MAESTRO });
+    expect(r.texto).toMatch(/✗ .*almacén.*maestro.*base.*local/is);
+    expect(r.texto).not.toMatch(/INTENTO DE RED/);
+    expect(r.estado).toBe(2);
+  });
+
+  it('exportar: un almacén local con la base local dice «Archivos:» antes de tocar la base', () => {
+    const r = exportar('local', { STORAGE_ENDPOINT: ALMACEN_LOCAL });
+    expect(r.texto).toMatch(/Archivos: localhost:9000/);
+    expect(r.texto.indexOf('Archivos:')).toBeGreaterThan(r.texto.indexOf(ETIQUETA_LOCAL));
+    expect(r.texto).not.toMatch(/✗ .*almac/i);
+  });
+
+  it('exportar --sin-archivos no mira el almacén', () => {
+    const r = exportar('sin', { STORAGE_ENDPOINT: ALMACEN_AJENO }, ['--sin-archivos']);
+    expect(r.texto).not.toMatch(/otro cliente/);
+    expect(r.texto).not.toContain('Archivos:');
+  });
+
+  it('importar: un almacén de otro cliente se niega antes de conectar', () => {
+    const r = importar('ajeno', { STORAGE_ENDPOINT: ALMACEN_AJENO });
+    expect(r.texto).toMatch(/✗ .*otro cliente/);
+    expect(r.texto).not.toMatch(/INTENTO DE RED/);
+    expect(r.estado).toBe(2);
+  });
+
+  it('importar: el almacén del maestro con una base local se niega diciendo los dos', () => {
+    const r = importar('maestro', { STORAGE_ENDPOINT: ALMACEN_MAESTRO });
+    expect(r.estado).toBe(2);
+    expect(r.texto).toMatch(/✗ /);
+  });
+
+  it('importar: un almacén local con la base local lo dice', () => {
+    const r = importar('local', { STORAGE_ENDPOINT: ALMACEN_LOCAL });
+    expect(r.texto).toMatch(/Archivos: localhost:9000/);
+  });
+
+  it('importar a una carpeta (--archivos-destino) no mira el almacén', () => {
+    const r = importar('carpeta', { STORAGE_ENDPOINT: ALMACEN_AJENO }, [
+      '--archivos-destino',
+      join(carpeta, 'dest'),
+    ]);
+    expect(r.texto).not.toContain('Archivos:');
+  });
+});

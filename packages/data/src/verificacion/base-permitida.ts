@@ -472,6 +472,102 @@ export function exigirUrlRestPermitida(url: string | undefined): DestinoRestPerm
 }
 
 /**
+ * PAR-2.L8C · L8F-1 y L8F-5 · Lo que se lee o escribe por otra puerta (el almacén de archivos, la API
+ * REST) tiene que ser del MISMO proyecto que la base ya aprobada: maestro con maestro, local con local.
+ * Si no, se niega diciendo los dos (sin credenciales).
+ */
+export function exigirMismoProyectoQueLaBase(
+  nombre: string,
+  otro: Pick<DestinoRestPermitido, 'origen' | 'etiqueta'>,
+  base: Pick<DestinoPermitido, 'origen' | 'etiqueta'>,
+): void {
+  if (otro.origen === base.origen) return;
+  const quien = (origen: 'local' | 'maestro'): string =>
+    origen === 'maestro' ? 'del maestro' : 'local';
+  throw new Error(
+    `${nombre} es ${quien(otro.origen)} (${otro.etiqueta}) y la base es ${quien(base.origen)} ` +
+      `(${base.etiqueta}): tienen que ser del mismo proyecto.`,
+  );
+}
+
+export interface DestinoDeAlmacenPermitido {
+  readonly origen: 'local' | 'maestro';
+  /** El ref del proyecto del maestro; `undefined` si el almacén es local. */
+  readonly proyecto: string | undefined;
+  /** El endpoint exacto que se usa para conectar (origen y ruta normalizados, sin barra final). */
+  readonly endpoint: string;
+  /** Lo que un guion imprime antes de leer o escribir: `<ref>.supabase.co` o `host:puerto` local. */
+  readonly etiqueta: string;
+}
+
+/** La ruta de un almacén del maestro: la API de Almacenamiento o su endpoint S3. */
+const RUTA_DE_ALMACEN_DEL_MAESTRO = /^(?:\/storage\/v1(?:\/s3)?)?\/?$/;
+
+/** PAR-2.L8C · L8F-1 · El host de un almacén del maestro: `<ref>.supabase.co` o `<ref>.storage.supabase.co`. */
+const ANFITRIONES_DE_ALMACEN_DEL_MAESTRO: ReadonlySet<string> = new Set([
+  `${PROYECTO_DEL_MAESTRO}.supabase.co`,
+  `${PROYECTO_DEL_MAESTRO}.storage.supabase.co`,
+]);
+
+/**
+ * PAR-2.L8C · L8F-1 · EL ALMACÉN DE ARCHIVOS (`STORAGE_ENDPOINT`) QUE UN GUION PUEDE LEER O ESCRIBIR,
+ * la gemela de `exigirUrlRestPermitida` para el bucket: sólo `https://<ref del maestro>.supabase.co` (o
+ * `.storage.supabase.co`, con su ruta de almacenamiento) o un almacén local; los `PROYECTOS_AJENOS` se
+ * niegan por nombre. Además tiene que ser del MISMO proyecto que la base ya aprobada (`base`): maestro
+ * con maestro, local con local; si no, se niega diciendo los dos. Se llama ANTES de cualquier petición y
+ * ningún mensaje repite texto del endpoint.
+ */
+export function exigirAlmacenPermitido(
+  endpoint: string | undefined,
+  base: Pick<DestinoPermitido, 'origen' | 'etiqueta'>,
+): DestinoDeAlmacenPermitido {
+  const texto = (endpoint ?? '').trim();
+  if (texto === '') throw new Error('El endpoint del almacén de archivos falta.');
+  const partes = /^(https?):\/\/([^/?#]*)(.*)$/is.exec(texto);
+  if (partes === null) throw new Error('El endpoint del almacén no es una URL http(s)://…');
+  if (proyectoAjenoEn(texto) !== undefined) throw negarProyectoAjeno();
+  const esquema = (partes[1] ?? '').toLocaleLowerCase('en-US');
+  const autoridad = (partes[2] ?? '').toLocaleLowerCase('en-US');
+  const resto = partes[3] ?? '';
+  if (/[?#]/.test(resto)) {
+    throw new Error('El endpoint del almacén va sin consulta ni fragmento: sólo origen y ruta.');
+  }
+  const ruta = resto.replace(/\/+$/, '');
+  let destino: DestinoDeAlmacenPermitido;
+  if (URL_REST_LOCAL.test(autoridad)) {
+    destino = {
+      origen: 'local',
+      proyecto: undefined,
+      endpoint: `${esquema}://${autoridad}${ruta}`,
+      etiqueta: autoridad,
+    };
+  } else {
+    if (/[:@\\]/.test(autoridad)) {
+      throw new Error(
+        'El endpoint del almacén no admite puerto ni credenciales: el host tiene que ser exacto.',
+      );
+    }
+    if (!ANFITRIONES_DE_ALMACEN_DEL_MAESTRO.has(autoridad)) {
+      throw new Error(
+        `El endpoint del almacén no está en la lista de los que un guion toca: ${QUE_SE_PERMITE}`,
+      );
+    }
+    if (esquema !== 'https') throw new Error('El almacén del maestro va por https.');
+    if (!RUTA_DE_ALMACEN_DEL_MAESTRO.test(resto)) {
+      throw new Error('El almacén del maestro tiene otra ruta que /storage/v1: no se toca.');
+    }
+    destino = {
+      origen: 'maestro',
+      proyecto: PROYECTO_DEL_MAESTRO,
+      endpoint: `https://${autoridad}${ruta}`,
+      etiqueta: autoridad,
+    };
+  }
+  exigirMismoProyectoQueLaBase('El almacén de archivos', destino, base);
+  return destino;
+}
+
+/**
  * El proyecto vinculado del CLI de Supabase (`MORPHIQPOS_SUPABASE_PROJECT_REF`): tiene que ser el del
  * maestro. Devuelve su ref; lanza con cualquier otro (sin repetirlo: viene del entorno).
  */

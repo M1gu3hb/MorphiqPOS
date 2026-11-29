@@ -41,7 +41,11 @@ import {
   consultarViva,
 } from '../packages/data/src/verificacion/consulta-directa.ts';
 
-import { decirLaBase, exigirBaseQueSePuedeTocar } from './lib/lectura-segura.mjs';
+import {
+  decirLaBase,
+  exigirBaseQueSePuedeTocar,
+  exigirMismoProyectoQueLaBase,
+} from './lib/lectura-segura.mjs';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 const DESTINO_POR_OMISION = join(dirname(RAIZ), 'respaldos');
@@ -260,7 +264,10 @@ async function volcar() {
   const destinoRest = guardarLaUrlRest(base);
   // L8E-3: y la base SQL de la que sale el catálogo, que también se dice antes de leer.
   try {
-    decirLaBase(exigirBaseQueSePuedeTocar(cadenaDeVerificacion()));
+    const destinoSql = exigirBaseQueSePuedeTocar(cadenaDeVerificacion());
+    decirLaBase(destinoSql);
+    // L8F-5: la API REST y la base SQL son del mismo proyecto, antes de la primera petición.
+    exigirMismoProyectoQueLaBase('La API REST', destinoRest, destinoSql);
   } catch (error) {
     console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
     process.exit(2);

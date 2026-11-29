@@ -28,7 +28,12 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 
 import { argumento, cargarEntorno } from './lib/guion.mjs';
-import { decirLaBase, exigirBaseQueSePuedeTocar } from './lib/lectura-segura.mjs';
+import {
+  decirElAlmacen,
+  decirLaBase,
+  exigirAlmacenPermitido,
+  exigirBaseQueSePuedeTocar,
+} from './lib/lectura-segura.mjs';
 import {
   diferenciasConElManifiesto,
   fijarTexto,
@@ -92,8 +97,16 @@ if (aplicar && (confirmos.length === 0 || confirmos.some((c) => c !== manifiesto
 const { Client } = createRequire(join(RAIZ, 'packages', 'data', 'package.json'))('pg');
 // La importación escribe a granel y verifica: por la conexión directa o la de sesión, nunca por el
 // pooler de transacción de la app (DP-D92).
+let almacenAprobado = null;
 try {
-  decirLaBase(exigirBaseQueSePuedeTocar(base));
+  const destinoDeLaBase = exigirBaseQueSePuedeTocar(base);
+  decirLaBase(destinoDeLaBase);
+  // PAR-2.L8C · L8F-1 · Si se va a escribir en un bucket, pasa por la lista positiva y es del mismo
+  // proyecto que la base: antes de conectar y de cualquier petición.
+  if (aplicar && !soloVerificar && carpetaDestino === null) {
+    almacenAprobado = exigirAlmacenPermitido(process.env['STORAGE_ENDPOINT'], destinoDeLaBase);
+    decirElAlmacen(almacenAprobado);
+  }
 } catch (error) {
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
   process.exit(2);
@@ -235,7 +248,7 @@ async function exigirIgual() {
 async function copiarArchivos() {
   const lista = manifiesto.archivos?.lista ?? [];
   const desdeArchivos = Date.now();
-  const almacen = carpetaDestino === null ? await almacenDelDestino() : null;
+  const almacen = almacenAprobado === null ? null : await almacenDelDestino();
   for (const archivo of lista) {
     const bytes = readFileSync(join(desde, 'archivos', ...archivo.clave.split('/')));
     if (md5(bytes) !== archivo.md5)
@@ -262,7 +275,7 @@ async function copiarArchivos() {
 async function almacenDelDestino() {
   const { crearAlmacenArchivos } = await import('../packages/data/src/archivos.ts');
   return crearAlmacenArchivos({
-    endpoint: process.env['STORAGE_ENDPOINT'] ?? '',
+    endpoint: almacenAprobado.endpoint,
     bucket: process.env['STORAGE_BUCKET'] ?? '',
     accessKey: process.env['STORAGE_ACCESS_KEY'] ?? '',
     secretKey: process.env['STORAGE_SECRET_KEY'] ?? '',

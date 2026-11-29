@@ -8,6 +8,7 @@ import {
   exigirBaseQueSePuedeTocar,
   exigirQueEsLaBaseDelMaestro,
   exigirQueEsLaBaseLocal,
+  exigirAlmacenPermitido,
   exigirUrlRestPermitida,
   interpretarDestino,
 } from './base-permitida.ts';
@@ -290,6 +291,100 @@ describe('exigirUrlRestPermitida', () => {
     let texto = '';
     try {
       exigirUrlRestPermitida(`https://usuario:ClaveSecreta9@${REF}.supabase.co`);
+    } catch (error) {
+      texto = error instanceof Error ? error.message : String(error);
+    }
+    expect(texto).not.toContain('ClaveSecreta9');
+  });
+});
+
+/**
+ * PAR-2.L8C · L8F-1 · EL ALMACÉN DE ARCHIVOS pasa por la misma lista positiva que la API REST: sólo el
+ * proyecto del maestro o un almacén local; los proyectos ajenos se niegan por nombre; y tiene que ser
+ * del MISMO proyecto que la base aprobada.
+ */
+describe('exigirAlmacenPermitido', () => {
+  const REF = PROYECTO_DEL_MAESTRO;
+  const AJENO = PROYECTOS_AJENOS[0] ?? '';
+  const baseLocal = exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1:55433/x');
+  const baseMaestro = exigirBaseQueSePuedeTocar(
+    `postgres://postgres:p@db.${REF}.supabase.co:5432/postgres`,
+  );
+
+  it('el almacén del maestro con la base del maestro pasa y dice su proyecto', () => {
+    const almacen = exigirAlmacenPermitido(`https://${REF}.supabase.co/storage/v1`, baseMaestro);
+    expect(almacen.origen).toBe('maestro');
+    expect(almacen.proyecto).toBe(REF);
+    expect(almacen.etiqueta).toBe(`${REF}.supabase.co`);
+    expect(almacen.endpoint).toBe(`https://${REF}.supabase.co/storage/v1`);
+  });
+
+  it.each([
+    `https://${REF}.storage.supabase.co/storage/v1/s3`,
+    `https://${REF.toUpperCase()}.supabase.co/storage/v1/`,
+  ])('el almacén S3 del maestro %s pasa', (url) => {
+    expect(exigirAlmacenPermitido(url, baseMaestro).proyecto).toBe(REF);
+  });
+
+  it.each(['http://localhost:9000', 'http://127.0.0.1:54321/storage/v1', 'http://[::1]:9000'])(
+    'el almacén local %s con la base local pasa',
+    (url) => {
+      const almacen = exigirAlmacenPermitido(url, baseLocal);
+      expect(almacen.origen).toBe('local');
+      expect(almacen.proyecto).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ['un proyecto ajeno', `https://${AJENO}.supabase.co/storage/v1`, /otro cliente/],
+    [
+      'un ajeno en mayúsculas',
+      `https://${AJENO.toUpperCase()}.storage.supabase.co`,
+      /otro cliente/,
+    ],
+    ['un ajeno en la ruta de un host local', `http://localhost:9000/${AJENO}`, /otro cliente/],
+    [
+      'un ref inventado',
+      'https://abcdefghijklmnopqrst.supabase.co/storage/v1',
+      /no está en la lista/,
+    ],
+    ['http hacia el maestro', `http://${REF}.supabase.co/storage/v1`, /https/],
+    ['un puerto', `https://${REF}.supabase.co:8443/storage/v1`, /no admite puerto ni credenciales/],
+    [
+      'credenciales',
+      `https://u:c@${REF}.supabase.co/storage/v1`,
+      /no admite puerto ni credenciales/,
+    ],
+    [
+      'el maestro como subdominio',
+      `https://${REF}.supabase.co.evil.invalid`,
+      /no está en la lista/,
+    ],
+    ['una ruta que no es de almacenamiento', `https://${REF}.supabase.co/rest/v1`, /ruta/],
+    ['una consulta', `https://${REF}.supabase.co/storage/v1?x=1`, /ruta/],
+    ['un host cualquiera', 'https://s3.amazonaws.com', /no está en la lista/],
+    ['una cadena que no es URL', 'no-es-una-url', /URL/],
+    ['vacía', '', /falta/],
+  ])('%s se niega', (_que, url, mensaje) => {
+    expect(() => exigirAlmacenPermitido(url, baseMaestro)).toThrow(mensaje);
+  });
+
+  it('un almacén del maestro con una base local se niega diciendo los dos', () => {
+    expect(() =>
+      exigirAlmacenPermitido(`https://${REF}.supabase.co/storage/v1`, baseLocal),
+    ).toThrow(/almacén.*maestro.*base.*local/is);
+  });
+
+  it('un almacén local con la base del maestro se niega diciendo los dos', () => {
+    expect(() => exigirAlmacenPermitido('http://localhost:9000', baseMaestro)).toThrow(
+      /almacén.*local.*base.*maestro/is,
+    );
+  });
+
+  it('el mensaje no repite las credenciales de la URL', () => {
+    let texto = '';
+    try {
+      exigirAlmacenPermitido(`https://usuario:ClaveSecreta9@${REF}.supabase.co`, baseMaestro);
     } catch (error) {
       texto = error instanceof Error ? error.message : String(error);
     }

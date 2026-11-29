@@ -33,7 +33,9 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import { argumento, cargarEntorno } from './lib/guion.mjs';
 import {
+  decirElAlmacen,
   decirLaBase,
+  exigirAlmacenPermitido,
   exigirBaseQueSePuedeTocar,
   leerEnSoloLectura,
 } from './lib/lectura-segura.mjs';
@@ -85,6 +87,18 @@ try {
   process.exit(2);
 }
 decirLaBase(destino);
+// PAR-2.L8C · L8F-1 · El bucket pasa por la misma lista positiva y tiene que ser del mismo proyecto que la
+// base: se niega ANTES de cualquier petición y se dice a cuál se va.
+let almacenAprobado = null;
+if (conArchivos) {
+  try {
+    almacenAprobado = exigirAlmacenPermitido(process.env['STORAGE_ENDPOINT'], destino);
+  } catch (error) {
+    console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(2);
+  }
+  decirElAlmacen(almacenAprobado);
+}
 // El TLS de la aplicación (raíz de Supabase fijada): por aquí viaja la contraseña (PAR-1).
 const { tlsPara } = await import('../packages/data/src/tls.ts');
 const cliente = new Client({ connectionString: destino.cadena, ssl: tlsPara(destino.cadena) });
@@ -178,7 +192,7 @@ async function enMarcha(organizacionId) {
 async function exportarArchivos() {
   const { crearAlmacenArchivos } = await import('../packages/data/src/archivos.ts');
   const almacen = crearAlmacenArchivos({
-    endpoint: process.env['STORAGE_ENDPOINT'] ?? '',
+    endpoint: almacenAprobado.endpoint,
     bucket: process.env['STORAGE_BUCKET'] ?? '',
     accessKey: process.env['STORAGE_ACCESS_KEY'] ?? '',
     secretKey: process.env['STORAGE_SECRET_KEY'] ?? '',

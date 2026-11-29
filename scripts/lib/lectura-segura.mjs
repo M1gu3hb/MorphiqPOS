@@ -23,8 +23,10 @@
  * `exigirBaseQueSePuedeTocar`.
  */
 import {
+  exigirAlmacenPermitido,
   exigirBaseQueSePuedeTocar,
   exigirConexionDirecta,
+  exigirMismoProyectoQueLaBase,
   nombraAlProyecto,
   PUERTO_DEL_POOLER_DE_TRANSACCION,
 } from '../../packages/data/src/verificacion/base-permitida.ts';
@@ -48,9 +50,21 @@ export function decirElProyectoVinculado(ref) {
   console.log(`Base: proyecto vinculado del maestro (${ref})`);
 }
 
+/**
+ * PAR-2.L8C · L8F-1 · Lo que un guion DICE del almacén de archivos antes de leerlo o escribirlo:
+ * `Archivos: <ref>.supabase.co` o `Archivos: host:puerto` (sin credenciales ni ruta).
+ *
+ * @param {{ etiqueta: string }} almacen
+ */
+export function decirElAlmacen(almacen) {
+  console.log(`Archivos: ${almacen.etiqueta}`);
+}
+
 export {
+  exigirAlmacenPermitido,
   exigirBaseQueSePuedeTocar,
   exigirConexionDirecta,
+  exigirMismoProyectoQueLaBase,
   nombraAlProyecto,
   PUERTO_DEL_POOLER_DE_TRANSACCION,
 };
