@@ -21,6 +21,10 @@ import { quitarComentarios } from './comandos-conectados.mjs';
  * LÍMITES DECLARADOS (no los ve ninguna lectura estática): los homóglifos (una «о» cirílica o
  * griega por una «o»), el nombre en base64 o cifrado, una cadena partida en dos literales o armada
  * en ejecución, las siglas armadas letra a letra y los archivos binarios o de más de 4 MiB.
+ * Para FUGA-03 (platillos), además, no se ven: el texto de un nodo JSX partido en varias líneas, el
+ * de un nodo con un `{expr}` antes del texto, ni una plantilla multilínea que abre tras `return` o
+ * tras una etiqueta de plantilla (`tag\`…\``). Cada
+ * uno está fijado como límite conocido en `fuga-del-cliente.test.ts`.
  *
  * Las excepciones se declaran UNA POR ARCHIVO Y POR REGLA, con su número exacto de coincidencias y
  * su motivo (`scripts/fuga-del-cliente.excepciones.json`), y la prueba fija el TOTAL y la SUMA como máximos

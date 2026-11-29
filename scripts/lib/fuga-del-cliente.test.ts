@@ -407,6 +407,16 @@ describe('L10B-E4 · los comentarios se QUITAN, no se saltan las líneas', () =>
     expect(coincide('FUGA-03', `const c = \`\n${platillo} de borrego\n\`;`)).toBe(true);
   });
 
+  it('R2-5 · LÍMITES DECLARADOS de FUGA-03: tres formas de platillo que la puerta no ve', () => {
+    const jsx = 'apps/web/src/a.tsx';
+    // Texto JSX partido en varias líneas.
+    expect(coincide('FUGA-03', `<li>\n  ${platillo}\n</li>`, jsx)).toBe(false);
+    // Un `{expr}` antes del texto del nodo.
+    expect(coincide('FUGA-03', `<li>{x} ${platillo}</li>`, jsx)).toBe(false);
+    // Plantilla multilínea tras `return` (o tras la etiqueta de una plantilla etiquetada).
+    expect(coincide('FUGA-03', `return \`\n${platillo}\n\`;`)).toBe(false);
+  });
+
   it('FUGA-03 no se confunde con una comparación ni con un identificador', () => {
     const p = platillo.toLowerCase();
     expect(coincide('FUGA-03', `const a = b > 1 && ${p} < 3;`)).toBe(false);
