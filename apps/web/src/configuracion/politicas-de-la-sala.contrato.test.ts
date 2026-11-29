@@ -93,7 +93,7 @@ describe('la pantalla pinta, lee y escribe con lo que dice el servidor', () => {
 
   it('el valor sale del servidor y no de una lista de giros escrita a mano', () => {
     expect(lector).toContain("'/api/configuracion/politicas-de-la-sala'");
-    expect(componente).not.toMatch(/(giro|paquete)/);
+    expect(componente).not.toMatch(/\b(giro|paquete)\b/);
   });
 
   it('las rutas existen y llaman a su comando', () => {

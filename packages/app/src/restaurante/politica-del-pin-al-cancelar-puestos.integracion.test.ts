@@ -55,7 +55,7 @@ describe('PO-01 · política apagada: los otros puestos siguen fuera', () => {
       const { ordenId } = await sentarYPedir(salon, ['mesero', 'cocina', 'almacen'].indexOf(rol), [
         { platillo: 'cerveza', cantidad: '1' },
       ]);
-      const lineaId = [...(await lineasDe(ordenId)).values()].flat()[0] as string;
+      const lineaId = [...(await lineasDe(ordenId)).values()].flat()[0]!;
 
       const cancelada = await comando(cancelarOrden, {
         entrada: { ordenId, motivo: 'Se fueron los comensales' },

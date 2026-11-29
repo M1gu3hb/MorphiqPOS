@@ -122,11 +122,10 @@ describe('PO-25 · una mesa «libre» con cuenta viva no es libre', () => {
     await abrir(ana, 4);
     await abrir(ana, 5);
     await ponerMesa(5, { empleado_atiende_id: null });
-    const b = await abrir(beto, 6);
+    await abrir(beto, 6);
     const r = await unir(6, [mesaDe(salon, 5)], como('mesero', beto));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.codigo).toBe('SIN_PERMISO');
-    void b;
   });
 
   it('agregar a la unión una mesa sin responsable pero con cuenta viva se niega al mesero', async () => {
@@ -141,7 +140,7 @@ describe('PO-25 · una mesa «libre» con cuenta viva no es libre', () => {
         .where('mesa_id', '=', mesaDe(salon, 7))
         .where('union_id', 'is not', null)
         .executeTakeFirstOrThrow()
-    ).union_id as string;
+    ).union_id!;
     const r = await comando(agregarALaUnionComando, {
       entrada: { unionId: union, mesaIds: [mesaDe(salon, 9)] },
       ambito: como('mesero', ana),
