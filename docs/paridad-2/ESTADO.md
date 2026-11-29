@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **DIRECTOR** (reanudado por Miguel el 28-11 a las 21:22; los semanales pasan de 85 %: 87 % y 92 % de Fable; la semana reinicia el 29-11 a las 02:00; ventana de 5 h en 14 %, reinicia 01:50). UMBRAL NUEVO de Miguel: DIRECTOR empieza con la ventana de 5 h en 75 % (ya no 65 %); cierre seguro al 90 %. A las 02:00: TRABAJO, y primero la cola de la dirección (docs/paridad-2/REANUDAR.md, punto 5).
+- Modo: **TRABAJO** desde las 02:02 del 29-11 (reinició la semana: ventana de 5 h, semanal y semanal de Fable en 0 %). Umbrales (Miguel, 28-11): DIRECTOR con la ventana de 5 h en 75 % o cualquier semanal sobre 85 %; cierre seguro al 90 %. Miguel necesita su uso para otras tareas: llamadas agrupadas, sin sondeos. Primero: leer dinero, permisos y seguridad; revisar la unión del integrador (rama par2/integracion-2); PR a main; Fase 4.
 
 ## Dónde está cada cosa (laptop)
 
@@ -815,6 +815,30 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     verificar el árbol; después `par2/lote-8-tercera` y `par2/lote-9c` (seguridad y permisos) con su
     lectura; PR a `main`; Fase 4.
 
+- **29-11 02:05 · Reinició la semana (todo en 0 %): MODO TRABAJO.** Entregó la tanda de las 00:02.
+  - **`l8-r6` entregó** (`par2/lote-8-tercera`, `c5816897`, `PAR-2.L8C.14` a `.19`): L8F-1 a L8F-6 y H-046
+    cerrados: el almacén de archivos pasa por lista positiva y tiene que ser del mismo proyecto que la
+    base (exportar e importar dicen «Archivos:» antes de tocarlo); `sembrar-demos` contra el maestro
+    exige `--solo <demo>` y `--confirmo resembrar-<demo>`; 1,223 de 1,223 en sus carpetas; el `tsc` de
+    la raíz en 0. No pudo ejercitar la importación de punta a punta con datos.
+  - **`l9c-esceptico`: APROBAR CON CAMBIOS, sin críticos ni altos; `l9c-r2` entregó** (`par2/lote-9c`,
+    `dbbc73b5`): cerrado el medio (con asignación de mesas, quien abrió una mesa sin asignar no podía
+    moverla) y los bajos; «libre» exige además no tener cuenta viva (una mesa del portal QR sin
+    responsable ya no se une); la sección de Configuración de las dos políticas; «Liquidar» escondido
+    donde no hay reparto. **Decisión de producto que dejó abierta (R4):** pedir la cuenta, enviar pedido
+    y liberar mesa no tienen guarda de «sólo sus cuentas». **La dirección decide: se quedan como están**
+    (así llegó del restaurante de origen: cualquier mesero puede tomar un pedido o pedir la cuenta de
+    una mesa ajena para no dejar esperando al cliente; la política cubre mover, unir y dividir).
+  - **`l7-r3` entregó** (`par2/lote-7-e2e`, `4d023c3a`): a la CI entran las pruebas de dinero, permisos
+    y cobro que no corrían; arregló cuatro pruebas por causa. **H-053 (medio, servidor, REPRODUCIDO):**
+    un sondeo del portal QR que llega después de que el reseteo del demo borró las mesas termina en 500
+    con `23503` (`packages/app/src/portal/carrito.ts`, `latir()`). No se tocó: es servidor.
+  - **Ocho ramas listas para unir.** Lanzado el `integrador` (Sonnet, worktree `l9`, rama nueva
+    `par2/integracion-2` desde `paridad-2`): las une en orden, resuelve los choques sin inventar en
+    código de dinero, permisos o seguridad, y verifica el árbol entero (registros en
+    `D:\mpos-tmp\par2\int2\`). **La dirección lee mientras tanto los diffs de dinero, permisos y
+    seguridad; `paridad-2` sólo avanza cuando la dirección revise la unión.**
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
@@ -857,6 +881,7 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
 | 28-11 10:51 | DIRECTOR (se queda)                 | 2    | la ventana reinició (8 %), pero el semanal de Fable está en 85 %: DIRECTOR hasta el 29-11 02:00                            |
 | 28-11 18:30 | DIRECTOR → PAUSA                    | 2    | Miguel pidió parar: necesita su uso del plan para otra tarea                                                               |
 | 28-11 21:22 | PAUSA → DIRECTOR                    | 2    | Miguel reanudó; umbral nuevo de DIRECTOR: 75 % de la ventana (antes 65 %); los semanales siguen sobre 85 % hasta las 02:00 |
+| 29-11 02:02 | DIRECTOR → TRABAJO                  | 2    | reinició la semana (0 %)                                                                                                   |
 
 ## Para Miguel (no detiene nada)
 
