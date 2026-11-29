@@ -867,6 +867,31 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
   - Sigue el `integrador` (lanzado 02:03, hasta 100 minutos). Al entregar: revisar su unión, mover
     `paridad-2`, empujar y abrir el PR a `main` para que corra la CI.
 
+- **29-11 02:51 · UNIDAS LAS OCHO RAMAS a `paridad-2` (`PAR-2.64`, `7061df74`) y ABIERTO EL PR A `main`:
+  [M1gu3hb/MorphiqPOS#23](https://github.com/M1gu3hb/MorphiqPOS/pull/23). NO SE UNE hasta migrar
+  producción (Fase 4); se abrió para que corra la CI.**
+  - El `integrador` (`par2/integracion-2`, `f7233180`, 45 minutos): ocho uniones en orden; 4 choques en
+    la del lote 9c y 1 en la del lote 8, resueltos conservando los dos lados; 6 arreglos de unión
+    (listas, topes que BAJAN, una guarda, un `@ts-expect-error` menos). Su informe:
+    `docs/paridad-2/lotes/INTEGRACION-2.md`. Registros en `D:\mpos-tmp\par2\int2\`.
+  - **Verificado por el integrador sobre el árbol unido, base desde cero:** `typecheck`, `lint`,
+    `format:check` y el `tsc` de la raíz en 0; **unitarias 10,138 de 10,138; integración 1,549 de
+    1,549**; `verify:fuga` (99 excepciones), `lecturas`, `matriz` (288 rutas), `cobertura`, `pruebas`,
+    `residuos`, `escrituras`, `aspecto`, `estructura` y el catálogo, en verde.
+  - **Revisado por la dirección:** los dos puntos que marcó (`restaurante/anulacion-linea.ts`: candado →
+    política del PIN → permiso → gasto de la firma → descuento → totales → cerrar la parte o ajustar a
+    la madre; y las cuatro claves de política en `puente/configuracion.ts`, en sus tres listas) y sus
+    arreglos de unión (22 líneas). Correcto.
+  - Con esto quedan unidos y cerrados en `paridad-2`: H-039, H-044, H-045, H-046, H-049 (el ticket),
+    H-050, H-051, H-052(a), H-033, H-042 y el catálogo de funciones.
+  - **Queda fuera del PR, por hacer:** H-053 (el portal QR tras el reseteo del demo), los bajos de las
+    apps y su publicación (Fase 3), el corte térmico de los giros que no son restaurante.
+  - `scripts/paridad-2/funciones.json` y `qa/qa-final/datos/matriz.json` aún nombran
+    `jugo-mixto.spec.ts`, que salió del maestro (sus puertas pasan): se limpia con H-053.
+
+  - La CI del PR arrancó (1 comprobación en curso). La app avisa a la sesión cuando termine o falle. Las notas del estado se confirman EN LOCAL y se empujan en bloque con el siguiente cambio de código, para no reiniciar la CI con cada nota.
+  - Lanzados mientras corre la CI: `h053` (worktree `h017`, rama `par2/h053-portal`) y `apps-r3` (los bajos del revisor de las apps y la guía).
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
