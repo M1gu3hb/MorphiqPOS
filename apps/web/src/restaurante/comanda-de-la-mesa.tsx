@@ -6,6 +6,7 @@ import { consultarPuente } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import type { useVocabulario } from '~/cliente/vocabulario';
 
+import { cantidadParaMostrar } from './peso.ts';
 import { lineasQueSigueCobrando, soloLasVivas } from './lineas-vivas.ts';
 
 /**
@@ -30,6 +31,12 @@ export interface LineaEnviada {
   readonly producto_nombre: string;
   readonly cantidad: number;
   readonly total: number;
+  /** DP-14 · Para decir «½ kg» y repartir la pieza entera: el puente ya los sirve. */
+  readonly tipo_venta_snapshot?: string | null;
+  readonly cantidad_variable_snapshot?: number | null;
+  readonly unidad_variable_snapshot?: string | null;
+  /** DP-D226 · La mesa de la que vino el renglón al unir mesas; ausente o nulo: es de esta mesa. */
+  readonly mesa_origen_numero?: number | null;
 }
 export interface MesaAbierta {
   /** Lo que el mapa pasa en la dirección, y lo que el comando pide para ABRIRLA. */
@@ -39,6 +46,11 @@ export interface MesaAbierta {
   readonly personas_actuales: number | null;
   readonly notas_alergias: string | null;
   readonly venta_activa_id: string | null;
+  /** DP-25 · P6 · Si está unida a otra, la principal del grupo (la mesa que tiene la cuenta). */
+  readonly unida_a_mesa_id?: string | null;
+  /** DP-D156 · Quien la atiende hoy (`Mesa.atendido_por_id`) y su nombre; ausentes si nadie. */
+  readonly atendido_por_id?: string | null;
+  readonly atendido_por_nombre?: string | null;
 }
 export interface MesaActivaProps {
   /** Cuando llega, la pantalla no consulta: es lo que usan las pruebas. */
@@ -102,8 +114,10 @@ export async function leerLoEnviado(
 
 /**
  * Lo ya enviado: se lee, y se ANULA con motivo. Nunca se edita. La columna de anular sólo se
- * pinta para quien puede: `restaurante.anular_linea` es de caja y de dirección, y al mesero
- * le ofrecía un botón que el servidor le niega (`ajustes-de-la-cuenta-por-rol.ts`).
+ * pinta para quien puede: `restaurante.anular_linea` es de caja (con el PIN de un gerente) y de
+ * dirección (DP-24); al mesero, a cocina y a almacén no se les ofrece un botón que el servidor
+ * les niega
+ * (`ajustes-de-la-cuenta-por-rol.ts`).
  */
 export function columnasDeLoEnviado(
   voc: Vocabulario,
@@ -136,8 +150,16 @@ export function columnasDeLoEnviado(
       titulo: voc.titulo('linea_orden'),
       celda: (l) => (
         <span className="line-clamp-2">
-          <span className="font-numeros font-semibold tabular-nums">{l.cantidad} ×</span>{' '}
+          <span className="font-numeros font-semibold tabular-nums">
+            {cantidadParaMostrar(l)} ×
+          </span>{' '}
           {l.producto_nombre}
+          {l.mesa_origen_numero == null ? null : (
+            <span className="text-texto-sutil" data-origen-del-renglon>
+              {' '}
+              ({voc.titulo('unidad_servicio')} {String(l.mesa_origen_numero)})
+            </span>
+          )}
         </span>
       ),
     },

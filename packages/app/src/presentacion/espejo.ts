@@ -9,14 +9,11 @@ import { sql } from 'kysely';
 import { resetearDemo } from '../demostracion/resetear.ts';
 import { resolverTerminal, terminalPorToken } from '../identidad/entrar.ts';
 import { comando } from '../produccion.ts';
+import { CLAVE_DEL_ESPEJO, espejoDe } from './espejo-de.ts';
 import { sembrarHistorialDePresentacion } from './historial.ts';
 import { diaDeInstante, sumarDias, ZONA_DEL_HISTORIAL } from './historial-fechas.ts';
-import {
-  DURACION_SESION_SEGUNDOS,
-  firmarSesion,
-  nuevoIdDeSesion,
-  type CargaSesion,
-} from '../sesion/token.ts';
+import { DURACION_DE_LA_PRESENTACION_SEGUNDOS } from '../sesion/politica.ts';
+import { firmarSesion, nuevoIdDeSesion, type CargaSesion } from '../sesion/token.ts';
 
 /**
  * EL CONTEXTO DE PRESENTACIÓN DEL RESTAURANTE (cierre del 21-10).
@@ -74,10 +71,7 @@ export function modoDePresentacion(valores: unknown): ModoDePresentacion {
   };
 }
 
-export function espejoDe(valores: unknown): string | null {
-  const origen = registro(valores)?.['presentacion_espejo_de'];
-  return typeof origen === 'string' && origen !== '' ? origen : null;
-}
+export { espejoDe };
 
 function gemelosDe(valores: unknown): Readonly<Record<string, string>> {
   const mapa = registro(registro(valores)?.['presentacion_gemelos']);
@@ -93,7 +87,7 @@ const LLAVES_QUE_NO_SE_COPIAN = new Set([
   'presentacion_destinos',
   'presentacion_dueno_empleo',
   'presentacion_password_hash',
-  'presentacion_espejo_de',
+  CLAVE_DEL_ESPEJO,
   'presentacion_activa',
   'presentacion_gemelos',
   'presentacion_preparado',
@@ -251,7 +245,7 @@ async function crearEspejo(
     })
     .execute();
   await mezclar(tx, espejoId, {
-    presentacion_espejo_de: origenId,
+    [CLAVE_DEL_ESPEJO]: origenId,
     presentacion_activa: false,
     presentacion_preparado: false,
     presentacion_gemelos: { [duenoOrigenId]: duenoEmpleoId },
@@ -805,7 +799,8 @@ export async function abrirSesionEnElEspejo(peticion: {
   );
   const sid = nuevoIdDeSesion();
   const exp =
-    peticion.presentador?.exp ?? Math.floor(ahora.getTime() / 1000) + DURACION_SESION_SEGUNDOS;
+    peticion.presentador?.exp ??
+    Math.floor(ahora.getTime() / 1000) + DURACION_DE_LA_PRESENTACION_SEGUNDOS;
   await conTransaccion(async (tx) => {
     await repoSesion.crearSesion(tx, {
       sid,
@@ -850,7 +845,7 @@ export async function abrirSesionEnElEspejo(peticion: {
   );
   return {
     token,
-    maxEdadSegundos: DURACION_SESION_SEGUNDOS,
+    maxEdadSegundos: DURACION_DE_LA_PRESENTACION_SEGUNDOS,
     deviceToken: terminal.deviceToken,
     organizacionId: peticion.gemelo.espejoId,
     empleoId: peticion.gemelo.empleoId,

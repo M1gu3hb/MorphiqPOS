@@ -13,7 +13,7 @@ const COCINA = {
   rol: 'cocina',
   estacion_preparacion_id: 'e-cocina',
   estacion_preparacion_nombre: 'Cocina',
-  estacion_preparacion_color: '#83653f',
+  estacion_preparacion_color: '#7a5c3e',
   puede_ver_todas_estaciones: false,
 };
 
@@ -27,7 +27,7 @@ describe('alcanceDeLaCocina', () => {
       mode: 'station',
       stationId: 'e-cocina',
       label: 'Cocina',
-      color: '#83653f',
+      color: '#7a5c3e',
     });
   });
 

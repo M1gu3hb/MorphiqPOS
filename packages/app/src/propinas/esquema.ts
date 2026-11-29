@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { ErrorDominio, PAQUETES_RESTAURANTE } from '@morphiqpos/contracts';
+import { ErrorDominio, PAQUETES_CON_REPARTO_DE_PROPINAS } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
@@ -78,7 +78,7 @@ export const guardarEsquemaPropina = definirComando<
   entidad: 'esquema_propina',
   escribe: true,
   roles: [...ROLES],
-  paquetes: PAQUETES_RESTAURANTE,
+  paquetes: PAQUETES_CON_REPARTO_DE_PROPINAS,
   entrada: entradaGuardarEsquema,
   async ejecutar(ctx, entrada) {
     const { organizacionId, sucursalId, empleoId } = ctx.ambito;

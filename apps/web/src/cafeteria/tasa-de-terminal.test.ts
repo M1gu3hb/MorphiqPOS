@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { puntosBaseDe } from './tasa-de-terminal.ts';
@@ -16,5 +18,14 @@ describe('la tasa de la terminal, tecleada', () => {
     expect(puntosBaseDe('3.625')).toBeNull();
     expect(puntosBaseDe('')).toBeNull();
     expect(puntosBaseDe('tres')).toBeNull();
+  });
+});
+
+describe('la tasa de la terminal se guarda por su comando', () => {
+  const fuente = readFileSync(new URL('./TasaDeTerminal.tsx', import.meta.url), 'utf8');
+
+  it('usa caja.fijar_ajustes_del_corte: el camino genérico rechaza «comision_terminal_bp»', () => {
+    expect(fuente).toContain("'/api/caja/fijar-ajustes-del-corte'");
+    expect(fuente).not.toContain('/api/datos/escribir');
   });
 });

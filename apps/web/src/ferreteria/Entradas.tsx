@@ -557,7 +557,7 @@ export function Entradas({
   /** Lo que se dice después de copiar o de abrir WhatsApp. Sin esto, tocar no se ve. */
   const [avisoDelPedido, setAvisoDelPedido] = useState<string | null>(null);
   const [proveedorId, setProveedorId] = useState(proveedoresIniciales?.[0]?.id ?? '');
-  const [folio, setFolio] = useState('');
+  const [folioDeLaNota, setFolioDeLaNota] = useState('');
   const [aCredito, setACredito] = useState(true);
   const [dias, setDias] = useState('30');
   const [camino, setCamino] = useState<Camino>('archivo');
@@ -704,7 +704,7 @@ export function Entradas({
             },
       );
       if (clave === CLAVE_GUARDAR) {
-        setFolio('');
+        setFolioDeLaNota('');
         setFotoDeLaNota(null);
         setAvisoDelArchivo(null);
         setKardexDe(null);
@@ -1263,10 +1263,10 @@ export function Entradas({
                   <Label htmlFor="folio">Folio de la nota</Label>
                   <Input
                     id="folio"
-                    value={folio}
+                    value={folioDeLaNota}
                     className="font-numeros"
                     onChange={(evento) => {
-                      setFolio(evento.target.value);
+                      setFolioDeLaNota(evento.target.value);
                     }}
                   />
                 </div>
@@ -1390,7 +1390,7 @@ export function Entradas({
                 {camino === 'archivo' && (
                   <ImportarLaNota
                     proveedorId={proveedorId}
-                    folio={folio}
+                    folio={folioDeLaNota}
                     alImportar={recibirElArchivo}
                     alFallar={setError}
                   />
@@ -1573,9 +1573,11 @@ export function Entradas({
                       // Las partidas van en la forma que pide `lineaDeCompra`: la
                       // equivalencia es cuántas unidades base trae UNA de compra,
                       // y sin ella «3 cajas» no dice cuántos kilos entraron.
+                      // Lo que se teclea va al servidor tal cual: no se pinta.
+                      const folio = folioDeLaNota.trim() === '' ? null : folioDeLaNota.trim();
                       void ejecutar('/api/entradas/recibir', CLAVE_GUARDAR, {
                         proveedorId,
-                        folio: folio.trim() === '' ? null : folio.trim(),
+                        folio,
                         aCredito,
                         dias: Number(dias),
                         camino,

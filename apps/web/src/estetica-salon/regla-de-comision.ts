@@ -1,3 +1,5 @@
+import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
+
 /**
  * LA REGLA DE COMISIÓN, leída en palabras y cambiada por versión (F-440; C.10 de la 2.4).
  *
@@ -174,4 +176,17 @@ export function cuerpoDeLaVersion(
       vigenteDesde: formulario.vigenteDesde,
     },
   };
+}
+
+/**
+ * El día siguiente al «hoy» del negocio (`AAAA-MM-DD`): desde cuándo vale la versión nueva de una
+ * regla. «Hoy» es el de la zona del negocio, no el de UTC: a las nueve de la noche en México ya es
+ * mañana en UTC, y la regla arrancaba un día tarde. El día se suma con el calendario, sin
+ * `toISOString()` (que cortado a diez letras es justo lo que prohíbe `dia-del-negocio.test.ts`).
+ */
+export function mananaDelNegocio(ahora: Date): string {
+  const [anio = 0, mes = 1, dia = 1] = hoyDelNegocio(ahora).split('-').map(Number);
+  const siguiente = new Date(Date.UTC(anio, mes - 1, dia + 1));
+  const dos = (n: number): string => String(n).padStart(2, '0');
+  return `${String(siguiente.getUTCFullYear())}-${dos(siguiente.getUTCMonth() + 1)}-${dos(siguiente.getUTCDate())}`;
 }

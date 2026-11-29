@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useIsDark } from '@/lib/ThemeContext';
+import { quienRecoge, rotuloDeLaComanda } from '~/restaurante/rotulo-de-la-comanda';
 
 /**
  * Card premium de Cocina.
@@ -144,6 +145,16 @@ export default function CocinaPedidoCardPremium({
         aria-hidden
       />
 
+      {/* DP-15 · F1: la cuenta ya se cobró y esto sigue por preparar */}
+      {pedido?.cuenta_cobrada && (
+        <div className="pl-3 pr-2 pt-2">
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-advertencia/10 border border-advertencia/30">
+            <AlertTriangle className="w-3.5 h-3.5 text-advertencia shrink-0" />
+            <span className="text-[11px] font-medium text-advertencia">Cuenta cobrada</span>
+          </div>
+        </div>
+      )}
+
       {/* Badge huérfano informativo */}
       {isHuerfano && (
         <div className="pl-3 pr-2 pt-2">
@@ -204,7 +215,7 @@ export default function CocinaPedidoCardPremium({
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-heading font-black text-base leading-tight">
-            {pedido?.mesa_numero ? `Mesa ${pedido.mesa_numero}` : 'Mostrador'}
+            {rotuloDeLaComanda(pedido || {})}
           </p>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
             <span className="text-[10px] text-muted-foreground flex items-center gap-1">
@@ -283,7 +294,7 @@ export default function CocinaPedidoCardPremium({
               border: '1px dashed rgba(22,163,74,0.3)',
             }}
           >
-            Esperando que el mesero recoja
+            {quienRecoge(pedido || {})}
           </div>
         )}
       </div>
@@ -352,7 +363,7 @@ export default function CocinaPedidoCardPremium({
                     <button
                       type="button"
                       onClick={(e) => handleProductoClick(e, item)}
-                      className="w-full flex items-start gap-2 text-left px-2.5 py-2 hover:bg-superficie/70 transition-colors group"
+                      className="w-full flex items-start gap-2 text-left px-2.5 py-2 any-pointer-coarse:min-h-(--altura-tactil) hover:bg-superficie/70 transition-colors group"
                       title="Ver ficha interna del producto"
                     >
                       {esVariable ? (

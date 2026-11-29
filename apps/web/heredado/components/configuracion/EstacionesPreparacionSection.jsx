@@ -288,9 +288,9 @@ export default function EstacionesPreparacionSection({ embedded = false }) {
           : {
               estacion_preparacion_id: '',
             };
-        await Promise.all(
-          cats.map((c) => api.entidades.CategoriaProducto.update(c.id, reasigna).catch(() => {})),
-        );
+        // DP-12.5: si una no se mueve, la estación no se apaga y se dice por qué (antes cada
+        // error se tragaba y la categoría quedaba apuntando a una estación apagada).
+        await Promise.all(cats.map((c) => api.entidades.CategoriaProducto.update(c.id, reasigna)));
       }
       await api.entidades.EstacionPreparacion.update(estacion.id, { activo: false });
       toast.success(`Estación "${estacion.nombre}" desactivada`);
@@ -349,7 +349,7 @@ export default function EstacionesPreparacionSection({ embedded = false }) {
     <div className="space-y-3">
       {!embedded && (
         <p className="text-xs text-muted-foreground">
-          Define las áreas de preparación de tu restaurante (barra, postres, barbacoa, etc.). Cada
+          Define las áreas de preparación de tu restaurante (barra, postres, parrilla, etc.). Cada
           categoría de producto puede asignarse a una estación. Las categorías sin estación van a{' '}
           <strong>Cocina general</strong>.
         </p>
@@ -481,7 +481,7 @@ export default function EstacionesPreparacionSection({ embedded = false }) {
               <Input
                 value={form.nombre}
                 onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                placeholder="Ej. Barra, Postres, Barbacoa"
+                placeholder="Ej. Barra, Postres, Parrilla"
                 disabled={saving}
               />
             </div>

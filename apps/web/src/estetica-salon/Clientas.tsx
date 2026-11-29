@@ -36,6 +36,7 @@ import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
 
 import { GaleriaDeLaClienta } from './GaleriaDeLaClienta.tsx';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · estetica-salon · clientas
@@ -539,7 +540,7 @@ export function Clientas({ clientasIniciales, porVolverIniciales }: ClientasProp
             />
             <Input
               id="buscar"
-              autoFocus
+              autoFocus={puedeEnfocarAlAbrir()}
               className="h-[calc(var(--altura-control)*1.25)] pl-(--espacio-10) text-lg"
               placeholder="nombre o teléfono"
               value={busqueda}

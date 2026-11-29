@@ -16,6 +16,8 @@ import { useEffect, useState } from 'react';
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible } from '@morphiqpos/domain/venta';
 
 import { buscar, normalizar, type MaterialDeMostrador } from './buscar-material.ts';
 import {
@@ -64,6 +66,7 @@ interface RenglonProps {
 }
 
 function Renglon({ renglon, captura, catalogo, alCambiar }: RenglonProps) {
+  const voc = useVocabulario();
   const [consulta, setConsulta] = useState('');
   const palabras = normalizar(consulta)
     .split(' ')
@@ -87,7 +90,10 @@ function Renglon({ renglon, captura, catalogo, alCambiar }: RenglonProps) {
             }}
           />
           {hallados.length > 0 && (
-            <ul className="flex flex-wrap gap-(--espacio-1)" aria-label="Productos que coinciden">
+            <ul
+              className="flex flex-wrap gap-(--espacio-1)"
+              aria-label={`${voc.titulo('producto', true)} que coinciden`}
+            >
               {hallados.map((m) => (
                 <li key={m.id}>
                   <Button
@@ -182,6 +188,7 @@ export function SurtirLista({
   readonly alCerrar: () => void;
 }) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const [renglones, setRenglones] = useState<readonly RenglonDeLista[] | null>(null);
   const [catalogo, setCatalogo] = useState<readonly MaterialDeMostrador[]>([]);
   const [capturas, setCapturas] = useState<Readonly<Record<string, CapturaDeRenglon>>>({});
@@ -220,7 +227,7 @@ export function SurtirLista({
   const encabezado = (
     <div className="flex items-start justify-between gap-(--espacio-2)">
       <h2 id="surtir-lista" className="font-semibold">
-        Surtir la {lista.folio} · {lista.cliente}
+        Surtir la {folioVisible(null, lista.folio, config)} · {lista.cliente}
       </h2>
       <Button type="button" size="sm" variant="ghost" onClick={alCerrar}>
         Cerrar

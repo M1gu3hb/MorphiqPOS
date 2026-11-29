@@ -3,6 +3,8 @@ import 'server-only';
 import type { CodigoError } from '@morphiqpos/contracts';
 import { desdeTexto } from '@morphiqpos/domain/dinero';
 
+import { opcionesParaCocina } from './opciones-de-cocina.ts';
+
 /**
  * Los tipos del puente y las conversiones de valor (F1-02 §3).
  *
@@ -27,6 +29,13 @@ export type Conversion =
    * Nunca se hace aritmética del lado de él: el servidor recalcula siempre.
    */
   | 'dinero'
+  /**
+   * DP-D165 · DINERO FINO: un costo por UNIDAD BASE (el gramo, el mililitro). En la base es `bigint` de
+   * DIEZMILÉSIMAS DE CENTAVO (2.4 ¢/ml = 24000); él lo lee en pesos con todos sus decimales
+   * (0.024). Sólo de lectura. No es `'dinero'` ni entra a `centavosDe`: pasarlo a centavos enteros es
+   * justo el defecto que esto corrige.
+   */
+  | 'dinero_fino'
   /** `numeric` de Postgres, que Kysely entrega como cadena. Él espera número. */
   | 'decimal'
   /** Puntos base en la base (1600 = 16 %); él lo lee en por ciento. */
@@ -46,14 +55,19 @@ export type Conversion =
    * `[0.25, 0.5, 1]` un arreglo nativo, `{0.25,0.5,1}`, y `jsonb` lo rechazaba con `22P02`
    * (los atajos de peso y las plantillas de compra no se guardaban). Hacia él, como `json`.
    */
-  | 'jsonb';
+  | 'jsonb'
+  /**
+   * DP-16 · Sólo de lectura: la instantánea de las opciones de una línea, reducida a grupo y
+   * nombres (`opciones-de-cocina.ts`). Nada de dinero ni de ids llega a la cocina por aquí.
+   */
+  | 'opciones_de_cocina';
 
 export interface CampoMapeado {
   /** La columna en la tabla destino. */
   readonly columna: string;
   readonly conversion: Conversion;
   /** Validación adicional antes de aceptar una escritura del navegador. */
-  readonly validacion?: 'url_http';
+  readonly validacion?: 'url_http' | 'fondo_de_tarjeta';
   /**
    * Quién puede LEER este campo. `undefined` = cualquiera con sesión.
    *
@@ -163,7 +177,8 @@ export type Calculo =
   | 'etiquetaSatisfaccion'
   | 'fechaDeCreacion'
   | 'dineroDejadoEnCaja'
-  | 'existenciaDelProducto';
+  | 'existenciaDelProducto'
+  | 'agotadoHoy';
 
 export interface CampoCalculado {
   /** Igual que en `CampoMapeado`: quién puede leerlo. `undefined` = cualquiera. */
@@ -236,6 +251,16 @@ export interface MapaEntidad {
   /** Campos que no existen en ninguna tabla: se calculan al leer. */
   readonly calculados?: Readonly<Record<string, CampoCalculado>>;
   /**
+   * DP-14.1 · «¿Hay al menos una fila en `tabla` que apunte a ésta?», como booleano y de sólo
+   * lectura: `exists (select 1 from tabla x where x.porColumna = base.id and x.organizacion_id =
+   * base.organizacion_id)`. Es una subconsulta y no un `left join`, que multiplicaría la fila por
+   * cada hija. `ProductoTerminado.tiene_opciones` dice así si el platillo tiene grupos de
+   * opciones, en la misma lectura con la que el mesero pinta la carta.
+   */
+  readonly existencias?: Readonly<
+    Record<string, { readonly tabla: string; readonly porColumna: string }>
+  >;
+  /**
    * Un arreglo de filas HIJAS que viaja dentro del padre.
    *
    * Su `PedidoPreparacion` lleva `items` como arreglo embebido y su pantalla de
@@ -254,8 +279,17 @@ export interface MapaEntidad {
    * Filtro que SIEMPRE se aplica, además del ámbito. Sirve para las tablas que
    * el backend comparte entre varios conceptos —`categorias` guarda las de
    * producto y las de insumo en la misma tabla, distinguidas por `tipo`—.
+   *
+   * `null` es «la columna vacía» (`is null`): `DetalleVenta` sólo sirve las líneas que siguen
+   * cobrándose, `anulada_en` nula (DP-14.1). Lo quitado es otra entidad, con `soloConValorEn`.
    */
-  readonly filtroFijo?: Readonly<Record<string, string | boolean>>;
+  readonly filtroFijo?: Readonly<Record<string, string | boolean | null>>;
+  /**
+   * DP-14.1 · Columnas que SIEMPRE tienen que tener valor (`is not null`). Es la otra mitad de un
+   * `filtroFijo` en `null`: `RenglonQuitado` es la misma tabla que `DetalleVenta`, pero sólo lo
+   * que el mesero quitó.
+   */
+  readonly soloConValorEn?: readonly string[];
   /**
    * LO QUE UN ROL SÓLO VE SI ES SUYO (C.7 de la 2.4).
    *
@@ -310,8 +344,32 @@ export interface MapaEntidad {
     readonly columnaEstado: string;
     readonly estados: readonly string[];
     readonly vacias: readonly string[];
+    /**
+     * DP-12.3 · Además, que no encabece nada vivo en otra tabla: la principal de una unión de mesas
+     * abierta (`uniones_mesa.mesa_principal_id` con `cerrada_en` nulo). Apagarla dejaba sus mesas
+     * absorbidas ocultas para siempre.
+     */
+    readonly sinCabezaViva?: {
+      readonly tabla: string;
+      readonly columna: string;
+      readonly abiertaSi: string;
+    };
     readonly codigo: CodigoError;
     readonly mensaje: string;
+  };
+  /**
+   * UN VALOR QUE EL ÍNDICE ÚNICO NO DEJA REPETIR, DICHO CON PALABRAS (DP-25 · Parte 9).
+   *
+   * Si `crear` o `actualizar` choca con `indice` (un 23505 con ESE nombre), el puente contesta
+   * `codigo` con `mensaje(valor)` en vez de dejar subir el error de la base —que llegaba como un
+   * 500 «Algo falló»—. `campo` es la columna cuyo valor se dice; si la petición no la trae,
+   * `valor` llega `undefined`. Un 23505 de OTRO índice sigue subiendo tal cual.
+   */
+  readonly repetidoDe?: {
+    readonly indice: string;
+    readonly columna: string;
+    readonly codigo: CodigoError;
+    readonly mensaje: (valor: unknown) => string;
   };
   /**
    * LA FRONTERA POR SUCURSAL de lo que se LEE (cierre de la 2.4, D-36). Obligatoria, como
@@ -336,6 +394,8 @@ export const LIMITE_MAXIMO = 1000;
 export const LIMITE_POR_OMISION = 200;
 
 const CENTAVOS_POR_PESO = 100;
+/** 100 centavos × 10 000 diezmilésimas de centavo cada uno. */
+const DIEZMILESIMAS_DE_CENTAVO_POR_PESO = 1_000_000;
 
 /**
  * Un `unknown` a texto, sin `[object Object]`.
@@ -358,6 +418,8 @@ export function haciaEl(valor: unknown, conversion: Conversion): unknown {
   switch (conversion) {
     case 'dinero':
       return Number(valor) / CENTAVOS_POR_PESO;
+    case 'dinero_fino':
+      return Number(valor) / DIEZMILESIMAS_DE_CENTAVO_POR_PESO;
     case 'decimal':
       return Number(valor);
     case 'entero':
@@ -373,6 +435,8 @@ export function haciaEl(valor: unknown, conversion: Conversion): unknown {
     case 'json':
     case 'jsonb':
       return valor;
+    case 'opciones_de_cocina':
+      return opcionesParaCocina(valor);
     case 'texto':
     default:
       return aTexto(valor);
@@ -400,6 +464,8 @@ export function haciaLaBase(valor: unknown, conversion: Conversion): unknown {
       return desdeTexto(aTexto(valor));
     case 'puntos_base':
       return Math.round(Number(valor) * CENTAVOS_POR_PESO);
+    case 'dinero_fino':
+      return BigInt(Math.round(Number(valor) * DIEZMILESIMAS_DE_CENTAVO_POR_PESO));
     case 'decimal':
       return Number(valor).toString();
     case 'entero':

@@ -14,6 +14,7 @@
  *
  * La salida no lleva datos de nadie: conteos, hashes e ids.
  */
+import { leerEnSoloLectura } from './lectura-segura.mjs';
 import { fijarTexto, ident } from './mudanza.mjs';
 
 /** Las columnas de una mesa absorbida que el relleno de la 187 sí cambia. */
@@ -60,8 +61,9 @@ async function absorbidas(cliente, ids) {
  * `columnasDe`: las columnas por tabla de una toma anterior (para comparar con ella).
  */
 export async function tomarHuella(cliente, { solo = [], excluir = [], columnasDe = null } = {}) {
-  await cliente.query('begin transaction isolation level repeatable read read only');
-  try {
+  // Sólo lectura, con `rollback` siempre y sin que un `rollback` caído tape el error de la lectura
+  // (`leerEnSoloLectura`, DP-D92).
+  return leerEnSoloLectura(cliente, async () => {
     await fijarTexto(cliente);
     const { rows: todas } = await cliente.query(
       'select id::text as id, slug from organizaciones order by slug',
@@ -130,9 +132,7 @@ export async function tomarHuella(cliente, { solo = [], excluir = [], columnasDe
       marcadas: marcadas.map((f) => f.mesa).sort(),
       conUnida,
     };
-  } finally {
-    await cliente.query('rollback');
-  }
+  });
 }
 
 /** Las columnas por tabla de una huella, para tomar la siguiente sobre las mismas. */

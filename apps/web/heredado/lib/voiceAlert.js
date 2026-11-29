@@ -11,7 +11,7 @@
 //   • La pantalla está BLOQUEADA.
 //   • iOS Safari pausó audio por política de ahorro de batería.
 //   • El usuario aún NO interactuó con la pantalla (iOS exige un tap previo
-//     para habilitar audio — por eso existe el botón "Activar sonido").
+//     para habilitar audio; el gestor de sonido de la pestaña lo desbloquea con el primer toque).
 //
 // En PANTALLA ACTIVA (cocina o mesero con la pantalla visible y desbloqueada)
 // la voz funciona normalmente. No se puede saltar esta limitación sin usar
@@ -362,6 +362,19 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 const voiceQueue = [];
 let isSpeaking = false;
 
+// DP-13.2 · La voz que el navegador negó (sin el primer gesto, error «not-allowed») no se pierde:
+// se guarda, se avisa al gestor de sonido (que pinta «Sonido apagado · toca para activar») y se
+// vuelve a decir cuando el gestor avisa que el audio se desbloqueó.
+const frasesNegadas = [];
+// (Sólo con un `window` de verdad: las pruebas de unidad pasan uno a medias, sin eventos.)
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('morphiqpos:audio-desbloqueado', () => {
+    if (frasesNegadas.length === 0) return;
+    voiceQueue.push(...frasesNegadas.splice(0));
+    processVoiceQueue();
+  });
+}
+
 function processVoiceQueue() {
   if (isSpeaking) return;
   const next = voiceQueue.shift();
@@ -385,7 +398,15 @@ function processVoiceQueue() {
       setTimeout(processVoiceQueue, 220);
     };
     utter.onend = advance;
-    utter.onerror = advance;
+    utter.onerror = (event) => {
+      if (event && event.error === 'not-allowed') {
+        frasesNegadas.push(next);
+        if (typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new Event('morphiqpos:voz-bloqueada'));
+        }
+      }
+      advance();
+    };
     window.speechSynthesis.speak(utter);
   } catch (err) {
     console.warn('[voiceAlert] processVoiceQueue:', err);
@@ -537,57 +558,11 @@ export function fraseListoCocina(mesaNumero, nombreMesero, estacionNombre) {
 }
 
 /**
- * Frase descriptiva para cocina cuando llega un pedido nuevo.
- *
- * 🔴 HOTFIX BANDERA ROJA: ahora menciona ALERGIAS y CELEBRACIÓN cuando vienen
- * en el pedido. Las alergias son información de seguridad — siempre se anuncian
- * PRIMERO. La celebración va después. Si no hay, no se dice nada (no aparece
- * "undefined" ni "null").
- *
- * Reglas:
- *  - notas_alergias: se limita a 80 caracteres para no leer textos enormes.
- *  - celebracion / tipoCelebracion: solo se mencionan si celebracion=true.
- *  - Si notas_alergias es null/undefined/'' → no se anuncia alergia.
- *  - Anti-duplicado en speak() evita que se repita en bucle.
- *
- * @param {number|string} mesaNumero
- * @param {Array} items                array [{producto_nombre, cantidad, notas}]
- * @param {string} notaGeneral         nota global del pedido
- * @param {Object} [extras]            { notas_alergias, celebracion, tipo_celebracion }
+ * Frase descriptiva para cocina cuando llega un pedido nuevo (alergias primero, celebración,
+ * platillos juntos con su cantidad en palabras). DP-21: vive tipada en `~/voz/frase-de-la-comanda`;
+ * aquí se re-exporta para no cambiar a quien ya la importa de este módulo.
  */
-export function fraseNuevoPedidoCocina(mesaNumero, items, notaGeneral, extras) {
-  const safeItems = Array.isArray(items) ? items : [];
-  const mesaStr = mesaNumero ? `mesa ${mesaNumero}` : 'mostrador';
-  const partes = safeItems
-    .filter((i) => i && i.producto_nombre)
-    .slice(0, 8) // máximo 8 productos
-    .map((i) => {
-      const cant = Number(i.cantidad) > 1 ? `${i.cantidad} ` : '';
-      const nota = (i.notas || '').trim();
-      if (!nota) return `${cant}${i.producto_nombre}`.trim();
-      return `${cant}${i.producto_nombre}, ${nota}`.trim();
-    });
-  const cuerpo = partes.length > 0 ? partes.join(', ') : 'pedido nuevo';
-  const ng = (notaGeneral || '').trim();
-  const colaNota = ng ? ` Nota general: ${ng}.` : '';
-
-  // ALERGIAS — prioridad alta, hasta 80 chars para no leer textos enormes.
-  let prefijoAlerta = '';
-  const aler = (extras?.notas_alergias || '').trim();
-  if (aler) {
-    const resumen = aler.length > 80 ? aler.slice(0, 80) + '…' : aler;
-    prefijoAlerta = `Atención, alergia: ${resumen}. `;
-  }
-
-  // CELEBRACIÓN — solo si celebracion=true.
-  let colaCelebra = '';
-  if (extras?.celebracion === true) {
-    const tipo = (extras?.tipo_celebracion || '').trim();
-    colaCelebra = tipo ? ` Celebración: ${tipo}.` : ' Celebración especial.';
-  }
-
-  return `${prefijoAlerta}Nuevo pedido ${mesaStr}: ${cuerpo}.${colaNota}${colaCelebra}`;
-}
+export { fraseNuevoPedidoCocina } from '~/voz/frase-de-la-comanda';
 
 export function testVoice(nombre) {
   if (!isVoiceSupported()) return false;

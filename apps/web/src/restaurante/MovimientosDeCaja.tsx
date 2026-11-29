@@ -2,6 +2,7 @@
 
 import { CorteDeTurno } from '~/venta/CorteDeTurno';
 import { DevolucionDeVenta } from '~/venta/DevolucionDeVenta';
+import { EntradaDeCambio } from '~/venta/EntradaDeCambio';
 import { GastoDeCaja } from '~/venta/GastoDeCaja';
 import { RetiroDeCaja } from '~/venta/RetiroDeCaja';
 
@@ -31,10 +32,12 @@ export function MovimientosDeCaja({
   readonly alMover: () => void;
 }) {
   return (
-    <div className="grid items-start gap-(--espacio-4) lg:grid-cols-2">
+    <div className="grid gap-(--espacio-4) lg:grid-cols-2">
       {/* El corte de turno es de quien tiene la caja: entrega lo suyo y no cierra. */}
       <CorteDeTurno />
-      <RetiroDeCaja alRetirar={alMover} />
+      <RetiroDeCaja alRetirar={alMover} esDeGerencia={puedeAdministrar} />
+      {/* DP-15 · El cambio que entra al cajón (antes no había pantalla para `caja.entrada_cambio`). */}
+      <EntradaDeCambio alRegistrar={alMover} />
       {puedeAdministrar ? (
         <>
           <GastoDeCaja alRegistrar={alMover} />

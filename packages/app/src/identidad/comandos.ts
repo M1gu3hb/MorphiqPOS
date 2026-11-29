@@ -1,13 +1,14 @@
 import 'server-only';
 
 import { ErrorDominio, validarEntorno, PAQUETES_TODOS } from '@morphiqpos/contracts';
-import type { Transaccion } from '@morphiqpos/data';
+import { repoSesion, type Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
 import { PUEDE_OTORGAR } from './empleados.ts';
 import { FORMA_PIN, hashearPin } from './pin.ts';
 import { protegerDuenoGeneral } from './proteger-dueno-general.ts';
+import { copiaDelPin } from './pin-cifrado.ts';
 
 /**
  * Administrar accesos desde la aplicación (F1.1-C-05 y C-06).
@@ -101,6 +102,8 @@ export const establecerPin = definirComando<
     }
 
     const hash = await hashearPin(entrada.pin, pimienta());
+    // DP-25 · La copia cifrada para que el dueño pueda verlo; sin llave, nula (y borra la vieja).
+    const copia = copiaDelPin(entrada.pin, objetivo.identidadId);
 
     const previa = await ctx.tx
       .selectFrom('credenciales_pin')
@@ -116,6 +119,7 @@ export const establecerPin = definirComando<
             identidad_id: objetivo.identidadId,
             pin_hash: hash,
             algoritmo: 'argon2id',
+            pin_cifrado: copia,
           })
           .execute(),
       );
@@ -126,6 +130,7 @@ export const establecerPin = definirComando<
           .set({
             pin_hash: hash,
             algoritmo: 'argon2id',
+            pin_cifrado: copia,
             // Poner un PIN nuevo levanta el bloqueo: si no, quien se pasó de
             // intentos seguiría fuera con la credencial recién cambiada.
             intentos_fallidos: 0,
@@ -134,6 +139,15 @@ export const establecerPin = definirComando<
           })
           .where('id', '=', previa.id)
           .execute(),
+      );
+    }
+
+    // DP-22 (hallazgo 10) · Cambiarle el PIN a OTRA persona cierra las sesiones que tenga abiertas:
+    // si se lo cambian porque alguien lo vio, ese alguien no se queda dentro hasta que venza. El
+    // propio no: quien lo cambia lo hace desde su sesión y no se saca a sí mismo.
+    if (!propio && previa !== undefined) {
+      await ctx.paso('revocar_sesiones', () =>
+        repoSesion.revocarSesionesDeEmpleo(ctx.tx, organizacionId, entrada.empleado, ctx.ahora),
       );
     }
 

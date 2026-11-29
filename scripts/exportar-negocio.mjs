@@ -33,6 +33,13 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import { argumento, cargarEntorno } from './lib/guion.mjs';
 import {
+  decirElAlmacen,
+  decirLaBase,
+  exigirAlmacenPermitido,
+  exigirBaseQueSePuedeTocar,
+  leerEnSoloLectura,
+} from './lib/lectura-segura.mjs';
+import {
   fijarTexto,
   huellaDeTabla,
   ident,
@@ -70,67 +77,81 @@ if (existsSync(salida) && readdirSync(salida).length > 0) {
 }
 
 const { Client } = createRequire(join(RAIZ, 'packages', 'data', 'package.json'))('pg');
-const url = new URL(process.env['DATABASE_URL'] ?? 'x://');
-if (decodeURIComponent(url.toString()).includes('ivqcxdpqxwjxfohiswqb')) {
-  console.error(
-    '✗ La base de origen es Pastelería Confetti: ese proyecto no se toca ni para leer.',
-  );
+// Por la conexión directa o la de sesión (nunca el pooler de la app, DP-D92) y nunca el proyecto de
+// otro cliente: ni para leer (PAR-2.L8, lib/lectura-segura.mjs).
+let destino;
+try {
+  destino = exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']);
+} catch (error) {
+  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
   process.exit(2);
+}
+decirLaBase(destino);
+// PAR-2.L8C · L8F-1 · El bucket pasa por la misma lista positiva y tiene que ser del mismo proyecto que la
+// base: se niega ANTES de cualquier petición y se dice a cuál se va.
+let almacenAprobado = null;
+if (conArchivos) {
+  try {
+    almacenAprobado = exigirAlmacenPermitido(process.env['STORAGE_ENDPOINT'], destino);
+  } catch (error) {
+    console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(2);
+  }
+  decirElAlmacen(almacenAprobado);
 }
 // El TLS de la aplicación (raíz de Supabase fijada): por aquí viaja la contraseña (PAR-1).
 const { tlsPara } = await import('../packages/data/src/tls.ts');
-const cliente = new Client({ connectionString: url.toString(), ssl: tlsPara(url.toString()) });
+const cliente = new Client({ connectionString: destino.cadena, ssl: tlsPara(destino.cadena) });
 
 const inicio = Date.now();
 await cliente.connect();
 const manifiesto = { version: 1, negocio, exportadoEn: new Date().toISOString(), tablas: [] };
 try {
-  await cliente.query('begin transaction isolation level repeatable read read only');
-  await fijarTexto(cliente);
-  const { rows: org } = await cliente.query('select slug from organizaciones where id = $1', [
-    negocio.id,
-  ]);
-  if (org[0]?.slug !== negocio.slug)
-    throw new Error(`La base no tiene a «${negocio.slug}» con su id.`);
+  await leerEnSoloLectura(cliente, async () => {
+    await fijarTexto(cliente);
+    const { rows: org } = await cliente.query('select slug from organizaciones where id = $1', [
+      negocio.id,
+    ]);
+    if (org[0]?.slug !== negocio.slug)
+      throw new Error(`La base no tiene a «${negocio.slug}» con su id.`);
 
-  manifiesto.avisos = await enMarcha(negocio.id);
-  for (const [que, cuantas] of Object.entries(manifiesto.avisos)) {
-    if (cuantas > 0) console.log(`  ⚠ ${que}: ${String(cuantas)}`);
-  }
-  if (exigirCerrado && Object.values(manifiesto.avisos).some((n) => n > 0)) {
-    throw new Error(
-      'El restaurante no está cerrado (ver arriba): la mudanza se hace sin nada en marcha.',
-    );
-  }
+    manifiesto.avisos = await enMarcha(negocio.id);
+    for (const [que, cuantas] of Object.entries(manifiesto.avisos)) {
+      if (cuantas > 0) console.log(`  ⚠ ${que}: ${String(cuantas)}`);
+    }
+    if (exigirCerrado && Object.values(manifiesto.avisos).some((n) => n > 0)) {
+      throw new Error(
+        'El restaurante no está cerrado (ver arriba): la mudanza se hace sin nada en marcha.',
+      );
+    }
 
-  const { rows: migraciones } = await cliente.query(
-    'select version, nombre, hash from _migraciones order by version',
-  );
-  manifiesto.migraciones = migraciones;
-  const catalogo = await leerCatalogo(cliente);
-  const plan = planDelNegocio(catalogo);
-  manifiesto.excluidas = plan.excluidas;
-  mkdirSync(join(salida, 'tablas'), { recursive: true });
+    const { rows: migraciones } = await cliente.query(
+      'select version, nombre, hash from _migraciones order by version',
+    );
+    manifiesto.migraciones = migraciones;
+    const catalogo = await leerCatalogo(cliente);
+    const plan = planDelNegocio(catalogo);
+    manifiesto.excluidas = plan.excluidas;
+    mkdirSync(join(salida, 'tablas'), { recursive: true });
 
-  for (const [nombre, filtro] of plan.incluidas) {
-    const tabla = catalogo.tablas.get(nombre);
-    const { rows } = await cliente.query(
-      `select to_jsonb(t)::text as fila from ${ident(nombre)} t where ${filtro} order by ${ordenDe(tabla)}`,
-      [negocio.id],
-    );
-    const huella = await huellaDeTabla(cliente, nombre, tabla.columnas, filtro, negocio.id);
-    if (huella.filas !== rows.length) throw new Error(`${nombre}: se leyeron filas distintas.`);
-    writeFileSync(
-      join(salida, 'tablas', `${nombre}.ndjson`),
-      rows.map((r) => `${r.fila}\n`).join(''),
-    );
-    manifiesto.tablas.push({ tabla: nombre, columnas: tabla.columnas, ...huella });
-  }
-  await cliente.query('commit');
+    for (const [nombre, filtro] of plan.incluidas) {
+      const tabla = catalogo.tablas.get(nombre);
+      const { rows } = await cliente.query(
+        `select to_jsonb(t)::text as fila from ${ident(nombre)} t where ${filtro} order by ${ordenDe(tabla)}`,
+        [negocio.id],
+      );
+      const huella = await huellaDeTabla(cliente, nombre, tabla.columnas, filtro, negocio.id);
+      if (huella.filas !== rows.length) throw new Error(`${nombre}: se leyeron filas distintas.`);
+      writeFileSync(
+        join(salida, 'tablas', `${nombre}.ndjson`),
+        rows.map((r) => `${r.fila}\n`).join(''),
+      );
+      manifiesto.tablas.push({ tabla: nombre, columnas: tabla.columnas, ...huella });
+    }
+  });
 } catch (error) {
+  // `leerEnSoloLectura` ya cerró la transacción con `rollback`.
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
-  // Es una transacción de sólo lectura: si ni el `rollback` contesta, se dice y se cierra igual.
-  await cliente.query('rollback').catch((otro) => console.error(`  (rollback: ${String(otro)})`));
   await cliente.end();
   process.exit(1);
 }
@@ -171,7 +192,7 @@ async function enMarcha(organizacionId) {
 async function exportarArchivos() {
   const { crearAlmacenArchivos } = await import('../packages/data/src/archivos.ts');
   const almacen = crearAlmacenArchivos({
-    endpoint: process.env['STORAGE_ENDPOINT'] ?? '',
+    endpoint: almacenAprobado.endpoint,
     bucket: process.env['STORAGE_BUCKET'] ?? '',
     accessKey: process.env['STORAGE_ACCESS_KEY'] ?? '',
     secretKey: process.env['STORAGE_SECRET_KEY'] ?? '',

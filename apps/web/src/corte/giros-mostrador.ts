@@ -1,6 +1,5 @@
 import {
   arqueo,
-  cancelaciones,
   cascada,
   centavos,
   datosDelCorte,
@@ -27,6 +26,9 @@ import {
   type Seccion,
   type Valor,
 } from './hoja.ts';
+import { folioAjeno, folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
+
+import { cancelacionesEnUnaTabla } from './cancelaciones.ts';
 import { devolucionesDelDia } from './devoluciones.ts';
 
 /**
@@ -42,7 +44,10 @@ export type ExtrasDeMostrador = Extract<ExtrasDelServidor, { plantilla: 'tienda'
 const PESOS = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 const pesos = (enTexto: string): string => PESOS.format(centavos(enTexto) / 100);
 
-export function turnosDelDia(extras: ExtrasDeMostrador): readonly Seccion[] {
+export function turnosDelDia(
+  extras: ExtrasDeMostrador,
+  config: ConFolios | null = null,
+): readonly Seccion[] {
   return tablaSiHay({
     tipo: 'tabla',
     titulo: 'Turnos del día',
@@ -53,7 +58,7 @@ export function turnosDelDia(extras: ExtrasDeMostrador): readonly Seccion[] {
       { titulo: 'Contado', numerica: true },
     ],
     filas: extras.turnos.map((t) => [
-      texto(t.folio),
+      texto(folioVisible(null, t.folio, config) || null),
       hora(t.cortadoEn),
       texto(t.responsable),
       dinero(t.contadoCentavos),
@@ -277,10 +282,11 @@ function diaDeVisita(a: AlertaDeLaHoja): Valor {
 export function corteDeTienda(
   hoja: HojaDelServidor,
   extras: ExtrasDeMostrador,
+  config: ConFolios | null = null,
 ): readonly Seccion[] {
   return [
     datosDelCorte(hoja, 'Corte de turno'),
-    ...turnosDelDia(extras),
+    ...turnosDelDia(extras, config),
     ...arqueo(hoja, 'Arqueo de efectivo'),
     ...cascada(hoja),
     resumenFinanciero(hoja, 'Resumen de ventas'),
@@ -298,7 +304,7 @@ export function corteDeTienda(
       { titulo: 'Venta de 14 días', de: (a) => a.ventaDeCatorceDias },
       { columna: { titulo: 'Visita' }, de: diaDeVisita },
     ),
-    ...cancelaciones(hoja, 'Cancelaciones'),
+    ...cancelacionesEnUnaTabla(hoja, 'Cancelaciones'),
     ...devolucionesDelDia(hoja),
     ...descuentosPorUsuario(hoja),
   ];
@@ -351,13 +357,14 @@ function ventaPorLinea(hoja: HojaDelServidor): readonly Seccion[] {
 export function corteDeFerreteria(
   hoja: HojaDelServidor,
   extras: ExtrasDeMostrador,
+  config: ConFolios | null = null,
 ): readonly Seccion[] {
   const salio = extras.salioSinCobrarse;
   const totalSalio = salio.reduce((suma, s) => suma + centavos(s.importeCentavos), 0);
   const deuda = centavos(extras.deudaConProveedoresCentavos);
   return [
     datosDelCorte(hoja, 'Corte de turno'),
-    ...turnosDelDia(extras),
+    ...turnosDelDia(extras, config),
     ...arqueo(hoja, 'Arqueo de efectivo'),
     ...cascada(hoja),
     ...tablaSiHay({
@@ -372,7 +379,7 @@ export function corteDeFerreteria(
       ],
       filas: salio.map((s) => [
         texto(s.tipo === 'remision' ? 'Remisión a cuenta' : 'Nota sin cobrar'),
-        texto(s.folio),
+        texto(folioVisible(null, s.folio, config) || null),
         texto(s.cliente),
         texto(s.firmo),
         dinero(s.importeCentavos),
@@ -484,7 +491,7 @@ export function corteDeFerreteria(
       ],
       filas: extras.cuentasPorPagar.map((c) => [
         texto(c.proveedor),
-        texto(c.folio),
+        texto(folioAjeno(c.folio) || null),
         fechaYHora(c.venceEn),
         dinero(c.saldoCentavos),
       ]),
@@ -504,7 +511,7 @@ export function corteDeFerreteria(
               ),
       },
     ),
-    ...cancelaciones(hoja, 'Cancelaciones y autorizaciones'),
+    ...cancelacionesEnUnaTabla(hoja, 'Cancelaciones y autorizaciones'),
     ...devolucionesDelDia(hoja),
     ...descuentosPorUsuario(hoja),
     ...tablaSiHay({

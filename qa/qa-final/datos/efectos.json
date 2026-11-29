@@ -1,0 +1,946 @@
+{
+  "ancho_papel_ticket": {
+    "efecto": "El ticket y la precuenta se dibujan a 58 u 80 mm (384 o 576 puntos).",
+    "valores": ["58", "80"],
+    "pruebas": [
+      "pruebas/impresion/ajustes-del-papel.spec.ts",
+      "pruebas/impresion/ticket-identico.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
+  },
+  "asignacion_mesas_activa": {
+    "efecto": "Encendida: cada mesero ve y atiende sólo sus mesas y el portal avisa a su mesero. Apagada: todos ven todas.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/portal/sin-asignacion.integracion.test.ts#sin asignación de mesas",
+      "packages/app/src/portal/sin-asignacion.integracion.test.ts#con la asignación encendida"
+    ],
+    "estado": "comprobado",
+    "nota": "Lo del servidor y el portal. Que el mesero sólo VEA sus mesas es de la pantalla (`asignacionMesas.js`): por ver en navegador."
+  },
+  "background_fit": {
+    "efecto": "Cómo se acomoda la imagen de fondo del sistema (cubrir o contener).",
+    "valores": ["cover", "contain"],
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/imagenes.spec.ts#background_image_url"],
+    "estado": "comprobado",
+    "nota": "«Mostrar imagen completa» pinta contain y «Cubrir» pinta cover. Corrida en verde. Sin mutante."
+  },
+  "background_image_url": {
+    "efecto": "La imagen de fondo de las pantallas internas.",
+    "valores": ["vacío", "una imagen"],
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/imagenes.spec.ts#background_image_url"],
+    "estado": "comprobado",
+    "nota": "Sin fondo, imagen subida y sin imagen: la marca de agua de las pantallas internas aparece y desaparece; con marca de agua y imagen, gana la imagen. Corrida en verde. Sin mutante."
+  },
+  "background_logo_url": {
+    "efecto": "La marca de agua del fondo de las pantallas internas y del portal (el acceso, sin sesión, no la lee).",
+    "valores": ["vacío", "una imagen"],
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/imagenes.spec.ts#background_image_url"],
+    "estado": "comprobado",
+    "nota": "Sin imagen de fondo manda la marca de agua subida; sin ninguna vuelve el degradado solo. Corrida en verde. Falta ver la marca de agua en el portal. Sin mutante."
+  },
+  "background_opacity": {
+    "efecto": "Qué tan visible es el fondo (0 a 1).",
+    "valores": ["0.05", "0.5"],
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/imagenes.spec.ts#background_image_url"],
+    "estado": "comprobado",
+    "nota": "El dedo sobre la barra (8 % y 92 %): la opacidad guardada es la que pinta el fondo (baja contra alta). Corrida en verde. Sin mutante."
+  },
+  "bascula_etiqueta": {
+    "efecto": "Ninguno en un restaurante: es de una báscula de etiquetas de mostrador. Sin pantalla.",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "candado_de_mando_min": {
+    "efecto": "Minutos sin tocar la pantalla tras los que dueño, administrador y gerente vuelven a teclear su PIN (5 a 30).",
+    "valores": ["5", "10", "30"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.operacion.spec.ts",
+      "pruebas/e2e/pin-al-abrir.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Con el dedo, 5 y 30 minutos, en Windows y teléfono. iMin: sin el reloj de Playwright (Chromium 99), sin verificar."
+  },
+  "cocina_alerta_ambar_min": {
+    "efecto": "Minutos de espera a los que la comanda se pinta ámbar en cocina.",
+    "valores": ["1", "10"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.cocina.spec.ts",
+      "apps/web/src/cocina/espera.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Con el dedo y el reloj adelantado, en Windows y teléfono; sin mutante de navegador."
+  },
+  "cocina_alerta_roja_min": {
+    "efecto": "Minutos de espera a los que la comanda se pinta roja en cocina (siempre después del ámbar).",
+    "valores": ["2", "20"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.cocina.spec.ts",
+      "apps/web/src/cocina/espera.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Con el dedo y el reloj adelantado, en Windows y teléfono; sin mutante de navegador."
+  },
+  "color_acento": {
+    "efecto": "El color de acento de todo el sistema interno, con sesión (el acceso lleva el de la casa).",
+    "valores": ["#a38660", "otro"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.identidad.spec.ts",
+      "apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Barra interna pintada con el color; HALLAZGO: el acceso (sin sesión) no lo lee."
+  },
+  "color_primario": {
+    "efecto": "El color primario de todo el sistema interno, con sesión (el acceso lleva el de la casa).",
+    "valores": ["#7a5c3e", "otro"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.identidad.spec.ts",
+      "apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Barra interna pintada con el color; HALLAZGO: el acceso (sin sesión) no lo lee."
+  },
+  "color_secundario": {
+    "efecto": "Ninguno: es herencia y no se enseña en pantalla.",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "colorear_importes_monetarios": {
+    "efecto": "Encendido: los importes se pintan en color (entradas, salidas); apagado: en el color del texto.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.identidad.spec.ts",
+      "apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Tablero con el color apagado y encendido."
+  },
+  "comision_terminal_bp": {
+    "efecto": "El corte enseña «Comisión de la terminal, estimada» sobre lo cobrado con tarjeta y la resta de la utilidad neta estimada.",
+    "valores": ["vacío", "360"],
+    "pruebas": [
+      "packages/app/src/caja/corte-de-la-caja.integracion.test.ts#el administrador lo enciende: el cajero ve costos y el corte trae la tasa",
+      "packages/app/src/qa-final/pares.integracion.test.ts#cada par de ajustes, con su flujo corto y lo que el servidor hace con ellos"
+    ],
+    "estado": "comprobado"
+  },
+  "copias_de_impresion": {
+    "efecto": "Cuántas copias salen del ticket, la precuenta y el corte (1 a 3), con «ORIGINAL — CLIENTE» y «COPIA — NEGOCIO».",
+    "valores": ["1", "2", "3"],
+    "pruebas": [
+      "pruebas/impresion/copias-por-la-app.spec.ts",
+      "packages/app/src/venta/impresion-del-ticket.integracion.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Una copia, un corte, por el camino de producción (imprimirDirecto con la app falsa); mutantes en imprimir-documento.ts y copias.ts."
+  },
+  "correo": {
+    "efecto": "El correo del negocio en el corte y los PDF.",
+    "valores": ["vacío", "un correo"],
+    "pruebas": [
+      "pruebas/impresion/ajustes-del-papel.spec.ts",
+      "packages/app/src/caja/corte/negocio.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corte en hoja (CorteTicket) y composición del servidor (negocioDe); mutante en cada lector."
+  },
+  "descargar_pdf_corte_auto": {
+    "efecto": "Encendido: al cerrar la caja se abre o descarga el PDF del corte solo.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/caja/corte/negocio.test.ts",
+      "pruebas/e2e/qa-final/ajustes.operacion.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Prueba en Windows, iMin (Chromium 99) y teléfono, con la casilla encendida y apagada; el cierre no depende del PDF (el aviso dice «La caja se cerró. No se pudo guardar el PDF…»)."
+  },
+  "descuentos_permitidos": {
+    "efecto": "Apagado: nadie puede aplicar descuentos (la pantalla no los ofrece y el servidor los rechaza).",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/qa-final/pares.integracion.test.ts#cada par de ajustes, con su flujo corto y lo que el servidor hace con ellos",
+      "packages/app/src/restaurante/descuento-con-clave.integracion.test.ts#todo descuento pide la clave de quien autoriza"
+    ],
+    "estado": "comprobado",
+    "nota": "Mutante: `exigirDescuentosPermitidos` sin leer la bandera (17 de 27 pares caen)."
+  },
+  "direccion": {
+    "efecto": "La dirección del negocio en el ticket, la precuenta, el corte y los PDF.",
+    "valores": ["vacío", "una dirección"],
+    "pruebas": [
+      "pruebas/impresion/ajustes-del-papel.spec.ts",
+      "pruebas/impresion/ticket-identico.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
+  },
+  "estaciones_preparacion_activas": {
+    "efecto": "Encendido: las comandas se reparten por estación (cocina, bebidas…); apagado: una sola lista.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "pruebas/e2e/estaciones-de-cocina.spec.ts",
+      "pruebas/e2e/estaciones-de-punta-a-punta.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Existentes; corridas en verde."
+  },
+  "experiencia.mascota": {
+    "efecto": "Morfi aparece (o no) en las cargas, la pantalla de espera y la página no encontrada.",
+    "valores": ["true", "false"],
+    "pruebas": ["pruebas/e2e/morfi.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "experiencia.pin_al_despertar": {
+    "efecto": "Al despertar del modo espera se pide el PIN.",
+    "valores": ["true", "false"],
+    "pruebas": ["pruebas/e2e/modo-espera-pin.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "experiencia.sonidos_en_el_portal": {
+    "efecto": "El portal del comensal suena (o no) al tocar.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes-finales/portal.spec.ts#experiencia.sonidos_en_el_portal"
+    ],
+    "estado": "comprobado",
+    "nota": "Lote 8: apagado el teléfono del comensal (360×800, sin sesión) no suena; encendido suena al tocar (`data-ultimo-sonido`); apagado otra vez calla. Necesita el servidor con ORGANIZACION=<slug> (un despliegue de un negocio); con varios negocios en la base el portal pinta la experiencia de fábrica. No prueba que el altavoz de verdad suene (eso va a la lista física)."
+  },
+  "experiencia.tecla": {
+    "efecto": "El sonido del teclado del PIN y de los toques (nib, keycap, thock, clasp).",
+    "valores": ["nib", "thock"],
+    "pruebas": ["pruebas/e2e/sonidos.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "folios": {
+    "efecto": "Prefijo y primer folio: las cuentas se leen «DP-01001» y los cortes «DPC-0101» en pantalla, papel, Registros y exportaciones.",
+    "valores": ["sin prefijo", "DP + 1001/101"],
+    "pruebas": [
+      "packages/app/src/configuracion/folios.integracion.test.ts#el contador queda listo: la primera cuenta es la 1001 y el primer corte el 101, sin huecos",
+      "packages/app/src/configuracion/folios.integracion.test.ts#«1001», «01001», «DP-01001» y «A-1001» devuelven la misma cuenta; otro prefijo, no"
+    ],
+    "estado": "comprobado"
+  },
+  "footer_text": {
+    "efecto": "Texto legal al pie del corte, antes del pie de los PDF.",
+    "valores": ["vacío", "un texto"],
+    "pruebas": ["packages/app/src/caja/corte/negocio.test.ts"],
+    "estado": "comprobado",
+    "nota": "Existente (el texto legal sale junto al pie de los PDF); corrida en verde."
+  },
+  "formato_export_default": {
+    "efecto": "Ninguno: no hay formato que elegir al exportar. Sin pantalla.",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "impuesto": {
+    "efecto": "La tasa de IVA con la que se cotiza cada cuenta (sin IVA, 8 % o 16 %; incluido o sumado). Con 0 el IVA no se menciona en ningún papel ni reporte.",
+    "valores": ["0", "800 incluido", "800 sumado", "1600 incluido", "1600 sumado"],
+    "pruebas": [
+      "packages/app/src/qa-final/dinero-ternas.integracion.test.ts#cada combinación de dinero, de la mesa al corte",
+      "packages/app/src/configuracion/impuesto.integracion.test.ts#«Sin IVA»: la cuenta queda con impuestos en 0 y el total son los renglones",
+      "packages/app/src/qa-final/cambios-a-media-operacion.integracion.test.ts#4 · cambiar el IVA con cuentas abiertas"
+    ],
+    "estado": "comprobado",
+    "nota": "Mutante: el total sin sumar el IVA (`totales.ts`) hace caer las combinaciones de IVA sumado."
+  },
+  "logo_pdf_url": {
+    "efecto": "El logo del corte y de los PDF.",
+    "valores": ["por omisión", "otra imagen"],
+    "pruebas": [
+      "pruebas/impresion/ajustes-del-papel.spec.ts",
+      "packages/app/src/caja/corte/negocio.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corte en hoja (CorteTicket) y composición del servidor (negocioDe); mutante en cada lector."
+  },
+  "logo_ticket_url": {
+    "efecto": "El logo del ticket y de la precuenta.",
+    "valores": ["por omisión", "otra imagen"],
+    "pruebas": [
+      "pruebas/impresion/ajustes-del-papel.spec.ts",
+      "pruebas/impresion/ticket-identico.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
+  },
+  "logo_url": {
+    "efecto": "El logo del negocio en la barra y la pantalla de espera (el acceso, sin sesión, lleva el de la casa).",
+    "valores": ["por omisión", "otra imagen"],
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/imagenes.spec.ts#logo_url"],
+    "estado": "comprobado",
+    "nota": "Sube un logo con el dedo; la barra lateral y el portal del comensal pasan de sin logo a rojo, a azul y otra vez a sin logo; el acceso no lo lee (DP-D164). Corrida en verde, Windows 1366x768@125 % y teléfono 360x800. Sin mutante."
+  },
+  "mensaje_ticket": {
+    "efecto": "El mensaje al final del ticket y de la precuenta.",
+    "valores": ["vacío", "un mensaje"],
+    "pruebas": [
+      "pruebas/impresion/ajustes-del-papel.spec.ts",
+      "pruebas/impresion/ticket-identico.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
+  },
+  "modo_presentacion_activo": {
+    "efecto": "Ninguno: resto del modo presentación retirado. Sin pantalla.",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "moneda": {
+    "efecto": "Ninguno: el sistema sólo maneja pesos. Sin pantalla.",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "mostrar_costos_a_caja": {
+    "efecto": "Encendido: el cajero ve costos y utilidad en su corte; apagado: no.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/caja/corte-de-la-caja.integracion.test.ts#apagarlo vuelve a esconder los costos al cajero",
+      "packages/app/src/qa-final/pares.integracion.test.ts#cada par de ajustes, con su flujo corto y lo que el servidor hace con ellos"
+    ],
+    "estado": "comprobado",
+    "nota": "Mutante: la cajera siempre ve costos (11 de 27 pares caen)."
+  },
+  "mostrar_logo_ticket": {
+    "efecto": "Si el ticket lleva logo. Hoy no tiene interruptor en pantalla.",
+    "valores": ["true", "false"],
+    "pruebas": ["pruebas/impresion/ajustes-del-papel.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
+  },
+  "nombre_negocio": {
+    "efecto": "El nombre del negocio en la barra, el ticket, el corte, el portal y los PDF (el acceso lo toma de la lista de personas).",
+    "valores": ["Negocio de prueba", "otro"],
+    "pruebas": ["pruebas/impresion/ajustes-del-papel.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
+  },
+  "nombre_sistema": {
+    "efecto": "El nombre del sistema al pie de los PDF (el acceso, sin sesión, lleva el de la casa).",
+    "valores": ["Morphiq POS", "otro"],
+    "pruebas": [
+      "pruebas/impresion/ajustes-del-papel.spec.ts",
+      "packages/app/src/caja/corte/negocio.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corte en hoja (CorteTicket) y composición del servidor (negocioDe); mutante en cada lector."
+  },
+  "nombres_de_cajas": {
+    "efecto": "El nombre de cada caja (lugar) al abrirla, en el corte y en Registros.",
+    "valores": ["por omisión", "Caja 1 y Caja 2"],
+    "pruebas": [
+      "packages/app/src/caja/lugares.integracion.test.ts#caja.nombrar_cajas",
+      "packages/app/src/qa-final/cambios-a-media-operacion.integracion.test.ts#6 · cambiar el cupo o el nombre de las cajas con cajas abiertas",
+      "packages/app/src/qa-final/pares.integracion.test.ts#cada par de ajustes, con su flujo corto y lo que el servidor hace con ellos"
+    ],
+    "estado": "comprobado"
+  },
+  "operacion_desde": {
+    "efecto": "El bloqueo H1: desde esa fecha lo cobrado no se borra (purgas, reinicios y dejar en ceros se niegan).",
+    "valores": ["vacío", "una fecha"],
+    "pruebas": [
+      "packages/app/src/configuracion/folios.integracion.test.ts#con una sola cuenta posterior al arranque, aunque no tenga folio, se niega; el prefijo no"
+    ],
+    "estado": "comprobado"
+  },
+  "papel_a_tu_gusto": {
+    "efecto": "Qué renglones salen en la precuenta y en el ticket de venta (folio, mesa, personas, mesero, cajero, fecha…).",
+    "valores": ["todo encendido", "varios apagados"],
+    "pruebas": [
+      "pruebas/impresion/ticket-identico.spec.ts",
+      "packages/app/src/caja/papel-a-tu-gusto.integracion.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corridas en verde; mutante en seEnsena y en el lector del servidor (caen)."
+  },
+  "paquete_modo": {
+    "efecto": "La plantilla del negocio (restaurante): qué pantallas y comandos existen. Sólo por comando de plataforma.",
+    "valores": ["restaurante"],
+    "pruebas": [],
+    "estado": "no se cambia en la operación"
+  },
+  "pdf_footer": {
+    "efecto": "El pie del corte y de los PDF.",
+    "valores": ["vacío", "un texto"],
+    "pruebas": [
+      "pruebas/impresion/ajustes-del-papel.spec.ts",
+      "packages/app/src/caja/corte/negocio.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corte en hoja (CorteTicket) y composición del servidor (negocioDe); mutante en cada lector."
+  },
+  "permitir_venta_sin_stock": {
+    "efecto": "Ninguno hoy: manda la opción de cada producto y lo que pasó por cocina se cobra siempre (DP-D116, DP-D135). En Avanzado, con su explicación.",
+    "valores": ["true", "false"],
+    "pruebas": [],
+    "estado": "escondido en Avanzado"
+  },
+  "platform_brand": {
+    "efecto": "La marca de plataforma en la barra y el corte.",
+    "valores": ["Morphiq POS"],
+    "pruebas": [
+      "pruebas/impresion/ajustes-del-papel.spec.ts",
+      "packages/app/src/caja/corte/negocio.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corte en hoja (CorteTicket) y composición del servidor (negocioDe); mutante en cada lector."
+  },
+  "portal_qr_activo": {
+    "efecto": "Apagado: el QR de la mesa dice que el portal no está disponible y nadie recibe solicitudes.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/qa-final/portal-apagado.integracion.test.ts#apagar el portal con carritos abiertos",
+      "packages/app/src/qa-final/pares.integracion.test.ts#cada par de ajustes, con su flujo corto y lo que el servidor hace con ellos"
+    ],
+    "estado": "comprobado",
+    "nota": "Mutante: `exigirPortalAbierto` y `puedeOrdenarDesdeQR` sin la bandera."
+  },
+  "portal_qr_botones": {
+    "efecto": "Las zonas tocables sobre las páginas subidas del menú (editor de botones del Portal QR).",
+    "valores": [],
+    "pruebas": [
+      "packages/app/src/portal/botones.integracion.test.ts",
+      "pruebas/e2e/botones-del-menu-qr.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corrida en verde (existente)."
+  },
+  "portal_qr_comensales_abren_mesa": {
+    "efecto": "Encendido: un comensal que escanea una mesa libre la abre; apagado: espera a que el mesero la abra.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/portal/carrito-sin-cuenta.integracion.test.ts#también los comensales y pueden abrir: enviar abre la mesa y manda, con confirmación de 2+",
+      "packages/app/src/portal/carrito-sin-cuenta.integracion.test.ts#también los comensales, con la mesa cerrada y sin poder abrirla: piden que los atiendan"
+    ],
+    "estado": "comprobado"
+  },
+  "portal_qr_cuenta_modo": {
+    "efecto": "Quién pide la cuenta con propina: mesero, comensal o ambos.",
+    "valores": ["mesero", "cliente", "ambos"],
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/portal.spec.ts#portal_qr_cuenta_modo"],
+    "estado": "comprobado",
+    "nota": "Con el dedo en el teléfono: «Mesero dispara» sólo crea el aviso; «Cliente solicita» y «Ambos» abren la cuenta con propina. Corrida en verde. Sin mutante."
+  },
+  "portal_qr_envia_a_cocina": {
+    "efecto": "El pedido del comensal va directo a cocina o lo confirma el mesero.",
+    "valores": ["mesero", "directo"],
+    "pruebas": [
+      "packages/app/src/portal/carrito-sin-cuenta.integracion.test.ts#quién manda a cocina (DP-12.2)"
+    ],
+    "estado": "comprobado"
+  },
+  "portal_qr_mensaje_bienvenida": {
+    "efecto": "El mensaje de bienvenida del portal.",
+    "valores": ["vacío", "un mensaje"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.portal.spec.ts",
+      "packages/app/src/portal/ajustes-del-portal.integracion.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Con el dedo en Configuración y el teléfono del comensal; servidor con mutante."
+  },
+  "portal_qr_modo_menu": {
+    "efecto": "Cómo se ve el menú del comensal: digital, a la carta, páginas subidas o mixto.",
+    "valores": ["menu_digital", "productos_pos", "menu_subido", "mixto"],
+    "pruebas": [
+      "packages/app/src/portal/botones.integracion.test.ts",
+      "pruebas/e2e/restaurante-menu-personalizado.spec.ts",
+      "packages/app/src/qa-final/pares.integracion.test.ts#cada par de ajustes, con su flujo corto y lo que el servidor hace con ellos",
+      "pruebas/e2e/botones-del-menu-qr.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corrida en verde (existente)."
+  },
+  "portal_qr_mostrar_precios": {
+    "efecto": "Apagado: el portal no enseña precios (el servidor ni los manda).",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/portal/carrito-sin-cuenta.integracion.test.ts#sin «Mostrar precios», la respuesta tampoco los trae"
+    ],
+    "estado": "comprobado"
+  },
+  "portal_qr_mostrar_precuenta": {
+    "efecto": "Encendido: el comensal ve su precuenta al pedir la cuenta.",
+    "valores": ["true", "false"],
+    "pruebas": ["packages/app/src/portal/ajustes-del-portal.integracion.test.ts"],
+    "estado": "comprobado",
+    "nota": "Servidor con mutante; la pantalla del comensal, sin prueba de navegador."
+  },
+  "portal_qr_mostrar_sin_imagen": {
+    "efecto": "Apagado: los platillos sin foto no salen en el portal.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.portal.spec.ts",
+      "packages/app/src/portal/ajustes-del-portal.integracion.test.ts",
+      "apps/web/src/portal/menu-digital/menu-digital.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Vale en «A la carta» y en «Menú digital» (DP-D166), encendida y apagada, en el teléfono; unitaria de productosSegunLaFoto."
+  },
+  "portal_qr_permitir_ayuda": {
+    "efecto": "El botón «Necesito ayuda» del portal existe o no (y el servidor acepta o rechaza la solicitud).",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.portal.spec.ts",
+      "packages/app/src/portal/ajustes-del-portal.integracion.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Con el dedo en Configuración y el teléfono del comensal; servidor con mutante."
+  },
+  "portal_qr_permitir_cuenta": {
+    "efecto": "El botón «Pedir cuenta» del portal existe o no (y el servidor acepta o rechaza).",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.portal.spec.ts",
+      "packages/app/src/portal/ajustes-del-portal.integracion.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Con el dedo en Configuración y el teléfono del comensal; servidor con mutante."
+  },
+  "portal_qr_permitir_ordenar": {
+    "efecto": "El botón «Quiero ordenar» (llamar para ordenar) existe o no.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.portal.spec.ts",
+      "packages/app/src/portal/ajustes-del-portal.integracion.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Con el dedo en Configuración y el teléfono del comensal; servidor con mutante."
+  },
+  "portal_qr_permitir_pedidos_cliente": {
+    "efecto": "Apagado: el comensal ve el menú pero no puede mandar pedidos.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/portal/sin-asignacion.integracion.test.ts#pide, y su pedido sale a cocina",
+      "packages/app/src/portal/carrito-sin-cuenta.integracion.test.ts#quién manda a cocina (DP-12.2)"
+    ],
+    "estado": "comprobado"
+  },
+  "portal_qr_permitir_propina_cliente": {
+    "efecto": "Encendido: el comensal elige su propina al pedir la cuenta.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/propinas/una-sola-verdad.integracion.test.ts#quién puede elegir la propina (M12)",
+      "packages/app/src/propinas/una-sola-verdad.integracion.test.ts#el portal elige primero: la Caja recibe 409 con la vigente; «Cambiarla» sí la cambia"
+    ],
+    "estado": "comprobado"
+  },
+  "portal_qr_tema": {
+    "efecto": "El aspecto del portal (fondo, estilo, tipografía).",
+    "valores": [],
+    "pruebas": [
+      "packages/app/src/portal/botones.integracion.test.ts",
+      "pruebas/e2e/botones-del-menu-qr.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corrida en verde (existente)."
+  },
+  "presentacion_ultimo_acceso": {
+    "efecto": "Ninguno: resto del modo presentación retirado. Sin pantalla.",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "propina_la_elige_caja": {
+    "efecto": "La Caja puede elegir la propina al cobrar.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/propinas/una-sola-verdad.integracion.test.ts#si la Caja no elige en este negocio, su comando se niega",
+      "packages/app/src/qa-final/pares.integracion.test.ts#cada par de ajustes, con su flujo corto y lo que el servidor hace con ellos",
+      "packages/app/src/qa-final/cambios-a-media-operacion.integracion.test.ts#5 · cambiar quién elige la propina con cuentas pidiendo la cuenta"
+    ],
+    "estado": "comprobado"
+  },
+  "propina_la_elige_mesero": {
+    "efecto": "El mesero puede elegir la propina al pedir la cuenta.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "packages/app/src/propinas/una-sola-verdad.integracion.test.ts#con la casilla del mesero, la escribe; y la Caja ya no la pisa sin «Cambiarla»",
+      "packages/app/src/qa-final/dinero-ternas.integracion.test.ts#cada combinación de dinero, de la mesa al corte",
+      "packages/app/src/qa-final/pares.integracion.test.ts#cada par de ajustes, con su flujo corto y lo que el servidor hace con ellos"
+    ],
+    "estado": "comprobado"
+  },
+  "propina_porcentajes_sugeridos": {
+    "efecto": "Los porcentajes de propina que se ofrecen (hasta seis) en la Caja, el mesero y el portal.",
+    "valores": ["5,10,15,20", "10,15"],
+    "pruebas": ["apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"],
+    "estado": "comprobado",
+    "nota": "Lógica con mutante. Que el diálogo de la Caja y el portal llamen a getPorcentajesSugeridos con la configuración: sin prueba de navegador."
+  },
+  "propinas_activas": {
+    "efecto": "Apagado: no se ofrece propina en ningún lado.",
+    "valores": ["true", "false"],
+    "pruebas": ["packages/app/src/qa-final/ajustes-solos.integracion.test.ts#propinas_activas"],
+    "estado": "comprobado",
+    "nota": "Mutante: `quienPuedeElegirEn` sin leer la bandera."
+  },
+  "qr_de_mesas": {
+    "efecto": "El diseño de los QR imprimibles de las mesas.",
+    "valores": [],
+    "pruebas": [
+      "packages/app/src/portal/qr-de-mesas.integracion.test.ts#el dueño guarda un diseño general y uno propio de una mesa",
+      "pruebas/e2e/qr-de-mesas.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corrida en verde (existente)."
+  },
+  "retiro_pin_arriba_de_centavos": {
+    "efecto": "Un retiro de la cajera mayor a ese monto pide el PIN de un gerente; vacío no lo pide.",
+    "valores": ["vacío", "50000"],
+    "pruebas": [
+      "packages/app/src/caja/retiro-con-pin.integracion.test.ts#hasta el umbral (inclusive) no pide PIN; arriba sin PIN se niega",
+      "packages/app/src/caja/retiro-con-pin.integracion.test.ts#apagar el umbral (null) vuelve a no pedir PIN"
+    ],
+    "estado": "comprobado"
+  },
+  "rfc": {
+    "efecto": "El RFC del negocio en el corte (si existe).",
+    "valores": ["vacío", "un RFC válido"],
+    "pruebas": [
+      "packages/app/src/caja/corte-de-la-caja.integracion.test.ts#uno con la forma de RFC se guarda y el corte lo imprime"
+    ],
+    "estado": "comprobado"
+  },
+  "silenciar_notificaciones_admin": {
+    "efecto": "Encendido: quien entra como administrador no oye sonido ni voz de «pedido listo» ni de las solicitudes del portal; los meseros sí.",
+    "valores": ["true", "false"],
+    "pruebas": ["apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"],
+    "estado": "comprobado",
+    "nota": "Decisión (debeEscucharAudio) con mutante; el vigilante de pedido listo que la llama no tiene prueba de navegador."
+  },
+  "simbolo_moneda": {
+    "efecto": "Ninguno útil: sólo lo lee un formateador viejo. Sin pantalla.",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "telefono": {
+    "efecto": "El teléfono del negocio en el ticket, el corte y los PDF.",
+    "valores": ["vacío", "un teléfono"],
+    "pruebas": ["pruebas/impresion/ajustes-del-papel.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
+  },
+  "ticket_footer": {
+    "efecto": "El pie del ticket térmico.",
+    "valores": ["vacío", "un texto"],
+    "pruebas": ["pruebas/impresion/ajustes-del-papel.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Probado contra el componente del ticket y el corte (arnés de impresión), con su mutante."
+  },
+  "unidades_medida_lista": {
+    "efecto": "Las unidades que se ofrecen al crear insumos y recetas.",
+    "valores": ["por omisión", "una más"],
+    "pruebas": ["apps/web/src/configuracion/efectos-de-los-ajustes.test.ts"],
+    "estado": "comprobado",
+    "nota": "Lista que ofrece getUnidadesCompra, con mutante; la pantalla de insumos que la usa, sin prueba de navegador."
+  },
+  "usa_barra": {
+    "efecto": "Ninguno: nadie lo lee ni lo escribe.",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "usa_cocina": {
+    "efecto": "Ninguno: nadie lo lee ni lo escribe.",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "usa_mesas": {
+    "efecto": "Ninguno en el restaurante (siempre hay mesas): escondido con el paquete restaurante (DP-D135).",
+    "valores": [],
+    "pruebas": [],
+    "estado": "sin propósito (escondido)"
+  },
+  "tarjeta:estilo": {
+    "efecto": "El estilo visual del negocio (nueve estilos, densidad, redondeo, elevación, movimiento) en todas las pantallas. Sólo el dueño.",
+    "pruebas": ["pruebas/e2e/estilos-del-negocio.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corrida en verde."
+  },
+  "tarjeta:mapa-de-mesas": {
+    "efecto": "Mesas, zonas y su lugar en el mapa; el reparto a meseros.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/tarjetas-personas.spec.ts#mapa-de-mesas"],
+    "estado": "comprobado",
+    "nota": "Arrastrar una mesa con el dedo guarda su posición en el servidor y se pinta ahí al recargar. Hallazgo: el lienzo no escala a 1366x768@125 % y corta las mesas 3 y 6. Corrida en verde."
+  },
+  "tarjeta:voz-de-las-comandas": {
+    "efecto": "Sólo deja oír cómo suena una comanda; no guarda nada.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes.aparato.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corrida en verde."
+  },
+  "tarjeta:categorias": {
+    "efecto": "Las categorías de productos y la estación de cada una.",
+    "pruebas": ["pruebas/e2e/estaciones-de-punta-a-punta.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corrida en verde."
+  },
+  "tarjeta:proveedores": {
+    "efecto": "Los proveedores que se ofrecen al registrar una compra.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/tarjetas-datos.spec.ts#proveedores"],
+    "estado": "comprobado",
+    "nota": "Crear, ofrecerse al registrar una compra, editar y desactivar (la fila sigue en la base). Corrida en verde."
+  },
+  "tarjeta:usuarios-pos": {
+    "efecto": "Las personas, su puesto, su PIN y si están activas.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/tarjetas-personas.spec.ts#usuarios-pos"],
+    "estado": "comprobado",
+    "nota": "Alta con PIN, entra con su PIN en otro aparato (PIN malo no), desactivar y reactivar. Corrida en verde."
+  },
+  "tarjeta:exportar": {
+    "efecto": "Descarga los datos del negocio (por sección y todo).",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/tarjetas-datos.spec.ts#exportar e importar"],
+    "estado": "comprobado",
+    "nota": "El CSV que baja trae una fila por proveedor de la base y los datos importados; «Exportar TODO» baja los archivos que dice. Corrida en verde."
+  },
+  "tarjeta:importar": {
+    "efecto": "Carga datos desde un archivo con las plantillas.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/tarjetas-datos.spec.ts#exportar e importar"],
+    "estado": "comprobado",
+    "nota": "Vista previa sin guardar, la fila repetida no entra, confirmar entra sólo lo bueno, reimportar actualiza sin duplicar. Corrida en verde."
+  },
+  "tarjeta:nombre-del-aparato": {
+    "efecto": "El nombre de este aparato (terminal) en la Caja de otros aparatos y en la auditoría.",
+    "pruebas": ["pruebas/e2e/cajas-del-negocio.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corrida en verde."
+  },
+  "tarjeta:impresora-y-cajon": {
+    "efecto": "Con qué impresora imprime este aparato y si tiene cajón (sólo dentro de la app).",
+    "pruebas": ["pruebas/e2e/impresion-por-la-app.spec.ts"],
+    "estado": "por comprobar"
+  },
+  "tarjeta:sonido-del-aparato": {
+    "efecto": "El volumen de los sonidos en este aparato (apagado, suave, normal).",
+    "pruebas": ["pruebas/e2e/sonidos.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corrida en verde."
+  },
+  "tarjeta:modo-espera": {
+    "efecto": "Si este aparato entra en modo espera y a los cuántos minutos.",
+    "pruebas": ["pruebas/e2e/modo-espera.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corrida en verde."
+  },
+  "tarjeta:voz-del-aparato": {
+    "efecto": "La voz y la velocidad con que este aparato lee los avisos.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes.aparato.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corrida en verde."
+  },
+  "tarjeta:anuncio-de-comandas": {
+    "efecto": "Si esta pantalla anuncia en voz las comandas nuevas.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes.aparato.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corrida en verde."
+  },
+  "tarjeta:barra-lateral": {
+    "efecto": "Si la barra lateral nace abierta o plegada en este aparato.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes.aparato.spec.ts", "pruebas/e2e/tactil-barra.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corrida en verde."
+  },
+  "tarjeta:laboratorio": {
+    "efecto": "Entra al laboratorio de impresión con la clave del proveedor.",
+    "pruebas": [],
+    "estado": "por comprobar"
+  },
+  "tarjeta:reiniciar-sistema": {
+    "efecto": "Borra las pruebas o todo (sólo plataforma, con el nombre del negocio como confirmación).",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes-finales/reiniciar.spec.ts#reiniciar sistema"],
+    "estado": "comprobado",
+    "nota": "Lote 8, sólo sobre la base desechable, contando filas: «Borrar solo ventas y pruebas» quita las cuentas y deja catálogo, mesas, gente y configuración; «Borrar todos los datos» quita catálogo, inventario, recetas, proveedores, mesas y lo transaccional y deja organización, sucursal, gente, zonas, estaciones y configuración; con el nombre mal escrito no borra; el otro negocio no se toca; la app queda usable. El texto de la pantalla prometía resetear la configuración: se corrigió (DP-D198)."
+  },
+  "mh_cocina_notified_nuevos": {
+    "efecto": "Qué comandas ya anunció esta pantalla (para no repetirlas). No es un ajuste.",
+    "pruebas": [],
+    "estado": "memoria del aparato"
+  },
+  "mh_cocina_voz_config": {
+    "efecto": "Si la voz de cocina está activa en este aparato.",
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.aparato.spec.ts",
+      "apps/web/src/voz/avisos-por-aparato.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "mh_mesero_alert_config": {
+    "efecto": "Cómo se avisa al mesero en este aparato (silencio, sonido, voz o ambos; decir el nombre).",
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.aparato.spec.ts",
+      "apps/web/src/voz/avisos-por-aparato.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "mh_notified_pedidos_listos": {
+    "efecto": "Qué «pedido listo» ya se avisó en este aparato. No es un ajuste.",
+    "pruebas": [],
+    "estado": "memoria del aparato"
+  },
+  "mh_notified_solicitudes_qr": {
+    "efecto": "Qué solicitudes del portal ya se avisaron en este aparato. No es un ajuste.",
+    "pruebas": [],
+    "estado": "memoria del aparato"
+  },
+  "mh_primeros_pasos_completed": {
+    "efecto": "Los «Primeros pasos» ya terminados en este aparato. No es un ajuste.",
+    "pruebas": [],
+    "estado": "memoria del aparato"
+  },
+  "mh_primeros_pasos_dismissed": {
+    "efecto": "Si se cerró la tarjeta de «Primeros pasos» en este aparato. No es un ajuste.",
+    "pruebas": [],
+    "estado": "memoria del aparato"
+  },
+  "mh_theme": {
+    "efecto": "Tema claro u oscuro de este aparato.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes.aparato.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "mh_voice_manual": {
+    "efecto": "La voz elegida a mano en este aparato.",
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.aparato.spec.ts",
+      "apps/web/src/voz/voiceAlert.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "mh_voice_picked": {
+    "efecto": "La voz que el aparato eligió sola. No es un ajuste.",
+    "pruebas": [],
+    "estado": "memoria del aparato"
+  },
+  "mh_voice_rate": {
+    "efecto": "La velocidad de la voz en este aparato.",
+    "pruebas": [
+      "pruebas/e2e/qa-final/ajustes.aparato.spec.ts",
+      "apps/web/src/voz/voiceAlert.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "morphiqpos.borrador-del-pedido.v1.": {
+    "efecto": "El pedido a medio capturar de cada mesa, para no perderlo al recargar. No es un ajuste.",
+    "pruebas": [],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.candado-del-pin": {
+    "efecto": "Si este aparato quedó con el candado del PIN puesto. No es un ajuste.",
+    "pruebas": ["pruebas/e2e/pin-al-abrir.spec.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.cocina-anuncia": {
+    "efecto": "«Esta pantalla anuncia las comandas» de este aparato.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes.aparato.spec.ts", "pruebas/e2e/sonidos.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "morphiqpos.modo-espera": {
+    "efecto": "El modo espera de este aparato (activo y minutos).",
+    "pruebas": ["pruebas/e2e/modo-espera.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "morphiqpos.pin-de-esta-ejecucion": {
+    "efecto": "La marca de que en esta ejecución ya se tecleó el PIN. No es un ajuste.",
+    "pruebas": ["pruebas/e2e/pin-al-abrir.spec.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.sonidos": {
+    "efecto": "El perfil de sonido de este aparato.",
+    "pruebas": ["pruebas/e2e/sonidos.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "mpos.barra-lateral": {
+    "efecto": "La barra lateral abierta o plegada en este aparato.",
+    "pruebas": ["pruebas/e2e/qa-final/ajustes.aparato.spec.ts", "pruebas/e2e/tactil-barra.spec.ts"],
+    "estado": "comprobado",
+    "nota": "Corridas en verde (las nuevas en iMin, Windows y teléfono; las existentes en Windows)."
+  },
+  "descuento_siempre_pide_pin": {
+    "efecto": "Si todo descuento pide la firma (PIN) de un supervisor, aun el que está por debajo del tope del puesto. Apagado, sólo la pide el que pasa del tope. El valor por omisión sale del giro (restaurante: encendido; mostrador y salón: apagado). Sólo el dueño lo cambia, y el servidor lo exige otra vez al descontar.",
+    "valores": [true, false],
+    "pruebas": [
+      "packages/app/src/venta/descuento-sobre-el-tope.test.ts",
+      "packages/app/src/venta/descuento-sobre-el-tope.integracion.test.ts",
+      "apps/web/src/configuracion/descuento-pide-pin.contrato.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Las dos ramas del servidor (con la bandera encendida y apagada, por giro) y la sección de Configuración que la fija, con sus mutantes (H-006)."
+  },
+  "almacen_paga_del_cajon": {
+    "efecto": "Si el almacén registra las compras de contado con el efectivo del cajón. Apagado, el almacén sólo las registra por transferencia o tarjeta y en efectivo las registra quien lleva la caja. El valor por omisión sale del giro (restaurante: apagado; los demás: encendido). Sólo el dueño o el administrador lo cambian, y el servidor lo exige otra vez al guardar la compra.",
+    "valores": [true, false],
+    "pruebas": [
+      "packages/app/src/compras/politica-del-cajon.test.ts",
+      "packages/app/src/compras/politica-del-cajon.integracion.test.ts",
+      "packages/app/src/ferreteria/entrada.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Las dos ramas del servidor por plantilla (A-64 / H-014), con la caja abierta y sin ella."
+  },
+  "cajero_paga_del_cajon": {
+    "efecto": "Si el cajero registra con el efectivo del cajón las compras de contado que su puesto ya puede ejecutar (recibir una nota). Apagado, no puede pagar así. El valor por omisión sale del giro (restaurante: apagado; los demás: encendido). Sólo el dueño o el administrador lo cambian, y el servidor lo exige otra vez al guardar la compra. No abre ningún comando nuevo al cajero.",
+    "valores": [true, false],
+    "pruebas": [
+      "packages/app/src/compras/politica-del-cajon.test.ts",
+      "packages/app/src/compras/politica-del-cajon.integracion.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Enmienda de A-64 (L9E-2): la misma política que la del almacén, con su propio interruptor."
+  },
+  "mh_avisos_quitados_": {
+    "efecto": "Los avisos de «platillo listo» que el mesero ya quitó, por empleo, en este aparato: un platillo quitado no vuelve a avisar y uno nuevo sí. No es un ajuste.",
+    "pruebas": ["apps/web/src/restaurante/avisos-de-listo.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.ferreteria.a-cotizar": {
+    "efecto": "Las partidas que el mostrador de la ferretería le deja a la cotización mientras se arma; se leen una vez y se borran. No es un ajuste.",
+    "pruebas": ["apps/web/src/ferreteria/nota-del-mostrador.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.ferreteria.nota-del-mostrador": {
+    "efecto": "La nota a medio capturar en el mostrador de la ferretería, para no perderla al recargar. No es un ajuste.",
+    "pruebas": ["apps/web/src/ferreteria/nota-del-mostrador.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.ferreteria.notas-en-espera": {
+    "efecto": "Las notas que el mostrador de la ferretería apartó para atender a otro cliente, en este aparato. No es un ajuste.",
+    "pruebas": ["apps/web/src/ferreteria/notas-en-espera.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "morphiqpos.ferreteria.por-agregar": {
+    "efecto": "La partida que otra pantalla le pasa al mostrador de la ferretería para que la agregue a la nota; se lee una vez y se borra. No es un ajuste.",
+    "pruebas": ["apps/web/src/ferreteria/nota-del-mostrador.test.ts"],
+    "estado": "memoria del aparato"
+  },
+  "tarjeta:portal-orden-del-menu": {
+    "efecto": "El orden de las secciones y de los platillos del menú digital, y qué platillos se ven ahí. Guarda con comandos del catálogo (con auditoría); sólo el dueño.",
+    "pruebas": ["pruebas/e2e/orden-y-color-del-menu.spec.ts"],
+    "estado": "por comprobar",
+    "nota": "La prueba de navegador existe (con el dedo, tres aparatos) pero no se corrió en el lote 10: sin navegador en la corrida. Los comandos que usa tienen sus pruebas de servidor."
+  },
+  "tarjeta:modo-presentacion": {
+    "efecto": "Enciende y apaga el modo presentación del negocio (el espejo con el que el dueño general enseña el sistema sin tocar lo real) y fija su contraseña. Sólo el administrador; el servidor pide el PIN del dueño general en cada petición.",
+    "pruebas": ["apps/web/src/configuracion/presentacion-en-la-configuracion.contrato.test.ts"],
+    "estado": "comprobado",
+    "nota": "Contrato sobre la sección (quién la ve y con qué comandos guarda), con mutantes del lote 5."
+  }
+}

@@ -1,5 +1,6 @@
 import { ErrorDominio } from '@morphiqpos/contracts';
 
+import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 /**
  * Los días y las horas del historial, en la hora de Ciudad de México.
  *
@@ -11,7 +12,7 @@ import { ErrorDominio } from '@morphiqpos/contracts';
  * desfase que `Intl` conoce para ESE instante —así no se supone que México no cambia de hora—.
  */
 
-export const ZONA_DEL_HISTORIAL = 'America/Mexico_City';
+export const ZONA_DEL_HISTORIAL = ZONA_HORARIA_POR_OMISION;
 
 const FORMA_DE_DIA = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MILISEGUNDOS_POR_MINUTO = 60_000;

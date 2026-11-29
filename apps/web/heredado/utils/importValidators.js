@@ -13,7 +13,9 @@
  * capa después de que el usuario confirme.
  */
 
+import { CLAVES_DE_CATEGORIA_DE_GASTO } from '@morphiqpos/domain/gastos';
 import { toNumber, toBool } from '@/utils/csvParser';
+import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
 import {
   normalizarNombreIngrediente,
   buscarIngredientePorNombre,
@@ -31,15 +33,8 @@ import {
 } from '@/utils/unidadesMedida';
 
 const UNIDADES_BASE_VALIDAS = ['g', 'ml', 'pieza'];
-const CATEGORIAS_GASTO_VALIDAS = [
-  'limpieza',
-  'transporte',
-  'reparacion',
-  'servicios',
-  'pago_extraordinario',
-  'marketing',
-  'otro',
-];
+// DP-21 · Bloque 11: el catálogo de categorías es UNO (`@morphiqpos/domain/gastos`).
+const CATEGORIAS_GASTO_VALIDAS = CLAVES_DE_CATEGORIA_DE_GASTO;
 const METODOS_PAGO_VALIDOS = ['efectivo', 'tarjeta', 'transferencia'];
 
 // ============================================================
@@ -549,7 +544,7 @@ export function validarGastos(rows) {
     // Fecha: aceptar YYYY-MM-DD; si viene mal, usar hoy con advertencia
     let fechaIso = fechaRaw;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaRaw)) {
-      fechaIso = new Date().toISOString().slice(0, 10);
+      fechaIso = hoyDelNegocio();
       messages.push(`Fecha "${fechaRaw}" no es válida (AAAA-MM-DD). Se usará hoy: ${fechaIso}.`);
     }
     const catFinal = CATEGORIAS_GASTO_VALIDAS.includes(categoria) ? categoria : 'otro';

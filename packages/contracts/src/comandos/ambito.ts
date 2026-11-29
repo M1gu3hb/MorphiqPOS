@@ -117,6 +117,20 @@ export const PAQUETES_OPERATIVOS = PAQUETES;
 export const PAQUETES_RESTAURANTE = ['restaurante'] as const;
 
 /**
+ * Donde las propinas se REPARTEN con un esquema (liquidar a cada persona, guardar el esquema): el
+ * restaurante. Cafetería y estética tienen propinas, pero no ese reparto, y no se abre en esta
+ * paridad. Es UNA sola lista: la declaran los comandos `propinas.liquidar` y
+ * `propinas.guardar_esquema` y la consulta la pantalla (`repartoDePropinasEn`), así lo que se
+ * enseña no puede separarse de lo que el servidor niega.
+ */
+export const PAQUETES_CON_REPARTO_DE_PROPINAS = PAQUETES_RESTAURANTE;
+
+/** ¿Se reparten las propinas con esquema en este paquete? Lo desconocido, no. */
+export function repartoDePropinasEn(paquete: unknown): boolean {
+  return (PAQUETES_CON_REPARTO_DE_PROPINAS as readonly unknown[]).includes(paquete);
+}
+
+/**
  * La BARRA de la cafetería: el barista que cierra el turno con un pedido cobrado que nadie
  * recogió y lo devuelve (`venta.devolver`). Era `PAQUETES_OPERATIVOS`, y con eso la COCINA
  * de un restaurante podía reembolsar una venta cobrada y sacar efectivo del cajón (cierre

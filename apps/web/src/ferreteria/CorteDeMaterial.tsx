@@ -20,6 +20,8 @@ import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioAjeno, folioVisible } from '@morphiqpos/domain/venta';
 
 import {
   areaDelCorte,
@@ -28,6 +30,7 @@ import {
   tipoDeCorte,
   type TipoDeCorte,
 } from './corte-por-tipo.ts';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · ferreteria · corte-de-material
@@ -234,6 +237,7 @@ export function CorteDeMaterial({
   materialId,
 }: CorteDeMaterialProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const [material, setMaterial] = useState<MaterialContinuo | null>(materialInicial ?? null);
   /**
    * TODOS los materiales que se venden cortados. La pantalla leía sólo el PRIMERO
@@ -586,8 +590,13 @@ export function CorteDeMaterial({
       {/* EL FOLIO, que es lo único que el cliente se lleva del pasillo, y lo que
           quedó del rollo, que es lo que el mostradorista tiene que rotular. */}
       {hecho !== null && (
-        <Aviso tono="exito" titulo={`${voc.titulo('orden')} ${hecho.folio} está en la caja.`}>
-          <span className="block font-numeros text-3xl font-bold text-texto">{hecho.folio}</span>
+        <Aviso
+          tono="exito"
+          titulo={`${voc.titulo('orden')} ${folioVisible(null, hecho.folio, config)} está en la caja.`}
+        >
+          <span className="block font-numeros text-3xl font-bold text-texto">
+            {folioVisible(null, hecho.folio, config)}
+          </span>
           Cortados {hecho.entregado} {material.unidad} · merma {hecho.merma} {material.unidad}
           {hecho.totalCentavos === undefined ? null : (
             <>
@@ -625,7 +634,7 @@ export function CorteDeMaterial({
               key={pieza.id}
               valor={pieza.id}
               activa={pieza.id === elegida.id}
-              titulo={`${nombreDePieza(pieza, tipo)} ${pieza.folio}`}
+              titulo={`${nombreDePieza(pieza, tipo)} ${folioAjeno(pieza.folio)}`}
               nota={notaDePieza(pieza, material.unidad, pieza.id === elegida.id)}
             />
           ))}
@@ -674,7 +683,7 @@ export function CorteDeMaterial({
                   Ancho (m)
                   <Input
                     inputMode="decimal"
-                    autoFocus
+                    autoFocus={puedeEnfocarAlAbrir()}
                     className={CAMPO}
                     value={anchoTexto}
                     onChange={(evento) => {
@@ -705,7 +714,7 @@ export function CorteDeMaterial({
                 Medida entregada ({material.unidad})
                 <Input
                   inputMode="decimal"
-                  autoFocus
+                  autoFocus={puedeEnfocarAlAbrir()}
                   className={CAMPO}
                   value={medidaTexto}
                   onChange={alMedir}
@@ -713,7 +722,9 @@ export function CorteDeMaterial({
               </Label>
               <p className={NOTA}>
                 <Dinero centavos={precioCentavos} tamano="xs" /> / {material.unidad}
-                {tipo === 'tubular' && sugerida !== null ? ` · cabe en ${sugerida.folio}` : ''}
+                {tipo === 'tubular' && sugerida !== null
+                  ? ` · cabe en ${folioAjeno(sugerida.folio)}`
+                  : ''}
               </p>
             </div>
           )}
@@ -737,7 +748,7 @@ export function CorteDeMaterial({
           <dd className="text-right">
             <Cifra valor={descuento} decimales={2} unidad={material.unidad} tamano="sm" />
           </dd>
-          <dt className="font-semibold">Queda en {elegida.folio}</dt>
+          <dt className="font-semibold">Queda en {folioAjeno(elegida.folio)}</dt>
           <dd className="flex flex-wrap items-baseline justify-end gap-x-(--espacio-2) text-right">
             <Cifra
               valor={queda}
@@ -757,7 +768,7 @@ export function CorteDeMaterial({
         {excede && (
           <Aviso
             tono="peligro"
-            titulo={`No alcanza: en ${elegida.folio} sólo quedan ${metros(elegida.restante)} ${material.unidad}.`}
+            titulo={`No alcanza: en ${folioAjeno(elegida.folio)} sólo quedan ${metros(elegida.restante)} ${material.unidad}.`}
             accion={
               <Button asChild variant="outline" size="sm">
                 <a href={`/ferreteria/material?producto=${material.id}`}>Abrir otra pieza</a>

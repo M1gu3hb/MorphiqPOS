@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "paraElNegocio": "negocio-de-ejemplo",
+  "descripcion": "Perfil de EJEMPLO, neutro: copialo a un archivo FUERA del repositorio, ponle los valores del negocio, cambia paraElNegocio por su slug y pasalo con --perfil. Aqui no hay datos de ningun cliente.",
+  "folios": { "prefijo": "EJ", "primerFolioDeCuentas": 1, "primerFolioDeCortes": 1 },
+  "impuesto": { "puntosBase": 1600, "incluidoEnPrecio": true },
+  "cajas": { "simultaneas": 1, "nombres": ["Caja 1"] },
+  "almacen": "Almacén principal",
+  "silenciarAvisosDelAdministrador": true,
+  "exigirMesasLibres": false
+}

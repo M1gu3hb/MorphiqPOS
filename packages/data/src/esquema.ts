@@ -280,6 +280,8 @@ export interface CredencialesPin {
   rotada_en: Generated<Date>;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
+  /** DP-25 · Copia cifrada del PIN (AES-256-GCM); nula = sin copia. Sólo el dueño la ve. */
+  pin_cifrado: string | null;
 }
 
 export interface CuotasArchivos {
@@ -372,6 +374,8 @@ export interface Insumos {
   nombre: string;
   unidad_base: Generated<string>;
   costo_unitario_centavos: Generated<bigint>;
+  /** DP-D165 · El costo por unidad base en DIEZMILÉSIMAS DE CENTAVO (2.4 ¢/ml = 24000), migración 195. Es el que MULTIPLICA; el de centavos es éste redondeado, para mostrar. */
+  costo_exacto_dmc: Generated<bigint>;
   stock_minimo: Generated<string>;
   activo: Generated<boolean>;
   created_at: Generated<Date>;
@@ -421,6 +425,8 @@ export interface LiquidacionesPropina {
   reparto_base: string | null;
   /** F-248 · El turno cuyo bote se repartió. Nulo en las de rango de fechas. */
   sesion_caja_id: string | null;
+  /** DP-25 · La caja de cuyo cajón salió el dinero (varias por turno). Nula = fuera de la caja. */
+  entregada_en_sesion_caja_id: string | null;
   /** F-242 · La fórmula usada, congelada. */
   formula_snapshot: string | null;
   idempotency_key: string | null;
@@ -496,6 +502,9 @@ export interface Modificadores {
   obligatorio: Generated<boolean>;
   tipo: Generated<string>;
   activo: Generated<boolean>;
+  /** DP-16 · Mínimo y máximo de opciones elegidas en un grupo de varias (192). Nulos = sin límite. */
+  minimo_elecciones: number | null;
+  maximo_elecciones: number | null;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
 }
@@ -524,6 +533,8 @@ export interface MovimientosStock {
   cantidad: string;
   unidad: string;
   costo_unitario_centavos: Generated<bigint>;
+  /** DP-D165 · El costo por unidad base en DIEZMILÉSIMAS DE CENTAVO (2.4 ¢/ml = 24000), migración 195. Es el que MULTIPLICA; el de centavos es éste redondeado, para mostrar. */
+  costo_exacto_dmc: Generated<bigint>;
   referencia_tipo: string | null;
   referencia_id: string | null;
   empleado_id: string | null;
@@ -545,6 +556,8 @@ export interface OrdenLineaModificadores {
   opcion_id: string | null;
   opcion_nombre: string;
   precio_extra_centavos: Generated<bigint>;
+  /** DP-16 · Lo que la opción sumó o restó al renglón, firmado (192). */
+  delta_precio_centavos: Generated<bigint>;
   created_at: Generated<Date>;
 }
 
@@ -558,6 +571,8 @@ export interface OrdenLineas {
   /** F-423 · Quien lo hizo. Sin el, una cita con dos personas no se reparte. */
   profesional_id?: string | null;
   cita_servicio_id?: string | null;
+  /** DP-D226 · La mesa de la que vino el renglón al unir mesas (201). Nulo: es de la propia mesa. */
+  mesa_origen_numero: number | null;
   anulada_en: Date | null;
   /** F-323 · `inmediata` · `retenida` · `marchada`. */
   marcha_estado: Generated<string>;
@@ -605,6 +620,12 @@ export interface Ordenes {
   canal: Generated<string>;
   /** F-328 · La etiqueta que se grita. NO es cliente_nombre. */
   nombre_pedido: string | null;
+  /** DP-D157 · El teléfono OPCIONAL del pedido para llevar (migración 194). Etiqueta efímera, como el nombre. */
+  telefono_pedido: string | null;
+  /** DP-16 · «Pedido para llevar N», por día del negocio (migración 191). Nulo en mesas. */
+  numero_pedido: number | null;
+  /** DP-16 · El día del negocio del número para llevar. Va con `numero_pedido`. */
+  dia_del_pedido: string | null;
   orden_padre_id: string | null;
   division_indice: number | null;
   union_id: string | null;
@@ -805,6 +826,10 @@ export interface Productos {
   /** F-323 · 1 la entrada, 2 el fuerte, 3 el postre. Nulo = va inmediato. */
   tiempo_servicio_default: number | null;
   notas: string | null;
+  /** DP-16 · Por peso: sólo en sus presentaciones, no en cantidad libre (192). */
+  solo_presets_variable: Generated<boolean>;
+  /** DP-16 · Fondo de la tarjeta sin foto en el menú digital (192). */
+  fondo_tarjeta: string | null;
   presets_variable: unknown;
   presets_porcion: unknown;
   /** F-156 · Gramos de grano por shot. Traduce «calibré cuatro» a inventario. */
@@ -813,6 +838,8 @@ export interface Productos {
   presentacion_venta_id: string | null;
   /** F-021 · La línea de ferretería, con su esquema de atributos (110). */
   linea_id: string | null;
+  /** DP-24 · El lugar del producto en su categoría (196). Nulo = nadie lo ordenó: al final, por nombre. */
+  orden_en_categoria: number | null;
   // ── 092 · F-106 · La caducidad sin lote. Opcionales: migración sin aplicar.
   /** `true` sólo en lo que de verdad caduca: la lista de la mañana se lee. */
   controla_caducidad?: boolean;
@@ -862,6 +889,8 @@ export interface Productos {
   /** Faltaba en estos tipos: la base la tiene (contrato esquema-tipos, 2.4). */
   envase_producto_id: string | null;
   envases_por_unidad: number | null;
+  /** DP-15 · La 189: fin del día del negocio en que se marcó agotado; nula = disponible. */
+  agotado_hasta: Date | null;
 }
 
 export interface Proveedores {
@@ -955,6 +984,7 @@ export interface SesionesCaja {
   saldo_recargas_apertura_centavos: Generated<bigint>;
   saldo_recargas_cierre_centavos: bigint | null;
   turno: string | null;
+  lugar: number | null;
 }
 
 export interface SolicitudesQr {
@@ -1510,6 +1540,8 @@ export interface ValuacionLineas {
   insumo_id: string;
   cantidad: string;
   costo_unitario_centavos: bigint;
+  /** DP-D165 · El costo por unidad base en DIEZMILÉSIMAS DE CENTAVO (2.4 ¢/ml = 24000), migración 195. Es el que MULTIPLICA; el de centavos es éste redondeado, para mostrar. */
+  costo_exacto_dmc: Generated<bigint>;
   valor_centavos: bigint;
 }
 

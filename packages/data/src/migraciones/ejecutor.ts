@@ -2,14 +2,18 @@ import 'server-only';
 
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type pg from 'pg';
 
+import { PROYECTO_DEL_MAESTRO } from '@morphiqpos/contracts/negocios';
+
 import { obtenerPool } from '../cliente.ts';
+import { exigirProyectoVinculadoDelMaestro } from '../verificacion/base-permitida.ts';
+import { resolverCli } from '../verificacion/cli-supabase.ts';
 import { leerMigraciones, type Migracion } from './lectura.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -17,6 +21,7 @@ const RAIZ = fileURLToPath(new URL('../../../../', import.meta.url));
 // La lectura del disco vive en `lectura.ts`, sin dependencias de servidor. Se
 // reexporta para que quien importe el ejecutor no tenga que saberlo.
 export { leerMigraciones, type Migracion };
+export { resolverCli };
 
 /**
  * Ejecutor de migraciones (F1.1-T01).
@@ -191,10 +196,29 @@ interface FilaLedger {
   readonly hash: string;
 }
 
+/**
+ * PAR-2.L8C · L8C-5 · El proyecto que la CLI tiene VINCULADO en esta máquina (`supabase/.temp/project-ref`),
+ * si lo hay, tiene que ser el del maestro. El ref explícito manda sobre el vínculo, pero no se confía:
+ * un vínculo de otro proyecto frena la migración antes de lanzar nada. Vacío o ilegible, también.
+ */
+export function exigirVinculoDelMaestro(raiz: string): void {
+  const ruta = join(raiz, 'supabase', '.temp', 'project-ref');
+  if (!existsSync(ruta)) return;
+  const guardado = readFileSync(ruta, 'utf8').trim().toLocaleLowerCase('en-US');
+  if (guardado !== PROYECTO_DEL_MAESTRO) {
+    throw new Error(
+      'El proyecto que la CLI de Supabase tiene vinculado en esta máquina no es el del maestro ' +
+        '(supabase/.temp/project-ref): desvincúlalo o vincula el del maestro antes de migrar.',
+    );
+  }
+}
+
 interface OpcionesVinculadas {
   readonly projectRef: string;
   readonly cliPath?: string;
   readonly ensayo?: boolean;
+  /** Dónde se DICE el ref y la CLI antes de aplicar (el bin pasa `console.log`). Obligatorio: no se olvida. */
+  readonly informar: (texto: string) => void;
 }
 
 function ejecutarConsultaVinculada(
@@ -265,7 +289,15 @@ function filasLedgerVinculado(salida: string): readonly FilaLedger[] {
  */
 export function migrarVinculado(opciones: OpcionesVinculadas): ResultadoMigracion {
   const ensayo = opciones.ensayo ?? false;
-  const salida = ejecutarConsultaVinculada(opciones, {
+  // PAR-2.L8C · L8C-5 · Todo se comprueba y se DICE antes de lanzar la CLI: el ref es el del maestro,
+  // el vínculo guardado también, y el ejecutable es la CLI. Cada llamada lleva `--project-ref`.
+  // L8D-5: el ref se normaliza UNA vez; es el canónico el que se dice y el que recibe la CLI.
+  const projectRef = exigirProyectoVinculadoDelMaestro(opciones.projectRef);
+  exigirVinculoDelMaestro(RAIZ);
+  const cli = resolverCli(opciones.cliPath);
+  opciones.informar(`  CLI de Supabase: ${cli} · proyecto ${projectRef}`);
+  const conCli: OpcionesVinculadas = { ...opciones, projectRef, cliPath: cli };
+  const salida = ejecutarConsultaVinculada(conCli, {
     sql: 'select version, nombre, hash from public._migraciones order by version',
   });
   const registradas = filasLedgerVinculado(salida);
@@ -281,7 +313,7 @@ export function migrarVinculado(opciones: OpcionesVinculadas): ResultadoMigracio
   const archivo = join(tmpdir(), `morphiqpos-migraciones-${randomUUID()}.sql`);
   writeFileSync(archivo, prepararTandaVinculada(pendientes, ensayo), 'utf8');
   try {
-    ejecutarConsultaVinculada(opciones, { archivo });
+    ejecutarConsultaVinculada(conCli, { archivo });
   } finally {
     rmSync(archivo, { force: true });
   }
@@ -324,6 +356,12 @@ export interface OpcionesEmision {
  */
 export async function emitirTanda(opciones: OpcionesEmision): Promise<ResultadoMigracion> {
   const ensayo = opciones.ensayo ?? false;
+  // L8D-8: nunca se pisa un archivo que ya existe, y se dice antes de abrir ninguna conexión.
+  if (existsSync(opciones.archivo)) {
+    throw new Error(
+      'El archivo de --emitir ya existe: no se pisa. Elige otro nombre o bórralo tú.',
+    );
+  }
   const cliente = await obtenerPool().connect();
   try {
     const registradas = await leerLedger(cliente);
@@ -336,7 +374,10 @@ export async function emitirTanda(opciones: OpcionesEmision): Promise<ResultadoM
       return { aplicadas: [], yaEstaban: registradas.length, ensayo };
     }
 
-    writeFileSync(opciones.archivo, prepararTandaVinculada(pendientes, ensayo), 'utf8');
+    writeFileSync(opciones.archivo, prepararTandaVinculada(pendientes, ensayo), {
+      encoding: 'utf8',
+      flag: 'wx',
+    });
     return { aplicadas: pendientes.map((m) => m.archivo), yaEstaban: registradas.length, ensayo };
   } finally {
     cliente.release();

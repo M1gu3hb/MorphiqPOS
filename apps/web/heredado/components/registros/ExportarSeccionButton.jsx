@@ -10,6 +10,7 @@ import {
 import { Download, FileSpreadsheet, FileText, ChevronDown } from 'lucide-react';
 import { exportToCSV, exportToXLSX } from '@/lib/exportUtils';
 import { toast } from 'sonner';
+import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
 
 /**
  * Botón reutilizable que exporta una sección a CSV o XLSX.
@@ -21,6 +22,8 @@ export default function ExportarSeccionButton({
   filename,
   label = 'Exportar',
   size = 'sm',
+  // DP-18 · Mientras llega el periodo nuevo no se exporta nada (sería el anterior o nada).
+  disabled = false,
 }) {
   const [busy, setBusy] = useState(false);
 
@@ -31,7 +34,7 @@ export default function ExportarSeccionButton({
     }
     setBusy(true);
     try {
-      const stamp = new Date().toISOString().slice(0, 10);
+      const stamp = hoyDelNegocio();
       const fname = `${filename}-${stamp}`;
       if (fmt === 'xlsx') exportToXLSX(rows, columns, fname);
       else exportToCSV(rows, columns, fname);
@@ -45,7 +48,7 @@ export default function ExportarSeccionButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size={size} variant="outline" disabled={busy} className="gap-1.5">
+        <Button size={size} variant="outline" disabled={busy || disabled} className="gap-1.5">
           <Download className="w-4 h-4" />
           {label}
           <ChevronDown className="w-3 h-3 opacity-60" />

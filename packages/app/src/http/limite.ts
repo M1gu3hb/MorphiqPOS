@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 
 import { repoLimite } from '@morphiqpos/data';
 
-import { correlationIdDe, registrar } from '../observabilidad.ts';
+import { claseDelFallo, correlationIdDe, registrar } from '../observabilidad.ts';
 
 /**
  * Límite de tasa por origen (F1.1-C-13).
@@ -41,6 +41,12 @@ import { correlationIdDe, registrar } from '../observabilidad.ts';
 export const LIMITES = {
   entrar: { intentos: 20, ventanaSegundos: 300 },
   empleados: { intentos: 60, ventanaSegundos: 300 },
+  /**
+   * DP-14.6 · El PIN de un gerente tecleado en la caja (`/api/identidad/supervisor`). Cubo propio:
+   * antes contaba en el de `entrar` y los fallos de una noche llena dejaban a todo el local (una
+   * sola IP) sin poder entrar. Igual que ahí, el PIN bueno devuelve su intento.
+   */
+  supervisor: { intentos: 30, ventanaSegundos: 300 },
   enrolar: { intentos: 20, ventanaSegundos: 600 },
   presentacion: { intentos: 10, ventanaSegundos: 900 },
   archivos: { intentos: 20, ventanaSegundos: 3600 },
@@ -52,6 +58,11 @@ export const LIMITES = {
    * quien se equivoca de sección y lo repite.
    */
   mantenimiento: { intentos: 3, ventanaSegundos: 3600 },
+  /**
+   * DP-20 · La contraseña del proveedor (`/api/proveedor/entrar`): 5 fallos y 15 minutos de
+   * espera. La contraseña buena devuelve su intento, como el PIN.
+   */
+  proveedor: { intentos: 5, ventanaSegundos: 900 },
 } as const;
 
 export type AccionLimitada = keyof typeof LIMITES;
@@ -59,6 +70,20 @@ export type AccionLimitada = keyof typeof LIMITES;
 export interface Permiso {
   readonly ok: boolean;
   readonly esperaSegundos: number;
+  /**
+   * Cuántos intentos lleva el cubo en esta ventana, contando éste. `0` cuando la base no pudo
+   * contar (se deja pasar, ver `permitir`).
+   */
+  readonly intentos: number;
+}
+
+/**
+ * ¿Es éste el PRIMER intento rechazado de la ventana? Sirve para dejar rastro del bloqueo una sola
+ * vez por IP y ventana (X4): una fila por cada petición rechazada dejaría que quien tiene una sesión
+ * llene la auditoría golpeando el 429.
+ */
+export function esElPrimerRechazo(accion: AccionLimitada, permiso: Permiso): boolean {
+  return !permiso.ok && permiso.intentos === LIMITES[accion].intentos + 1;
 }
 
 /**
@@ -97,8 +122,8 @@ export async function permitir(
 
   try {
     const { intentos, esperaSegundos } = await repoLimite.contarIntento(clave, ventanaSegundos);
-    return { ok: intentos <= maximo, esperaSegundos };
-  } catch {
+    return { ok: intentos <= maximo, esperaSegundos, intentos };
+  } catch (error: unknown) {
     registrar({
       nivel: 'alerta',
       modulo: 'limite_tasa',
@@ -106,9 +131,9 @@ export async function permitir(
         cabeceras.get('x-correlation-id') ?? cabeceras.get('x-morphiqpos-correlacion'),
       ),
       organizacionId: null,
-      mensaje: `No se pudo contar el intento de ${accion}.`,
+      mensaje: `No se pudo contar el intento de ${accion}. ${claseDelFallo(error)}`,
     });
-    return { ok: true, esperaSegundos: 0 };
+    return { ok: true, esperaSegundos: 0, intentos: 0 };
   }
 }
 
@@ -133,13 +158,13 @@ function claveDelOrigen(
  * lo justo —más estricto, nunca más abierto— y la persona ya entró.
  */
 export async function devolver(
-  accion: 'entrar',
+  accion: 'entrar' | 'supervisor' | 'proveedor',
   cabeceras: { get(nombre: string): string | null },
   pimienta: string,
 ): Promise<void> {
   try {
     await repoLimite.devolverIntento(claveDelOrigen(accion, cabeceras, pimienta));
-  } catch {
+  } catch (error: unknown) {
     registrar({
       nivel: 'alerta',
       modulo: 'limite_tasa',
@@ -147,7 +172,7 @@ export async function devolver(
         cabeceras.get('x-correlation-id') ?? cabeceras.get('x-morphiqpos-correlacion'),
       ),
       organizacionId: null,
-      mensaje: `No se pudo devolver el intento de ${accion}.`,
+      mensaje: `No se pudo devolver el intento de ${accion}. ${claseDelFallo(error)}`,
     });
   }
 }
@@ -165,15 +190,15 @@ export async function permitirOrganizacion(
     .digest('hex');
   try {
     const { intentos, esperaSegundos } = await repoLimite.contarIntento(clave, ventanaSegundos);
-    return { ok: intentos <= maximo, esperaSegundos };
-  } catch {
+    return { ok: intentos <= maximo, esperaSegundos, intentos };
+  } catch (error: unknown) {
     registrar({
       nivel: 'alerta',
       modulo: 'limite_tasa',
       correlationId: correlationIdDe(correlationId),
       organizacionId,
-      mensaje: `No se pudo contar el intento de ${accion}.`,
+      mensaje: `No se pudo contar el intento de ${accion}. ${claseDelFallo(error)}`,
     });
-    return { ok: true, esperaSegundos: 0 };
+    return { ok: true, esperaSegundos: 0, intentos: 0 };
   }
 }

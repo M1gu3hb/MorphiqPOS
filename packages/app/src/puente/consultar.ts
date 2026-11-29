@@ -2,6 +2,7 @@ import 'server-only';
 
 import { ErrorDominio, veConsolidado } from '@morphiqpos/contracts';
 import { leyendoConReintento, obtenerDb } from '@morphiqpos/data';
+import { estaAgotado } from '@morphiqpos/domain/catalogo';
 import { sql, type RawBuilder } from 'kysely';
 
 import { baseLibre } from './db-dinamica.ts';
@@ -18,6 +19,8 @@ import {
   type Calculo,
   type MapaEntidad,
 } from './tipos.ts';
+import { estadoDelCostoDe } from '../caja/corte/costo-conocido.ts';
+import { resolverLosAvisosCaducados } from '../portal/avisos-caducados.ts';
 
 /**
  * Las lecturas del puente (F1-02 §3, E3-4).
@@ -111,6 +114,9 @@ interface ConsultaLibre {
  */
 const BASE = 'b';
 
+/** Cuántos valores admite un filtro de lista (`campo: [a, b, c]`). */
+const MAXIMO_DE_VALORES_EN_UN_FILTRO = 200;
+
 /** Ninguna sucursal: la sesión sin sucursal de quien no consolida no empareja ninguna fila. */
 const NINGUNA_SUCURSAL = '00000000-0000-4000-8000-000000000000';
 
@@ -164,6 +170,21 @@ function aliasDerivado(n: number): string {
   return `d${String(n)}`;
 }
 
+/**
+ * QA2-002 (DP-13.5) · Postgres rechaza con la clase 22 («data exception») un valor que no es del
+ * tipo de su columna: un id que no es uuid, un número que no es número, una fecha imposible. Es la
+ * PETICIÓN la que no tiene sentido, no un fallo del servidor: se dice como entrada inválida.
+ */
+function esUnDatoQueNoEsDeSuTipo(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof error.code === 'string' &&
+    error.code.startsWith('22')
+  );
+}
+
 export async function consultar(
   ambito: Ambito,
   peticion: PeticionConsulta,
@@ -207,6 +228,11 @@ async function consultarUnaVez(
   }
   if (!mapa.rolesLectura.includes(ambito.rol)) {
     throw new ErrorDominio('PUENTE_SIN_PERMISO', 'Tu rol no puede leer esa información.');
+  }
+  // Ronda 2 (medio 9) · El globo de un carrito que ya caducó se resuelve al leer el mapa del
+  // mesero, no sólo cuando un teléfono sondea el carrito (misma regla: `carritoCaducado`).
+  if (peticion.entidad === 'SolicitudQR') {
+    await resolverLosAvisosCaducados(ambito.organizacionId);
   }
 
   /** Si este rol puede ver el campo. Sin `rolesLectura`, cualquiera con sesión. */
@@ -257,10 +283,17 @@ async function consultarUnaVez(
     columnas.push(`${alias}.${derivado.columna} as ${suyo}`);
   });
 
+  // DP-14.1 · Las existencias (`tiene_opciones`): una subconsulta por campo, nunca un `join`.
+  const existencias = Object.entries(mapa.existencias ?? {}).map(([suyo, { tabla, porColumna }]) =>
+    sql<boolean>`exists (select 1 from ${sql.table(tabla)} x where x.${sql.ref(porColumna)} = ${sql.ref(`${BASE}.id`)} and x.organizacion_id = ${sql.ref(`${BASE}.organizacion_id`)})`.as(
+      suyo,
+    ),
+  );
+
   // La tabla y las columnas salen del MAPA, nunca del cliente. Ver `db-dinamica.ts`.
   let consulta = baseLibre(obtenerDb())
     .selectFrom(`${mapa.tabla} as ${BASE}`)
-    .select(columnas as never) as unknown as ConsultaLibre;
+    .select([...columnas, ...existencias] as never) as unknown as ConsultaLibre;
 
   // 0 · Los derivados. El emparejamiento es por clave primaria —`id` es un
   //     uuid global, no por organización—, así que un solo lado basta y el
@@ -315,9 +348,16 @@ async function consultarUnaVez(
   //      otra. De la sesión, nunca del cliente; sin sucursal en la sesión, nada.
   consulta = conFronteraDeSucursal(consulta, mapa, ambito);
 
-  // 2 · El filtro fijo de la entidad (p. ej. categorias.tipo = 'producto').
+  // 2 · El filtro fijo de la entidad (p. ej. categorias.tipo = 'producto'). Un `null` es la
+  //     columna vacía: `DetalleVenta` sólo sirve lo que se sigue cobrando (DP-14.1).
   for (const [columna, valor] of Object.entries(mapa.filtroFijo ?? {})) {
-    consulta = consulta.where(`${BASE}.${columna}`, '=', valor);
+    consulta =
+      valor === null
+        ? consulta.where(`${BASE}.${columna}`, 'is', null)
+        : consulta.where(`${BASE}.${columna}`, '=', valor);
+  }
+  for (const columna of mapa.soloConValorEn ?? []) {
+    consulta = consulta.where(`${BASE}.${columna}`, 'is not', null);
   }
 
   // 3 · `get(id)` es un filtro por id, ni más ni menos.
@@ -354,6 +394,27 @@ async function consultarUnaVez(
       // Su `useCajaAbierta` filtra por `tipo_corte='cierre_diario'`, y eso es
       // exactamente lo que significa venir de `sesiones_caja`.
       if (valor !== campo.constante) return [];
+      continue;
+    }
+    // DP-16 · Una lista de valores es un «cualquiera de estos»: la cocina pide sólo sus tres
+    // estados vivos (`estado: ['nuevo', 'en_preparacion', 'listo']`) en vez de bajar el historial.
+    if (Array.isArray(valor)) {
+      const valores = valor as unknown[];
+      if (valores.length === 0) return [];
+      if (
+        valores.length > MAXIMO_DE_VALORES_EN_UN_FILTRO ||
+        !valores.every((v) => typeof v === 'string' || typeof v === 'number')
+      ) {
+        throw new ErrorDominio(
+          'PUENTE_FILTRO_INVALIDO',
+          `La lista de «${clave}» admite hasta ${String(MAXIMO_DE_VALORES_EN_UN_FILTRO)} textos o números.`,
+        );
+      }
+      consulta = consulta.where(
+        `${BASE}.${campo.columna}`,
+        'in',
+        valores.map((v) => valorHaciaLaBase(v, campo)),
+      );
       continue;
     }
     consulta =
@@ -437,7 +498,14 @@ async function consultarUnaVez(
   );
   consulta = consulta.limit(peticion.operacion === 'get' ? 1 : limite);
 
-  const filas = await consulta.execute();
+  const filas = await consulta.execute().catch((error: unknown) => {
+    throw esUnDatoQueNoEsDeSuTipo(error)
+      ? new ErrorDominio(
+          'PUENTE_FILTRO_INVALIDO',
+          'Un filtro no es del tipo de su campo (un id, un número o una fecha).',
+        )
+      : error;
+  });
   const traducidas = filas.map((fila) => traducirFila(fila, mapa, ambito.rol));
 
   // 7 · Los hijos. UNA consulta por relación para TODA la página, no una por
@@ -454,8 +522,51 @@ async function consultarUnaVez(
     (mapa.campos['efectivo_inicial_contado']?.rolesLectura ?? []).includes(ambito.rol)
   )
     await adjuntarTotalesDeCaja(ambito.organizacionId, traducidas);
+
+  // 9 · DP-13.2 · El estado del costo de cada venta (`caja/corte/costo-conocido.ts`): la regla es
+  //     del servidor, y Caja, el Cierre del día, el corte heredado y el CSV de Registros la leen de
+  //     aquí en vez de decidir «100 % de margen» por su cuenta. Sólo para quien ve márgenes: a
+  //     quien no, ni el campo le llega.
+  if (
+    mapa.tabla === 'ordenes' &&
+    (mapa.campos['costo_total_snapshot']?.rolesLectura ?? []).includes(ambito.rol)
+  )
+    await adjuntarEstadoDelCosto(ambito.organizacionId, traducidas);
   return traducidas;
 }
+
+/** `estado_costo` de cada venta de la página: una consulta para todas. */
+async function adjuntarEstadoDelCosto(organizacionId: string, ventas: Fila[]): Promise<void> {
+  const ids = ventas
+    .map((v) => (typeof v['id'] === 'string' ? v['id'] : ''))
+    .filter((id) => id !== '');
+  if (ids.length === 0) return;
+  const filas = await obtenerDb()
+    .selectFrom('ordenes as o')
+    .select(['o.id as id', estadoDelCostoDe('o').as('estado')])
+    .where('o.organizacion_id', '=', organizacionId)
+    .where('o.id', 'in', ids)
+    .execute();
+  const porId = new Map(filas.map((f) => [f.id, f.estado]));
+  for (const venta of ventas) {
+    const estado = typeof venta['id'] === 'string' ? porId.get(venta['id']) : undefined;
+    if (estado !== undefined) venta['estado_costo'] = estado;
+  }
+}
+
+/**
+ * Los campos que `adjuntarTotalesDeCaja` agrega a cada `CorteCaja`: no están en el mapa, pero el
+ * puente los sirve (QA1-8, DP-13.5: el CSV de Registros los exporta).
+ */
+export const TOTALES_DE_CAJA = [
+  'total_efectivo',
+  'total_tarjeta',
+  'total_transferencia',
+  'total_general',
+  'total_propinas',
+  'numero_ventas',
+  'ticket_promedio',
+] as const;
 
 /** Suma por método, propinas y número de cuentas cobradas en cada sesión de caja. */
 async function adjuntarTotalesDeCaja(organizacionId: string, cajas: Fila[]): Promise<void> {
@@ -565,11 +676,19 @@ function traducirFila(fila: Fila, mapa: MapaEntidad, rol: string): Fila {
     if (calculado.rolesLectura !== undefined && !calculado.rolesLectura.includes(rol)) continue;
     salida[suyo] = calcular(calculado.formula, fila);
   }
+  // Sólo si se leyó: una fila que vuelve de una escritura no la trae, y no se inventa un «no».
+  for (const suyo of Object.keys(mapa.existencias ?? {})) {
+    if (suyo in fila) salida[suyo] = fila[suyo] === true;
+  }
   return salida;
 }
 
 const PUNTOS_BASE = 10_000n;
 const CENTAVOS_POR_PESO = 100;
+/** Diezmilésimas de centavo en un peso: 100 centavos × 10 000. */
+const DIEZMILESIMAS_DE_CENTAVO_POR_PESO = 1_000_000n;
+/** El importe de una línea de receta se sirve con ocho decimales de peso. */
+const PRECISION_DE_LA_LINEA = 100_000_000n;
 /** Cuatro decimales: es la escala de `numeric(14,4)` en `recetas.cantidad`. */
 const ESCALA_CANTIDAD = 10_000n;
 
@@ -591,16 +710,20 @@ const ESCALA_CANTIDAD = 10_000n;
  */
 const FORMULAS: Readonly<Record<Calculo, (fila: Fila) => unknown>> = {
   costoDeLineaDeReceta(fila) {
-    const centavos = enteroDe(fila['costo_unitario_base_snapshot']);
+    // DP-D165 · El costo del insumo llega EXACTO, en diezmilésimas de centavo por unidad base.
+    const exacto = enteroDe(fila['costo_unitario_base_snapshot']);
     const cantidad = escalarDe(fila['cantidad_convertida_unidad_base']);
     const mermaBp = enteroDe(fila['merma_porcentaje']) ?? 0n;
-    if (centavos === null || cantidad === null) return null;
+    if (exacto === null || cantidad === null) return null;
 
-    const bruto = centavos * cantidad * (PUNTOS_BASE + mermaBp);
-    const divisor = ESCALA_CANTIDAD * PUNTOS_BASE;
-    // Redondeo al centavo más cercano, UNA sola vez y al final.
-    const redondeado = (bruto + divisor / 2n) / divisor;
-    return Number(redondeado) / CENTAVOS_POR_PESO;
+    // El importe de la línea en PESOS, SIN redondear al centavo: se redondea a 1e-8 de peso (error
+    // de a lo más 5e-9 pesos por línea) y el redondeo al centavo se hace UNA sola
+    // vez, sobre el total del platillo —lo mismo que guarda `recalcularCostosRecetas`—. Redondear aquí
+    // por línea hacía que dos líneas de 2.5 ¢ sumaran 6 ¢ en la pantalla y 5 ¢ en el producto.
+    const bruto = exacto * cantidad * (PUNTOS_BASE + mermaBp);
+    const divisor = ESCALA_CANTIDAD * PUNTOS_BASE * DIEZMILESIMAS_DE_CENTAVO_POR_PESO;
+    const cienMillonesimas = (bruto * PRECISION_DE_LA_LINEA + divisor / 2n) / divisor;
+    return Number(cienMillonesimas) / Number(PRECISION_DE_LA_LINEA);
   },
   propinaLiquidada(fila) {
     const id = fila['propina_liquidacion_id'];
@@ -645,6 +768,14 @@ const FORMULAS: Readonly<Record<Calculo, (fila: Fila) => unknown>> = {
     if (typeof propio !== 'string' || propio === '') return null;
     const enMostrador = textoDeNumero(fila['existencia_en_mostrador']);
     return enMostrador === null ? null : Number(enMostrador);
+  },
+  /** DP-15 · Agotado del día, con la hora del servidor (ver `@morphiqpos/domain/catalogo`). */
+  agotadoHoy(fila) {
+    const hasta = fila['agotado_hasta'];
+    return estaAgotado(
+      hasta instanceof Date || typeof hasta === 'string' ? hasta : null,
+      new Date(),
+    );
   },
 };
 

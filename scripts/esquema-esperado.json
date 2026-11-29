@@ -7349,6 +7349,17 @@
       "generada": null
     },
     {
+      "clave": "public.insumos.costo_exacto_dmc",
+      "esquema": "public",
+      "tabla": "insumos",
+      "columna": "costo_exacto_dmc",
+      "tipo": "bigint",
+      "noNula": true,
+      "defaultSql": "0",
+      "identidad": null,
+      "generada": null
+    },
+    {
       "clave": "public.insumos.costo_unitario_centavos",
       "esquema": "public",
       "tabla": "insumos",
@@ -9813,6 +9824,28 @@
       "generada": null
     },
     {
+      "clave": "public.modificadores.maximo_elecciones",
+      "esquema": "public",
+      "tabla": "modificadores",
+      "columna": "maximo_elecciones",
+      "tipo": "smallint",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
+      "clave": "public.modificadores.minimo_elecciones",
+      "esquema": "public",
+      "tabla": "modificadores",
+      "columna": "minimo_elecciones",
+      "tipo": "smallint",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
       "clave": "public.modificadores.nombre",
       "esquema": "public",
       "tabla": "modificadores",
@@ -10370,6 +10403,17 @@
       "tipo": "numeric(14,4)",
       "noNula": true,
       "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
+      "clave": "public.movimientos_stock.costo_exacto_dmc",
+      "esquema": "public",
+      "tabla": "movimientos_stock",
+      "columna": "costo_exacto_dmc",
+      "tipo": "bigint",
+      "noNula": true,
+      "defaultSql": "0",
       "identidad": null,
       "generada": null
     },
@@ -11122,6 +11166,17 @@
       "generada": null
     },
     {
+      "clave": "public.orden_linea_modificadores.delta_precio_centavos",
+      "esquema": "public",
+      "tabla": "orden_linea_modificadores",
+      "columna": "delta_precio_centavos",
+      "tipo": "bigint",
+      "noNula": true,
+      "defaultSql": "0",
+      "identidad": null,
+      "generada": null
+    },
+    {
       "clave": "public.orden_linea_modificadores.id",
       "esquema": "public",
       "tabla": "orden_linea_modificadores",
@@ -11848,6 +11903,17 @@
       "generada": null
     },
     {
+      "clave": "public.ordenes.dia_del_pedido",
+      "esquema": "public",
+      "tabla": "ordenes",
+      "columna": "dia_del_pedido",
+      "tipo": "date",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
       "clave": "public.ordenes.division_indice",
       "esquema": "public",
       "tabla": "ordenes",
@@ -12040,6 +12106,17 @@
       "tabla": "ordenes",
       "columna": "notas_alergias",
       "tipo": "text",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
+      "clave": "public.ordenes.numero_pedido",
+      "esquema": "public",
+      "tabla": "ordenes",
+      "columna": "numero_pedido",
+      "tipo": "integer",
       "noNula": false,
       "defaultSql": null,
       "identidad": null,
@@ -12250,6 +12327,17 @@
       "columna": "sucursal_id",
       "tipo": "uuid",
       "noNula": true,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
+      "clave": "public.ordenes.telefono_pedido",
+      "esquema": "public",
+      "tabla": "ordenes",
+      "columna": "telefono_pedido",
+      "tipo": "text",
+      "noNula": false,
       "defaultSql": null,
       "identidad": null,
       "generada": null
@@ -14301,6 +14389,17 @@
       "generada": null
     },
     {
+      "clave": "public.productos.agotado_hasta",
+      "esquema": "public",
+      "tabla": "productos",
+      "columna": "agotado_hasta",
+      "tipo": "timestamp with time zone",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
       "clave": "public.productos.area_preparacion",
       "esquema": "public",
       "tabla": "productos",
@@ -14521,6 +14620,17 @@
       "generada": null
     },
     {
+      "clave": "public.productos.fondo_tarjeta",
+      "esquema": "public",
+      "tabla": "productos",
+      "columna": "fondo_tarjeta",
+      "tipo": "text",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
       "clave": "public.productos.foto_mostrador_url",
       "esquema": "public",
       "tabla": "productos",
@@ -14691,6 +14801,17 @@
       "tabla": "productos",
       "columna": "notas",
       "tipo": "text",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
+      "clave": "public.productos.orden_en_categoria",
+      "esquema": "public",
+      "tabla": "productos",
+      "columna": "orden_en_categoria",
+      "tipo": "integer",
       "noNula": false,
       "defaultSql": null,
       "identidad": null,
@@ -14880,6 +15001,17 @@
       "tipo": "text",
       "noNula": false,
       "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
+      "clave": "public.productos.solo_presets_variable",
+      "esquema": "public",
+      "tabla": "productos",
+      "columna": "solo_presets_variable",
+      "tipo": "boolean",
+      "noNula": true,
+      "defaultSql": "false",
       "identidad": null,
       "generada": null
     },
@@ -17458,6 +17590,17 @@
       "generada": null
     },
     {
+      "clave": "public.sesiones_caja.lugar",
+      "esquema": "public",
+      "tabla": "sesiones_caja",
+      "columna": "lugar",
+      "tipo": "smallint",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
       "clave": "public.sesiones_caja.notas_apertura",
       "esquema": "public",
       "tabla": "sesiones_caja",
@@ -18829,6 +18972,17 @@
       "tipo": "numeric(14,4)",
       "noNula": true,
       "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
+      "clave": "public.valuacion_lineas.costo_exacto_dmc",
+      "esquema": "public",
+      "tabla": "valuacion_lineas",
+      "columna": "costo_exacto_dmc",
+      "tipo": "bigint",
+      "noNula": true,
+      "defaultSql": "0",
       "identidad": null,
       "generada": null
     },
@@ -20226,7 +20380,7 @@
       "tabla": "categorias",
       "nombre": "categorias_color_check",
       "tipo": "check",
-      "definicion": "CHECK (color ~ '^#[0-9a-fA-F]{6}$'::text)",
+      "definicion": "CHECK (color IS NULL OR color ~ '^#[0-9a-fA-F]{6}$'::text OR color ~ '^cat-([1-9]|1[0-6])$'::text)",
       "validada": true,
       "diferible": false,
       "diferidaInicialmente": false
@@ -25050,6 +25204,28 @@
       "diferidaInicialmente": false
     },
     {
+      "clave": "public.insumos.insumos_costo_exacto_coherente",
+      "esquema": "public",
+      "tabla": "insumos",
+      "nombre": "insumos_costo_exacto_coherente",
+      "tipo": "check",
+      "definicion": "CHECK (costo_unitario_centavos = ((costo_exacto_dmc + 5000) / 10000))",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.insumos.insumos_costo_exacto_no_negativo",
+      "esquema": "public",
+      "tabla": "insumos",
+      "nombre": "insumos_costo_exacto_no_negativo",
+      "tipo": "check",
+      "definicion": "CHECK (costo_exacto_dmc >= 0)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
       "clave": "public.insumos.insumos_costo_unitario_centavos_check",
       "esquema": "public",
       "tabla": "insumos",
@@ -26909,6 +27085,39 @@
       "diferidaInicialmente": false
     },
     {
+      "clave": "public.modificadores.modificadores_maximo_valido",
+      "esquema": "public",
+      "tabla": "modificadores",
+      "nombre": "modificadores_maximo_valido",
+      "tipo": "check",
+      "definicion": "CHECK (maximo_elecciones IS NULL OR maximo_elecciones >= 1)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.modificadores.modificadores_minimo_hasta_maximo",
+      "esquema": "public",
+      "tabla": "modificadores",
+      "nombre": "modificadores_minimo_hasta_maximo",
+      "tipo": "check",
+      "definicion": "CHECK (minimo_elecciones IS NULL OR maximo_elecciones IS NULL OR minimo_elecciones <= maximo_elecciones)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.modificadores.modificadores_minimo_valido",
+      "esquema": "public",
+      "tabla": "modificadores",
+      "nombre": "modificadores_minimo_valido",
+      "tipo": "check",
+      "definicion": "CHECK (minimo_elecciones IS NULL OR minimo_elecciones >= 0)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
       "clave": "public.modificadores.modificadores_nombre_check",
       "esquema": "public",
       "tabla": "modificadores",
@@ -27410,6 +27619,28 @@
       "nombre": "movimientos_stock_cantidad_check",
       "tipo": "check",
       "definicion": "CHECK (cantidad <> 0::numeric)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.movimientos_stock.movimientos_stock_costo_exacto_coherente",
+      "esquema": "public",
+      "tabla": "movimientos_stock",
+      "nombre": "movimientos_stock_costo_exacto_coherente",
+      "tipo": "check",
+      "definicion": "CHECK (costo_unitario_centavos = ((costo_exacto_dmc + 5000) / 10000))",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.movimientos_stock.movimientos_stock_costo_exacto_no_negativo",
+      "esquema": "public",
+      "tabla": "movimientos_stock",
+      "nombre": "movimientos_stock_costo_exacto_no_negativo",
+      "tipo": "check",
+      "definicion": "CHECK (costo_exacto_dmc >= 0)",
       "validada": true,
       "diferible": false,
       "diferidaInicialmente": false
@@ -28757,6 +28988,28 @@
       "diferidaInicialmente": false
     },
     {
+      "clave": "public.ordenes.ordenes_numero_pedido_con_su_dia",
+      "esquema": "public",
+      "tabla": "ordenes",
+      "nombre": "ordenes_numero_pedido_con_su_dia",
+      "tipo": "check",
+      "definicion": "CHECK ((numero_pedido IS NULL) = (dia_del_pedido IS NULL))",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.ordenes.ordenes_numero_pedido_positivo",
+      "esquema": "public",
+      "tabla": "ordenes",
+      "nombre": "ordenes_numero_pedido_positivo",
+      "tipo": "check",
+      "definicion": "CHECK (numero_pedido IS NULL OR numero_pedido > 0)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
       "clave": "public.ordenes.ordenes_obra_id_fkey",
       "esquema": "public",
       "tabla": "ordenes",
@@ -28906,6 +29159,17 @@
       "nombre": "ordenes_sucursal_misma_org",
       "tipo": "foreign_key",
       "definicion": "FOREIGN KEY (sucursal_id, organizacion_id) REFERENCES sucursales(id, organizacion_id) ON DELETE RESTRICT",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.ordenes.ordenes_telefono_pedido_valido",
+      "esquema": "public",
+      "tabla": "ordenes",
+      "nombre": "ordenes_telefono_pedido_valido",
+      "tipo": "check",
+      "definicion": "CHECK (telefono_pedido IS NULL OR telefono_pedido ~ '^\\+?[0-9][0-9 -]*$'::text AND char_length(telefono_pedido) <= 20 AND char_length(regexp_replace(telefono_pedido, '[^0-9]'::text, ''::text, 'g'::text)) >= 7 AND char_length(regexp_replace(telefono_pedido, '[^0-9]'::text, ''::text, 'g'::text)) <= 15)",
       "validada": true,
       "diferible": false,
       "diferidaInicialmente": false
@@ -30770,6 +31034,17 @@
       "diferidaInicialmente": false
     },
     {
+      "clave": "public.productos.productos_fondo_tarjeta_corto",
+      "esquema": "public",
+      "tabla": "productos",
+      "nombre": "productos_fondo_tarjeta_corto",
+      "tipo": "check",
+      "definicion": "CHECK (fondo_tarjeta IS NULL OR length(fondo_tarjeta) <= 200)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
       "clave": "public.productos.productos_gramaje_shot_check",
       "esquema": "public",
       "tabla": "productos",
@@ -30864,6 +31139,17 @@
       "nombre": "productos_nombre_check",
       "tipo": "check",
       "definicion": "CHECK (length(TRIM(BOTH FROM nombre)) > 0)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.productos.productos_orden_en_categoria_valido",
+      "esquema": "public",
+      "tabla": "productos",
+      "nombre": "productos_orden_en_categoria_valido",
+      "tipo": "check",
+      "definicion": "CHECK (orden_en_categoria IS NULL OR orden_en_categoria >= 0)",
       "validada": true,
       "diferible": false,
       "diferidaInicialmente": false
@@ -33102,6 +33388,17 @@
       "diferidaInicialmente": false
     },
     {
+      "clave": "public.sesiones_caja.sesiones_caja_lugar_valido",
+      "esquema": "public",
+      "tabla": "sesiones_caja",
+      "nombre": "sesiones_caja_lugar_valido",
+      "tipo": "check",
+      "definicion": "CHECK (lugar IS NULL OR lugar >= 1 AND lugar <= 4)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
       "clave": "public.sesiones_caja.sesiones_caja_organizacion_id_fkey",
       "esquema": "public",
       "tabla": "sesiones_caja",
@@ -34131,6 +34428,28 @@
       "nombre": "uniones_mesa_sucursal_id_fkey",
       "tipo": "foreign_key",
       "definicion": "FOREIGN KEY (sucursal_id) REFERENCES sucursales(id)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.valuacion_lineas.valuacion_lineas_costo_exacto_coherente",
+      "esquema": "public",
+      "tabla": "valuacion_lineas",
+      "nombre": "valuacion_lineas_costo_exacto_coherente",
+      "tipo": "check",
+      "definicion": "CHECK (costo_unitario_centavos = ((costo_exacto_dmc + 5000) / 10000))",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.valuacion_lineas.valuacion_lineas_costo_exacto_no_negativo",
+      "esquema": "public",
+      "tabla": "valuacion_lineas",
+      "nombre": "valuacion_lineas_costo_exacto_no_negativo",
+      "tipo": "check",
+      "definicion": "CHECK (costo_exacto_dmc >= 0)",
       "validada": true,
       "diferible": false,
       "diferidaInicialmente": false
@@ -37226,6 +37545,16 @@
       "definicion": "CREATE UNIQUE INDEX ordenes_idempotencia ON public.ordenes USING btree (organizacion_id, idempotency_key) WHERE (idempotency_key IS NOT NULL)"
     },
     {
+      "clave": "public.ordenes.ordenes_numero_pedido_del_dia",
+      "esquema": "public",
+      "tabla": "ordenes",
+      "nombre": "ordenes_numero_pedido_del_dia",
+      "unico": true,
+      "primario": false,
+      "valido": true,
+      "definicion": "CREATE UNIQUE INDEX ordenes_numero_pedido_del_dia ON public.ordenes USING btree (organizacion_id, dia_del_pedido, numero_pedido) WHERE (numero_pedido IS NOT NULL)"
+    },
+    {
       "clave": "public.ordenes.ordenes_pkey",
       "esquema": "public",
       "tabla": "ordenes",
@@ -37946,6 +38275,16 @@
       "definicion": "CREATE INDEX productos_por_linea ON public.productos USING btree (organizacion_id, linea_id) WHERE (linea_id IS NOT NULL)"
     },
     {
+      "clave": "public.productos.productos_por_orden_en_categoria",
+      "esquema": "public",
+      "tabla": "productos",
+      "nombre": "productos_por_orden_en_categoria",
+      "unico": false,
+      "primario": false,
+      "valido": true,
+      "definicion": "CREATE INDEX productos_por_orden_en_categoria ON public.productos USING btree (organizacion_id, categoria_id, orden_en_categoria)"
+    },
+    {
       "clave": "public.productos.productos_por_organizacion",
       "esquema": "public",
       "tabla": "productos",
@@ -38464,6 +38803,16 @@
       "primario": false,
       "valido": true,
       "definicion": "CREATE INDEX sesiones_caja_por_organizacion ON public.sesiones_caja USING btree (organizacion_id, abierta_en DESC)"
+    },
+    {
+      "clave": "public.sesiones_caja.sesiones_caja_un_lugar_abierto",
+      "esquema": "public",
+      "tabla": "sesiones_caja",
+      "nombre": "sesiones_caja_un_lugar_abierto",
+      "unico": true,
+      "primario": false,
+      "valido": true,
+      "definicion": "CREATE UNIQUE INDEX sesiones_caja_un_lugar_abierto ON public.sesiones_caja USING btree (organizacion_id, sucursal_id, lugar) WHERE ((estado = 'abierta'::text) AND (lugar IS NOT NULL))"
     },
     {
       "clave": "public.sesiones_caja.sesiones_caja_una_abierta_por_terminal",

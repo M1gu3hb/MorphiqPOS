@@ -1,63 +1,9 @@
 'use client';
 
-import { Badge } from '@morphiqpos/ui/primitivas/badge';
-import { Button } from '@morphiqpos/ui/primitivas/button';
-import { Dialog, DialogContent, DialogTitle } from '@morphiqpos/ui/primitivas/dialog';
-import { Input } from '@morphiqpos/ui/primitivas/input';
-import { Sheet, SheetContent, SheetTitle } from '@morphiqpos/ui/primitivas/sheet';
-import {
-  Aviso,
-  BarraFija,
-  Dinero,
-  ErrorDePantalla,
-  Superficie,
-  Tabla,
-  VIAJE,
-  Vacio,
-  dineroEnTexto,
-} from '@morphiqpos/ui/sistema';
-import {
-  ArrowLeft,
-  Minus,
-  Plus,
-  Search,
-  Send,
-  Split,
-  TriangleAlert,
-  Users,
-  UtensilsCrossed,
-} from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { ViewTransition, useEffect, useRef, useState, type ChangeEvent } from 'react';
-
-import { consultarPuente, invocarComando, nuevaClave } from '~/cliente/api';
-import { valorDelPuente } from '~/cliente/dinero-del-puente';
-import { AccionesDeLaMesa } from './AccionesDeLaMesa';
-import { puedeAjustarLaCuenta } from './ajustes-de-la-cuenta-por-rol.ts';
-import { AnularLineaDialog } from './AnularLineaDialog';
-import {
-  ESTADOS_DE_MESA,
-  EsqueletoDeLaComanda,
-  SIN_LINEAS,
-  columnasDeLoEnviado,
-  columnasDelBorrador,
-  importeDe,
-  leerLoEnviado,
-  precioDe,
-  type LineaEnviada,
-  type MesaAbierta,
-  type MesaActivaProps,
-  type ProductoDeComanda,
-} from './comanda-de-la-mesa';
-import { DividirCuentaDialog } from './DividirCuentaDialog';
-import { lineasDelEnvio } from './envio-a-cocina';
-import { ListosParaRecoger, useListosDeLaCuenta } from './ListosParaRecoger';
-import { useRolDeLaSesion } from './rol-de-la-sesion';
-import { liberarMesaConPregunta, useUnionDeLaMesa } from './unir-mesas';
-import { useVocabulario } from '~/cliente/vocabulario';
-import { sonar } from '~/sonidos/gestor';
-
-/** PANTALLA · restaurante · mesa-activa (en la primera línea: `verify:cobertura` lee 60)
+/** PANTALLA · restaurante · mesa-activa
+ *
+ * (La etiqueta va ANTES de los imports: `verify:cobertura` sólo lee las primeras 60 líneas, y dos
+ * imports más bastaron para dejarla fuera.)
  *
  * La comanda. 80-200 veces al día por mesero. No es una pantalla nueva: es la
  * mesa, abierta. Jerarquía (`04-INTERFAZ`): ENVIAR A COCINA, lo pedido, el
@@ -83,8 +29,9 @@ import { sonar } from '~/sonidos/gestor';
  * la hoja; en PC, lo primero del panel.
  *
  * ── Lo que quita dinero no se le ofrece al mesero ───────────────────────
- * «Anular» y «Dividir» son de caja y de dirección: al mesero se las enseñaba y el
- * servidor las negaba. Ahora sólo las ve quien puede (`puedeAjustarLaCuenta`).
+ * «Dividir» es de caja y de dirección: al mesero se le enseñaba y el servidor la negaba. Ahora
+ * sólo la ve quien puede (`puedeAjustarLaCuenta`). «Anular» es de la caja y la gerencia
+ * (`puedeCancelarPedidos`, DP-24): el mesero ya no.
  *
  * ── En tablet el pedido es una HOJA, no un panel lateral ─────────────────
  * El mesero sostiene la tablet con la izquierda y opera con el pulgar derecho:
@@ -102,6 +49,69 @@ import { sonar } from '~/sonidos/gestor';
  * «Listos» entra por props hasta que el puente filtre la cocina por orden. Y no
  * van costos, márgenes, descuentos ni el cobro: esa separación es control interno.
  */
+
+import { Badge } from '@morphiqpos/ui/primitivas/badge';
+import { Button } from '@morphiqpos/ui/primitivas/button';
+import { Dialog, DialogContent, DialogTitle } from '@morphiqpos/ui/primitivas/dialog';
+import { Input } from '@morphiqpos/ui/primitivas/input';
+import { Sheet, SheetContent, SheetTitle } from '@morphiqpos/ui/primitivas/sheet';
+import {
+  Aviso,
+  BarraFija,
+  Dinero,
+  ErrorDePantalla,
+  Superficie,
+  Tabla,
+  VIAJE,
+  Vacio,
+  dineroEnTexto,
+} from '@morphiqpos/ui/sistema';
+import {
+  ArrowLeft,
+  Minus,
+  Plus,
+  Search,
+  Send,
+  Split,
+  SquarePlus,
+  TriangleAlert,
+  Users,
+  UtensilsCrossed,
+} from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ViewTransition, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { toast } from 'sonner';
+
+import { consultarPuente, invocarComando, nuevaClave } from '~/cliente/api';
+import { valorDelPuente } from '~/cliente/dinero-del-puente';
+import { AccionesDeLaMesa } from './AccionesDeLaMesa';
+import { puedeAjustarLaCuenta, puedeCancelarPedidos } from './ajustes-de-la-cuenta-por-rol.ts';
+import { AnularLineaDialog } from './AnularLineaDialog';
+import {
+  ESTADOS_DE_MESA,
+  EsqueletoDeLaComanda,
+  SIN_LINEAS,
+  columnasDeLoEnviado,
+  columnasDelBorrador,
+  importeDe,
+  leerLoEnviado,
+  precioDe,
+  type LineaEnviada,
+  type MesaAbierta,
+  type MesaActivaProps,
+  type ProductoDeComanda,
+} from './comanda-de-la-mesa';
+import { DividirCuentaDialog, paraDividir } from './DividirCuentaDialog';
+import { lineasDelEnvio } from './envio-a-cocina';
+import { ListosParaRecoger, useListosDeLaCuenta } from './ListosParaRecoger';
+import { avisoDelRelevo, puedePasarLaMesa, type MeseroElegible } from './pasar-la-mesa';
+import { useRolDeLaSesion } from './rol-de-la-sesion';
+import { liberarMesaConPregunta, useUnionDeLaMesa } from './unir-mesas';
+import { AgregarMesasDialog } from './unir-mesas/AgregarMesasDialog';
+import { useNumeroDeLaPrincipal } from './unir-mesas/use-numero-de-la-principal';
+import { useVocabulario } from '~/cliente/vocabulario';
+import { sonar } from '~/sonidos/gestor';
+import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
 
 /** Para cuántas personas se puede abrir, como mucho. */
 const PERSONAS_MAXIMAS = 20;
@@ -131,6 +141,12 @@ export function MesaActiva(props: MesaActivaProps) {
   const [versionDelGrupo, setVersionDelGrupo] = useState(0);
   const grupo = useUnionDeLaMesa(mesa?.id ?? null, versionDelGrupo);
   const unionId = grupo?.unionId ?? null;
+  // DP-25 · P6: si esta mesa está UNIDA a otra, el grupo de esa principal y su número: desde aquí
+  // también se agregan mesas al grupo.
+  const principalDeLaUnida = mesa?.unida_a_mesa_id ?? null;
+  const grupoDeLaPrincipal = useUnionDeLaMesa(principalDeLaUnida, versionDelGrupo);
+  const numeroDeLaPrincipal = useNumeroDeLaPrincipal(principalDeLaUnida);
+  const [agregandoDesdeLaUnida, setAgregandoDesdeLaUnida] = useState(false);
   const [productos, setProductos] = useState<readonly ProductoDeComanda[] | null>(
     productosIniciales ?? (mesaInicial === undefined ? null : []),
   );
@@ -185,6 +201,8 @@ export function MesaActiva(props: MesaActivaProps) {
     delaCocina.falloDeLectura !== null;
   const rol = useRolDeLaSesion();
   const puedeAjustar = puedeAjustarLaCuenta(rol);
+  // DP-24: quitar lo ya enviado es de la caja (con PIN) y de la gerencia; el mesero no ve «Anular».
+  const puedeQuitar = puedeCancelarPedidos(rol);
 
   useEffect(() => {
     if (mesaInicial !== undefined) return;
@@ -199,7 +217,12 @@ export function MesaActiva(props: MesaActivaProps) {
             limite: 1,
             signal: señal,
           }),
-          consultarPuente<ProductoDeComanda>('ProductoTerminado', { limite: 300, signal: señal }),
+          consultarPuente<ProductoDeComanda>('ProductoTerminado', {
+            // DP-D227 · Lo oculto del POS no se ofrece aquí (lo ya enviado a la cuenta sí se cobra).
+            filtro: { activo: true, visible_en_pos: true },
+            limite: 300,
+            signal: señal,
+          }),
         ]);
         const orden = mesas[0]?.venta_activa_id ?? null;
         // Lo enviado se lee ANTES de pintar la comanda: sin ello, «Cuenta actual»
@@ -352,7 +375,10 @@ export function MesaActiva(props: MesaActivaProps) {
     const lineas = lineasDelEnvio(borrador);
     try {
       const entrada = { ordenId: orden, lineas };
-      await invocarComando('/api/restaurante/enviar-pedido', entrada, { idempotencyKey: clave });
+      const enviado1 = await invocarComando('/api/restaurante/enviar-pedido', entrada, {
+        idempotencyKey: clave,
+      });
+      avisarSiSeQuitoElDescuento(enviado1);
       sonar('enviarACocina');
       // Lo enviado cruza al bloque de arriba con identificadores provisionales;
       // los definitivos llegan con la siguiente lectura de la mesa. La línea imita
@@ -445,6 +471,22 @@ export function MesaActiva(props: MesaActivaProps) {
   const alCambiarDeMesa = (destino: string): void => {
     router.replace(`/restaurante/mesa-activa?mesa=${encodeURIComponent(destino)}`);
   };
+  /** DP-D156 · La mesa pasó a otro mesero: se relee quién la atiende y se avisa. */
+  const alPasarLaMesa = (entra: MeseroElegible): void => {
+    if (mesa === null) return;
+    toast.success(avisoDelRelevo({ mesa: mesa.numero, entra: entra.nombre }));
+    void consultarPuente<MesaAbierta>('Mesa', { filtro: { id: mesa.id }, limite: 1 })
+      .then((frescas) => {
+        if (frescas[0] !== undefined) setMesa(frescas[0]);
+      })
+      .catch((fallo: unknown) => {
+        setError(
+          fallo instanceof Error
+            ? fallo.message
+            : 'La mesa pasó, pero no se pudo releer. Refresca.',
+        );
+      });
+  };
   /** Sin lo enviado no hay total: sumar sólo el borrador daría un total que no es. */
   const totalConocido = falloLineas === null;
 
@@ -526,7 +568,7 @@ export function MesaActiva(props: MesaActivaProps) {
           <>
             <Tabla
               etiqueta={`${voc.titulo('orden')} actual`}
-              columnas={columnasDeLoEnviado(voc, abrirAnular, puedeAjustar)}
+              columnas={columnasDeLoEnviado(voc, abrirAnular, puedeQuitar)}
               filas={enviadas}
               claveDe={(l) => l.id}
               alto="max-h-none"
@@ -677,16 +719,59 @@ export function MesaActiva(props: MesaActivaProps) {
       >
         <p className="text-xl font-semibold">
           {voc.titulo('unidad_servicio')} {mesa.numero} está unid
-          {voc.terminacion('unidad_servicio')} a otra
+          {voc.terminacion('unidad_servicio')} a{' '}
+          {numeroDeLaPrincipal === null
+            ? 'la principal del grupo'
+            : `la ${String(numeroDeLaPrincipal)}`}
         </p>
         <p className="text-sm text-texto-sutil">
           Su consumo pasó a {voc.enFrase('orden')} de la principal del grupo: ahí se pide, se manda
           a {voc.enFrase('preparacion')} y se cobra. Al cobrar o cancelar el grupo, vuelve a quedar
           para quien sigue.
         </p>
+        {principalDeLaUnida === null ? null : (
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              alCambiarDeMesa(principalDeLaUnida);
+            }}
+          >
+            Ir a{' '}
+            {numeroDeLaPrincipal === null ? 'la principal' : `la ${String(numeroDeLaPrincipal)}`}
+          </Button>
+        )}
+        {grupoDeLaPrincipal === null ? null : (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              setAgregandoDesdeLaUnida(true);
+            }}
+          >
+            <SquarePlus aria-hidden="true" />
+            Agregar {voc.plural('unidad_servicio')}
+          </Button>
+        )}
         <Button variant="outline" size="lg" className="w-full" onClick={volverAlMapa}>
           Volver al mapa
         </Button>
+        {grupoDeLaPrincipal === null ||
+        principalDeLaUnida === null ||
+        !agregandoDesdeLaUnida ? null : (
+          <AgregarMesasDialog
+            unionId={grupoDeLaPrincipal.unionId}
+            principalId={principalDeLaUnida}
+            alCerrar={() => {
+              setAgregandoDesdeLaUnida(false);
+            }}
+            alHecho={() => {
+              setAgregandoDesdeLaUnida(false);
+              setVersionDelGrupo((v) => v + 1);
+            }}
+          />
+        )}
       </Superficie>
     );
 
@@ -844,6 +929,9 @@ export function MesaActiva(props: MesaActivaProps) {
           Se muestra el último dato conocido.
         </Aviso>
       )}
+      {comandaVisible && hayAlgoQueDecirDeLaVentana ? (
+        <div className="px-(--espacio-3) pt-(--espacio-3) xl:hidden">{bloqueDeListos}</div>
+      ) : null}
       {comandaVisible && mesa?.venta_activa_id != null ? (
         <div className="px-(--espacio-3) pt-(--espacio-3)">
           <AccionesDeLaMesa
@@ -854,6 +942,16 @@ export function MesaActiva(props: MesaActivaProps) {
               falloLineas === null ? enviadas.reduce((s, l) => s + importeDe(l), 0) : null
             }
             alCambiarDeMesa={alCambiarDeMesa}
+            pasarLaMesa={
+              puedePasarLaMesa(rol, mesa.atendido_por_id)
+                ? {
+                    numeroDeMesa: mesa.numero,
+                    atiendeId: mesa.atendido_por_id ?? '',
+                    atiendeNombre: mesa.atendido_por_nombre ?? null,
+                    alHecho: alPasarLaMesa,
+                  }
+                : null
+            }
             unionId={unionId}
             alSeparar={() => {
               setVersionDelGrupo((v) => v + 1);
@@ -861,9 +959,6 @@ export function MesaActiva(props: MesaActivaProps) {
             }}
           />
         </div>
-      ) : null}
-      {comandaVisible && hayAlgoQueDecirDeLaVentana ? (
-        <div className="px-(--espacio-3) pt-(--espacio-3) xl:hidden">{bloqueDeListos}</div>
       ) : null}
       {contenido}
       {comandaVisible && (
@@ -901,7 +996,7 @@ export function MesaActiva(props: MesaActivaProps) {
           </Button>
         </DialogContent>
       </Dialog>
-      {puedeAjustar && anulando !== null && mesa?.venta_activa_id != null && (
+      {puedeQuitar && anulando !== null && mesa?.venta_activa_id != null && (
         <AnularLineaDialog
           abierto
           ordenId={mesa.venta_activa_id}
@@ -921,11 +1016,7 @@ export function MesaActiva(props: MesaActivaProps) {
           key={aperturaDeDividir}
           abierto={dividiendo}
           ordenId={mesa.venta_activa_id}
-          lineas={enviadas.map((l) => ({
-            id: l.id,
-            nombre: l.producto_nombre,
-            cantidad: l.cantidad,
-          }))}
+          lineas={enviadas.map((l) => paraDividir({ ...l, nombre: l.producto_nombre }))}
           onCerrar={cerrarDividir}
           onDividida={traslaDivision}
         />

@@ -5,6 +5,7 @@ import type { Transaccion } from '@morphiqpos/data';
 import { repoOrdenes, repoCaja, repoVentaCatalogo } from '@morphiqpos/data';
 
 import { definirComando } from '../definicion.ts';
+import { opcionConSuPrecio } from '../restaurante/precio-de-las-opciones.ts';
 import { cotizar, type Cotizacion } from './cotizar.ts';
 import { entradaBuscarCatalogo, entradaEstadoVenta, entradaTicket } from './esquemas.ts';
 
@@ -44,6 +45,42 @@ export interface EstadoVenta {
   readonly cotizacion: CotizacionVisible | null;
   /** `null` = no hay caja abierta en esta terminal; la pantalla lo dice antes de cobrar. */
   readonly sesionCajaId: string | null;
+  /**
+   * DP-14.6-3 · Lo que se eligió de las opciones de cada línea («Salsa: Verde»), por id de línea:
+   * el cajero lo lee en la cuenta. Sin opciones, la línea no sale aquí.
+   */
+  readonly opcionesPorLinea: Readonly<Record<string, string>>;
+}
+
+/** El texto de las opciones elegidas de cada línea (la forma consultable, no la nota). */
+async function opcionesDeLasLineas(
+  tx: Transaccion,
+  lineaIds: readonly string[],
+): Promise<Readonly<Record<string, string>>> {
+  if (lineaIds.length === 0) return {};
+  const filas = await tx
+    .selectFrom('orden_linea_modificadores')
+    .select(['orden_linea_id', 'modificador_nombre', 'opcion_nombre', 'delta_precio_centavos'])
+    .where('orden_linea_id', 'in', [...lineaIds])
+    .orderBy('created_at')
+    .orderBy('id')
+    .execute();
+  const porLinea = new Map<string, Map<string, string[]>>();
+  for (const f of filas) {
+    const grupos = porLinea.get(f.orden_linea_id) ?? new Map<string, string[]>();
+    grupos.set(f.modificador_nombre, [
+      ...(grupos.get(f.modificador_nombre) ?? []),
+      // DP-16 · Con su precio: la cuenta, la precuenta y el ticket dicen cuánto sumó.
+      opcionConSuPrecio(f.opcion_nombre, f.delta_precio_centavos),
+    ]);
+    porLinea.set(f.orden_linea_id, grupos);
+  }
+  return Object.fromEntries(
+    [...porLinea].map(([id, grupos]) => [
+      id,
+      [...grupos].map(([g, o]) => `${g}: ${o.join(', ')}`).join(' · '),
+    ]),
+  );
 }
 
 /**
@@ -70,7 +107,7 @@ export const estadoDeVenta = definirComando<Transaccion, typeof entradaEstadoVen
 
     const ordenId = await resolverOrden(ctx.tx, organizacionId, terminalId, entrada.ordenId);
     if (ordenId === null) {
-      return { cotizacion: null, sesionCajaId: caja?.id ?? null };
+      return { cotizacion: null, sesionCajaId: caja?.id ?? null, opcionesPorLinea: {} };
     }
 
     const { cotizacion } = await ctx.paso('cotizar', () =>
@@ -79,6 +116,10 @@ export const estadoDeVenta = definirComando<Transaccion, typeof entradaEstadoVen
     return {
       cotizacion: cotizacionPara(ctx.ambito.rol, cotizacion),
       sesionCajaId: caja?.id ?? null,
+      opcionesPorLinea: await opcionesDeLasLineas(
+        ctx.tx,
+        cotizacion.lineas.map((l) => l.id),
+      ),
     };
   },
 });
@@ -152,26 +193,58 @@ export const buscarCatalogo = definirComando<
   },
 });
 
+/** La propina como porcentaje del total, a dos decimales (en puntos base enteros, sin flotantes). */
+function porcentajeDeLaPropina(propinaCentavos: bigint, totalCentavos: bigint): number {
+  if (propinaCentavos <= 0n || totalCentavos <= 0n) return 0;
+  const puntosBase = (propinaCentavos * 10_000n + totalCentavos / 2n) / totalCentavos;
+  return Number(puntosBase) / 100;
+}
+
 export interface TicketImpreso {
   readonly serie: string;
   readonly folio: string | null;
   readonly emitidoEn: string;
   readonly organizacionNombre: string;
   readonly sucursalNombre: string;
+  /**
+   * DP-16 · El pedido para llevar: su número del día y el nombre del cliente, para el renglón
+   * grande «PARA LLEVAR · N · nombre». `null` en una mesa o en el mostrador.
+   */
+  readonly paraLlevar: { readonly numero: number | null; readonly nombre: string | null } | null;
   readonly lineas: readonly {
     readonly nombre: string;
     readonly cantidad: string;
     readonly unidad: string;
     readonly precioUnitarioCentavos: string;
     readonly importeCentavos: string;
+    /** DP-14.6-3 · Lo elegido de las opciones («Salsa: Verde»), o vacío. */
+    readonly opciones: string;
+    /** PAR-2.L6D · Cómo se vendió (sólo lectura): `precio_fijo`, `variable_medida`, `porcion_contenedor`… */
+    readonly tipoVenta: string;
+    /** PAR-2.L6D · A granel: la cantidad y la unidad vendidas («500» «g»). `null` si no aplica. */
+    readonly cantidadVariable: string | null;
+    readonly unidadVariable: string | null;
+    /** PAR-2.L6D · Por porción: cuántas y cómo se llama la porción. `null` si no aplica. */
+    readonly cantidadPorciones: string | null;
+    readonly nombrePorcion: string | null;
   }[];
+  /** PAR-2.L6D · Quién cobró (sólo lectura), del mismo negocio. `null` si no consta. */
+  readonly cajeroNombre: string | null;
+  /**
+   * PAR-2.L6D · La propina como porcentaje del total, con hasta dos decimales (sólo lectura): lo
+   * que se cobró de propina entre el total de la venta. 0 sin propina.
+   */
+  readonly propinaPorcentaje: number;
   readonly subtotalCentavos: string;
   readonly descuentoCentavos: string;
   readonly impuestosCentavos: string;
   readonly totalCentavos: string;
+  /** DP-13.5 (QA2-005): la propina de la venta; no es parte del total, sí de lo que se cobró. */
+  readonly propinaCentavos: string;
   readonly pagos: readonly {
     readonly metodo: string;
     readonly montoCentavos: string;
+    readonly propinaCentavos: string;
     readonly recibidoCentavos: string | null;
     readonly cambioCentavos: string;
   }[];
@@ -200,31 +273,54 @@ export const ticketDeOrden = definirComando<Transaccion, typeof entradaTicket, T
     );
     if (orden === null) throw new ErrorDominio('ORDEN_NO_ENCONTRADA', 'Esa venta no existe.');
 
-    const [lineas, pagos] = await Promise.all([
+    const [lineas, pagos, medidas, cajeroNombre] = await Promise.all([
       repoOrdenes.lineasDeOrden(ctx.tx, organizacionId, entrada.ordenId),
       repoOrdenes.pagosDeOrden(ctx.tx, organizacionId, entrada.ordenId),
+      repoOrdenes.medidasDeLasLineas(ctx.tx, organizacionId, entrada.ordenId),
+      repoOrdenes.cajeroDeLaOrden(ctx.tx, organizacionId, entrada.ordenId),
     ]);
+    const medidaDe = new Map(medidas.map((m) => [m.lineaId, m]));
+    const propinaTotal = pagos.reduce((suma, p) => suma + p.propinaCentavos, 0n);
 
+    const opciones = await opcionesDeLasLineas(
+      ctx.tx,
+      lineas.map((l) => l.id),
+    );
     return {
       serie: orden.serie,
       folio: orden.folio === null ? null : orden.folio.toString(),
-      emitidoEn: orden.createdAt.toISOString(),
+      // La hora del COBRO (QA2-005): la de abrir la venta podía ser de horas antes.
+      emitidoEn: (orden.cerradaEn ?? orden.createdAt).toISOString(),
       organizacionNombre: orden.organizacionNombre,
       sucursalNombre: orden.sucursalNombre,
+      paraLlevar:
+        orden.canal === 'llevar'
+          ? { numero: orden.numeroPedido, nombre: orden.nombrePedido }
+          : null,
       lineas: lineas.map((l) => ({
         nombre: l.productoNombre,
         cantidad: l.cantidad,
         unidad: l.unidad,
         precioUnitarioCentavos: l.precioUnitarioCentavos.toString(),
         importeCentavos: l.subtotalCentavos.toString(),
+        opciones: opciones[l.id] ?? '',
+        tipoVenta: l.tipoVenta,
+        cantidadVariable: medidaDe.get(l.id)?.cantidadVariable ?? null,
+        unidadVariable: medidaDe.get(l.id)?.unidadVariable ?? null,
+        cantidadPorciones: medidaDe.get(l.id)?.cantidadPorciones ?? null,
+        nombrePorcion: medidaDe.get(l.id)?.nombrePorcion ?? null,
       })),
+      cajeroNombre,
+      propinaPorcentaje: porcentajeDeLaPropina(propinaTotal, orden.totalCentavos),
       subtotalCentavos: orden.subtotalCentavos.toString(),
       descuentoCentavos: orden.descuentoCentavos.toString(),
       impuestosCentavos: orden.impuestosCentavos.toString(),
       totalCentavos: orden.totalCentavos.toString(),
+      propinaCentavos: propinaTotal.toString(),
       pagos: pagos.map((p) => ({
         metodo: p.metodo,
         montoCentavos: p.montoCentavos.toString(),
+        propinaCentavos: p.propinaCentavos.toString(),
         recibidoCentavos: p.recibidoCentavos === null ? null : p.recibidoCentavos.toString(),
         cambioCentavos: p.cambioCentavos.toString(),
       })),

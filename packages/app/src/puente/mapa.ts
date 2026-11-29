@@ -84,6 +84,8 @@ const TODOS_LOS_ROLES = [
   'almacen',
 ] as const;
 const DIRECCION = ['dueno', 'administrador', 'gerente'] as const;
+/** DP-15 · Lo que decide quién manda de verdad (datos e integraciones): sin el gerente. */
+const MANDO = ['dueno', 'administrador'] as const;
 const CAJA = [...DIRECCION, 'cajero'] as const;
 const COMPRAS = [...DIRECCION, 'almacen'] as const;
 const RECETAS_E_INVENTARIO = [...DIRECCION, 'cocina', 'almacen'] as const;
@@ -152,11 +154,21 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
     rolesLectura: [...TODOS_LOS_ROLES],
     escritura: 'directa',
     ordenPorOmision: 'nombre',
+    // DP-14.1 (punto 4) · Si el platillo tiene grupos de opciones. Con esto el mesero agrega al
+    // instante lo que no tiene, aunque la lectura de las opciones falle o tarde; lo que tiene,
+    // espera esa lectura (con su tiempo límite y «Reintentar»).
+    existencias: { tiene_opciones: { tabla: 'producto_modificadores', porColumna: 'producto_id' } },
     campos: {
       ...AUTO,
       nombre: { columna: 'nombre', conversion: 'texto', publico: true },
       descripcion: { columna: 'descripcion', conversion: 'texto', publico: true },
       categoria_id: { columna: 'categoria_id', conversion: 'texto', publico: true },
+      // DP-24 · El lugar en su categoría: sólo se escribe por `catalogo.ordenar_productos`.
+      orden_en_categoria: {
+        columna: 'orden_en_categoria',
+        conversion: 'entero',
+        escribible: false,
+      },
       imagen_url: {
         columna: 'imagen_url',
         conversion: 'texto',
@@ -239,6 +251,9 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
       permite_venta_sin_stock: { columna: 'permite_venta_sin_stock', conversion: 'booleano' },
       stock_minimo: { columna: 'stock_minimo', conversion: 'decimal' },
       visible_en_pos: { columna: 'visible_en_pos', conversion: 'booleano', publico: true },
+      // DP-15 · El agotado del día: sólo lo escribe `catalogo.marcar_agotado` (con su candado, su
+      // auditoría y el fin del día del negocio), nunca la escritura genérica.
+      agotado_hasta: { columna: 'agotado_hasta', conversion: 'fecha', escribible: false },
       // Borrado suave: los registros históricos guardan el nombre en instantánea,
       // así que un producto nunca desaparece de verdad (F1-01 §3, regla 8).
       activo: { columna: 'activo', conversion: 'booleano' },
@@ -256,6 +271,21 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
       notas: { columna: 'notas', conversion: 'texto' },
       presets_variable_qr: { columna: 'presets_variable', conversion: 'jsonb', publico: true },
       presets_porcion_qr: { columna: 'presets_porcion', conversion: 'jsonb', publico: true },
+      // DP-16 · Lo que va por peso, sólo en sus presentaciones (sin cantidad libre). El servidor
+      // lo hace cumplir al valorar la línea (`exigirPresentacion`).
+      solo_presets_variable: {
+        columna: 'solo_presets_variable',
+        conversion: 'booleano',
+        publico: true,
+      },
+      // DP-16 · El fondo de la tarjeta sin foto en el menú digital: uno de la lista cerrada
+      // (`FONDOS_DE_TARJETA`); el portal lo pinta con una clase, nunca como CSS.
+      fondo_tarjeta: {
+        columna: 'fondo_tarjeta',
+        conversion: 'texto',
+        publico: true,
+        validacion: 'fondo_de_tarjeta',
+      },
     },
     derivados: {
       /**
@@ -372,6 +402,12 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
         formula: 'existenciaDelProducto',
         conversion: 'decimal',
       },
+      /** DP-15 · ¿Agotado a la hora del SERVIDOR? (el reloj de una tableta no decide). */
+      agotado_hoy: {
+        rolesLectura: [...TODOS_LOS_ROLES],
+        formula: 'agotadoHoy',
+        conversion: 'booleano',
+      },
     },
   },
 
@@ -448,10 +484,13 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
       // sobre el stock anterior y el que entra. Aceptarlo del cliente es el
       // defecto D-13: hoy `importExecutors.js:44` lo sobrescribe con el valor
       // del CSV, sin ponderar, y pisa el costo histórico.
+      // DP-D165: el costo EXACTO (diezmilésimas de centavo en la base, pesos con todos sus decimales
+      // aquí). Con el de centavos la leche (2.4 ¢/ml) llegaba como $0.02 y todo lo que multiplicaba
+      // —el valor, el costo de la receta— heredaba el error.
       costo_por_unidad_base: {
         rolesLectura: [...VE_COSTOS_DE_INSUMO],
-        columna: 'costo_unitario_centavos',
-        conversion: 'dinero',
+        columna: 'costo_exacto_dmc',
+        conversion: 'dinero_fino',
         escribible: false,
       },
       stock_minimo: { columna: 'stock_minimo', conversion: 'decimal' },
@@ -630,8 +669,8 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
         rolesLectura: [...VE_COSTOS_DE_INSUMO],
         tabla: 'insumos',
         porColumna: 'insumo_id',
-        columna: 'costo_unitario_centavos',
-        conversion: 'dinero',
+        columna: 'costo_exacto_dmc',
+        conversion: 'dinero_fino',
       },
     },
     calculados: {
@@ -659,6 +698,11 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
     campos: {
       ...AUTO,
       folio: { columna: 'folio', conversion: 'texto', escribible: false },
+      // DP-17 · La serie del folio: el visor de Registros lo escribe «A-3», como el documento.
+      serie: { columna: 'serie', conversion: 'texto', escribible: false },
+      // DP-14.1 · La cuenta de la que es parte, si se dividió. Una parte nace sin mesa
+      // (`division.ts`), y la Caja la reconoce por aquí para ofrecerle el descuento.
+      orden_padre_id: { columna: 'orden_padre_id', conversion: 'texto', escribible: false },
       /**
        * La tabla de `F1-04` §6.6. Su vocabulario y el de la base coinciden en
        * cinco de siete estados y difieren en los dos que MÁS se escriben:
@@ -755,6 +799,9 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
        * del bote depende de ella— y llegaba `undefined`, así que todo salía «Aquí».
        */
       canal: { columna: 'canal', conversion: 'texto', escribible: false },
+      /** DP-16 · «Pedido para llevar N» (migración 191); nulo en las mesas. */
+      numero_pedido: { columna: 'numero_pedido', conversion: 'entero', escribible: false },
+      nombre_pedido: { columna: 'nombre_pedido', conversion: 'texto', escribible: false },
       propina_porcentaje: {
         rolesLectura: [...CAJA],
         columna: 'propina_puntos_base',
@@ -765,6 +812,14 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
         rolesLectura: [...CAJA],
         columna: 'propina_tipo',
         conversion: 'texto',
+        escribible: false,
+      },
+      // DP-21 · La versión de la cuenta: la Caja la manda al fijar la propina y al cobrar, para
+      // que el servidor rechace lo que se decidió sobre una cuenta que ya cambió.
+      version: {
+        rolesLectura: [...CAJA],
+        columna: 'version',
+        conversion: 'entero',
         escribible: false,
       },
       propina_origen: {
@@ -898,6 +953,13 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
         columna: 'numero',
         conversion: 'entero',
       },
+      // DP-17 · Su nombre, si lo tiene: el corte la llama como el documento al cerrar.
+      mesa_nombre: {
+        tabla: 'mesas',
+        porColumna: 'mesa_id',
+        columna: 'nombre',
+        conversion: 'texto',
+      },
       usuario_mesero_nombre: {
         tabla: 'empleados_visibles',
         porColumna: 'empleado_atiende_id',
@@ -935,6 +997,11 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
     sucursal: { porPadre: { columna: 'orden_id', tabla: 'ordenes' } },
     rolesLectura: [...OPERACION_RESTAURANTE],
     escritura: 'comando',
+    // DP-14.1 · Sólo lo que se SIGUE cobrando. Anular no borra la línea: la deja con
+    // `anulada_en` (y una anulación parcial deja una hermana con la porción quitada). Servirla
+    // aquí hacía que la Caja la enseñara en el cobro, la ofreciera al dividir y la imprimiera en
+    // el ticket mientras el total ya no la contaba. Lo quitado se lee en `RenglonQuitado`.
+    filtroFijo: { anulada_en: null },
     campos: {
       ...AUTO,
       venta_id: { columna: 'orden_id', conversion: 'texto', escribible: false },
@@ -1008,7 +1075,18 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
         escribible: false,
       },
       notas_producto: { columna: 'notas', conversion: 'texto', escribible: false },
+      // DP-16 · Lo elegido de las opciones, con el precio que tenía cada una al pedirla (la
+      // instantánea de `instantaneaDeLasOpciones`): la precuenta y el ticket lo imprimen aparte
+      // de la nota.
+      opciones_snapshot: { columna: 'opciones', conversion: 'json', escribible: false },
       orden_visual: { columna: 'orden_visual', conversion: 'entero', escribible: false },
+      // DP-D226 · La mesa de la que vino el renglón al unir mesas (migración 201): «(Mesa 7)» en la
+      // cuenta del grupo. Nulo: es de la propia mesa.
+      mesa_origen_numero: {
+        columna: 'mesa_origen_numero',
+        conversion: 'entero',
+        escribible: false,
+      },
 
       // ── El contrato de trazabilidad del restaurante (migración 045) ──────
       estado_preparacion: {
@@ -1053,6 +1131,59 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
     },
   },
 
+  /**
+   * DP-14.1 · LO QUE EL MESERO QUITÓ DE UNA CUENTA, para el historial (Ventas).
+   *
+   * La misma tabla que `DetalleVenta`, sólo con las líneas anuladas, y SIN NINGÚN IMPORTE: lo
+   * quitado no se cobró, y donde se enseña sale marcado «Quitado» y sin dinero. El ticket y el
+   * cobro no lo leen.
+   */
+  RenglonQuitado: {
+    tabla: 'orden_lineas',
+    sucursal: { porPadre: { columna: 'orden_id', tabla: 'ordenes' } },
+    rolesLectura: [...OPERACION_RESTAURANTE],
+    escritura: 'comando',
+    soloConValorEn: ['anulada_en'],
+    ordenPorOmision: 'anulada_en',
+    campos: {
+      id: { columna: 'id', conversion: 'texto', escribible: false },
+      venta_id: { columna: 'orden_id', conversion: 'texto', escribible: false },
+      producto_id: { columna: 'producto_id', conversion: 'texto', escribible: false },
+      producto_nombre: { columna: 'producto_nombre', conversion: 'texto', escribible: false },
+      cantidad: { columna: 'cantidad', conversion: 'decimal', escribible: false },
+      unidad: { columna: 'unidad', conversion: 'texto', escribible: false },
+      tipo_venta_snapshot: { columna: 'tipo_venta', conversion: 'texto', escribible: false },
+      cantidad_variable_snapshot: {
+        columna: 'cantidad_variable',
+        conversion: 'decimal',
+        escribible: false,
+      },
+      unidad_variable_snapshot: {
+        columna: 'unidad_variable',
+        conversion: 'texto',
+        escribible: false,
+      },
+      nombre_porcion_snapshot: {
+        columna: 'nombre_porcion',
+        conversion: 'texto',
+        escribible: false,
+      },
+      notas_producto: { columna: 'notas', conversion: 'texto', escribible: false },
+      orden_visual: { columna: 'orden_visual', conversion: 'entero', escribible: false },
+      anulada_en: { columna: 'anulada_en', conversion: 'fecha', escribible: false },
+      motivo_anulacion: { columna: 'motivo_anulacion', conversion: 'texto', escribible: false },
+      quitado_por_id: { columna: 'empleado_anula_id', conversion: 'texto', escribible: false },
+    },
+    derivados: {
+      quitado_por_nombre: {
+        tabla: 'empleados_visibles',
+        porColumna: 'empleado_anula_id',
+        columna: 'nombre',
+        conversion: 'texto',
+      },
+    },
+  },
+
   MovimientoInventario: {
     tabla: 'movimientos_stock',
     sucursal: { porPadre: { columna: 'almacen_id', tabla: 'almacenes' } },
@@ -1077,8 +1208,8 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
       unidad_base: { columna: 'unidad', conversion: 'texto', escribible: false },
       costo_unitario_en_momento: {
         rolesLectura: [...VE_COSTOS_DE_INSUMO],
-        columna: 'costo_unitario_centavos',
-        conversion: 'dinero',
+        columna: 'costo_exacto_dmc',
+        conversion: 'dinero_fino',
         escribible: false,
       },
       referencia_tipo: { columna: 'referencia_tipo', conversion: 'texto', escribible: false },
@@ -1319,7 +1450,7 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
       ...AUTO,
       nombre: { columna: 'nombre', conversion: 'texto', publico: true },
       orden: { columna: 'orden', conversion: 'entero', publico: true },
-      activo: { columna: 'activa', conversion: 'booleano' },
+      activo: { columna: 'activa', conversion: 'booleano', escribible: false },
     },
   },
 
@@ -2975,12 +3106,30 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
     // Quitar del mapa una mesa en servicio dejaba su cuenta colgando de una mesa dada de baja.
     // Los estados son los que la pantalla deja quitar (`MesaEditDialog.jsx`, `ESTADOS_OCUPADA`):
     // una mesa unida a otra no tiene cuenta propia, pero lleva el estado de la principal.
+    // DP-12.3: tampoco una mesa unida a otra ni la principal de una unión viva: sus absorbidas se
+    // quedaban ocultas para siempre. Primero se separan.
     apagarSoloSi: {
       columnaEstado: 'estado',
       estados: ['libre', 'limpieza', 'pagada', 'cancelada'],
-      vacias: ['orden_activa_id'],
+      vacias: ['orden_activa_id', 'unida_a_mesa_id'],
+      sinCabezaViva: {
+        tabla: 'uniones_mesa',
+        columna: 'mesa_principal_id',
+        abiertaSi: 'cerrada_en',
+      },
       codigo: 'MESA_YA_ABIERTA',
-      mensaje: 'Esa mesa está en servicio: cóbrala o cancela su cuenta antes de quitarla del mapa.',
+      mensaje:
+        'Esa mesa está en servicio o unida a otras: cóbrala, o sepáralas, antes de quitarla del mapa.',
+    },
+    // DP-25 · Parte 9: el número de una mesa activa no se repite (índice `mesas_numero_unico`, 183).
+    repetidoDe: {
+      indice: 'mesas_numero_unico',
+      columna: 'numero',
+      codigo: 'MESA_NUMERO_REPETIDO',
+      mensaje: (numero) =>
+        typeof numero === 'number'
+          ? `Ya hay una mesa activa con el número ${String(numero)}.`
+          : 'Ya hay una mesa activa con ese número.',
     },
     ordenPorOmision: 'numero',
     campos: {
@@ -3037,6 +3186,15 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
         columna: 'color',
         conversion: 'texto',
         respaldo: 'colorDePersona',
+      },
+      // DP-D177 · Desde cuándo está abierta la cuenta de la mesa: el plano del mesero dice «35 min».
+      // Es la hora de la cuenta activa, no un campo de la mesa: una mesa libre no tiene cuenta y el
+      // `left join` devuelve nulo.
+      abierta_desde: {
+        tabla: 'ordenes',
+        porColumna: 'orden_activa_id',
+        columna: 'created_at',
+        conversion: 'fecha',
       },
       atendido_por_nombre: {
         tabla: 'empleados_visibles',
@@ -3102,6 +3260,9 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
       estado: { columna: 'estado', conversion: 'texto', escribible: false },
       fecha_inicio: { columna: 'iniciada_en', conversion: 'fecha', escribible: false },
       fecha_listo: { columna: 'lista_en', conversion: 'fecha', escribible: false },
+      // DP-16 · Desde cuándo espera: el instante en que se soltó a cocina (F-315). Un fuerte
+      // retenido no llega a cocina «con 40 minutos» sólo porque se capturó antes.
+      fecha_marchada: { columna: 'marchada_en', conversion: 'fecha', escribible: false },
       fecha_entregado: { columna: 'entregada_en', conversion: 'fecha', escribible: false },
       usuario_responsable_id: {
         columna: 'empleado_responsable_id',
@@ -3148,6 +3309,22 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
         porColumna: 'orden_id',
         columna: 'nombre_pedido',
         conversion: 'texto',
+      },
+      /**
+       * DP-16 · La cocina dice «PARA LLEVAR · N · nombre» por el CANAL de la orden, no porque la
+       * comanda no tenga mesa (`Cocina.tsx` le ponía «Para llevar» a todo lo que no tenía mesa).
+       */
+      canal: {
+        tabla: 'ordenes',
+        porColumna: 'orden_id',
+        columna: 'canal',
+        conversion: 'texto',
+      },
+      numero_pedido: {
+        tabla: 'ordenes',
+        porColumna: 'orden_id',
+        columna: 'numero_pedido',
+        conversion: 'entero',
       },
       mesa_numero: {
         tabla: 'mesas',
@@ -3196,6 +3373,9 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
       cantidad: { columna: 'cantidad', conversion: 'decimal', escribible: false },
       notas: { columna: 'notas', conversion: 'texto', escribible: false },
       estado: { columna: 'estado', conversion: 'texto', escribible: false },
+      // DP-24 · Cuándo arrancó y cuándo salió CADA platillo: la cocina por producto los pinta.
+      fecha_inicio: { columna: 'iniciado_en', conversion: 'fecha', escribible: false },
+      fecha_listo: { columna: 'listo_en', conversion: 'fecha', escribible: false },
       tipo_venta: { columna: 'tipo_venta', conversion: 'texto', escribible: false },
       unidad_variable: { columna: 'unidad_variable', conversion: 'texto', escribible: false },
       cantidad_variable: { columna: 'cantidad_variable', conversion: 'decimal', escribible: false },
@@ -3206,6 +3386,18 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
         escribible: false,
       },
       orden_visual: { columna: 'orden_visual', conversion: 'entero', escribible: false },
+    },
+    derivados: {
+      /**
+       * DP-16 · Las opciones elegidas, aparte de la nota: la instantánea de la línea de venta
+       * (`orden_lineas.opciones`), reducida a grupo y nombres. Sin precios ni ids.
+       */
+      opciones: {
+        tabla: 'orden_lineas',
+        porColumna: 'orden_linea_id',
+        columna: 'opciones',
+        conversion: 'opciones_de_cocina',
+      },
     },
   },
 
@@ -3519,6 +3711,31 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
    * que el booleano `propina_liquidada` se desincroniza del puntero de verdad.
    * Por eso `propina_liquidada` se DERIVA y esto es un comando.
    */
+  /**
+   * DP-25 · CADA PAGO DE UNA VENTA, por separado: el corte, Registros y el detalle de la venta
+   * listan «Tarjeta 1», «Tarjeta 2» y «Efectivo» (con lo recibido y el cambio) y la propina de cada
+   * uno, en vez de «Mixto» con un total por método. Sólo lectura: un pago lo escribe `venta.cobrar`.
+   * Es dinero de la caja: lo lee quien lee la caja.
+   */
+  PagoDeVenta: {
+    tabla: 'pagos',
+    sucursal: { porPadre: { columna: 'orden_id', tabla: 'ordenes' } },
+    rolesLectura: [...CAJA],
+    escritura: 'comando',
+    ordenPorOmision: 'created_date',
+    campos: {
+      ...soloAutomaticos(['id', 'created_date']),
+      venta_id: { columna: 'orden_id', conversion: 'texto', escribible: false },
+      sesion_caja_id: { columna: 'sesion_caja_id', conversion: 'texto', escribible: false },
+      metodo: { columna: 'metodo', conversion: 'texto', escribible: false },
+      monto: { columna: 'monto_centavos', conversion: 'dinero', escribible: false },
+      propina: { columna: 'propina_centavos', conversion: 'dinero', escribible: false },
+      recibido: { columna: 'recibido_centavos', conversion: 'dinero', escribible: false },
+      cambio: { columna: 'cambio_centavos', conversion: 'dinero', escribible: false },
+      estado: { columna: 'estado', conversion: 'texto', escribible: false },
+    },
+  },
+
   LiquidacionPropina: {
     tabla: 'liquidaciones_propina',
     sucursal: DE_SU_SUCURSAL,
@@ -3544,6 +3761,12 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
         escribible: false,
       },
       notas: { columna: 'notas', conversion: 'texto', escribible: false },
+      // DP-25 · La caja de cuyo cajón salió el dinero; nulo = pagada fuera de la caja.
+      entregada_en_caja_id: {
+        columna: 'entregada_en_sesion_caja_id',
+        conversion: 'texto',
+        escribible: false,
+      },
     },
     derivados: {
       mesero_nombre: {
@@ -3570,7 +3793,7 @@ const MAPA_DECLARADO: Readonly<Record<string, MapaEntidad>> = {
   IntegrationSyncLog: {
     tabla: 'bitacora_sincronizacion',
     sucursal: DEL_NEGOCIO.reglas,
-    rolesLectura: [...DIRECCION],
+    rolesLectura: [...MANDO],
     escritura: 'lectura',
     ordenPorOmision: '-created_date',
     campos: {
@@ -3613,8 +3836,8 @@ const DESCUENTO_INVENTARIO_VENTA: MapaEntidad = {
     unidad_base: { columna: 'unidad', conversion: 'texto', escribible: false },
     costo_unitario_snapshot: {
       rolesLectura: [...VE_COSTOS_DE_INSUMO],
-      columna: 'costo_unitario_centavos',
-      conversion: 'dinero',
+      columna: 'costo_exacto_dmc',
+      conversion: 'dinero_fino',
       escribible: false,
     },
   },

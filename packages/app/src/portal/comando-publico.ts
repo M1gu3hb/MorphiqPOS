@@ -8,9 +8,10 @@ import { fallo, validar } from '../errores.ts';
 import { atenderReintento, PasoInexistente, Rechazo, Reintento, SinRastro } from '../fallos.ts';
 import { registrar } from '../observabilidad.ts';
 import { payloadDeAuditoria } from '../saneado.ts';
-import { buscadorDeProduccion, resolverAmbitoPortal } from './ambito.ts';
+import { buscadorDeProduccion, resolverAmbitoPortal, tokenInvalido } from './ambito.ts';
 import { banderasDe } from './banderas.ts';
 import type { ComandoPublico, ContextoPortal } from './definicion-publica.ts';
+import { laMesaYaNoExiste } from './errores-sql.ts';
 import { alcanceIdempotenciaPortal, CLAVE_MINIMA, reclamarClaveAnonima } from './idempotencia.ts';
 import { permitirPortal } from './limite.ts';
 import { exigirPortalAbierto, leerContextoDelNegocio } from './negocio.ts';
@@ -253,8 +254,14 @@ interface ContextoFallo {
  * está, y lo que no cuadre queda en el registro del servidor con su
  * correlation id.
  */
-export async function traducirFallo<S>(error: unknown, ctx: ContextoFallo): Promise<Resultado<S>> {
+export async function traducirFallo<S>(
+  errorOriginal: unknown,
+  ctx: ContextoFallo,
+): Promise<Resultado<S>> {
   const { correlationId } = ctx;
+  // H-053 · La mesa se borró (reseteo del demo) con el teléfono a medio escribir: el mismo aviso que
+  // un código que ya no sirve, no un fallo del servidor. Sólo esa violación concreta.
+  const error: unknown = laMesaYaNoExiste(errorOriginal) ? tokenInvalido() : errorOriginal;
 
   if (error instanceof Reintento) {
     return atenderReintento<S>(error.previa, {

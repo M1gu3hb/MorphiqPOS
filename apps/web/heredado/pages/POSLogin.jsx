@@ -328,6 +328,7 @@ export default function POSLogin() {
               <button
                 key={idx}
                 onClick={() => setPin((p) => p.slice(0, -1))}
+                aria-label="Borrar un dígito"
                 disabled={loading}
                 className="keypad-btn h-14 sm:h-16 rounded-xl bg-primario-texto/5 border border-primario-texto/10 text-primario-texto active:scale-95 transition-all flex items-center justify-center backdrop-blur-sm"
               >
@@ -353,7 +354,7 @@ export default function POSLogin() {
           }
         `}</style>
 
-        <p className="text-center text-primario-texto/40 text-[11px] mt-4">
+        <p className="text-center text-primario-texto/60 text-[11px] mt-4">
           Selecciona tu nombre e ingresa tu PIN
         </p>
 
@@ -456,7 +457,7 @@ export default function POSLogin() {
                     </div>
                     <div className="min-w-0 w-full text-center">
                       <p className="text-primario-texto text-xs font-medium truncate">{u.nombre}</p>
-                      <p className="text-primario-texto/50 text-[10px] truncate">
+                      <p className="text-primario-texto/70 text-[10px] truncate">
                         {/* El rol como lo llama SU giro —la estilista no es «Mesero»—;
                             lo rotula el servidor con el vocabulario del negocio. */}
                         {u.etiqueta || ROLE_LABELS[u.rol]}

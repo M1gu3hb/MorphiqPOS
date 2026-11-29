@@ -1,9 +1,14 @@
 'use client';
 import React, { useEffect, useRef } from 'react';
-import { speak, fraseNuevoPedidoCocina, getCocinaVozConfig } from '@/lib/voiceAlert';
-import { playNewOrder } from '@/lib/sounds';
+import { speak, getCocinaVozConfig } from '@/lib/voiceAlert';
+import { sonarAntesDeHablar } from '~/sonidos/gestor';
 import { toast } from 'sonner';
 import { despertarLaPantalla } from '~/espera/despertador';
+import { rotuloDeLaComanda } from '~/restaurante/rotulo-de-la-comanda';
+import { almacenDelAparato } from '~/restaurante/vista-de-solicitudes';
+import { comandasPorAnunciar, frasesAAnunciar } from '~/cocina/anuncio-de-comandas';
+import { anunciaEsteAparato, leerEleccionDelAparato } from '~/voz/anuncio-del-aparato';
+import { usePuesto } from '@/components/configuracion/usePuesto';
 
 const NOTIFIED_KEY = 'mh_cocina_notified_nuevos';
 
@@ -57,6 +62,10 @@ const saveSet = (set) => {
 export default function CocinaNuevoPedidoWatcher({ pedidos = [], cargando = false }) {
   const firstLoadRef = useRef(true);
   const notifiedRef = useRef(loadSet());
+  // El puesto REAL (no el rol de cuatro de `posUser.rol`): decide si este aparato anuncia mientras
+  // nadie haya elegido. En un ref para que un cambio de puesto no vuelva a correr el efecto.
+  const puestoRef = useRef(null);
+  puestoRef.current = usePuesto();
 
   useEffect(() => {
     // Mientras la primera lectura no llega, `pedidos` es una lista vacía que NO es la de la
@@ -74,49 +83,46 @@ export default function CocinaNuevoPedidoWatcher({ pedidos = [], cargando = fals
       firstLoadRef.current = false;
       return;
     }
-    const recien = nuevos.filter((p) => !notifiedRef.current.has(p.id));
+    // DP-21: cada comanda se anuncia UNA vez por aparato, aunque la lectura la traiga repetida.
+    const recien = comandasPorAnunciar(nuevos, notifiedRef.current);
     if (recien.length === 0) return;
     // DP-11.2: una comanda nueva de mi estación despierta la pantalla (si estaba en modo espera).
     despertarLaPantalla('comanda');
 
-    const vozCfg = getCocinaVozConfig();
-    const frasesAHablar = [];
-
     recien.forEach((p) => {
       notifiedRef.current.add(p.id);
       // 1) Visual primero.
-      const desc = p.mesa_numero
-        ? `Mesa ${p.mesa_numero} — ${(p.items || []).length} producto(s)`
-        : `Mostrador — ${(p.items || []).length} producto(s)`;
+      // DP-16 · El rótulo sale del canal: «PARA LLEVAR · 3 · Don Beto» o «Mesa 4».
+      const desc = `${rotuloDeLaComanda(p)} — ${(p.items || []).length} producto(s)`;
       toast.success('Nuevo pedido recibido', { description: desc, duration: 10000 });
-
-      // 2) Voz (si activa). Pasamos alergias y celebración como extras para
-      //    que se anuncien con prioridad (HOTFIX bandera roja de auditoría).
-      if (vozCfg.voz_activa) {
-        try {
-          frasesAHablar.push(
-            fraseNuevoPedidoCocina(p.mesa_numero, p.items, p.notas, {
-              notas_alergias: p.notas_alergias,
-              celebracion: p.celebracion_especial,
-              tipo_celebracion: p.tipo_celebracion,
-            }),
-          );
-        } catch {}
-      }
     });
     saveSet(notifiedRef.current);
+
+    // 2) Voz. DP-21: sólo si ESTE aparato anuncia («Esta pantalla anuncia las comandas»: con dos
+    //    pantallas en la misma estación se apaga en la secundaria) y con los renglones iguales
+    //    ya juntos («tres Consomés de carnero»). Las alergias y la celebración van con prioridad
+    //    (HOTFIX bandera roja de auditoría). DP-22: sin haber elegido, anuncia quien entra con el
+    //    puesto de cocina; los demás puestos, no.
+    const anuncia = anunciaEsteAparato({
+      puesto: puestoRef.current,
+      elegido: leerEleccionDelAparato(almacenDelAparato()),
+    });
+    if (!anuncia) return;
+    const frasesAHablar = frasesAAnunciar(recien, {
+      anuncia,
+      vozActiva: getCocinaVozConfig().voz_activa,
+    });
 
     // 3) Audio con pequeño delay después del visual.
     // La cola interna de speak() garantiza que TODAS las frases se lean en orden,
     // sin que una pise a la otra (antes solo se oía la última con setTimeout paralelos).
+    // DP-12.6: el timbre es del gestor de sonido (Ping) y la voz empieza cuando termina, así
+    // nunca se le encima; sin timbre (aparato en «Apagado», otra voz hablando) habla de inmediato.
     setTimeout(() => {
-      try {
-        playNewOrder();
-      } catch {}
-      frasesAHablar.forEach((frase) => {
-        try {
+      sonarAntesDeHablar('comandaNueva').then(() => {
+        frasesAHablar.forEach((frase) => {
           speak(frase, { cocina: true });
-        } catch {}
+        });
       });
     }, 280);
   }, [pedidos, cargando]);

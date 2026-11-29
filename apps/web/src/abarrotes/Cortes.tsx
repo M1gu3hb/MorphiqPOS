@@ -18,6 +18,7 @@ import {
   type ColumnaDeTabla,
   type TonoDeFila,
 } from '@morphiqpos/ui/sistema';
+import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
 import { ArrowDown, ArrowUp, Check, Receipt } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -26,6 +27,7 @@ import { CorteEnPdf } from '~/corte/CorteEnPdf';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
 import { CorteDeTurno } from '~/venta/CorteDeTurno';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
 
 /**
  * PANTALLA · abarrotes · cortes
@@ -537,17 +539,22 @@ function CorteDelTurno({
   );
 }
 
-function columnasDelHistorico(cajero: string): readonly ColumnaDeTabla<CorteHecho>[] {
+function columnasDelHistorico(
+  cajero: string,
+  config: ConFolios | null,
+): readonly ColumnaDeTabla<CorteHecho>[] {
   return [
     {
       clave: 'folio',
       titulo: 'Folio',
-      celda: (corte) =>
-        corte.folio === null || corte.folio === undefined ? (
+      celda: (corte) => {
+        const folio = folioVisible(corte.serie, corte.folio, config);
+        return folio === '' ? (
           <SinDato porque="sin folio" />
         ) : (
-          <span className="tabular-nums">{`${corte.serie ?? ''}-${corte.folio}`}</span>
-        ),
+          <span className="tabular-nums">{folio}</span>
+        );
+      },
     },
     {
       clave: 'fecha',
@@ -605,6 +612,7 @@ function HistoricoDeCortes({
   readonly alReintentar: () => void;
   readonly cajero: string;
 }) {
+  const config = useFoliosDelNegocio();
   const contenido = (() => {
     if (fallo !== null) {
       return (
@@ -626,7 +634,7 @@ function HistoricoDeCortes({
         etiqueta="Cortes anteriores"
         principal="fecha"
         desde="md"
-        columnas={columnasDelHistorico(cajero)}
+        columnas={columnasDelHistorico(cajero, config)}
         filas={enOrdenDeDiferencia(historico)}
         tonoDeFila={tonoDelCorte}
         claveDe={(corte) => corte.id}

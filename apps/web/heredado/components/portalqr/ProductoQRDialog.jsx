@@ -1,21 +1,35 @@
 'use client';
-import React, { useState, useEffect, useMemo } from 'react';
+import { etiquetaDePeso } from '~/restaurante/peso';
+import { BotonQueAgrega, REPOSO_DE_MAS_Y_MENOS_MS } from '~/tacto/BotonQueAgrega';
+import React, { useState, useEffect, useMemo, useId, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { X, Plus, Minus, Scale, Beaker } from 'lucide-react';
 import { formatCurrency } from '@/utils/financialUtils';
-import ProductoPlaceholder from '@/components/portalqr/ProductoPlaceholder';
+import { fondoDeLaTarjeta, inicialDelPlatillo } from '~/portal/menu-digital/menu-digital';
+import '~/portal/menu-digital/menu-digital.css';
+import { apagarElResto } from '~/sistema/apagar-el-resto';
 import {
   TIPO_VENTA,
   calcularPrecioVariableMedida,
   calcularPrecioPorcion,
   mlPorPorcionEfectivo,
 } from '@/utils/tipoVentaUtils';
+import {
+  avisoDelGrupo,
+  elegidasConPrecio,
+  faltaEnElGrupo,
+  puedeElegirOtra,
+  totalDeLaLinea,
+} from '~/portal/eleccion-de-opciones';
+import { etiquetaDelPrecio } from '~/restaurante/toma-de-pedido/precio-de-las-opciones';
 
 /**
  * Modal de producto para el comensal en Portal QR.
  * - Reutiliza la MISMA estructura de modificadores que ya usa el Mesero
- *   (producto.modificadores: [{nombre, obligatorio, tipo, opciones:[{id,nombre,activo}]}]).
- * - No afecta precio/costo/inventario (igual que en Mesero).
+ *   (producto.modificadores: [{nombre, obligatorio, tipo, minimo, maximo, opciones:[{id,nombre,precioCentavos}]}]).
+ * - DP-16 · Las opciones pueden cobrar: cada una enseña su precio (si el negocio enseña precios),
+ *   el grupo respeta su mínimo y su máximo, y lo que va por peso también lleva opciones. El precio
+ *   que cuenta lo pone el servidor (`eleccion-de-opciones.ts` sólo lo enseña).
  * - Emite onConfirm({producto, cantidad, notas, modificadores})
  *
  * Diseño mobile-first. No introduce nuevas dependencias.
@@ -29,6 +43,37 @@ export default function ProductoQRDialog({
 }) {
   const [cantidad, setCantidad] = useState(1);
   const [notas, setNotas] = useState('');
+  // DP-16 (QA-D, H-09): la ficha se anuncia como diálogo, con el nombre del platillo de título.
+  const idDelTitulo = useId();
+  // DP-16 (QA ronda 2, H-09): al abrir, el foco entra a la ficha (en «Cerrar»); Escape la cierra.
+  // DP-17: el resto de la página queda `inert` (el lector ya no lee las tarjetas de atrás ni el
+  // Tab sale de la ficha) y al cerrar el foco vuelve a donde estaba. El efecto depende SÓLO de
+  // `open`: el portal pasa un `onClose` nuevo en cada refresco, y con él en las dependencias el foco
+  // saltaba a «Cerrar» mientras el comensal escribía su nota.
+  const cerrarRef = useRef(null);
+  const capaRef = useRef(null);
+  const alCerrarRef = useRef(onClose);
+  useEffect(() => {
+    alCerrarRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const anterior = document.activeElement;
+    const capa = capaRef.current;
+    const devolver = capa
+      ? apagarElResto(capa, Array.from(capa.parentElement?.children ?? []))
+      : () => {};
+    cerrarRef.current?.focus();
+    const alTeclear = (evento) => {
+      if (evento.key === 'Escape') alCerrarRef.current?.();
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => {
+      window.removeEventListener('keydown', alTeclear);
+      devolver();
+      if (anterior instanceof HTMLElement && anterior.isConnected) anterior.focus();
+    };
+  }, [open]);
   // selecciones[grupoNombre] = Set(opcionId) (Set para multi y para única).
   const [selecciones, setSelecciones] = useState({});
   const [errores, setErrores] = useState({});
@@ -85,7 +130,7 @@ export default function ProductoQRDialog({
       const next = new Set(actual);
       if (grupo.tipo === 'multiple') {
         if (next.has(opcionId)) next.delete(opcionId);
-        else next.add(opcionId);
+        else if (puedeElegirOtra(grupo, next)) next.add(opcionId);
       } else {
         // 'unica' (default)
         next.clear();
@@ -102,10 +147,8 @@ export default function ProductoQRDialog({
   const validar = () => {
     const errs = {};
     for (const g of gruposActivos) {
-      if (g.obligatorio) {
-        const set = selecciones[g.nombre] || new Set();
-        if (set.size === 0) errs[g.nombre] = true;
-      }
+      const falta = faltaEnElGrupo(g, selecciones[g.nombre] || new Set());
+      if (falta) errs[g.nombre] = falta;
     }
     setErrores(errs);
     return Object.keys(errs).length === 0;
@@ -198,31 +241,16 @@ export default function ProductoQRDialog({
         producto,
         cantidad: 1, // cantidad lógica = 1 para variables (la cantidad real va en _variable)
         notas: notas.trim(),
-        modificadores: [], // los modificadores no se combinan con variable (mantiene simple)
+        // DP-16 · Lo que va por peso también lleva opciones (la barbacoa con su salsa).
+        modificadores: elegidasConPrecio(gruposActivos, selecciones),
         _variable: variableSnap,
       });
       return;
     }
 
-    // Construir array de modificadores compatible con flujo Mesero (precio_fijo).
-    const modificadoresArr = gruposActivos
-      .map((g) => {
-        const set = selecciones[g.nombre] || new Set();
-        if (set.size === 0) return null;
-        const opcionesElegidas = g.opciones
-          .filter((o) => set.has(o.id))
-          .map((o) => ({ id: o.id, nombre: o.nombre }));
-        if (opcionesElegidas.length === 0) return null;
-        return {
-          // CRITICAL: usar `grupo_nombre` (NO `grupo`) para compatibilidad
-          // con CocinaPedidoCardPremium (lee m.grupo_nombre) y con el flujo
-          // Mesero (que también usa grupo_nombre).
-          grupo_nombre: g.nombre,
-          tipo: g.tipo || 'unica',
-          opciones: opcionesElegidas,
-        };
-      })
-      .filter(Boolean);
+    // Los grupos elegidos, compatibles con el flujo del mesero (`grupo_nombre`, no `grupo`: lo
+    // leen la cocina y la nota del pedido), con el precio de cada opción.
+    const modificadoresArr = elegidasConPrecio(gruposActivos, selecciones);
 
     onConfirm?.({
       producto,
@@ -235,18 +263,28 @@ export default function ProductoQRDialog({
   if (!open || !producto) return null;
 
   const precio = Number(producto.precio_venta) || 0;
-  const totalLinea = esVariable ? precioVariable : precio * cantidad;
+  const elegidasAhora = elegidasConPrecio(gruposActivos, selecciones);
+  const totalLinea = esVariable
+    ? totalDeLaLinea({ precio: 0, cantidad: 1, elegidas: elegidasAhora, precioPorPeso: precioVariable })
+    : totalDeLaLinea({ precio, cantidad, elegidas: elegidasAhora });
+  // DP-16 · «Sólo presentaciones»: lo que va por peso se pide en las presentaciones del negocio.
+  const soloPresentaciones =
+    esVariableMedida && producto?.solo_presets_variable === true && presetsVariable.length > 0;
   const puedeConfirmarVariable =
     !esVariable || (cantVariableValida && validacionVariable.ok && precioVariable > 0);
 
   return (
     <motion.div
+      ref={capaRef}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 bg-velo/50 flex items-end sm:items-center justify-center"
     >
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={idDelTitulo}
         initial={{ y: 40 }}
         animate={{ y: 0 }}
         exit={{ y: 40 }}
@@ -261,14 +299,24 @@ export default function ProductoQRDialog({
               className="w-full h-44 sm:h-52 object-cover"
             />
           ) : (
-            <div className="w-full h-44 sm:h-52">
-              <ProductoPlaceholder producto={producto} />
+            // DP-16 · Sin foto, el mismo fondo y la inicial que su tarjeta del menú digital.
+            <div
+              data-fondo={fondoDeLaTarjeta(producto)}
+              className="menu-tarjeta relative w-full h-44 sm:h-52 overflow-hidden"
+            >
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -right-2 -top-8 -z-10 select-none text-[11rem] font-black leading-none opacity-15"
+              >
+                {inicialDelPlatillo(producto.nombre || '')}
+              </span>
             </div>
           )}
           <button
+            ref={cerrarRef}
             type="button"
             onClick={onClose}
-            className="absolute top-3 right-3 w-10 h-10 rounded-full bg-velo/60 text-primario-texto flex items-center justify-center backdrop-blur"
+            className="absolute top-3 right-3 w-11 h-11 rounded-full bg-velo/60 text-primario-texto flex items-center justify-center backdrop-blur"
             aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
@@ -277,7 +325,7 @@ export default function ProductoQRDialog({
 
         <div className="p-4 space-y-4">
           <div>
-            <h2 className="text-lg font-heading font-bold leading-tight">
+            <h2 id={idDelTitulo} className="text-lg font-heading font-bold leading-tight">
               {producto.nombre || '—'}
             </h2>
             {producto.descripcion && (
@@ -326,23 +374,23 @@ export default function ProductoQRDialog({
                         key={`preset-${i}`}
                         type="button"
                         onClick={() => setCantVariable(String(valor))}
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border-2 transition-colors ${
+                        className={`min-h-11 px-4 rounded-full text-sm font-semibold border-2 transition-colors ${
                           seleccionado
                             ? 'bg-primary text-primary-foreground border-primary'
                             : 'bg-card border-border hover:bg-muted/40'
                         }`}
                       >
-                        {valor}{' '}
                         {esVariableMedida
-                          ? producto?.unidad_variable || ''
-                          : producto?.nombre_porcion || ''}
+                          ? etiquetaDePeso(valor, producto?.unidad_variable || 'kg')
+                          : `${valor} ${producto?.nombre_porcion || ''}`}
                       </button>
                     );
                   })}
                 </div>
               )}
 
-              {/* Input numérico */}
+              {/* Input numérico (no, si el negocio sólo vende sus presentaciones) */}
+              {!soloPresentaciones && (
               <div className="flex gap-2 items-center">
                 <input
                   type="number"
@@ -360,6 +408,7 @@ export default function ProductoQRDialog({
                     : producto?.nombre_porcion || 'porción'}
                 </div>
               </div>
+              )}
 
               {!validacionVariable.ok && validacionVariable.msg && (
                 <p className="text-[11px] text-peligro font-semibold">{validacionVariable.msg}</p>
@@ -367,10 +416,8 @@ export default function ProductoQRDialog({
             </div>
           )}
 
-          {/* Grupos de modificadores — NO se muestran para productos variables
-              en v1 (mantiene la lógica simple). */}
-          {!esVariable &&
-            gruposActivos.map((g) => (
+          {/* Grupos de opciones — DP-16: también en lo que va por peso. */}
+          {gruposActivos.map((g) => (
               <div
                 key={g.nombre}
                 className={`rounded-2xl border p-3 ${
@@ -379,27 +426,35 @@ export default function ProductoQRDialog({
               >
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <p className="text-sm font-heading font-bold">{g.nombre}</p>
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
-                    {g.obligatorio ? 'Obligatorio' : 'Opcional'}
-                    {g.tipo === 'multiple' ? ' · varios' : ''}
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                    {avisoDelGrupo(g)}
                   </span>
                 </div>
                 <div className="space-y-1.5">
                   {g.opciones.map((o) => {
                     const set = selecciones[g.nombre] || new Set();
                     const checked = set.has(o.id);
+                    const tope = !checked && !puedeElegirOtra(g, set);
+                    const etiqueta = mostrarPrecios ? etiquetaDelPrecio(o.precioCentavos) : '';
                     return (
                       <button
                         key={o.id}
                         type="button"
                         onClick={() => toggleOpcion(g, o.id)}
-                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 text-sm text-left transition-colors ${
+                        disabled={tope}
+                        aria-pressed={checked}
+                        className={`w-full min-h-11 flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 text-sm text-left transition-colors disabled:opacity-45 ${
                           checked
                             ? 'border-primary bg-primary/10 text-primary font-semibold'
                             : 'border-border bg-card text-foreground'
                         }`}
                       >
-                        <span>{o.nombre}</span>
+                        <span className="flex-1 min-w-0">{o.nombre}</span>
+                        {etiqueta && (
+                          <span className="shrink-0 tabular-nums text-sm font-semibold">
+                            {etiqueta}
+                          </span>
+                        )}
                         <span
                           className={`w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] ${
                             checked
@@ -414,8 +469,8 @@ export default function ProductoQRDialog({
                   })}
                 </div>
                 {errores[g.nombre] && (
-                  <p className="text-[11px] text-peligro mt-1.5 font-semibold">
-                    Selecciona una opción en: {g.nombre}
+                  <p role="alert" className="text-xs text-peligro mt-1.5 font-semibold">
+                    {errores[g.nombre]}
                   </p>
                 )}
               </div>
@@ -441,23 +496,25 @@ export default function ProductoQRDialog({
             <div className="flex items-center justify-between border rounded-xl p-2">
               <span className="text-sm font-semibold pl-2">Cantidad</span>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => cambiarCantidad(-1)}
+                <BotonQueAgrega
+                  alAgregar={() => cambiarCantidad(-1)}
+                  reposoMs={REPOSO_DE_MAS_Y_MENOS_MS}
                   disabled={cantidad <= 1}
-                  className="w-10 h-10 rounded-full border-2 flex items-center justify-center disabled:opacity-40"
+                  aria-label="Uno menos"
+                  className="w-11 h-11 rounded-full border-2 flex items-center justify-center disabled:opacity-40"
                 >
                   <Minus className="w-4 h-4" />
-                </button>
+                </BotonQueAgrega>
                 <span className="font-black text-lg w-8 text-center tabular-nums">{cantidad}</span>
-                <button
-                  type="button"
-                  onClick={() => cambiarCantidad(1)}
+                <BotonQueAgrega
+                  alAgregar={() => cambiarCantidad(1)}
+                  reposoMs={REPOSO_DE_MAS_Y_MENOS_MS}
                   disabled={cantidad >= 99}
-                  className="w-10 h-10 rounded-full border-2 flex items-center justify-center disabled:opacity-40"
+                  aria-label="Uno más"
+                  className="w-11 h-11 rounded-full border-2 flex items-center justify-center disabled:opacity-40"
                 >
                   <Plus className="w-4 h-4" />
-                </button>
+                </BotonQueAgrega>
               </div>
             </div>
           )}
@@ -471,9 +528,8 @@ export default function ProductoQRDialog({
           >
             Cancelar
           </button>
-          <button
-            type="button"
-            onClick={submit}
+          <BotonQueAgrega
+            alAgregar={submit}
             disabled={!puedeConfirmarVariable}
             className="flex-[1.5] h-12 rounded-xl bg-primary text-primary-foreground font-semibold inline-flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-50"
           >
@@ -481,7 +537,7 @@ export default function ProductoQRDialog({
             {mostrarPrecios && totalLinea > 0 && (
               <span className="opacity-90">· {formatCurrency(totalLinea)}</span>
             )}
-          </button>
+          </BotonQueAgrega>
         </div>
       </motion.div>
     </motion.div>

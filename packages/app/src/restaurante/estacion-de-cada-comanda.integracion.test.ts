@@ -8,6 +8,7 @@ import { agregarAlCarrito, enviarElCarrito } from '../portal/carrito-comandos.ts
 import { ejecutarComandoPublico } from '../portal/comando-publico.ts';
 import { abrirMesaDesdeQR } from '../portal/mesa.ts';
 import { enviarPedidoDesdeQR } from '../portal/pedido.ts';
+import { emitirTelefono } from '../portal/telefono.ts';
 import { comando } from '../produccion.ts';
 import {
   ambitoDe,
@@ -54,7 +55,7 @@ async function cocinaConPortal(estacionesActivas: boolean) {
         .executeTakeFirstOrThrow()
     ).id;
   const estaciones = {
-    cocina: await estacion('Cocina', '#83653f', true),
+    cocina: await estacion('Cocina', '#7a5c3e', true),
     bebidas: await estacion('Bebidas', '#0891b2'),
     postres: await estacion('Postres', '#db2777'),
   };
@@ -106,6 +107,9 @@ async function cocinaConPortal(estacionesActivas: boolean) {
   const banderas = {
     portal_qr_activo: true,
     portal_qr_permitir_pedidos_cliente: true,
+    // DP-12.2: estas pruebas hablan del comensal que abre y pide.
+    portal_qr_envia_a_cocina: 'comensales',
+    portal_qr_comensales_abren_mesa: true,
     asignacion_mesas_activa: false,
     estaciones_preparacion_activas: estacionesActivas,
   };
@@ -251,7 +255,8 @@ describe.each([true, false])('estaciones encendidas: %s', (estacionesActivas) =>
       idempotencyKey: clave(),
       pimienta: PIMIENTA,
     });
-    const telefono = 'telefonoA_0123456789abcdef';
+    // DP-13.3: el id del teléfono lo firma el servidor; uno inventado no cuenta.
+    const telefono = emitirTelefono(PIMIENTA, 'e'.repeat(24));
     exigirOk(
       await ejecutarComandoPublico(abrirMesaDesdeQR, peticion({ personas: 1 })),
       'portal.abrir_mesa',

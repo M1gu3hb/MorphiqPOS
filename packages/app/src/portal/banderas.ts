@@ -1,3 +1,5 @@
+import { QUIEN_ENVIA, type QuienEnvia } from './quien-envia.ts';
+
 /**
  * Los interruptores de operación que gobiernan el portal QR.
  *
@@ -16,8 +18,11 @@
  * son las suyas, copiadas de `PortalCliente.jsx` y `qrUtils.js:31-35`.
  */
 
-/** Cómo se arma el menú: del catálogo del POS, de un menú subido, o los dos. */
-export type ModoMenu = 'productos_pos' | 'menu_subido' | 'mixto';
+/**
+ * Cómo se arma el menú: el menú digital (DP-16, el estilo nuevo del sistema), «a la carta» del
+ * catálogo del POS, las páginas subidas, o «a la carta» y las páginas.
+ */
+export type ModoMenu = 'digital' | 'productos_pos' | 'menu_subido' | 'mixto';
 
 /** Quién puede iniciar el cobro. `mesero_dispara` es el flujo principal. */
 export type ModoCuenta = 'mesero_dispara' | 'cliente_solicita' | 'ambos';
@@ -39,9 +44,13 @@ export interface BanderasPortal {
   /** Porcentajes ya validados. Se emiten como el CSV que su `tipsUtils` parsea. */
   readonly porcentajesPropina: readonly number[];
   readonly asignacionMesasActiva: boolean;
+  /** DP-12.2 · Quién manda a cocina: por omisión sólo el mesero (`quien-envia.ts`). */
+  readonly quienEnvia: QuienEnvia;
+  /** DP-12.2 · Sólo si los comensales envían: pueden abrir su mesa al enviar. Apagado. */
+  readonly comensalesAbrenMesa: boolean;
 }
 
-const MODOS_MENU: readonly string[] = ['productos_pos', 'menu_subido', 'mixto'];
+const MODOS_MENU: readonly string[] = ['digital', 'productos_pos', 'menu_subido', 'mixto'];
 const MODOS_CUENTA: readonly string[] = ['mesero_dispara', 'cliente_solicita', 'ambos'];
 
 /** Los de `getPorcentajesSugeridos` (tipsUtils.js:20) cuando no hay nada válido. */
@@ -79,7 +88,8 @@ export function porcentajesValidos(crudo: unknown): readonly number[] {
     .map((parte) => Number(parte.trim()))
     .filter((n) => Number.isInteger(n) && n > 0 && n <= 100);
 
-  return limpios.length > 0 ? limpios : PORCENTAJES_POR_OMISION;
+  // Hasta 6, como promete la Configuración: lo que sobre no se pinta.
+  return limpios.length > 0 ? limpios.slice(0, 6) : PORCENTAJES_POR_OMISION;
 }
 
 function enumerado<T extends string>(
@@ -107,7 +117,8 @@ export function banderasDe(valores: unknown): BanderasPortal {
     // El portal nace CERRADO. Un negocio que nunca configuró nada no debe
     // tener un menú público en internet porque alguien adivinó una URL.
     portalActivo: bandera(doc, 'portal_qr_activo', false),
-    modoMenu: enumerado(doc, 'portal_qr_modo_menu', MODOS_MENU, 'productos_pos'),
+    // DP-16 · Sin elegir, el menú digital. Quien ya eligió uno lo conserva.
+    modoMenu: enumerado(doc, 'portal_qr_modo_menu', MODOS_MENU, 'digital'),
     modoCuenta: enumerado(doc, 'portal_qr_cuenta_modo', MODOS_CUENTA, 'mesero_dispara'),
     mostrarPrecios: bandera(doc, 'portal_qr_mostrar_precios', true),
     mostrarSinImagen: bandera(doc, 'portal_qr_mostrar_sin_imagen', true),
@@ -123,6 +134,10 @@ export function banderasDe(valores: unknown): BanderasPortal {
     propinasActivas: bandera(doc, 'propinas_activas', true),
     porcentajesPropina: porcentajesValidos(doc['propina_porcentajes_sugeridos']),
     asignacionMesasActiva: bandera(doc, 'asignacion_mesas_activa', false),
+    // DP-12.2: el mesero confirma y envía siempre que se pueda pedir desde el portal, salvo que
+    // el negocio elija que también los comensales; y abrir su mesa, apagado.
+    quienEnvia: enumerado(doc, 'portal_qr_envia_a_cocina', QUIEN_ENVIA, 'mesero'),
+    comensalesAbrenMesa: bandera(doc, 'portal_qr_comensales_abren_mesa', false),
     // `estaciones_preparacion_activas` ya no se lee aquí: a dónde va la comanda no depende de
     // ella (DP-10.1, `estaciones.ts`). Sólo decide qué dibuja la pantalla de Cocina.
   };

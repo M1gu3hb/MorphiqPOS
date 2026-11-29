@@ -9,7 +9,7 @@ export {
   type FormatoDeExporte,
   type PeticionDeExporte,
 } from './exportar.ts';
-export { diaDelNegocio, type LimitesDelDia } from './dia.ts';
+export { diaDelNegocio, limitesDeLaFecha, type LimitesDelDia } from './dia.ts';
 export {
   centavosDe,
   leerMargen,
@@ -52,3 +52,9 @@ export {
   type Reincidente,
   type TableroDeEstetica,
 } from './tablero-estetica.ts';
+export {
+  auditoriaReciente,
+  entradaAuditoriaReciente,
+  TAMANO_DE_PAGINA_DE_AUDITORIA,
+  type RenglonDeAuditoria,
+} from './auditoria-reciente.ts';

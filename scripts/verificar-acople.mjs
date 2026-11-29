@@ -48,6 +48,7 @@ import {
 } from '../packages/data/src/verificacion/consulta-directa.ts';
 import { DICCIONARIOS } from '../packages/domain/src/vocabulario/diccionarios.ts';
 import { problemasDeSeguridad } from '../packages/data/src/verificacion/rls.ts';
+import { leerComandosYRutas } from './lib/comandos-conectados.mjs';
 import { sinFalsosDelimitadores } from './lib/sin-prosa.mjs';
 import { MODELOS, pantallasEsperadas, rutasEsperadas } from './verificar-cobertura.mjs';
 
@@ -232,67 +233,48 @@ function urlDe(rutaDeArchivo) {
 }
 
 /**
- * Los comandos con `escribe: true` que ninguna ruta importa.
- *
- * Se descubren recorriendo el árbol, no de una lista: una lista sólo contiene
- * lo que alguien recordó registrar, y un comando nuevo que se olvide de
- * registrarse pasaría la puerta sin estar conectado — que es exactamente el
- * fallo que esto existe para cazar.
+ * DP-15 · Comandos que escriben y NO deben tener ruta: se corren sólo desde un guion, en la máquina
+ * de quien despliega, firmados y auditados (DP-12.1). Una ruta los abriría a cualquier sesión de
+ * dueño. Como la otra lista, falla si una fila sobra: si el comando ya no existe o si una ruta lo
+ * importa.
  */
-function comandosDeEscrituraSinRuta() {
-  const comandos = new Map();
-  const pila = [join(RAIZ, 'packages', 'app', 'src')];
-  while (pila.length > 0) {
-    const actual = pila.pop();
-    for (const entrada of readdirSyncSeguro(actual)) {
-      const ruta = join(actual, entrada.name);
-      if (entrada.isDirectory()) {
-        if (entrada.name !== 'node_modules' && entrada.name !== 'pruebas') pila.push(ruta);
-        continue;
-      }
-      if (!entrada.name.endsWith('.ts') || entrada.name.includes('.test.')) continue;
-      const contenido = readFileSync(ruta, 'utf8');
-      // El bloque de CADA comando, acotado al siguiente `export const`.
-      //
-      // Escrito como un solo regex perezoso hasta `escribe: true`, un comando de
-      // LECTURA quedaba marcado como escritor porque el `escribe: true` que
-      // encontraba era el del comando de abajo. La puerta denunciaba
-      // `inventario.piezas_abiertas` y `inventario.proximas_a_caducar` —las dos
-      // consultas— como escrituras huérfanas.
-      for (const bloque of contenido.split(/^export const /m).slice(1)) {
-        const nombre = /^(\w+) = definirComando</.exec(bloque)?.[1];
-        if (nombre === undefined) continue;
-        if (!/^\s*escribe: true,/m.test(bloque)) continue;
-        comandos.set(nombre, ruta);
-      }
-    }
-  }
+const COMANDOS_SOLO_POR_GUION = {
+  marcarPlataforma:
+    'DP-12.1 · `scripts/marcar-plataforma.mjs`: la marca de plataforma (DP-D44) sólo la pone quien despliega.',
+  quitarPlataforma:
+    'DP-12.1 · `scripts/marcar-plataforma.mjs --quitar`: la quita, por el mismo camino que la pone.',
+  // DP-25 · Parte 9 · Los cuatro de mantenimiento de la puesta en marcha: ninguna pantalla los llama,
+  // sólo su guion (verificado: nada en `apps/web` los importa).
+  activarOperacion:
+    'DP-21 · `scripts/operacion-real.mjs`: activa el bloqueo de «ya se opera» con la hora del servidor, una vez, después de dejar en ceros.',
+  quitarBloqueoDeOperacion:
+    'DP-21 · `scripts/operacion-real.mjs --quitar`: lo quita el dueño con el nombre del negocio, sólo cuando Miguel lo pide.',
+  reiniciarFolios:
+    'DP-18 · `scripts/dejar-en-ceros.mjs`: los folios vuelven a su «Primer folio» al dejar producción en ceros; una ruta lo abriría a cualquier sesión de dueño.',
+  renombrarAparatos:
+    'DP-21 · `scripts/renombrar-aparatos.mjs`: «Caja N» pasa a «Aparato N» una sola vez, en la puesta en marcha.',
+};
 
-  // Lo que las rutas importan. Basta con el nombre: si una ruta lo importa y no
-  // lo usa, `eslint` ya lo caza como import sin usar.
-  const importados = new Set();
-  const pilaRutas = [join(RAIZ, 'apps', 'web', 'app')];
-  while (pilaRutas.length > 0) {
-    const actual = pilaRutas.pop();
-    for (const entrada of readdirSyncSeguro(actual)) {
-      const ruta = join(actual, entrada.name);
-      if (entrada.isDirectory()) {
-        pilaRutas.push(ruta);
-        continue;
-      }
-      if (entrada.name !== 'route.ts') continue;
-      // La clase se escribe entera en vez de usar la secuencia de palabra: al
-      // generar este archivo esa secuencia se colo como el CARACTER de control
-      // backspace y el regex dejo de encontrar nada. La puerta denunciaba 172
-      // comandos huerfanos que si tenian ruta, que es la peor forma de fallar:
-      // ruidosa y falsa.
-      for (const m of readFileSync(ruta, 'utf8').matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/g)) {
-        importados.add(m[0]);
-      }
-    }
+/**
+ * Los huérfanos que cuentan (de TODOS los modelos del maestro) y las filas de la declaración de
+ * «sólo por guion» que sobran. Un comando de guion NO cuenta como huérfano, pero tampoco puede
+ * tener ruta.
+ */
+function comandosHuerfanos() {
+  // Lo que se lee del árbol vive en `lib/comandos-conectados.mjs` (con su prueba): un comando cuenta
+  // como conectado si una ruta lo importa o si un ayudante de servidor que una ruta importa lo
+  // IMPORTA y lo USA en código; un comentario o una cadena no lo conectan (H-033).
+  const { comandos, importados } = leerComandosYRutas(RAIZ);
+  const sobran = [];
+  for (const nombre of Object.keys(COMANDOS_SOLO_POR_GUION)) {
+    if (!comandos.has(nombre)) sobran.push(`${nombre} ya no existe o ya no escribe`);
+    else if (importados.has(nombre)) sobran.push(`${nombre} ya tiene ruta: no debía`);
   }
-
-  return [...comandos.keys()].filter((nombre) => !importados.has(nombre)).sort();
+  const huerfanos = [...comandos.keys()]
+    .filter((nombre) => !importados.has(nombre))
+    .filter((nombre) => COMANDOS_SOLO_POR_GUION[nombre] === undefined)
+    .sort();
+  return { huerfanos, sobran };
 }
 
 async function comprobarRutas(base) {
@@ -334,7 +316,11 @@ async function comprobarRutas(base) {
   // convención del proyecto es que TODAS las rutas de comando son POST
   // (`manejadorDeComando`), y los `GET`/`PATCH` de los `05-DATOS-Y-BACKEND.md`
   // son la forma REST con la que se diseñaron, no la que se implementó.
-  const huerfanos = comandosDeEscrituraSinRuta();
+  const { huerfanos, sobran: sobranPorGuion } = comandosHuerfanos();
+  exigir(
+    sobranPorGuion.length === 0,
+    `RUTAS: la lista de comandos «sólo por guion» tiene filas que sobran: ${sobranPorGuion.join(' · ')}`,
+  );
   exigir(
     huerfanos.length === 0,
     `RUTAS: ${huerfanos.length} comando(s) que ESCRIBEN y a los que no llega ninguna ruta: ` +
@@ -1031,6 +1017,17 @@ const NO_ES_LA_ENTIDAD_AQUI = {
   // «Ventas» en un arqueo es el DINERO del día, la línea de un corte. La cuenta
   // de una mesa se llama cuenta en todo el resto de la pantalla.
   'restaurante/CierreDiario.tsx': ['ventas'],
+  // La nota del PROVEEDOR, que se importa desde su archivo: no la nota de mostrador.
+  'ferreteria/ImportarLaNota.tsx': ['nota', 'notas'],
+  // «Nota» a secas es el campo de texto libre que el salón escribe SOBRE la cita; la
+  // «nota» de la ferretería es su documento de venta, y aquí no se cobra nada con ella.
+  'estetica-salon/CitaEnCurso.tsx': ['nota'],
+  // «Material de cabina» es el consumible del servicio —tinte, cera, acetona—, no el
+  // producto de un anaquel: lo dice así el oficio y así lo rotula su costo.
+  'estetica-salon/CostoDelServicio.tsx': ['material'],
+  // «¿A qué cuenta?» es la cuenta de quien recibe la propina o la comisión (el salón o
+  // una profesional), la misma palabra que ya se declara en `Cobrar.tsx`.
+  'estetica-salon/PagoDelCobro.tsx': ['cuenta'],
 };
 
 /**
@@ -1918,7 +1915,11 @@ function valoresPosibles(expresion, texto, posicion) {
 function llamadasDelTexto(texto) {
   const llamadas = [];
 
-  for (const m of texto.matchAll(/['"](\/api\/[a-zA-Z0-9/_-]+)['"]/g)) {
+  // Una cadena «/api/…» que sólo se COMPARA (`pathname.startsWith('/api/archivos/')`) no es una
+  // llamada: no hay ruta que deba existir bajo un prefijo.
+  for (const m of texto.matchAll(
+    /(?<!(?:startsWith|endsWith|includes)\()['"](\/api\/[a-zA-Z0-9/_-]+)['"]/g,
+  )) {
     const url = m[1] ?? '';
     llamadas.push({ url, partes: url.replace('/api/', '').split('/'), dinamicos: new Set() });
   }

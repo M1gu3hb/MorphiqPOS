@@ -34,6 +34,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { colorParaUsuario } from '@/lib/asignacionMesas';
+import { sufijoDelNombreDeLaMesa } from '~/restaurante/nombre-de-la-mesa';
+import { opcionesDeZona, zonaElegible } from '~/cliente/mesas-del-mapa';
 
 const TAMANO_KEYS = Object.keys(TAMANOS_MESA);
 
@@ -90,13 +92,17 @@ export default function MesaEditDialog({
 
   useEffect(() => {
     // Una mesa nueva nace en la primera zona DEL NEGOCIO, no en «Interior» si no la tiene.
-    if (mesa) setForm({ ...empty, ...mesa });
+    // DP-14.6 (QA1-2): la zona siempre es una que el desplegable tiene; si la de la mesa (o la de
+    // la zona que se miraba al pulsar «Nueva mesa») no es del negocio, la primera.
+    if (mesa) setForm({ ...empty, ...mesa, zona: zonaElegible(mesa.zona, zonas, primeraZona) });
     else setForm({ ...empty, zona: primeraZona ?? empty.zona });
   }, [mesa, open, primeraZona]);
 
   const meserosOrdenados = useMemo(
     () =>
       (Array.isArray(meseros) ? meseros : [])
+        // La lectura no filtra por puesto: sólo meseros (DP-14, el puente sirve el puesto real).
+        .filter((u) => u?.rol === ROLES.WAITER)
         .slice()
         .sort((a, b) => String(a?.nombre || '').localeCompare(String(b?.nombre || ''))),
     [meseros],
@@ -180,6 +186,7 @@ export default function MesaEditDialog({
               <Label className="text-xs">Número *</Label>
               <Input
                 type="number"
+                inputMode="numeric"
                 value={form.numero}
                 onChange={(e) => setForm({ ...form, numero: e.target.value })}
               />
@@ -199,7 +206,7 @@ export default function MesaEditDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {zonas.map((z) => (
+                  {opcionesDeZona(zonas, form.zona).map((z) => (
                     <SelectItem key={z} value={z}>
                       {z}
                     </SelectItem>
@@ -211,6 +218,7 @@ export default function MesaEditDialog({
               <Label className="text-xs">Capacidad</Label>
               <Input
                 type="number"
+                inputMode="numeric"
                 value={form.capacidad}
                 onChange={(e) => setForm({ ...form, capacidad: e.target.value })}
               />
@@ -249,6 +257,7 @@ export default function MesaEditDialog({
               <Label className="text-xs">Posición X</Label>
               <Input
                 type="number"
+                inputMode="numeric"
                 value={form.posicion_x}
                 onChange={(e) => setForm({ ...form, posicion_x: e.target.value })}
               />
@@ -257,6 +266,7 @@ export default function MesaEditDialog({
               <Label className="text-xs">Posición Y</Label>
               <Input
                 type="number"
+                inputMode="numeric"
                 value={form.posicion_y}
                 onChange={(e) => setForm({ ...form, posicion_y: e.target.value })}
               />
@@ -354,7 +364,7 @@ export default function MesaEditDialog({
                 La mesa{' '}
                 <strong>
                   #{mesa?.numero}
-                  {mesa?.nombre ? ` · ${mesa.nombre}` : ''}
+                  {sufijoDelNombreDeLaMesa(mesa)}
                 </strong>{' '}
                 deja de aparecer en el mapa y con los meseros.
               </span>

@@ -13,13 +13,19 @@ import { repoCaja, repoFolios, repoOrdenes, repoStock, repoVentaCatalogo } from 
 import { emitirDocumento } from '../cartera/documento.ts';
 import { definirComando } from '../definicion.ts';
 import { comandarLineasPendientes } from '../restaurante/comandar-pendientes.ts';
+import { entregarLoListoDeLaCuenta } from '../restaurante/comandas-al-cobrar.ts';
+import { ajustarLaMadreASusPartes } from '../restaurante/division-escrituras.ts';
 import { pasarMesaCobradaALimpieza } from '../restaurante/mesas-escrituras.ts';
 import { marcarPropinaDeOrden, registrarPagoConPropina } from '../propinas/cobro.ts';
 import { entradaCobrarOrdenConPropina } from '../propinas/esquemas.ts';
+import { congelarElCostoPorMedida } from './costo-por-medida.ts';
 import { cotizar, exigirTotalVigente } from './cotizar.ts';
 import { repartirPagos } from './pagos.ts';
+import { porQueYaNoSeCobra } from './ya-cobrada.ts';
 import { efectosDeOpcionesPorLinea } from './opciones-en-consumo.ts';
+import { asignarNumeroParaLlevar } from './numero-para-llevar.ts';
 import { cantidadAConsumir } from './presentacion.ts';
+import { conflictoDePropina, mensajeDeLaVigente } from '../propinas/fijar-propina.ts';
 
 /**
  * `cobrarOrden` — la tarea más importante del corte (F1.1-A-09).
@@ -48,6 +54,8 @@ export interface ResultadoCobro {
   /** Aparte, jamás dentro de `totalCentavos`. Ni en utilidad, ni en margen. */
   readonly propinaCentavos: string;
   readonly cambioCentavos: string;
+  /** DP-16 · «Pedido para llevar N», sólo si la orden es para llevar. */
+  readonly numeroPedido?: number;
 }
 
 export const cobrarOrden = definirComando<
@@ -90,9 +98,11 @@ export const cobrarOrden = definirComando<
     // La lista es una sola y vive en el repositorio, junto al `where` del
     // `update` que la impone: dos listas separadas se desincronizan.
     if (!(repoOrdenes.ESTADOS_COBRABLES as readonly string[]).includes(orden.estado)) {
-      throw new ErrorDominio('ORDEN_NO_EDITABLE', 'Esa venta ya se cobró o se canceló.', {
-        estado: orden.estado,
-      });
+      throw new ErrorDominio(
+        'ORDEN_NO_EDITABLE',
+        await porQueYaNoSeCobra(ctx.tx, organizacionId, entrada.ordenId, orden.estado),
+        { estado: orden.estado },
+      );
     }
 
     // 1.2 · Una nota que ya salió FIRMADA a crédito no se cobra otra vez (auditoría de
@@ -103,7 +113,14 @@ export const cobrarOrden = definirComando<
     const bloqueada = await ctx.paso('bloquear_orden', () =>
       ctx.tx
         .selectFrom('ordenes')
-        .select(['id', 'estado'])
+        .select([
+          'id',
+          'estado',
+          'version',
+          'propina_tipo',
+          'propina_puntos_base',
+          'propina_origen',
+        ])
         .where('organizacion_id', '=', organizacionId)
         .where('id', '=', entrada.ordenId)
         .forUpdate()
@@ -117,9 +134,31 @@ export const cobrarOrden = definirComando<
       bloqueada !== undefined &&
       !(repoOrdenes.ESTADOS_COBRABLES as readonly string[]).includes(bloqueada.estado)
     ) {
-      throw new ErrorDominio('ORDEN_NO_EDITABLE', 'Esa venta ya se cobró o se canceló.', {
-        estado: bloqueada.estado,
-      });
+      // DP-14.2 · Con dos cajas, la que perdió la carrera lee en cuál se cobró.
+      throw new ErrorDominio(
+        'ORDEN_NO_EDITABLE',
+        await porQueYaNoSeCobra(ctx.tx, organizacionId, entrada.ordenId, bloqueada.estado),
+        { estado: bloqueada.estado },
+      );
+    }
+    // 1.1 · DP-21 · La cuenta que se cobra es la que la Caja tiene en pantalla. Si cambió desde
+    //       que la leyó —lo normal: los comensales acaban de elegir su propina en el portal—, se
+    //       rechaza con la propina vigente y la Caja la enseña antes de volver a cobrar.
+    if (
+      bloqueada !== undefined &&
+      entrada.versionDeLaCuenta !== undefined &&
+      entrada.versionDeLaCuenta !== bloqueada.version
+    ) {
+      const vigente = {
+        tipo: bloqueada.propina_tipo,
+        puntosBase: bloqueada.propina_puntos_base,
+        origen: bloqueada.propina_origen,
+      };
+      throw conflictoDePropina(
+        `La cuenta cambió mientras se cobraba. ${mensajeDeLaVigente(vigente)} Revísala y vuelve a cobrar.`,
+        vigente,
+        bloqueada.version,
+      );
     }
     const remitida = await ctx.paso('mirar_remision', () =>
       ctx.tx
@@ -159,8 +198,22 @@ export const cobrarOrden = definirComando<
 
     // 2 · El total se recalcula DENTRO de esta transacción, sobre las líneas
     //     que se están congelando. Nunca se usa un importe del cliente (P0-07).
+    //     DP-D180 · Antes, el costo de lo que se vende por kilo o por porción (su insumo base): sale
+    //     de lo que ESE renglón baja del almacén × el costo exacto del insumo. Ver `costo-por-medida.ts`.
+    const costosPorMedida = await ctx.paso('costo_por_medida', () =>
+      congelarElCostoPorMedida(ctx.tx, organizacionId, entrada.ordenId, (lineaId, cantidad) =>
+        planearConsumo(
+          ctx.tx,
+          organizacionId,
+          sucursalId,
+          entrada.ordenId,
+          canal,
+          new Map([[lineaId, cantidad]]),
+        ),
+      ),
+    );
     const { cotizacion, totales } = await ctx.paso('cotizar', () =>
-      cotizar(ctx.tx, organizacionId, entrada.ordenId),
+      cotizar(ctx.tx, organizacionId, entrada.ordenId, undefined, costosPorMedida),
     );
     if (cotizacion.lineas.length === 0) {
       throw new ErrorDominio('ORDEN_VACIA', 'No se puede cobrar una venta sin productos.');
@@ -202,9 +255,22 @@ export const cobrarOrden = definirComando<
       canal,
     );
     if (movimientos.length > 0) {
+      // DP-18 · LO QUE PASÓ POR COCINA YA SE PREPARÓ Y SE SIRVIÓ: el inventario no traba su cobro.
+      // Con el almacén creado y un insumo sin existencias cargadas (lo normal el primer día), el
+      // cobro se frenaba con «No hay inventario suficiente» y el comensal se quedaba en la caja
+      // con la comida ya comida. Como al cancelar (DP-D57), la existencia queda en negativo para
+      // que el conteo lo enseñe. Lo que se vende en mostrador sin cocina sigue la regla del
+      // producto (`permite_venta_sin_stock`).
+      const pasoPorCocina = await ctx.paso('ver_si_paso_por_cocina', () =>
+        ordenConComandas(ctx.tx, organizacionId, entrada.ordenId),
+      );
       await ctx.paso('descontar_stock', () =>
         repoStock.aplicarMovimientos(
-          movimientos.map((m) => ({ ...m, empleadoId: empleoId })),
+          movimientos.map((m) => ({
+            ...m,
+            empleadoId: empleoId,
+            ...(pasoPorCocina ? { permiteNegativo: true } : {}),
+          })),
           ctx.tx,
         ),
       );
@@ -273,6 +339,25 @@ export const cobrarOrden = definirComando<
       });
     }
 
+    // 7.9 · DP-22 · Una PARTE de una cuenta dividida vale lo que `cotizar` dice AL COBRAR. Si la regla
+    //       cambió desde que se dividió (el IVA que el dueño cambia a media operación), su total ya no
+    //       es el que la madre sumaba y la base lo cierra con `division_cuadra`: el cobro reventaba
+    //       como «Algo falló». Se lee antes de congelar para ajustar a la madre sólo cuando cambió.
+    const parteAntes = await ctx.paso('leer_la_parte', () =>
+      ctx.tx
+        .selectFrom('ordenes')
+        .select([
+          'orden_padre_id',
+          'subtotal_centavos',
+          'descuento_centavos',
+          'impuestos_centavos',
+          'total_centavos',
+        ])
+        .where('organizacion_id', '=', organizacionId)
+        .where('id', '=', entrada.ordenId)
+        .executeTakeFirst(),
+    );
+
     // 8 · Congelar la orden con sus totales y su folio.
     await ctx.paso('cerrar_orden', () =>
       repoOrdenes.marcarPagada(ctx.tx, {
@@ -290,6 +375,30 @@ export const cobrarOrden = definirComando<
         ahora: ctx.ahora,
       }),
     );
+
+    const madreId = parteAntes?.orden_padre_id ?? null;
+    // Cualquiera de los cuatro importes: con el IVA incluido en el precio, cambiar la tasa deja el
+    // total igual y mueve el impuesto; la madre tiene que sumar también eso.
+    const cambioLaParte =
+      parteAntes !== undefined &&
+      (parteAntes.subtotal_centavos !== totales.subtotalCentavos ||
+        parteAntes.descuento_centavos !== totales.descuentoCentavos ||
+        parteAntes.impuestos_centavos !== totales.impuestosCentavos ||
+        parteAntes.total_centavos !== totales.totalCentavos);
+    if (madreId !== null && cambioLaParte) {
+      await ctx.paso('ajustar_la_madre', async () => {
+        // El candado de la madre primero: dos partes que cambian a la vez se forman en fila y la
+        // segunda suma ya con la primera.
+        await ctx.tx
+          .selectFrom('ordenes')
+          .select('id')
+          .where('organizacion_id', '=', organizacionId)
+          .where('id', '=', madreId)
+          .forUpdate()
+          .executeTakeFirst();
+        await ajustarLaMadreASusPartes(ctx.tx, organizacionId, madreId, ctx.ahora);
+      });
+    }
 
     // 8.5 · LO FIADO, EN LA MISMA TRANSACCIÓN (C.10 de la 2.4).
     //       La venta ocurre al entregar, no al cobrar (`02-DINERO-Y-CAJA` §1 de abarrotes):
@@ -329,6 +438,15 @@ export const cobrarOrden = definirComando<
       }),
     );
 
+    // 9.5 · DP-16 · El pedido para llevar toma su número del día ANTES de ir a la cocina: la
+    //       comanda sale ya como «PARA LLEVAR · N». Si el cobro se revierte, no gasta número.
+    const paraLlevar =
+      canal === 'llevar'
+        ? await ctx.paso('numero_para_llevar', () =>
+            asignarNumeroParaLlevar(ctx.tx, organizacionId, entrada.ordenId, ctx.ahora),
+          )
+        : null;
+
     // 10 · A la cocina lo que todavía no salió.
     //
     //      En una MESA no hace nada: las líneas ya llevan su `comanda_items`
@@ -342,6 +460,12 @@ export const cobrarOrden = definirComando<
     //      venta y comanda o no hay ninguna de las dos.
     const comandas = await ctx.paso('comandar_pendientes', () =>
       comandarLineasPendientes(ctx.tx, organizacionId, entrada.ordenId, ctx.ahora),
+    );
+
+    // 10.5 · DP-15 · F1: lo que la cocina ya tenía «listo» se da por entregado y sale de la
+    //        pantalla de su estación. Lo que sigue por preparar NO se cierra (ver el módulo).
+    await ctx.paso('entregar_lo_listo', () =>
+      entregarLoListoDeLaCuenta(ctx.tx, organizacionId, entrada.ordenId, ctx.ahora),
     );
 
     /**
@@ -381,6 +505,7 @@ export const cobrarOrden = definirComando<
         lineas: cotizacion.lineas.length,
         movimientosStock: movimientos.length,
         comandasEmitidas: comandas.length,
+        ...(paraLlevar === null ? {} : { numeroPedido: paraLlevar.numero }),
       },
     });
 
@@ -393,6 +518,7 @@ export const cobrarOrden = definirComando<
       propinaCentavos: propinaTotal.toString(),
       cambioCentavos: cambio.toString(),
       comandas,
+      ...(paraLlevar === null ? {} : { numeroPedido: paraLlevar.numero }),
     };
   },
 });
@@ -423,17 +549,55 @@ export const cobrarOrden = definirComando<
  * que es venta sin cobro en caja y saca el material con ESTA misma traducción: dos
  * maneras de decidir qué sale del almacén por una venta serían dos inventarios.
  */
+type LineaDeLaCuenta = Awaited<ReturnType<typeof repoOrdenes.lineasDeOrden>>[number];
+
+/** La línea con OTRA cantidad (lo ya hecho de ella); su consumo en unidad base, en proporción. */
+function conCantidad(linea: LineaDeLaCuenta, cantidad: string): LineaDeLaCuenta {
+  if (linea.cantidadBaseConsumo === null) return { ...linea, cantidad };
+  const proporcion = Number(cantidad) / Number(linea.cantidad);
+  return {
+    ...linea,
+    cantidad,
+    cantidadBaseConsumo: (Number(linea.cantidadBaseConsumo) * proporcion).toFixed(4),
+  };
+}
+
+/** ¿La orden tiene comandas? Es decir: ¿se mandó a cocina (mesa, para llevar o portal)? */
+async function ordenConComandas(
+  tx: Transaccion,
+  organizacionId: string,
+  ordenId: string,
+): Promise<boolean> {
+  const fila = await tx
+    .selectFrom('comandas')
+    .select('id')
+    .where('organizacion_id', '=', organizacionId)
+    .where('orden_id', '=', ordenId)
+    .limit(1)
+    .executeTakeFirst();
+  return fila !== undefined;
+}
+
 export async function planearConsumo(
   tx: Transaccion,
   organizacionId: string,
   sucursalId: string,
   ordenId: string,
   canal: string,
+  /**
+   * DP-13.3 · Sólo estas líneas, con esta cantidad (línea → cantidad): lo que ya estaba hecho de
+   * una cuenta que se cancela (`restaurante/merma-por-cancelacion.ts`). Sin él, todas enteras.
+   */
+  soloLoHecho?: ReadonlyMap<string, string>,
 ): Promise<ReturnType<typeof calcularConsumo>> {
   const almacenId = await repoVentaCatalogo.almacenPrincipal(tx, organizacionId, sucursalId);
   if (almacenId === null) return [];
 
-  const lineas = await repoOrdenes.lineasDeOrden(tx, organizacionId, ordenId);
+  const lineas = (await repoOrdenes.lineasDeOrden(tx, organizacionId, ordenId)).flatMap((l) => {
+    if (soloLoHecho === undefined) return [l];
+    const hecha = soloLoHecho.get(l.id);
+    return hecha === undefined ? [] : [conCantidad(l, hecha)];
+  });
   const paraConsumo: LineaParaConsumo[] = [];
 
   /**
@@ -515,6 +679,11 @@ export async function planearConsumo(
       continue;
     }
 
+    if (producto.estrategiaConsumo === 'insumo_base') {
+      paraConsumo.push(consumoDelIngredienteBase(producto, linea.id, comun, aConsumir));
+      continue;
+    }
+
     if (producto.estrategiaConsumo === 'receta') {
       // La receta que DE VERDAD se preparó: la del canal, con la leche que se eligió y
       // al tamaño que se pidió. Ver `recetaConOpciones`.
@@ -544,4 +713,82 @@ export async function planearConsumo(
   }
 
   return calcularConsumo(paraConsumo);
+}
+
+/**
+ * DP-18 · A3 · Lo que baja un producto por peso o por porción: su INGREDIENTE BASE.
+ *
+ *   · por medida: la cantidad vendida (0.25 kg) en la unidad en que se capturó, convertida a la
+ *     unidad base del insumo;
+ *   · por porción: porciones vendidas × ml por porción, en ml convertidos a la unidad del insumo;
+ *   · cualquier otro tipo de venta con esta estrategia baja la cantidad vendida del insumo base.
+ *
+ * Un producto `insumo_base` sin insumo base no puede salir de la base (el `check` de la 040), pero
+ * si llegara, vender sin descontar en silencio sería peor que decirlo (R12).
+ */
+function consumoDelIngredienteBase(
+  producto: repoVentaCatalogo.ProductoParaVender,
+  lineaId: string,
+  comun: {
+    readonly organizacionId: string;
+    readonly almacenId: string;
+    readonly ordenId: string;
+    readonly lineaId: string;
+    readonly cantidad: string;
+    readonly permiteVentaSinStock: boolean;
+  },
+  aConsumir: { readonly cantidad: string; readonly unidadVenta: string },
+): LineaParaConsumo {
+  if (producto.insumoBaseId === null || producto.unidadBaseDelInsumoBase === null) {
+    throw new ErrorDominio(
+      'CATALOGO_INVALIDO',
+      `"${producto.nombre}" baja su ingrediente base y no tiene ninguno elegido.`,
+      { productoId: producto.id, lineaId },
+    );
+  }
+  const base = {
+    insumoId: producto.insumoBaseId,
+    unidadBase: producto.unidadBaseDelInsumoBase,
+  };
+  if (producto.tipoVenta === 'variable_medida') {
+    return {
+      ...comun,
+      estrategiaConsumo: 'insumo_base',
+      ...base,
+      captura: {
+        tipoVenta: 'variable_medida',
+        cantidad: aConsumir.cantidad,
+        unidad: aConsumir.unidadVenta,
+      },
+    };
+  }
+  if (producto.tipoVenta === 'porcion_contenedor') {
+    if (producto.capacidadContenedorMl === null) {
+      throw new ErrorDominio(
+        'CATALOGO_INVALIDO',
+        `"${producto.nombre}" se vende por porción y no tiene la capacidad del contenedor.`,
+        { productoId: producto.id, lineaId },
+      );
+    }
+    return {
+      ...comun,
+      estrategiaConsumo: 'insumo_base',
+      ...base,
+      captura: {
+        tipoVenta: 'porcion_contenedor',
+        cantidadPorciones: aConsumir.cantidad,
+        capacidadMl: producto.capacidadContenedorMl,
+        ...(producto.mlPorPorcion === null ? {} : { mlPorPorcion: producto.mlPorPorcion }),
+        ...(producto.porcionesPorContenedor === null
+          ? {}
+          : { porcionesPorContenedor: producto.porcionesPorContenedor }),
+      },
+    };
+  }
+  return {
+    ...comun,
+    estrategiaConsumo: 'sku',
+    ...base,
+    unidadVenta: aConsumir.unidadVenta,
+  };
 }

@@ -150,7 +150,11 @@ async function accionDeLaMesa(
 
 async function comandar(page: Page, numero: number, platillos: readonly string[]): Promise<void> {
   const mesa = dialogoDeLaMesa(page, numero);
+  let anterior = '';
   for (const platillo of platillos) {
+    // DP-23 · El toque seguro ignora un segundo agregado del mismo platillo en menos de 350 ms.
+    if (platillo === anterior) await page.waitForTimeout(450);
+    anterior = platillo;
     await mesa
       .getByRole('button', { name: new RegExp(`^${platillo.replace(/[()]/g, '\\$&')} \\$`) })
       .click();
@@ -169,22 +173,25 @@ async function alMapa(page: Page): Promise<void> {
 
 /** Toño saca TODO lo de esa mesa: cada comanda, de la cocina y de la barra. */
 async function prepararLaMesa(page: Page, numero: number, comandas: number): Promise<void> {
+  // DP-16 · Cada cuenta de la cocina es un renglón de su columna (`li`), con el rótulo primero.
+  // `(?!\d)` y no `\b`: el rótulo va pegado a la espera en el texto («Mesa 1Listo hace…»).
   const tarjetas = page
-    .locator('div')
-    .filter({ hasText: new RegExp(`^Mesa ${String(numero)}\\b`) });
+    .locator('li')
+    .filter({ hasText: new RegExp(`^Mesa ${String(numero)}(?!\\d)`) });
+  // DP-24 · Cada PLATILLO tiene su botón: se toca hasta que la columna se vacía.
   for (const [accion, columna] of [
     ['Preparar', 'Nuevos'],
     ['Listo', 'En preparación'],
   ] as const) {
+    const botones = page.getByRole('button', { name: accion, exact: true });
     await expect(
-      page.getByRole('button', { name: accion }),
-      `La cocina no tiene las ${String(comandas)} comandas de la mesa ${String(numero)} en «${columna}».`,
-    ).toHaveCount(comandas, { timeout: 30_000 });
-    for (let i = 0; i < comandas; i += 1) {
-      await page.getByRole('button', { name: accion }).first().click();
-      await expect(page.getByRole('button', { name: accion })).toHaveCount(comandas - i - 1, {
-        timeout: 30_000,
-      });
+      botones.first(),
+      `La cocina no tiene lo de la mesa ${String(numero)} (${String(comandas)} comandas) en «${columna}».`,
+    ).toBeVisible({ timeout: 30_000 });
+    for (let i = 0; i < 40 && (await botones.count()) > 0; i += 1) {
+      const antes = await botones.count();
+      await botones.first().click();
+      await expect(botones).toHaveCount(antes - 1, { timeout: 30_000 });
     }
   }
   await expect(tarjetas.getByText('Esperando que el mesero recoja').first()).toBeVisible();
@@ -226,6 +233,14 @@ async function pedirLaCuenta(
     await pregunta.getByRole('button', { name: 'Aplicar' }).click();
   }
   const precuenta = page.getByRole('dialog').filter({ hasText: 'PRE-CUENTA' });
+  // DP-25 · Si a la mesa le faltan platillos por entregar, el aviso se acepta: aquí se prueba otra cosa.
+  const avisoDePendientes = page.getByRole('dialog', {
+    name: 'A esta mesa todavía le faltan platillos',
+  });
+  await expect(avisoDePendientes.or(precuenta)).toBeVisible({ timeout: 30_000 });
+  if (await avisoDePendientes.isVisible()) {
+    await avisoDePendientes.getByRole('button', { name: 'Pedir la cuenta de todos modos' }).click();
+  }
   await yaAbierto(precuenta);
   // El TOTAL de la hoja, no cualquier cifra: sin propina el subtotal dice lo mismo.
   await expect(precuenta).toContainText(
@@ -233,7 +248,7 @@ async function pedirLaCuenta(
   );
   const codigo = /M\d{2}-\d{4}/.exec(await precuenta.innerText())?.[0] ?? '';
   expect(codigo, 'La precuenta no trae el código para caja.').not.toBe('');
-  await precuenta.getByRole('button', { name: 'Cerrar' }).click();
+  await precuenta.getByRole('button', { name: 'Cerrar' }).first().click();
   await expect(precuenta).toBeHidden();
   return codigo;
 }
@@ -273,19 +288,16 @@ async function cobrar(
     await dialogo.getByPlaceholder('0.00').fill(pesos(pago.recibidoCentavos));
   }
   if (pago.metodo === 'Mixto') {
-    // «Efectivo», «Tarjeta» y «Transfer.» de la venta, y debajo —si hay propina— los mismos
-    // tres de la propina: en ese orden y sin etiqueta ligada a su campo.
-    const partes = dialogo.getByPlaceholder('0', { exact: true });
-    if (pago.efectivoCentavos > 0) await partes.nth(0).fill(pesos(pago.efectivoCentavos));
-    if (pago.tarjetaCentavos > 0) await partes.nth(1).fill(pesos(pago.tarjetaCentavos));
-    if (pago.propinaEfectivoCentavos !== undefined) {
-      await partes.nth(3).fill(pesos(pago.propinaEfectivoCentavos));
-    }
-    if (pago.propinaTarjetaCentavos !== undefined) {
-      await partes.nth(4).fill(pesos(pago.propinaTarjetaCentavos));
-    }
-    // La línea que dice si la venta (sin propina) quedó cubierta, antes de cobrar.
-    await expect(dialogo.getByText(/^✓ La venta \(\$[\d,.]+\) queda cubierta\.$/)).toBeVisible();
+    // DP-24 · La tarjeta de cobro: se teclea lo que se le cobra a la tarjeta (con su propina
+    // dentro, si la lleva) y el resto es efectivo; la propina sale primero del efectivo.
+    const conTarjeta = pago.tarjetaCentavos + (pago.propinaTarjetaCentavos ?? 0);
+    const enEfectivo = pago.efectivoCentavos + (pago.propinaEfectivoCentavos ?? 0);
+    await dialogo.getByLabel('Tarjeta 1', { exact: true }).fill(pesos(conTarjeta));
+    // La línea que dice cuánto queda en efectivo, antes de cobrar.
+    await expect(dialogo.locator('[data-resto-en-efectivo]')).toContainText(
+      `$${pesos(enEfectivo)}`,
+    );
+    await expect(dialogo.locator('[data-tropiezo]')).toHaveCount(0);
   }
   const respuesta = page.waitForResponse(
     (r) => new URL(r.url()).pathname === '/api/venta/cobrar' && r.request().method() === 'POST',
@@ -310,7 +322,7 @@ async function cobrar(
   // teléfono, y el cobro siguiente ya no encontraba las pestañas detrás del ticket.
   const ticket = page.getByRole('dialog').filter({ hasText: 'TICKET DE PAGO' });
   await yaAbierto(ticket);
-  await ticket.getByRole('button', { name: 'Cerrar' }).click();
+  await ticket.getByRole('button', { name: 'Cerrar' }).first().click();
   await expect(ticket).toBeHidden();
   return {
     ventaId: datos.ordenId,
@@ -411,7 +423,15 @@ async function elMenuDe(page: Page): Promise<readonly string[]> {
   }
   const menu = page.getByRole('navigation', { name: 'Menú principal' }).filter({ visible: true });
   await expect(menu).toBeVisible();
-  const entradas = (await menu.getByRole('link').allInnerTexts())
+  // El NOMBRE de cada entrada: su texto o, con la barra fija plegada (el mesero en la PC, desde
+  // DP-21), su `aria-label`, que es lo que lee quien no ve el dibujo.
+  const entradas = (
+    await Promise.all(
+      (await menu.getByRole('link').all()).map(
+        async (enlace) => (await enlace.getAttribute('aria-label')) ?? (await enlace.innerText()),
+      ),
+    )
+  )
     .map((t) => t.trim())
     .filter((t) => t !== '');
   if (enTelefono) {
@@ -496,7 +516,7 @@ test.describe('el día completo del restaurante', () => {
         const apertura = rosa.getByRole('dialog').filter({ hasText: 'Efectivo inicial contado' });
         await apertura.getByPlaceholder('0.00').fill(pesos(FONDO_CENTAVOS));
         await apertura.getByRole('button', { name: 'Abrir caja' }).click();
-        await expect(rosa.getByText('Caja abierta. Ya puedes cobrar.').first()).toBeVisible({
+        await expect(rosa.getByText(/abierta. Ya puedes cobrar./).first()).toBeVisible({
           timeout: 30_000,
         });
         sesion = (await sesionDeLaCaja(rosa)) ?? '';

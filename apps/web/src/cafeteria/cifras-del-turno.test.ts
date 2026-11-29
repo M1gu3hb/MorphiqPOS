@@ -49,7 +49,7 @@ describe('las cifras del turno', () => {
 
   it('canal: pedidos, importe y el empaque que salió —el vaso, no la leche—', () => {
     expect(cifrasDeCanal(hoja(true))).toEqual([
-      { etiqueta: 'En taza', valor: '4 · $300.00' },
+      { etiqueta: 'Aquí', valor: '4 · $300.00' },
       { etiqueta: 'Para llevar', valor: '3 · $200.00 · 4 de empaque' },
     ]);
   });

@@ -1,77 +1,57 @@
 'use client';
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '@/api/cliente';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Clock, CheckCircle, Flame, ChefHat, Layers, AlertTriangle } from 'lucide-react';
-import CocinaPedidoCardPremium from '@/components/cocina/CocinaPedidoCardPremium';
-import CocinaMesaGroupCard from '@/components/cocina/CocinaMesaGroupCard';
-import SoundUnlockButton from '@/components/common/SoundUnlockButton';
+import { ChefHat, Layers, AlertTriangle } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import CocinaProductoDialog from '@/components/cocina/CocinaProductoDialog';
 import CocinaVozControl from '@/components/cocina/CocinaVozControl';
+import { TableroDeCocina } from '~/cocina/TableroDeCocina';
+import { PreguntaDelAnuncio } from '~/cocina/PreguntaDelAnuncio';
+import { AvisoDeSilencio } from '~/cocina/AvisoDeSilencio';
+import { usePuesto } from '@/components/configuracion/usePuesto';
 import { ConectarTelefono } from '~/telefono-de-cocina/ConectarTelefono';
+import { AgotadosDelDia } from '~/restaurante/AgotadosDelDia';
 import CocinaNuevoPedidoWatcher from '@/components/cocina/CocinaNuevoPedidoWatcher';
-import { useIsDark } from '@/lib/ThemeContext';
-import { COCINA_COLS } from '@/lib/darkPalettes';
 import { usePOSAuth } from '@/lib/POSAuthContext';
 import { useConfig } from '@/lib/ConfigContext';
 import { COCINA_GENERAL_COLOR } from '@/utils/estacionUtils';
-import { claves } from '~/cliente/claves-de-consulta';
 import { mantenerDespierta } from '~/espera/despertador';
 import { sonar } from '~/sonidos/gestor';
 import { alcanceDeLaCocina, comandasDelAlcance } from '~/restaurante/alcance-de-la-cocina';
-import {
-  conLosToques,
-  crearFilaPorClave,
-  useToquesEnCamino,
-} from '~/restaurante/toques-en-camino';
+import { conLaCuentaCobrada, sinPlatillosQuitados } from '~/restaurante/platos-de-la-estacion';
+import { crearFilaPorClave, useToquesEnCamino } from '~/restaurante/toques-en-camino';
+import { conLosToquesDePlatillos } from '~/cocina/platillos-del-tablero';
 
 const ESTADOS = ['nuevo', 'en_preparacion', 'listo'];
-const ESTADO_LABELS = { nuevo: 'Nuevos', en_preparacion: 'En preparación', listo: 'Listos' };
-
-/**
- * Determina si un pedido es REALMENTE huérfano.
- *
- * Reglas estrictas para evitar falsos positivos (incluido el bug clásico de
- * "huérfano fantasma" cuando la query de ventas refetchea más lento que la
- * query de pedidos):
- *
- *  1. Si tiene venta_id Y la venta existe en BD → NO es huérfano.
- *  2. Si tiene venta_id pero la venta aún no aparece en el map cargado →
- *     NO marcamos huérfano. Puede ser un pedido recién creado mientras el
- *     map de ventas todavía no se refrescó. Damos un margen razonable.
- *  3. Si tiene mesa_id o mesa_numero → NO es huérfano: viene de una mesa real,
- *     aunque por carga lenta la venta aún no esté en el snapshot local.
- *  4. Si NO tiene venta_id, NI mesa_id, NI mesa_numero, NI mesa_nombre → entonces
- *     sí es realmente huérfano (no hay forma de relacionarlo con nada).
- *
- * NO marcamos huérfano por:
- *   - venta no presente en el map local (puede ser race condition de queries).
- *   - mesa.venta_activa_id distinto.
- *   - mesa borrada.
- *   - pedido listo/entregado pendiente de cierre.
- */
-function detectarHuerfano(pedido, ventasMap) {
-  if (!pedido) return false;
-
-  // 1) Venta existente en map → NO huérfano.
-  if (pedido.venta_id && ventasMap && ventasMap[pedido.venta_id]) return false;
-
-  // 2 y 3) Cualquier identificador de mesa o venta → NO huérfano.
-  if (pedido.venta_id) return false;
-  if (pedido.mesa_id) return false;
-  if (pedido.mesa_numero) return false;
-  if (pedido.mesa_nombre) return false;
-  if (pedido.venta_folio) return false;
-
-  // 4) Sin nada de lo anterior → realmente huérfano.
-  return true;
-}
+// DP-16 · 2.2: cuántas comandas vivas y cuántas ventas se piden. Una cocina con diez mesas a la
+// vez tiene unas veinte comandas; 300 es un tope holgado, no un volumen esperado.
+const LIMITE_COMANDAS = 300;
+// El puente acepta hasta 200 valores en un filtro de lista.
+const LIMITE_VENTAS = 200;
+// DP-25 · P4: los avisos de «listo» / «en preparación» de la cocina NO reciben toques. Cada toque
+// sacaba el suyo y en el teléfono y la tableta se apilaban sobre las tarjetas: el toque siguiente
+// caía sobre el aviso y no sobre el botón (el «Preparar» que se perdía). El toque lo atraviesa.
+const AVISO_SIN_TOQUE = { style: { pointerEvents: 'none' } };
 
 export default function Cocina() {
   const queryClient = useQueryClient();
-  const isDark = useIsDark();
+  // La ficha interna de un platillo (al tocarlo) y la comanda lista que se pide quitar.
+  const [fichaItem, setFichaItem] = useState(null);
+  const [porQuitar, setPorQuitar] = useState(null);
   const { posUser, verificada } = usePOSAuth();
+  // El puesto REAL: `posUser.rol` junta dueño, administrador y gerente en «administrador».
+  const miPuesto = usePuesto();
   const { config } = useConfig();
   const estacionesActivas = config?.estaciones_preparacion_activas === true;
 
@@ -98,9 +78,13 @@ export default function Cocina() {
   // HOTFIX 6A.3: bajado a 2000ms para que cocina quite los entregados rápido
   // cuando Mesero marca "Entregado" en su lado. Las acciones manuales
   // además usan optimistic update + refetch inmediato, así que esto es un seguro.
-  const { data: pedidos, isPending: pedidosLoading } = useQuery({
+  const { data: pedidos, isPending: pedidosLoading, isError: pedidosConError } = useQuery({
     queryKey: ['pedidos_cocina', estacionesActivas ? 'all' : 'legacy'],
-    queryFn: () => api.entidades.PedidoPreparacion.list('-created_date', 500),
+    // DP-16 · 2.2: SÓLO las comandas vivas, y sólo sus items. Antes se bajaban las últimas 500
+    // —con las entregadas de días anteriores— y el tope de 1000 items del puente se llenaba con
+    // lo viejo: en un día de mucho volumen a las comandas nuevas les faltaban platillos.
+    queryFn: () =>
+      api.entidades.PedidoPreparacion.filter({ estado: ESTADOS }, '-created_date', LIMITE_COMANDAS),
     placeholderData: (prev) => prev,
     staleTime: 1000,
     refetchInterval: 2000,
@@ -110,27 +94,35 @@ export default function Cocina() {
   // leído, no dentro: una lectura que salió antes de otro toque lo traía viejo y regresaba la
   // comanda a «Nuevos» (`~/restaurante/toques-en-camino`).
   const { toques, poner: ponerToque, soltar: soltarToque } = useToquesEnCamino();
-  const pedidosVistos = useMemo(() => conLosToques(pedidos, toques), [pedidos, toques]);
+  // DP-24: los toques son por PLATILLO (id del renglón de la comanda), no por comanda.
+  const pedidosVistos = useMemo(
+    () => conLosToquesDePlatillos(Array.isArray(pedidos) ? pedidos : [], toques),
+    [pedidos, toques],
+  );
   // Y los de una misma comanda salen en fila: «Listo» espera a que conteste su «Preparar».
   const [fila] = React.useState(crearFilaPorClave);
 
+  // DP-16 · 2.2: de las ventas sólo las de las comandas que se ven (para marcar «Cuenta
+  // cobrada»), no las últimas 500 cada 10 s; y la lista de todas las mesas, que nadie leía, se fue.
+  const idsDeVentas = useMemo(
+    () =>
+      [
+        ...new Set(
+          (Array.isArray(pedidos) ? pedidos : []).map((p) => p?.venta_id).filter(Boolean),
+        ),
+      ]
+        .sort()
+        .slice(0, LIMITE_VENTAS),
+    [pedidos],
+  );
   const { data: ventas } = useQuery({
-    queryKey: ['ventas_para_cocina'],
-    queryFn: () => api.entidades.Venta.list('-created_date', 500),
+    queryKey: ['ventas_para_cocina', idsDeVentas.join(',')],
+    queryFn: () =>
+      api.entidades.Venta.filter({ id: idsDeVentas }, '-created_date', idsDeVentas.length),
+    enabled: idsDeVentas.length > 0,
     placeholderData: (prev) => prev,
     staleTime: 5000,
     refetchInterval: 10000,
-  });
-
-  const { data: mesas } = useQuery({
-    // TODAS las mesas (también las de baja), con SU clave: compartía `['mesas']` con el mapa
-    // del mesero, que pide sólo las activas, y la primera pintada del mapa salía con las de baja
-    // encima de las activas en las mismas coordenadas: las «mesas encimadas» (21-10).
-    queryKey: claves.mesas.todas(),
-    queryFn: () => api.entidades.Mesa.list('-created_date', 500),
-    placeholderData: (prev) => prev,
-    staleTime: 20000,
-    refetchInterval: 30000,
   });
 
   const ventasMap = useMemo(() => {
@@ -141,14 +133,14 @@ export default function Cocina() {
     return m;
   }, [ventas]);
 
-  // eslint-disable-next-line no-unused-vars
-  const mesasMap = useMemo(() => {
-    const m = {};
-    (Array.isArray(mesas) ? mesas : []).forEach((x) => {
-      if (x?.id) m[x.id] = x;
+  // DP-24: el título de cada bloque dice la mesa de la CUENTA (la principal si hay unión) y su mesero.
+  const infoDeLasCuentas = useMemo(() => {
+    const info = {};
+    Object.values(ventasMap).forEach((v) => {
+      info[v.id] = { mesero: v.usuario_mesero_nombre || null, mesaNumero: v.mesa_numero ?? null };
     });
-    return m;
-  }, [mesas]);
+    return info;
+  }, [ventasMap]);
 
   // Conocer si la estación del usuario es "Cocina general" (es_general:true).
   // Si lo es, también debe ver pedidos legacy sin estacion_preparacion_id
@@ -169,9 +161,17 @@ export default function Cocina() {
 
   // === F3: Filtrado por estación del usuario ===
   // Lo que nació sin estación (el portal, antes de DP-10.1) lo ve sólo la general.
+  // DP-15 · F1: el platillo quitado no se pinta, y la comanda de una cuenta ya cobrada con comida
+  // por preparar se marca «cuenta cobrada» (no se cierra sola: podría ser comida que se va a servir).
   const pedidosFiltrados = useMemo(
-    () => (verificada ? comandasDelAlcance(pedidosVistos, userScope, userEsCocinaGeneral) : []),
-    [verificada, pedidosVistos, userScope, userEsCocinaGeneral],
+    () =>
+      verificada
+        ? conLaCuentaCobrada(
+            sinPlatillosQuitados(comandasDelAlcance(pedidosVistos, userScope, userEsCocinaGeneral)),
+            ventasMap,
+          )
+        : [],
+    [verificada, pedidosVistos, userScope, userEsCocinaGeneral, ventasMap],
   );
 
   const activos = useMemo(
@@ -200,93 +200,109 @@ export default function Cocina() {
   }, [porPreparar]);
 
   /**
-   * Mover una comanda de estado — el único camino de los tres botones (E6-6).
+   * DP-24 · LA COCINA POR PLATILLO. Cada platillo se mueve solo (`transicionar_pedido` con
+   * `comandaItemId`) y el bloque de una mesa se mueve de un jalón (`mover_platillos`, que sólo
+   * toca los que siguen en la columna). La comanda y la mesa se derivan de sus platillos en el
+   * SERVIDOR, dentro de la misma transacción: aquí no se decide ni una.
    *
-   * `transicionar_pedido` mueve la comanda, arrastra sus items, recalcula el
-   * estado de las líneas de venta y SINCRONIZA LA MESA dentro de la misma
-   * transacción. Por eso aquí ya no queda ni un `Mesa.update`: los dos que
-   * había (`:232` y `:273` de F1-06 §4.4) iban con `.catch(() => {})` encima,
-   * así que cocina empezaba a cocinar —o dejaba el plato listo— y el mesero no
-   * se enteraba nunca. Además `Mesa.estado` es un campo que el puente ya no
-   * deja escribir: quien decide el estado del salón son las comandas.
-   *
-   * La versión es monotónica y vive en el rango del estado, no en una columna:
-   * un toque que llega tarde pidiendo `en_preparacion` sobre una comanda que ya
-   * está `listo` se RECHAZA con `TRANSICION_INVALIDA` en vez de devolver el
-   * plato al fuego. Cuando eso pasa se enseña el mensaje del dominio tal cual y
-   * se recarga de la base — no se reintenta, porque el rechazo es la respuesta
-   * correcta.
+   * Lo pintado en camino (DP-7) es por platillo: se ve ya en su columna nueva sin esperar al
+   * servidor, y se suelta cuando contestó y ya se releyó. Los toques salen en fila: el «Listo»
+   * de un platillo espera a que conteste su «Preparar».
    */
-  const transicionar = (comandaId, estado) =>
-    api.comandos.ejecutar('/api/restaurante/transicionar-pedido', { comandaId, estado });
+  const refrescarLoQueDependeDeCocina = () => {
+    queryClient.invalidateQueries({ queryKey: ['mesas'] });
+    // El mesero se entera de lo que salió: su tarjeta de la mesa, el aviso y las nubecitas del mapa.
+    queryClient.invalidateQueries({ queryKey: ['pedidos_listos_mesero'] });
+    queryClient.invalidateQueries({ queryKey: ['avisos_de_listo'] });
+    queryClient.invalidateQueries({ queryKey: ['pedidos_del_mapa'] });
+  };
 
-  /**
-   * Lo que comparten los tres botones: pinta el toque, lo manda y, si contesta, relee ANTES de
-   * soltarlo. `invalidateQueries` cancela la lectura que venía en camino (salió antes de este
-   * toque) y espera una que sale después: al soltar el toque, lo leído ya lo trae. Si falla, se
-   * suelta y la comanda vuelve a pintarse como la tiene el servidor; el fallo sigue hacia el
-   * botón, que lo avisa. El toque se manda cuando contestó el anterior de ESA comanda.
-   */
-  const moverComanda = async (pedido, estado, parche) => {
-    const toque = ponerToque(pedido.id, { estado, ...parche });
+  const enviarToques = async (platillos, parche, enviar) => {
+    const puestos = platillos
+      .map((p) => p?.item?.id)
+      .filter(Boolean)
+      .map((id) => ({ id, toque: ponerToque(id, parche) }));
+    // DP-25 · P4: la fila es POR CUENTA. Con una sola fila para toda la cocina, cada toque esperaba
+    // a todos los de las demás mesas (y con la pantalla cargada el último «Listo» llegaba al
+    // servidor segundos después de verse hecho). El servidor ya serializa por cuenta; lo que
+    // importa es que los toques de UNA cuenta salgan en orden, y las demás no se esperen.
+    const cuenta = platillos.find((p) => p?.comanda?.venta_id)?.comanda?.venta_id ?? 'cocina';
     try {
-      await fila.encolar(pedido.id, () => transicionar(pedido.id, estado));
+      await fila.encolar(cuenta, enviar);
       await queryClient.invalidateQueries({ queryKey: ['pedidos_cocina'] });
     } catch (e) {
       queryClient.invalidateQueries({ queryKey: ['pedidos_cocina'] });
       throw e;
     } finally {
-      soltarToque(pedido.id, toque);
+      puestos.forEach(({ id, toque }) => soltarToque(id, toque));
     }
   };
 
-  const iniciarPedido = async (pedido) => {
-    if (!pedido?.id) return;
+  const sellosDelToque = (hacia) =>
+    hacia === 'listo'
+      ? { fecha_listo: new Date().toISOString() }
+      : { fecha_inicio: new Date().toISOString() };
+
+  const moverPlatillo = async (platillo, hacia) => {
+    const comandaItemId = platillo?.item?.id;
+    if (!comandaItemId) return;
     try {
-      await moverComanda(pedido, 'en_preparacion', { fecha_inicio: new Date().toISOString() });
-      queryClient.invalidateQueries({ queryKey: ['mesas'] });
-      toast.success('Pedido en preparación');
+      await enviarToques([platillo], { estado: hacia, ...sellosDelToque(hacia) }, () =>
+        api.comandos.ejecutar('/api/restaurante/transicionar-pedido', {
+          comandaId: platillo.comanda.id,
+          comandaItemId,
+          estado: hacia,
+        }),
+      );
+      refrescarLoQueDependeDeCocina();
+      if (hacia === 'listo') {
+        toast.success('¡Platillo listo!', AVISO_SIN_TOQUE);
+        sonar('comandaLista');
+      } else {
+        toast.success('Platillo en preparación', AVISO_SIN_TOQUE);
+      }
     } catch (e) {
-      toast.error('No se pudo iniciar el pedido: ' + (e?.message || ''));
+      toast.error('No se pudo mover el platillo: ' + (e?.message || ''));
     }
   };
 
-  const marcarListo = async (pedido) => {
-    if (!pedido?.id) return;
+  const moverBloque = async (bloque, hacia) => {
+    const ids = bloque.platillos.map((p) => p?.item?.id).filter(Boolean);
+    if (ids.length === 0) return;
     try {
-      // F3: la mesa sólo avanza si TODAS sus comandas están listas. Esa cuenta
-      // la hace ahora `sincronizarMesa` DENTRO de la transacción del comando,
-      // sobre las comandas de la orden. Aquí se hacía leyendo
-      // `PedidoPreparacion.filter({venta_id})` con `.catch(() => [])`: cuando la
-      // lectura fallaba, la lista vacía se leía como «no queda nadie
-      // cocinando», la mesa se marcaba lista con la otra estación todavía en el
-      // fuego y el mesero recogía media charola (F1-06 §4.4, `:265`).
-      await moverComanda(pedido, 'listo', { fecha_listo: new Date().toISOString() });
-      queryClient.invalidateQueries({ queryKey: ['mesas'] });
-      // F3.2: refrescar la card "Listo para recoger" del Mesero y el watcher
-      // global de voz si están abiertos en otra pestaña/sesión.
-      queryClient.invalidateQueries({ queryKey: ['pedidos_listos_mesero'] });
-      queryClient.invalidateQueries({ queryKey: ['pedidos_listos_watcher'] });
-      toast.success('¡Pedido listo!');
-      sonar('comandaLista');
+      await enviarToques(bloque.platillos, { estado: hacia, ...sellosDelToque(hacia) }, () =>
+        api.comandos.ejecutar('/api/restaurante/mover-platillos', {
+          platilloIds: ids,
+          desde: bloque.estado,
+          estado: hacia,
+        }),
+      );
+      refrescarLoQueDependeDeCocina();
+      if (hacia === 'listo') {
+        toast.success('¡Pedido listo!', AVISO_SIN_TOQUE);
+        sonar('comandaLista');
+      } else {
+        toast.success('Pedido en preparación', AVISO_SIN_TOQUE);
+      }
     } catch (e) {
-      toast.error('No se pudo marcar listo: ' + (e?.message || ''));
+      toast.error('No se pudo mover el pedido: ' + (e?.message || ''));
     }
   };
 
   // Quitar un pedido de "Listos" como emergencia (mesero se olvidó de dar
   // "Entregado"). NO borra venta, NO toca inventario, NO afecta caja.
-  const quitarPedidoListo = async (pedido) => {
-    if (!pedido?.id) return;
-    const ahora = new Date().toISOString();
+  const quitarBloqueListo = async (bloque) => {
+    const ordenId = bloque?.comandas?.[0]?.venta_id;
+    if (!ordenId) return;
     try {
-      // Las fechas las pone el servidor con la hora de la transacción; las del
-      // toque son sólo para que la tarjeta desaparezca sin esperar a la lectura.
-      await moverComanda(pedido, 'entregado', {
-        fecha_entregado: ahora,
-        ...(pedido.fecha_listo ? {} : { fecha_listo: ahora }),
-      });
-      toast.success('Pedido quitado de la lista');
+      await enviarToques(bloque.platillos, { estado: 'entregado' }, () =>
+        api.comandos.ejecutar('/api/restaurante/entregar-pedidos', {
+          ordenId,
+          comandaIds: bloque.comandas.map((c) => c.id),
+        }),
+      );
+      refrescarLoQueDependeDeCocina();
+      toast.success('Pedido quitado de la lista', AVISO_SIN_TOQUE);
     } catch (e) {
       toast.error('No se pudo quitar el pedido: ' + (e?.message || ''));
     }
@@ -318,7 +334,7 @@ export default function Cocina() {
           </p>
           <p className="text-sm text-advertencia">
             Se asigna en
-            <strong> Configuración → Usuarios POS</strong>, o ahí mismo se le marca «Todas las
+            <strong> Configuración → Personas y seguridad → Usuarios POS</strong>, o ahí mismo se le marca «Todas las
             estaciones».
           </p>
         </div>
@@ -338,7 +354,10 @@ export default function Cocina() {
         >
           <ChefHat className="w-5 h-5 text-primario-texto" />
         </div>
-        <div className="flex-1 min-w-0">
+        {/* DP-12.6: `basis-48` (12 rem) en vez de `flex-1`: con base cero el título se dejaba
+            apretar hasta una columna de letras y «Conectar teléfono» se le montaba encima; ahora,
+            si no caben, los botones pasan al renglón de abajo. */}
+        <div className="grow basis-48 min-w-0">
           <h1 className="text-xl font-heading font-bold leading-tight">
             Cocina
             {userScope.mode === 'station' && userScope.label && (
@@ -369,9 +388,15 @@ export default function Cocina() {
             userScope.mode === 'station' ? (posUser?.estacion_preparacion_id ?? null) : null
           }
         />
+        {/* DP-15 · Lo que se acabó hoy: ni el mesero ni el QR lo pueden pedir hasta mañana. */}
+        <AgotadosDelDia />
         <CocinaVozControl />
-        <SoundUnlockButton />
       </div>
+
+      {/* DP-22 · La primera vez que la cocina abre esta pantalla sin haber elegido, se le pregunta
+          (una vez, sin tapar nada) si esta pantalla anuncia las comandas. */}
+      <PreguntaDelAnuncio puesto={miPuesto} />
+      <AvisoDeSilencio puesto={miPuesto} />
 
       {/* Watcher local: reproduce voz/sonido SOLO para pedidos NUEVOS, nunca para "listo". */}
       {/* DP-10.1: por estación. La `key` lo vuelve a montar si cambia lo que se ve: lo que ya
@@ -382,118 +407,49 @@ export default function Cocina() {
         cargando={cargandoPedidos || !verificada}
       />
 
-      {/* F3.1: vista "tipo llaves" SOLO cuando estaciones activas + modo all.
-          En el resto de casos (estación específica, legacy) se renderiza la
-          tarjeta clásica CocinaPedidoCardPremium intacta. */}
-      <div className="flex flex-col md:flex-row md:items-start gap-4">
-        {ESTADOS.map((estado) => {
-          const ICONS = { nuevo: Clock, en_preparacion: Flame, listo: CheckCircle };
-          const baseColors = (isDark ? COCINA_COLS.dark : COCINA_COLS.light)[estado];
-          const colors = { ...baseColors, Icon: ICONS[estado] };
-          const C = colors.Icon;
-          const innerShadow = isDark
-            ? '0 1px 0 rgba(255,255,255,0.06) inset, 0 4px 14px rgba(0,0,0,0.45)'
-            : '0 1px 0 rgba(255,255,255,0.6) inset, 0 4px 12px rgba(0,0,0,0.08)';
+      {/* DP-16 · 2.2: el tablero (resumen de producción, tarjetas por cuenta, tiempo con color,
+          columnas con su propio desplazamiento y modo compacto) vive en `~/cocina`; esta pantalla
+          sigue siendo dueña de las lecturas, los toques en camino, la voz y el alcance. */}
+      <TableroDeCocina
+        comandas={activos}
+        config={config}
+        cargando={cargandoPedidos || !verificada}
+        error={pedidosConError ? 'No se pudo leer los pedidos de la cocina.' : null}
+        infoDeLasCuentas={infoDeLasCuentas}
+        onPlatillo={moverPlatillo}
+        onBloque={moverBloque}
+        onPedirQuitar={setPorQuitar}
+        onVerFicha={setFichaItem}
+      />
 
-          const pedidosCol = Array.isArray(byEstado[estado]) ? byEstado[estado] : [];
+      <CocinaProductoDialog
+        open={!!fichaItem}
+        item={fichaItem}
+        onClose={() => setFichaItem(null)}
+      />
 
-          // Modo "tipo llaves" solo si estaciones activas Y el usuario ve todas.
-          const usarVistaLlaves = estacionesActivas && userScope.mode === 'all';
-
-          // Agrupar por mesa cuando aplica. Sin mesa_id válido → grupo "sin-mesa".
-          let grupos = null;
-          if (usarVistaLlaves) {
-            const map = new Map();
-            pedidosCol.forEach((p) => {
-              const k = p?.mesa_id || `__nomesa__${p?.id || Math.random()}`;
-              if (!map.has(k)) map.set(k, []);
-              map.get(k).push(p);
-            });
-            // Ordenar grupos por el pedido más antiguo (para que la mesa que
-            // lleva más tiempo esperando aparezca arriba).
-            grupos = Array.from(map.entries()).sort((a, b) => {
-              const fa = a[1].reduce((min, p) => {
-                const t = p?.fecha_creacion ? new Date(p.fecha_creacion).getTime() : Infinity;
-                return Math.min(min, t);
-              }, Infinity);
-              const fb = b[1].reduce((min, p) => {
-                const t = p?.fecha_creacion ? new Date(p.fecha_creacion).getTime() : Infinity;
-                return Math.min(min, t);
-              }, Infinity);
-              return fa - fb;
-            });
-          }
-
-          return (
-            <div
-              key={estado}
-              className="premium-sheen flex-1 rounded-2xl p-3"
-              style={{
-                background: colors.bg,
-                border: `2px solid ${colors.border}`,
-                boxShadow: innerShadow,
+      <AlertDialog open={!!porQuitar} onOpenChange={(abierto) => !abierto && setPorQuitar(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Quitar este pedido de la lista de cocina?</AlertDialogTitle>
+            <AlertDialogDescription>
+              No se eliminará la venta ni los registros financieros. Solo se quita del tablero de
+              cocina.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                quitarBloqueListo(porQuitar);
+                setPorQuitar(null);
               }}
             >
-              <div
-                className="flex items-center gap-2 mb-3 pb-2 border-b"
-                style={{ borderColor: colors.border + '40' }}
-              >
-                <C className="w-4 h-4" style={{ color: colors.border }} />
-                <h3 className="font-heading font-bold" style={{ color: colors.text }}>
-                  {ESTADO_LABELS[estado]}
-                </h3>
-                <span
-                  className="ml-auto px-2 py-0.5 rounded-full text-xs font-bold"
-                  style={{ background: colors.border, color: 'white' }}
-                >
-                  {pedidosCol.length}
-                </span>
-              </div>
-              <div className="space-y-2">
-                {usarVistaLlaves
-                  ? grupos.map(([key, pedidosMesa]) => (
-                      <CocinaMesaGroupCard
-                        key={`mesa-${key}-${estado}`}
-                        pedidos={pedidosMesa}
-                        onIniciar={iniciarPedido}
-                        onListo={marcarListo}
-                        onQuitarListo={quitarPedidoListo}
-                      />
-                    ))
-                  : pedidosCol.map((pedido) => (
-                      <CocinaPedidoCardPremium
-                        key={pedido.id}
-                        pedido={pedido}
-                        onIniciar={iniciarPedido}
-                        onListo={marcarListo}
-                        isHuerfano={detectarHuerfano(pedido, ventasMap)}
-                        onQuitarListo={quitarPedidoListo}
-                        // En estación específica con estaciones activas no
-                        // mostramos badge (el usuario ya sabe su estación).
-                        mostrarEstacionBadge={false}
-                      />
-                    ))}
-                {pedidosCol.length === 0 &&
-                  (cargandoPedidos ? (
-                    <div
-                      className="text-center py-8 text-sm opacity-60"
-                      style={{ color: colors.text }}
-                    >
-                      Cargando pedidos…
-                    </div>
-                  ) : (
-                    <div
-                      className="text-center py-8 text-sm opacity-50"
-                      style={{ color: colors.text }}
-                    >
-                      Sin pedidos
-                    </div>
-                  ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              Quitar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

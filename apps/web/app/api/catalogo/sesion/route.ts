@@ -1,6 +1,7 @@
 import { ROLES } from '@morphiqpos/contracts';
 import { terminosDeLaOrganizacion } from '@morphiqpos/app/configuracion';
 import { leerEstacionDeLaSesion } from '@morphiqpos/app/identidad';
+import { esDePlataformaEnLaSesion } from '@morphiqpos/app/mantenimiento';
 import { etiquetaDeRol, etiquetaDeRolEnElGiro, rolMH } from '@morphiqpos/app/puente';
 import { destinosDePresentacion } from '@morphiqpos/app/sesion';
 
@@ -28,6 +29,9 @@ export const dynamic = 'force-dynamic';
  *
  * Y la estación del empleo (DP-10.1): `estacion_preparacion_*` y `puede_ver_todas_estaciones`,
  * los mismos campos que el PIN, para que la cocina filtre con lo que dice el servidor.
+ *
+ * Y si es el usuario de plataforma (DP-12.1, `es_plataforma`): sólo a él se le enseñan los botones
+ * de mantenimiento que borran en masa. Es un rótulo: el servidor lo vuelve a exigir al ejecutar.
  */
 export function GET(): Promise<Response> {
   return responderConsulta(
@@ -61,6 +65,13 @@ export function GET(): Promise<Response> {
         esDuenoGeneral,
         // El restaurante se está presentando y esta sesión trabaja en su contexto (21-10).
         enPresentacion: sesion.enPresentacion,
+        // Nunca desde el espejo de la presentación ni desde una sesión delegada (H-009): el mismo
+        // cálculo que `/api/auth/entrar`.
+        es_plataforma: await esDePlataformaEnLaSesion(
+          { enPresentacion: sesion.enPresentacion, delegada: sesion.presentador !== undefined },
+          sesion.organizacionId,
+          sesion.empleoId,
+        ),
         ...estacion,
       };
     },

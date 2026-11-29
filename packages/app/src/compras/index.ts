@@ -16,8 +16,28 @@ export {
   usarPlantillaCompra,
   type ResultadoCompra,
 } from './compras.ts';
+export {
+  CLAVE_ALMACEN_PAGA_DEL_CAJON,
+  CLAVE_CAJERO_PAGA_DEL_CAJON,
+  almacenPagaDelCajonEn,
+  cajeroPagaDelCajonEn,
+  entradaFijarAlmacenPagaDelCajon,
+  entradaFijarCajeroPagaDelCajon,
+  fijarAlmacenPagaDelCajon,
+  fijarCajeroPagaDelCajon,
+  leerPoliticaDelCajon,
+  politicaDelCajon,
+  puedePagarDelCajonEn,
+  type PoliticaDelCajon,
+} from './politica-del-cajon.ts';
 export { guardarPlantillaCompra, lineasDePlantilla, marcarPlantillaUsada } from './plantillas.ts';
 export { guardarPlantillaGasto, registrarGasto, type ResultadoGasto } from './gastos.ts';
+export {
+  cajonParaPagar,
+  pagosDeLaCaja,
+  type CajonParaPagar,
+  type PagoDeLaCaja,
+} from './pago-de-la-caja.ts';
 
 export {
   entradaGuardarPlantillaCompra,
@@ -34,6 +54,7 @@ export {
 export {
   cantidadConSigno,
   convertirAUnidadBase,
+  costoExactoPorUnidad,
   costoPorUnidad,
   costoPromedioPonderado,
   equivalenciaCanonica,

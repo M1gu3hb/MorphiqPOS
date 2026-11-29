@@ -1,4 +1,4 @@
-import { centavosDe } from '~/cliente/dinero-del-puente';
+import { EN_CIENMILLONESIMAS, centavosDe, redondearACentavos } from '~/cliente/dinero-del-puente';
 
 /**
  * LO QUE LE CUESTA AL SALÓN LA CITA QUE SE ESTÁ DANDO: el material por la receta de
@@ -28,19 +28,24 @@ export interface LineaDeCabina {
   readonly costo_linea_calculado?: number | null;
 }
 
-/** El material de todas las recetas; nulo si falta el costo de alguna línea. */
+/**
+ * El material de todas las recetas; nulo si falta el costo de alguna línea.
+ * Suma el importe EXACTO de cada línea y redondea una sola vez: diez líneas de 0.4 ¢ son 4 ¢,
+ * no 0 ¢ (cada una redondeada).
+ */
 export function materialDe(lineas: readonly LineaDeCabina[]): number | null {
-  let total = 0;
+  let total = 0n;
   for (const linea of lineas) {
     const costo = centavosDe(
       'RecetaEscandallo',
       'costo_linea_calculado',
       linea.costo_linea_calculado,
+      EN_CIENMILLONESIMAS,
     );
     if (costo === null) return null;
     total += costo;
   }
-  return total;
+  return redondearACentavos(total);
 }
 
 export interface CostoDeLaCita {

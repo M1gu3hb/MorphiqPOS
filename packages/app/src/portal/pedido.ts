@@ -4,11 +4,21 @@ import { ErrorDominio, PAQUETES_PORTAL } from '@morphiqpos/contracts';
 import type { repoVentaCatalogo } from '@morphiqpos/data';
 
 import { cotizar } from '../venta/cotizar.ts';
+import {
+  guardarLosModificadores,
+  instantaneaDeLasOpciones,
+  prepararLasOpciones,
+} from '../restaurante/opciones-de-la-linea.ts';
+import {
+  precioConLasOpciones,
+  type OpcionConPrecio,
+} from '../restaurante/precio-de-las-opciones.ts';
 import { definirComandoPublico, type ContextoPortal } from './definicion-publica.ts';
 import { enviarACocina, type ItemParaCocina } from './estaciones.ts';
 import { moverMesaDelPortal } from './escrituras.ts';
 import { entradaEnviarPedido } from './esquemas.ts';
 import { exigirPedidosDesdeElTelefono } from './mesa.ts';
+import { exigirNoAgotados } from '../catalogo/agotado.ts';
 import { cargarProductosDelMenu, valorarParaPedido, type ProductoDelMenu } from './productos.ts';
 
 /**
@@ -62,6 +72,13 @@ export const enviarPedidoDesdeQR = definirComandoPublico<
   entrada: entradaEnviarPedido,
   async ejecutar(ctx, entrada) {
     exigirPedidosDesdeElTelefono(ctx);
+    // DP-12.2: el pedido directo (sin carrito) también respeta quién manda a cocina.
+    if (ctx.banderas.quienEnvia !== 'comensales') {
+      throw new ErrorDominio(
+        'QR_SOLO_EL_MESERO_ENVIA',
+        'Tu mesero confirma el pedido y lo manda a cocina: llámalo para confirmar.',
+      );
+    }
 
     const orden = await ctx.paso('cargar_venta', () => ordenAbiertaDeLaMesa(ctx));
     const resultado = await pedirEnLaMesa(ctx, orden, entrada.items, entrada.notaGeneral);
@@ -108,6 +125,38 @@ export async function pedirEnLaMesa(
       ),
     ));
 
+  // Un producto de otra organización, archivado, u oculto del menú digital responde igual que uno
+  // inexistente, y ANTES de mirar sus opciones: si no, un grupo obligatorio de un platillo oculto
+  // contestaría otra cosa y dejaría sondear el catálogo con identificadores (revisión del PR #9).
+  if (items.some((item) => !productos.has(item.productoId))) {
+    throw new ErrorDominio(
+      'PRODUCTO_NO_ENCONTRADO',
+      'Uno de los productos ya no está disponible. Actualiza el menú y vuelve a intentar.',
+    );
+  }
+  // DP-15 · Y ninguno agotado del día (el envío del carrito ya los apartó; esto cubre lo demás).
+  exigirNoAgotados(
+    items.flatMap((item) => {
+      const producto = productos.get(item.productoId);
+      return producto === undefined ? [] : [producto];
+    }),
+    ctx.ahora,
+  );
+
+  // DP-14.6-3 · Un platillo con un grupo obligatorio sin su elección no sale a cocina: el portal lo
+  // pliega en la nota («Grupo: opción») y el servidor la lee; sin eso, se rechaza.
+  const elegidas = await ctx.paso('opciones', () =>
+    prepararLasOpciones(
+      ctx.tx,
+      ctx.ambito.organizacionId,
+      items.map((item) => ({
+        productoId: item.productoId,
+        productoNombre: productos.get(item.productoId)?.nombre ?? '',
+        notas: item.notas,
+      })),
+    ),
+  );
+
   const visual = await siguienteOrdenVisual(ctx, orden.id);
   const paraCocina: ItemParaCocina[] = [];
 
@@ -125,9 +174,22 @@ export async function pedirEnLaMesa(
       );
     }
 
+    const suyas = elegidas[indice - 1] ?? [];
     const lineaId = await ctx.paso(`insertar_linea_${indice.toString()}`, () =>
-      insertarLinea(ctx, orden.id, producto, item, visual + indice),
+      insertarLinea(ctx, orden.id, producto, item, visual + indice, suyas),
     );
+
+    await ctx.paso(`guardar_opciones_${indice.toString()}`, async () => {
+      await guardarLosModificadores(ctx.tx, [{ lineaId, elegidas: suyas }]);
+      const instantanea = instantaneaDeLasOpciones(suyas);
+      if (instantanea === null) return;
+      await ctx.tx
+        .updateTable('orden_lineas')
+        .set({ opciones: instantanea })
+        .where('organizacion_id', '=', ctx.ambito.organizacionId)
+        .where('id', '=', lineaId)
+        .execute();
+    });
 
     paraCocina.push({
       ordenLineaId: lineaId,
@@ -274,9 +336,20 @@ async function insertarLinea(
   producto: ProductoDelMenu,
   item: { readonly cantidad: string; readonly notas: string },
   ordenVisual: number,
+  opciones: readonly OpcionConPrecio[],
 ): Promise<string> {
   const paraPrecio: repoVentaCatalogo.ProductoParaVender = producto.paraVender;
-  const valorada = valorarParaPedido(paraPrecio, item.cantidad);
+  const sinOpciones = valorarParaPedido(paraPrecio, item.cantidad);
+  // DP-16 · Las opciones con precio suman al renglón, del catálogo, como en el mesero.
+  const valorada = {
+    ...sinOpciones,
+    precio: precioConLasOpciones(
+      paraPrecio.tipoVenta,
+      sinOpciones.cantidad,
+      sinOpciones.precio,
+      opciones,
+    ),
+  };
 
   const fila = await ctx.tx
     .insertInto('orden_lineas')

@@ -1,4 +1,5 @@
 'use client';
+import { BotonComoFunciona } from '~/guias/GuiaDeRecetasEInventario';
 import React, { useState, useMemo } from 'react';
 import { api } from '@/api/cliente';
 import { useQuery } from '@tanstack/react-query';
@@ -6,8 +7,18 @@ import { Link } from '@/enrutado';
 import { formatCurrency, formatPercent, getMarginLevel } from '@/utils/financialUtils';
 import { MARGIN_CONFIG } from '@/lib/constants';
 import { ErrorDePantalla } from '@morphiqpos/ui/sistema';
+import { toast } from 'sonner';
 import { economiaDelProducto } from '~/inventario/costo-del-platillo';
+import { conSusOpciones } from '~/restaurante/opciones-de-los-platillos';
+import { useOpcionesDeLosPlatillos } from '~/restaurante/use-opciones-de-los-platillos';
 import PageHeader from '@/components/common/PageHeader';
+import { usePuesto } from '@/components/configuracion/usePuesto';
+import { AgotadosDelDia } from '~/restaurante/AgotadosDelDia';
+
+/** DP-15 · Los puestos que marcan «agotado del día» (espejo de `QUIEN_MARCA_AGOTADO`). */
+const PUEDEN_AGOTAR = ['dueno', 'administrador', 'gerente', 'cocina'];
+/** DP-15 · Los que dan de alta un platillo (los `rolesEscritura` de `ProductoTerminado`). */
+const PUEDEN_CREAR = ['dueno', 'administrador', 'gerente'];
 import EmptyState from '@/components/common/EmptyState';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,7 +45,7 @@ import { useConfig } from '@/lib/ConfigContext';
 import { canAccessModule } from '@/lib/packageConfig';
 import ProductoDesglose from '@/components/productos/ProductoDesglose';
 import ProductoSimpleDialog from '@/components/productos/ProductoSimpleDialog';
-import ModificadoresDialog from '@/components/productos/ModificadoresDialog';
+import { OpcionesDelPlatilloDialog } from '~/catalogo/opciones/OpcionesDelPlatilloDialog';
 import FichaResumenVariable from '@/components/productos/FichaResumenVariable';
 import ImagenDePlatillo from '@/components/productos/ImagenDePlatillo';
 import EsqueletoDeProductos, { REJILLA_DE_TARJETAS } from '@/components/productos/EsqueletoDeProductos';
@@ -51,6 +62,7 @@ export default function Productos() {
   // paquete. Bajo D-01 lo traen las tres plantillas: *una tienda sin inventario
   // no es una tienda, es una calculadora*.
   const sinRecetas = !canAccessModule('recetas', paquete_modo);
+  const miPuesto = usePuesto();
   const showCostos = canAccessModule('costos_basicos', paquete_modo);
   const [search, setSearch] = useState('');
   const [showFicha, setShowFicha] = useState(false);
@@ -97,7 +109,20 @@ export default function Productos() {
   });
 
   const safeRecetas = Array.isArray(recetas) ? recetas : [];
-  const safeProductos = Array.isArray(productos) ? productos : [];
+  // QA1-4 (DP-13.5): las opciones de cada producto, que el puente no trae. Sin ellas el editor
+  // abría vacío un juego que, al guardar, se reemplaza entero.
+  // DP-14.1-4: el editor parte de la lectura VIVA (`frescas`), no de la guardada; si falla, el
+  // botón «Opciones» lo dice y ofrece reintentar en lugar de quedarse en «Cargando…».
+  const {
+    opciones: opcionesDeLosPlatillos,
+    frescas: opcionesListas,
+    fallo: opcionesFallaron,
+    reintentar: reintentarLasOpciones,
+  } = useOpcionesDeLosPlatillos();
+  const safeProductos = useMemo(
+    () => conSusOpciones(Array.isArray(productos) ? productos : [], opcionesDeLosPlatillos),
+    [productos, opcionesDeLosPlatillos],
+  );
   const safeIngredientes = Array.isArray(ingredientes) ? ingredientes : [];
   const ingredientesById = useMemo(() => {
     const m = new Map();
@@ -149,24 +174,31 @@ export default function Productos() {
           sinRecetas ? 'Catálogo del negocio' : 'Catálogo generado a partir de las recetas'
         }
         actions={
-          sinRecetas ? (
-            <Button
-              size="sm"
-              className="gap-2"
-              onClick={() => {
-                setEditandoProducto(null);
-                setShowSimple(true);
-              }}
-            >
-              <Plus className="w-4 h-4" /> Agregar producto
-            </Button>
-          ) : (
-            <Link to="/recetas">
-              <Button variant="outline" size="sm" className="gap-2">
-                <BookOpen className="w-4 h-4" /> Ir a Recetas
+          <>
+            {/* DP-15 · Lo que se acabó hoy, al alcance de quien lo decide. */}
+            {PUEDEN_AGOTAR.includes(miPuesto) && <AgotadosDelDia />}
+            {/* DP-15 · En el restaurante también se da de alta un platillo sin receta (el del día):
+                antes la única puerta era «Nueva receta», que exige un insumo registrado. */}
+            {(sinRecetas || PUEDEN_CREAR.includes(miPuesto)) && (
+              <Button
+                size="sm"
+                className="gap-2"
+                onClick={() => {
+                  setEditandoProducto(null);
+                  setShowSimple(true);
+                }}
+              >
+                <Plus className="w-4 h-4" /> Agregar producto
               </Button>
-            </Link>
-          )
+            )}
+            {!sinRecetas && (
+              <Link to="/recetas">
+                <Button variant="outline" size="sm" className="gap-2">
+                  <BookOpen className="w-4 h-4" /> Ir a Recetas
+                </Button>
+              </Link>
+            )}
+          </>
         }
       />
 
@@ -279,7 +311,7 @@ export default function Productos() {
                       altura. */}
                   <div className="grid min-h-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                     <div className="min-w-0">
-                      <p className="truncate font-heading font-semibold" title={p.nombre}>
+                      <p className="line-clamp-2 break-words font-heading font-semibold leading-tight" title={p.nombre}>
                         {p.nombre}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
@@ -412,13 +444,25 @@ export default function Productos() {
                         size="sm"
                         className="h-7 gap-1 px-2 text-xs"
                         title="Opciones de preparación / modificadores"
+                        data-estado-opciones={
+                          opcionesListas ? 'listas' : opcionesFallaron ? 'error' : 'cargando'
+                        }
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (!opcionesListas) {
+                            if (opcionesFallaron) {
+                              toast.error('No se pudieron leer las opciones. Reintentando…');
+                              reintentarLasOpciones();
+                            } else {
+                              toast.info('Cargando las opciones… intenta en un momento.');
+                            }
+                            return;
+                          }
                           setModificadoresProducto(p);
                         }}
                       >
                         <ListChecks className="w-3 h-3" />
-                        Opciones
+                        {opcionesFallaron && !opcionesListas ? 'Reintentar opciones' : 'Opciones'}
                         {Array.isArray(p.modificadores) && p.modificadores.length > 0 && (
                           <span className="ml-0.5 rounded-full bg-primary/15 px-1 text-[9px] font-bold text-primary">
                             {p.modificadores.length}
@@ -472,7 +516,7 @@ export default function Productos() {
       />
 
       {/* MODIFICADORES / OPCIONES DE PREPARACIÓN — disponible en todos los paquetes */}
-      <ModificadoresDialog
+      <OpcionesDelPlatilloDialog
         open={!!modificadoresProducto}
         onClose={() => setModificadoresProducto(null)}
         producto={modificadoresProducto}
@@ -483,6 +527,7 @@ export default function Productos() {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-heading">Ficha del producto</DialogTitle>
+            <BotonComoFunciona enLaFicha />
           </DialogHeader>
           {/* `min-w-0`: en un diálogo de rejilla, sin él la columna crece hasta los 500 px de la
               ficha y el diálogo se sale del teléfono en vez de encogerla. */}

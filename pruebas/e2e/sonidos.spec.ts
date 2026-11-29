@@ -5,6 +5,7 @@ import { Equipo, opcionesDelProyecto } from './ayudantes/roles.ts';
 import {
   abrirConReloj,
   cancelarLaCuentaDeLaMesa,
+  comandaNueva,
   escribir,
   espera,
   experiencia,
@@ -33,6 +34,29 @@ async function olvidarLoQueSono(page: Page): Promise<void> {
   await page.evaluate(() => {
     document.documentElement.removeAttribute('data-ultimo-sonido');
   });
+}
+
+/**
+ * DP-21 · Bloque 21: abre una sección de Configuración por su nombre en la lista. En el teléfono la
+ * sección abierta ocupa la pantalla y la lista vuelve con «Secciones».
+ */
+async function abrirSeccion(page: Page, nombre: string): Promise<void> {
+  const enLaLista = page.getByRole('tab', { name: nombre });
+  const volver = page.getByRole('button', { name: 'Secciones', exact: true });
+  await expect(enLaLista.or(volver).first()).toBeVisible();
+  if (!(await enLaLista.isVisible())) await volver.click();
+  await enLaLista.click();
+}
+
+/** Lo que guarda «Esta pantalla anuncia las comandas» (`apps/web/src/voz/anuncio-del-aparato.ts`). */
+const CLAVE_DEL_ANUNCIO = 'morphiqpos.cocina-anuncia';
+
+/** Abre Cocina y da el primer toque, que es el gesto con el que el navegador deja sonar. */
+async function abrirCocina(page: Page): Promise<void> {
+  await page.goto('/cocina');
+  const titulo = page.getByRole('heading', { level: 1, name: /^Cocina/ });
+  await expect(titulo).toBeVisible();
+  await titulo.click();
 }
 
 async function perfil(page: Page, nombre: 'Apagado' | 'Suave' | 'Normal'): Promise<void> {
@@ -69,10 +93,10 @@ test.describe('los sonidos de la interfaz', () => {
   }, info) => {
     const duena = await new Equipo(browser, SLUG).pagina(info, 'dueno');
     await duena.goto('/configuracion?tab=aparato');
-    await duena.getByRole('tab', { name: 'Sonidos' }).click();
+    await abrirSeccion(duena, 'Sonidos');
     await sono(duena, 'notch');
 
-    await duena.getByRole('tab', { name: 'Este aparato' }).click();
+    await abrirSeccion(duena, 'Este aparato');
     const interruptor = duena.getByRole('switch', { name: /Modo espera en este aparato/ });
     await interruptor.click();
     await sono(duena, 'unclasp');
@@ -101,11 +125,9 @@ test.describe('los sonidos de la interfaz', () => {
     const duena = await new Equipo(browser, SLUG).pagina(info, 'dueno');
     await perfil(duena, 'Apagado');
     await olvidarLoQueSono(duena);
-    await duena.getByRole('tab', { name: 'Sonidos' }).click();
-    await expect(duena.getByRole('tab', { name: 'Sonidos' })).toHaveAttribute(
-      'data-state',
-      'active',
-    );
+    // DP-21 · Bloque 21: la sección abierta es un panel con su nombre (en el teléfono, sin la lista).
+    await abrirSeccion(duena, 'Sonidos');
+    await expect(duena.getByRole('tabpanel', { name: 'Sonidos y avisos' })).toBeVisible();
     await expect(duena.locator('html')).not.toHaveAttribute('data-ultimo-sonido', /.+/);
 
     await duena.getByRole('button', { name: 'Oír Thock' }).click();
@@ -138,6 +160,39 @@ test.describe('los sonidos de la interfaz', () => {
     } finally {
       await experiencia(duena, { pin_al_despertar: false });
     }
+  });
+
+  test('DP-13.3 · la mesera apaga el sonido de SU aparato junto a «Salir», sin entrar a Configuración', async ({
+    browser,
+  }, info) => {
+    const mesera = await new Equipo(browser, SLUG).pagina(info, 'mesero');
+    await mesera.goto('/mesero');
+    // `isVisible()` no espera: primero, que la pantalla tenga su menú (el cajón en el teléfono, la
+    // barra en la PC, que para la mesera nace plegada desde DP-21 y enseña «Mostrar menú»).
+    await expect(
+      mesera
+        .getByRole('button', { name: /^(Abrir menú|Mostrar menú|Salir)$/ })
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+    const hamburguesa = mesera.getByRole('button', { name: 'Abrir menú' });
+    if (await hamburguesa.isVisible()) await hamburguesa.click();
+    const expandir = mesera.getByRole('button', { name: 'Mostrar menú' }).filter({ visible: true });
+    if ((await expandir.count()) > 0) await expandir.first().click();
+    await mesera
+      .getByRole('button', { name: 'Sonido de este aparato' })
+      .filter({ visible: true })
+      .first()
+      .click();
+    const dialogo = mesera.getByRole('dialog', { name: 'Sonido de este aparato' });
+    await dialogo.getByRole('radio', { name: 'Apagado' }).click();
+    await expect(dialogo.getByRole('radio', { name: 'Apagado' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    const guardado = await mesera.evaluate(() => window.localStorage.getItem('morphiqpos.sonidos'));
+    expect(guardado, 'El ajuste no se guardó en el aparato.').toContain('apagado');
+    await expect(mesera).toHaveURL(/\/mesero$/);
   });
 
   test('el mesero: agregar un platillo suena a Pebble y enviarlo a cocina a Dispatch', async ({
@@ -180,14 +235,117 @@ test.describe('los sonidos de la interfaz', () => {
     }
   });
 
+  test('Cocina: la comanda nueva suena a Ping tras el primer toque, y el botón «Activar sonidos» ya no existe', async ({
+    browser,
+  }, info) => {
+    // DP-12.6 · Un solo sistema de sonido: el timbre de la comanda nueva es del gestor.
+    // DP-22 · Quien lo oye es la COCINA: sin haberlo elegido en el aparato, sólo quien entra con
+    // el puesto de cocina anuncia las comandas (DP-D151). La dueña sólo arma el pedido.
+    test.setTimeout(3 * 60_000);
+    const equipo = new Equipo(browser, SLUG);
+    const duena = await equipo.pagina(info, 'dueno');
+    await resetearLaDemo(duena);
+    const cocina = await equipo.pagina(info, 'cocina');
+    try {
+      await abrirCocina(cocina);
+      await expect(cocina.getByRole('button', { name: /Activar sonidos/ })).toHaveCount(0);
+      await olvidarLoQueSono(cocina);
+
+      await comandaNueva(duena);
+
+      await expect(cocina.locator('html')).toHaveAttribute('data-ultimo-sonido', 'ping', {
+        timeout: 30_000,
+      });
+    } finally {
+      await cancelarLaCuentaDeLaMesa(duena);
+    }
+  });
+
+  test('Cocina en el aparato de la dueña: sin elegirlo no suena; encendido en este aparato, sí', async ({
+    browser,
+  }, info) => {
+    // DP-22 (DP-D151) · Si la dueña abre «Cocina» en su aparato, la cocina no debe oír cada
+    // comanda dos veces: su aparato enseña el aviso y se queda callado hasta que lo encienda.
+    test.setTimeout(4 * 60_000);
+    const duena = await new Equipo(browser, SLUG).pagina(info, 'dueno');
+    await resetearLaDemo(duena);
+    try {
+      await abrirCocina(duena);
+      await duena.evaluate((clave) => {
+        window.localStorage.removeItem(clave);
+      }, CLAVE_DEL_ANUNCIO);
+      await olvidarLoQueSono(duena);
+
+      await comandaNueva(duena);
+
+      // El aviso visual sí llega; el timbre (280 ms después) no suena en este aparato.
+      await expect(duena.getByText('Nuevo pedido recibido').first()).toBeVisible({
+        timeout: 30_000,
+      });
+      await duena.waitForTimeout(1_000);
+      await expect(duena.locator('html')).not.toHaveAttribute('data-ultimo-sonido', /.+/);
+
+      // Lo enciende en ESTE aparato (lo que guarda «Esta pantalla anuncia las comandas»).
+      await cancelarLaCuentaDeLaMesa(duena);
+      await duena.evaluate((clave) => {
+        window.localStorage.setItem(clave, JSON.stringify({ anuncia: true }));
+      }, CLAVE_DEL_ANUNCIO);
+      await abrirCocina(duena);
+      await olvidarLoQueSono(duena);
+
+      await comandaNueva(duena);
+
+      await expect(duena.locator('html')).toHaveAttribute('data-ultimo-sonido', 'ping', {
+        timeout: 30_000,
+      });
+    } finally {
+      await duena.evaluate((clave) => {
+        window.localStorage.removeItem(clave);
+      }, CLAVE_DEL_ANUNCIO);
+      await cancelarLaCuentaDeLaMesa(duena);
+    }
+  });
+
+  test('Cocina: con la voz hablando, el timbre NO se le encima', async ({ browser }, info) => {
+    test.setTimeout(3 * 60_000);
+    const equipo = new Equipo(browser, SLUG);
+    const duena = await equipo.pagina(info, 'dueno');
+    await resetearLaDemo(duena);
+    // DP-22 · En la pantalla de la cocina, que es la que anuncia: en la de la dueña el timbre no
+    // suena nunca por omisión y esta prueba pasaría sin probar nada.
+    const cocina = await equipo.pagina(info, 'cocina');
+    try {
+      await abrirCocina(cocina);
+      // Una voz de Cocina hablando: lo que `speechSynthesis` dice cuando hay una frase en curso.
+      await cocina.evaluate(() => {
+        Object.defineProperty(window.speechSynthesis, 'speaking', {
+          configurable: true,
+          get: () => true,
+        });
+      });
+      await olvidarLoQueSono(cocina);
+
+      await comandaNueva(duena);
+
+      // El aviso visual llega primero; el timbre (con 280 ms de pausa) ya tuvo su turno y se calló.
+      await expect(cocina.getByText('Nuevo pedido recibido').first()).toBeVisible({
+        timeout: 30_000,
+      });
+      await cocina.waitForTimeout(1_000);
+      await expect(cocina.locator('html')).not.toHaveAttribute('data-ultimo-sonido', /.+/);
+    } finally {
+      await cancelarLaCuentaDeLaMesa(duena);
+    }
+  });
+
   test('un botón cualquiera, el toque de siempre (Felt)', async ({ browser }, info) => {
     test.skip(
       info.project.name !== 'escritorio',
-      'el botón «Colapsar» del menú sólo está en la PC',
+      'el botón «Ocultar menú» del menú sólo está en la PC',
     );
     const duena = await new Equipo(browser, SLUG).pagina(info, 'dueno');
     await duena.goto('/inventario');
-    await duena.getByRole('button', { name: 'Colapsar' }).click();
+    await duena.getByRole('button', { name: 'Ocultar menú' }).click();
     await sono(duena, 'felt');
   });
 });

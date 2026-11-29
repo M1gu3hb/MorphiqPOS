@@ -39,6 +39,7 @@ import { MovimientosDeCaja } from './MovimientosDeCaja';
 import { rotuloDeLaCuenta } from './cuenta-de-la-caja.ts';
 import type { Vocabulario } from '@morphiqpos/domain/vocabulario';
 import { ChevronRight, CircleCheckBig, Search, SearchX, TriangleAlert } from 'lucide-react';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · restaurante · caja
@@ -114,6 +115,8 @@ export interface ResumenDeTurno {
 /** La caja abierta en otra terminal, como la describe `caja.estado`. */
 interface CajaEnOtraTerminal {
   readonly sesionCajaId: string;
+  /** DP-21 · Bloque 5: el nombre de la caja («Caja principal»), que no es el del aparato. */
+  readonly nombreDeLaCaja?: string | null;
   readonly terminalNombre: string | null;
   readonly abiertaPor: string | null;
   readonly abiertaEn: string;
@@ -174,7 +177,7 @@ function FondoDeApertura({
           </Label>
           <CampoDeDinero
             id={`caja-fondo-${monton.clave}`}
-            autoFocus={indice === 0}
+            autoFocus={indice === 0 && puedeEnfocarAlAbrir()}
             centavos={fondo[monton.clave]}
             alCambiar={(centavos) => {
               alCambiar((antes) => ({ ...antes, [monton.clave]: centavos }));
@@ -711,7 +714,7 @@ export function Caja({ filasIniciales, turnoInicial, onCobrar }: CajaProps) {
             <p className="text-sm text-texto-sutil">
               {ajena === null
                 ? 'Sin sesión de caja, un cobro no entra en ningún corte. Declara el fondo y ábrela.'
-                : `Está abierta en «${ajena.terminalNombre ?? 'otra terminal'}». ${dondeEstaLaCaja(ajena)}`}
+                : `${ajena.nombreDeLaCaja ?? 'La caja'} está abierta en «${ajena.terminalNombre ?? 'otro aparato'}». ${dondeEstaLaCaja(ajena)}`}
             </p>
           </div>
           {error === null ? null : <Aviso tono="peligro" titulo={error} />}

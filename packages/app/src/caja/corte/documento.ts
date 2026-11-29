@@ -11,13 +11,18 @@ import { diasHastaLaVisita, sugerirPedido } from '@morphiqpos/domain/inventario'
 import { sql } from 'kysely';
 import { z } from 'zod';
 
+import { alcanceDelCorte } from './alcance-del-corte.ts';
+import { totalDeLasCancelacionesDelCorte, type TotalDeCancelaciones } from './cancelaciones.ts';
 import { sinCostosSiNoLosVe } from './sin-costos.ts';
 import { definirComando } from '../../definicion.ts';
 import * as consultas from './consultas.ts';
 import { devolucionesDelCorte, type DevolucionDelCorte } from './devoluciones.ts';
 import * as mostrador from './extras-mostrador.ts';
 import * as salon from './extras-salon.ts';
+import { ventasDelDiaConVariasCajas, type VentasDelDia } from './ventas-del-dia.ts';
 import * as extras from './extras.ts';
+import { retirosConPinDelCorte, type RetiroConPinDelCorte } from './retiros-con-pin.ts';
+import { opcionesVendidas, type OpcionVendida } from './opciones-vendidas.ts';
 
 /**
  * LA HOJA DEL CORTE (F-234, C.6 de la 2.4): todo lo que su PDF enseña, en una lectura.
@@ -133,11 +138,35 @@ export interface HojaDelCorte {
   readonly verCostos: boolean;
   readonly negocio: NegocioDelCorte;
   readonly sesion: consultas.SesionDelCorte;
+  /**
+   * DP-13.2 · Hasta cuándo cuenta: el cierre, o, con la caja abierta, la hora en que se leyó. Un
+   * corte parcial leído después cambia, y la hoja lo dice (`parcial`).
+   */
+  readonly corteHasta: Date;
+  readonly parcial: boolean;
+  /**
+   * De qué cancelaciones habla (`alcance-del-corte.ts`): sólo las de las cuentas de esta caja, o,
+   * en el Cierre del día, todas las de la sucursal desde el anterior.
+   */
+  readonly alcanceDeCancelaciones: 'caja' | 'dia';
   readonly movimientos: readonly consultas.MovimientoAgrupado[];
+  /**
+   * DP-15.1 · Cada ajuste del cajón con su motivo y quién lo hizo: lo que el corte «espera» por un
+   * ajuste no es dinero que pasó, y no debe esconderse dentro del renglón agrupado.
+   */
+  readonly ajustes: readonly consultas.AjusteDelCorte[];
+  /** DP-16 · Los retiros que llevaron el PIN de un gerente, con quién lo autorizó. */
+  readonly retirosConPin: readonly RetiroConPinDelCorte[];
   readonly conteo: readonly consultas.PiezasContadas[];
   readonly metodos: readonly consultas.VentasPorMetodo[];
-  readonly resumen: Omit<consultas.ResumenDeVentas, 'costoCentavos'> & {
+  /**
+   * DP-15 (QA, J-H6) · Sólo en el corte que cierra un día de VARIAS cajas: las ventas de todas las
+   * de su ventana. `resumen` sigue siendo el de esta caja (DP-D50).
+   */
+  readonly ventasDelDia: VentasDelDia | null;
+  readonly resumen: Omit<consultas.ResumenDeVentas, 'costoCentavos' | 'costoConocidoCentavos'> & {
     readonly costoCentavos: string | null;
+    readonly costoConocidoCentavos: string | null;
   };
   readonly ventas: readonly consultas.VentaDelDetalle[];
   readonly productos: readonly (Omit<
@@ -148,9 +177,18 @@ export interface HojaDelCorte {
     /** Con el precio, el margen objetivo DA el costo: se oculta igual. */
     readonly margenObjetivoBp: number | null;
   })[];
+  /** DP-16 · Las opciones cobradas: cuántas veces salió cada una y cuánto sumó o restó. */
+  readonly opciones: readonly OpcionVendida[];
   readonly porPersona: readonly consultas.VentasDePersona[];
   readonly gastos: readonly consultas.GastoDelCorte[];
+  /** DP-21 · Bloque 11 · Cada gasto y compra pagados del cajón: su suma es el renglón de la cascada. */
+  readonly pagadosDeLaCaja: readonly consultas.PagadoDeLaCaja[];
   readonly cancelaciones: readonly consultas.Cancelacion[];
+  /**
+   * DP-14.6 · TODAS las cancelaciones del corte, contadas y sumadas en SQL: la lista de arriba tiene
+   * tope de filas y, si no cupieron, el corte lo dice («se muestran X de N») en vez de cortar callado.
+   */
+  readonly cancelacionesTotal: TotalDeCancelaciones;
   /**
    * Lo devuelto EN ESTA CAJA, de ventas de hoy o de otro día: resta de la venta del día en
    * que se hace. El costo de lo que regresó al almacén sólo para quien ve costos.
@@ -194,40 +232,69 @@ export const hojaDelCorte = definirComando<Transaccion, typeof entradaHojaDelCor
       VEN_COSTOS.includes(rol) || (rol === 'cajero' && valores['mostrar_costos_a_caja'] === true);
 
     const id = sesion.id;
-    const [movimientos, conteo, metodos, resumen, ventas, productos, porPersona, gastos] =
-      await ctx.paso('leer_tronco', () =>
-        Promise.all([
-          consultas.movimientosPorTipo(tx, organizacionId, id),
-          consultas.conteoDelCierre(tx, organizacionId, id),
-          consultas.ventasPorMetodo(tx, organizacionId, id),
-          consultas.resumenDeVentas(tx, organizacionId, id),
-          consultas.detalleDeVentas(tx, organizacionId, id),
-          consultas.productosVendidos(tx, organizacionId, id),
-          consultas.ventasPorPersona(tx, organizacionId, id),
-          consultas.gastosDelCorte(tx, organizacionId, id),
-        ]),
-      );
-    const [cancelaciones, descuentosPorUsuario, alertas, insumos, salidas, devoluciones] =
-      await ctx.paso('leer_control', () =>
-        Promise.all([
-          consultas.cancelacionesDelCorte(tx, organizacionId, sesion),
-          consultas.descuentosPorUsuario(tx, organizacionId, id),
-          consultas.alertasDeInventario(tx, organizacionId, sesion.cerradaEn ?? ctx.ahora),
-          consultas.insumosConsumidos(tx, organizacionId, id),
-          consultas.salidasSinVenta(tx, organizacionId, sesion),
-          devolucionesDelCorte(tx, organizacionId, id),
-        ]),
-      );
+    // Todo lo que se lee por ventana se lee hasta el MISMO instante: el cierre, o este momento.
+    const alcance = await ctx.paso('leer_alcance', () =>
+      alcanceDelCorte(tx, organizacionId, id, ctx.ahora),
+    );
+    if (alcance === null) {
+      throw new ErrorDominio('PUENTE_NO_ENCONTRADO', 'Ese corte no existe en este negocio.');
+    }
+    const ventana = { ...sesion, cerradaEn: alcance.hasta };
+    const [
+      movimientos,
+      ajustes,
+      retirosConPin,
+      conteo,
+      metodos,
+      resumen,
+      ventas,
+      productos,
+      opciones,
+      porPersona,
+      gastos,
+      pagadosDeLaCaja,
+    ] = await ctx.paso('leer_tronco', () =>
+      Promise.all([
+        consultas.movimientosPorTipo(tx, organizacionId, id),
+        consultas.ajustesDelCorte(tx, organizacionId, id),
+        retirosConPinDelCorte(tx, organizacionId, id),
+        consultas.conteoDelCierre(tx, organizacionId, id),
+        consultas.ventasPorMetodo(tx, organizacionId, id),
+        consultas.resumenDeVentas(tx, organizacionId, id),
+        consultas.detalleDeVentas(tx, organizacionId, id),
+        consultas.productosVendidos(tx, organizacionId, id),
+        opcionesVendidas(tx, organizacionId, id),
+        consultas.ventasPorPersona(tx, organizacionId, id),
+        consultas.gastosDelCorte(tx, organizacionId, id),
+        consultas.pagadosDeLaCaja(tx, organizacionId, id),
+      ]),
+    );
+    const [
+      cancelaciones,
+      cancelacionesTotal,
+      descuentosPorUsuario,
+      alertas,
+      insumos,
+      salidas,
+      devoluciones,
+    ] = await ctx.paso('leer_control', () =>
+      Promise.all([
+        consultas.cancelacionesDelCorte(tx, organizacionId, alcance),
+        totalDeLasCancelacionesDelCorte(tx, organizacionId, alcance),
+        consultas.descuentosPorUsuario(tx, organizacionId, id),
+        consultas.alertasDeInventario(tx, organizacionId, alcance.hasta),
+        consultas.insumosConsumidos(tx, organizacionId, id),
+        consultas.salidasSinVenta(tx, organizacionId, alcance),
+        devolucionesDelCorte(tx, organizacionId, id),
+      ]),
+    );
     const delGiro = await ctx.paso('leer_extras', () =>
-      extrasDe(
-        tx,
-        organizacionId,
-        plantilla,
-        sesion,
-        valores,
-        verCostos,
-        sesion.cerradaEn ?? ctx.ahora,
-      ),
+      // La ventana de Don Poncho (DP-D50) con los extras por giro del maestro: todo lo que se lee
+      // por ventana se lee hasta el MISMO instante, también lo del mostrador y lo del salón.
+      extrasDe(tx, organizacionId, plantilla, ventana, valores, verCostos, alcance.hasta),
+    );
+    const delDia = await ctx.paso('leer_ventas_del_dia', () =>
+      ventasDelDiaConVariasCajas(tx, organizacionId, alcance),
     );
 
     // La última pasada: sin un solo costo para quien no los ve, por campo que se
@@ -237,29 +304,39 @@ export const hojaDelCorte = definirComando<Transaccion, typeof entradaHojaDelCor
         verCostos,
         negocio: negocioDe(crudo.nombre, valores, sesion),
         sesion,
+        corteHasta: alcance.hasta,
+        parcial: sesion.cerradaEn === null,
+        alcanceDeCancelaciones: alcance.cierraElDia ? 'dia' : 'caja',
         movimientos,
+        ajustes,
+        retirosConPin,
         conteo,
         metodos,
-        resumen: { ...resumen, costoCentavos: verCostos ? resumen.costoCentavos : null },
+        ventasDelDia: delDia,
+        resumen: {
+          ...resumen,
+          costoCentavos: verCostos ? resumen.costoCentavos : null,
+          costoConocidoCentavos: verCostos ? resumen.costoConocidoCentavos : null,
+        },
         ventas,
         productos: productos.map((p) => ({
           ...p,
           costoCentavos: verCostos ? p.costoCentavos : null,
           margenObjetivoBp: verCostos ? p.margenObjetivoBp : null,
         })),
+        opciones,
         porPersona,
         gastos,
+        pagadosDeLaCaja,
         cancelaciones,
+        cancelacionesTotal,
         devoluciones: devoluciones.map((d) => ({
           ...d,
           costoDevueltoCentavos: verCostos ? d.costoDevueltoCentavos : null,
         })),
         descuentosPorUsuario,
         alertas: alertas.map((a) =>
-          alertaDelCorte(
-            verCostos ? a : { ...a, costoUnitarioCentavos: null },
-            sesion.cerradaEn ?? ctx.ahora,
-          ),
+          alertaDelCorte(verCostos ? a : { ...a, costoUnitarioCentavos: null }, alcance.hasta),
         ),
         insumos: verCostos ? insumos : null,
         salidasSinVenta: salidas.map((s) => ({
@@ -481,7 +558,12 @@ export function negocioDe(
     rfc: textoDe(valores['rfc']),
     logoUrl: textoDe(valores['logo_pdf_url']) ?? textoDe(valores['logo_url']),
     marca: textoDe(valores['platform_brand']) ?? 'MorphiqPOS',
-    pie: textoDe(valores['pdf_footer']),
+    // DP-21 · Bloque 14: el «Texto legal o pie general» (`footer_text`) sale en el pie del corte, antes
+    // del pie de los PDF.
+    pie:
+      [textoDe(valores['footer_text']), textoDe(valores['pdf_footer'])]
+        .filter((parte): parte is string => parte !== null)
+        .join(' · ') || null,
     descargarAlCerrar: valores['descargar_pdf_corte_auto'] !== false,
     comisionTerminalBp: tasaDe(valores['comision_terminal_bp']),
   };

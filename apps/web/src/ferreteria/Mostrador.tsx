@@ -93,6 +93,8 @@ import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { buscar, cercanas, normalizar, type MaterialDeMostrador } from './buscar-material';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible } from '@morphiqpos/domain/venta';
 import { DescuentoDeVenta, type DescuentoElegido } from '~/venta/DescuentoDeVenta';
 import {
   claveDePartida,
@@ -113,6 +115,7 @@ import {
   suscribirseALaEspera,
   textoDeLaEspera,
 } from './notas-en-espera.ts';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /** «¿De qué es?», convertido en botones. No son productos: son puntos de partida. */
 const GRUPOS = [
@@ -273,6 +276,7 @@ export function Mostrador({
   consultaInicial = '',
 }: MostradorProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const enrutador = useRouter();
   const [filas, setFilas] = useState<readonly MaterialDeMostrador[] | null>(filasIniciales ?? null);
   const [falloDeCarga, setFalloDeCarga] = useState<string | null>(null);
@@ -557,7 +561,8 @@ export function Mostrador({
       setPartidas([]);
       setDescuento(null);
       // El folio se queda a la vista: es el número que el cliente canta en la caja.
-      setFolioEnCaja(nota.folio);
+      const { folio } = nota;
+      setFolioEnCaja(folio);
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : 'No se pudo mandar la venta.');
     } finally {
@@ -905,7 +910,7 @@ export function Mostrador({
           <Input
             id="buscador"
             ref={buscador}
-            autoFocus
+            autoFocus={puedeEnfocarAlAbrir()}
             value={consulta}
             onChange={(evento) => {
               setConsulta(evento.target.value);
@@ -962,8 +967,8 @@ export function Mostrador({
             {bloqueo} El dueño o el administrador la da con SU usuario en Cuentas › {cliente.nombre}{' '}
             › La llave del dueño, por{' '}
             <Dinero centavos={Number(notaEnCaja?.totalCentavos ?? total)} tamano="sm" />. Con la
-            llave dada, vuelve a F11: la nota {notaEnCaja?.folio ?? ''} ya está en la caja y se usa
-            la misma.
+            llave dada, vuelve a F11: la nota {folioVisible(null, notaEnCaja?.folio, config)} ya
+            está en la caja y se usa la misma.
           </Aviso>
         )}
 
@@ -1076,7 +1081,10 @@ export function Mostrador({
             </p>
           )}
           {enEspera.length > 0 && (
-            <section aria-label="Notas en espera" className="flex flex-col gap-(--espacio-1)">
+            <section
+              aria-label={`${voc.titulo('orden', true)} en espera`}
+              className="flex flex-col gap-(--espacio-1)"
+            >
               <h3 className="text-xs font-semibold text-texto-sutil uppercase">En espera</h3>
               {enEspera.map((nota) => (
                 <Button
@@ -1101,9 +1109,12 @@ export function Mostrador({
           {/* El número, grande y en su sitio: es lo único que el cliente se lleva
               del mostrador, y va a decirlo en voz alta a tres metros. */}
           {folioEnCaja !== null && (
-            <Aviso tono="exito" titulo={`${voc.titulo('orden')} ${folioEnCaja} está en la caja.`}>
+            <Aviso
+              tono="exito"
+              titulo={`${voc.titulo('orden')} ${folioVisible(null, folioEnCaja, config)} está en la caja.`}
+            >
               <span className="block font-numeros text-3xl font-bold text-texto">
-                {folioEnCaja}
+                {folioVisible(null, folioEnCaja, config)}
               </span>
               Es lo que el cliente dice al pagar.
             </Aviso>
@@ -1116,7 +1127,7 @@ export function Mostrador({
           <DialogHeader>
             <DialogTitle>Descuento</DialogTitle>
             <DialogDescription>
-              Hasta tu tope se aplica solo; arriba, lo autoriza un supervisor con su PIN.
+              Va sobre toda la venta; si hace falta el PIN de un supervisor, se pide abajo.
             </DialogDescription>
           </DialogHeader>
           {descontando ? (

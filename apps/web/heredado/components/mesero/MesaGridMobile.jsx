@@ -4,6 +4,9 @@ import { MESA_STATUS_CONFIG } from '@/lib/constants';
 import { Users, UtensilsCrossed, Loader2 } from 'lucide-react';
 import { useIsDark } from '@/lib/ThemeContext';
 import { MESA_STATUS_DARK } from '@/lib/darkPalettes';
+import { nombreDistintivoDeLaMesa } from '~/restaurante/nombre-de-la-mesa';
+import { TiempoDeLaMesa } from '~/restaurante/TiempoDeLaMesa';
+import { NubesDeLaMesa } from '~/restaurante/NubesDeLaMesa';
 
 /**
  * Grid de mesas para móvil. Reemplaza el canvas posicional.
@@ -25,6 +28,8 @@ export default function MesaGridMobile({
   getResponsable,
   loading = false,
   globosDe = null,
+  // DP-24: `nubesDe(mesa)` da las nubecitas por estación de la mesa.
+  nubesDe = null,
 }) {
   const isDark = useIsDark();
   const safeMesas = Array.isArray(mesas) ? mesas : [];
@@ -94,8 +99,10 @@ export default function MesaGridMobile({
           <div key={mesa.id} className="flex flex-col gap-1">
             {globosDe ? globosDe(mesa) : null}
           <button
+            // DP-12.2: el mapa reconoce la mesa mantenida presionada (`usePulsacionLarga`).
+            data-mesa-id={mesa.id}
             onClick={() => onMesaClick(mesa)}
-            className="rounded-2xl p-3 border-2 active:scale-95 transition-all flex flex-col items-center justify-center min-h-[110px] relative overflow-hidden"
+            className="rounded-2xl p-3 border-2 active:scale-95 transition-all flex flex-col items-center justify-center min-h-[110px] relative overflow-hidden select-none [-webkit-touch-callout:none]"
             style={{
               background: isDark
                 ? `linear-gradient(135deg, ${cfg.fill} 0%, ${shade(cfg.fill, -8)} 100%)`
@@ -141,9 +148,9 @@ export default function MesaGridMobile({
             >
               {mesa.numero}
             </span>
-            {mesa.nombre && (
+            {nombreDistintivoDeLaMesa(mesa) && (
               <span className="text-[10px] mt-0.5 opacity-80" style={{ color: cfg.text }}>
-                {mesa.nombre}
+                {nombreDistintivoDeLaMesa(mesa)}
               </span>
             )}
             <span
@@ -176,6 +183,9 @@ export default function MesaGridMobile({
                 </span>
               );
             })()}
+            {/* DP-D177: cuánto lleva abierta la cuenta («35 min»). */}
+            <TiempoDeLaMesa mesa={mesa} forma="tarjeta" color={cfg.text} />
+            {nubesDe ? <NubesDeLaMesa nubes={nubesDe(mesa)} forma="tarjeta" /> : null}
             {respNombre && (
               // Badge del mesero — premium con highlight superior + textshadow
               // para que se lea claro sobre cualquier color.

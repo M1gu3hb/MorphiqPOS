@@ -87,23 +87,31 @@ export function cajasSimultaneasDeDemo(giro: Giro): number {
 }
 
 /**
- * Los topes de descuento por rol, los mismos que la migración 078 siembra para todo
- * negocio. Hay que reponerlos porque un tope que no existe se lee como CERO: sin ellos,
- * tras un reseteo nadie podría descontar nada, ni el dueño.
+ * QUIÉN ELIGE LA PROPINA EN LA DEMO DE RESTAURANTE (DP-21 · Bloque 4): también la mesera.
+ *
+ * Por omisión un negocio nace con comensales y Caja, sin mesero. La demo de restaurante enciende
+ * además la casilla del mesero: las suites del día completo recorren a la mesera preguntando la
+ * propina al pedir la cuenta, que sigue siendo una configuración válida, y con la casilla apagada
+ * ese diálogo no existe. Lo de omisión —la Caja pregunta y el portal elige— lo prueban
+ * `propinas/una-sola-verdad` y su e2e, que apaga esta casilla antes de empezar.
+ *
+ * SÓLO el restaurante la lleva (`propinaDeLaDemo`): ni la cafetería, ni la tienda, ni la
+ * ferretería ni la estética tienen mesera que pregunte, y el reseteo no debe cambiarles lo que
+ * tienen por omisión.
  */
-export const TOPES_DE_DESCUENTO: readonly {
-  readonly rol: string;
-  readonly topeCentavos: bigint;
-  readonly topeBp: number;
-}[] = [
-  { rol: 'dueno', topeCentavos: 100_000_000n, topeBp: 10_000 },
-  { rol: 'administrador', topeCentavos: 500_000n, topeBp: 5_000 },
-  { rol: 'gerente', topeCentavos: 200_000n, topeBp: 3_000 },
-  { rol: 'cajero', topeCentavos: 5_000n, topeBp: 1_000 },
-  { rol: 'mesero', topeCentavos: 0n, topeBp: 0 },
-  { rol: 'cocina', topeCentavos: 0n, topeBp: 0 },
-  { rol: 'almacen', topeCentavos: 0n, topeBp: 0 },
-];
+export const PROPINA_DE_DEMO = { propina_la_elige_mesero: true } as const;
+
+/** Lo de propina que el reseteo escribe en la configuración de la demo de ese giro. */
+export function propinaDeLaDemo(giro: Giro): Readonly<Record<string, unknown>> {
+  return giro === 'restaurante' ? { ...PROPINA_DE_DEMO } : {};
+}
+
+/**
+ * Los topes de descuento por rol: los del sistema (`venta/topes-del-sistema.ts`), los mismos que
+ * la migración 078 siembra para todo negocio. Se reponen porque un tope que no existe se lee
+ * como CERO tras un reseteo.
+ */
+export { TOPES_DE_DESCUENTO } from '../venta/topes-del-sistema.ts';
 
 /** El PIN del dueño de cada demo, el que pone `db:bootstrap` (ACCESOS-DEMO §2). */
 export const PIN_DEL_DUENO_DE_DEMO: string = DUENO_DE_DEMO.pin;

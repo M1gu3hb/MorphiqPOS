@@ -49,6 +49,7 @@ import {
 } from './pagos-del-cobro.ts';
 import { bloqueoDe, columnasDeLaCuenta } from './piezas-del-cobro';
 import { sonar } from '~/sonidos/gestor';
+import { seMencionaElIva } from '~/venta/se-menciona-el-iva';
 
 /**
  * PANTALLA · restaurante · cobro
@@ -138,6 +139,8 @@ const REJILLA =
 export interface CuentaPorCobrar {
   readonly id: string;
   readonly codigo_caja: string | null;
+  /** DP-18 · La mesa de la cuenta: si encabeza mesas unidas, cancelar pregunta qué hacer con ellas. */
+  readonly mesa_id?: string | null;
   readonly cliente_nombre: string | null;
   readonly subtotal: number | null;
   readonly impuestos: number | null;
@@ -155,6 +158,10 @@ export interface LineaDeCuenta {
   readonly producto_nombre: string | null;
   readonly cantidad: number | null;
   readonly total: number | null;
+  /** DP-14 · Para decir «½ kg» y repartir la pieza entera: el puente ya los sirve. */
+  readonly tipo_venta_snapshot?: string | null;
+  readonly cantidad_variable_snapshot?: number | null;
+  readonly unidad_variable_snapshot?: string | null;
 }
 
 export interface CobroProps {
@@ -475,6 +482,7 @@ export function Cobro({
     );
   // El desglose es un recibo: tabla densa con la cantidad y el importe alineados,
   // y debajo lo que el comensal pregunta cuando pregunta.
+  const impuestosDeLaCuenta = centavosDe('Venta', 'impuestos', cuenta.impuestos) ?? 0;
   const detalle = (
     <div className="flex flex-col gap-(--espacio-3)">
       {renglones}
@@ -483,10 +491,15 @@ export function Cobro({
         <dd className="text-right">
           <Dinero centavos={centavosDe('Venta', 'subtotal', cuenta.subtotal) ?? 0} tamano="sm" />
         </dd>
-        <dt className="text-texto-sutil">Impuestos</dt>
-        <dd className="text-right">
-          <Dinero centavos={centavosDe('Venta', 'impuestos', cuenta.impuestos) ?? 0} tamano="sm" />
-        </dd>
+        {/* DP-21 · Sin IVA, el renglón no existe (`seMencionaElIva`). */}
+        {seMencionaElIva(impuestosDeLaCuenta) ? (
+          <>
+            <dt className="text-texto-sutil">IVA</dt>
+            <dd className="text-right">
+              <Dinero centavos={impuestosDeLaCuenta} tamano="sm" />
+            </dd>
+          </>
+        ) : null}
         <dt className="text-texto-sutil">Propina</dt>
         <dd className="text-right">
           <Dinero centavos={suPropina} tamano="sm" />
@@ -741,7 +754,11 @@ export function Cobro({
             él, el PIN del supervisor— o cancelarla con su motivo (la mesa que se fue). */}
         <div className="grid grid-cols-2 gap-(--espacio-2)">
           <DescuentoDeLaCuenta ordenId={cuenta.id} base={venta} alAplicar={alDescontar} />
-          <CancelarLaCuenta ordenId={cuenta.id} alCancelar={setCancelada} />
+          <CancelarLaCuenta
+            ordenId={cuenta.id}
+            mesaId={cuenta.mesa_id ?? null}
+            alCancelar={setCancelada}
+          />
           <DividirLaCuenta ordenId={cuenta.id} lineas={lineas} className="col-span-2" />
         </div>
       </section>

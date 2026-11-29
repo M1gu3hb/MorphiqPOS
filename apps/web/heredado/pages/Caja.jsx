@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { api, nuevaClave } from '@/api/cliente';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePOSAuth } from '@/lib/POSAuthContext';
@@ -12,42 +12,45 @@ import {
   Landmark,
   Search,
   DollarSign,
-  CreditCard,
-  Banknote,
   Smartphone,
   Receipt,
   TrendingUp,
   CheckCircle2,
-  Layers,
   Scissors,
   Printer,
   FileText,
+  ShoppingBag,
+  Plus,
+  Wallet,
   ShoppingCart,
-  Trash2,
   DoorOpen,
   Lock,
   AlertTriangle,
 } from 'lucide-react';
 import { Link } from '@/enrutado';
 import PreCuentaTicket from '@/components/tickets/PreCuentaTicket';
-import PropinaDialog from '@/components/propinas/PropinaDialog';
+import LiquidarPropinasDialog from '@/components/propinas/LiquidarPropinasDialog';
 import CorteViewerDialog from '@/components/cortes/CorteViewerDialog';
 import CorteAutoDownloader from '@/components/cortes/CorteAutoDownloader';
 import { printDocument } from '@/lib/print';
 import CorteHistorialList from '@/components/cortes/CorteHistorialList';
 import ResumenDelDia from '@/components/caja/ResumenDelDia';
+import ParaLlevarDialog, { claveDelParaLlevar } from '@/components/caja/ParaLlevarDialog';
+import { ParaLlevarDeHoy, CLAVE_PARA_LLEVAR_DEL_DIA } from '~/restaurante/para-llevar/ParaLlevarDeHoy';
+import { almacenDelBorrador, borrarBorrador } from '~/restaurante/borrador-del-pedido';
 import {
   agruparPropinasPorMesero,
   desgloseMetodosPagoExacto,
   getPorcentajesSugeridos,
+  propinaAlReleer,
   propinaDerivada,
-  requiereConfirmarPropinaAntesDeCobrar,
   sumarPropinas,
   tipsEnabled,
 } from '@/utils/tipsUtils';
 import SafeBoundary from '@/components/common/SafeBoundary';
 import AbrirCajaDialog from '@/components/caja/AbrirCajaDialog';
-import CajaEnOtraTerminal from '@/components/caja/CajaEnOtraTerminal';
+import { textoDeAbrir } from '~/restaurante/cajas-en-otros-aparatos';
+import CajasEnOtrosAparatos from '@/components/caja/CajasEnOtrosAparatos';
 import CorteTurnoDialog from '@/components/caja/CorteTurnoDialog';
 import CierreDiarioDialog from '@/components/caja/CierreDiarioDialog';
 import MesasPendientesCierreDialog from '@/components/caja/MesasPendientesCierreDialog';
@@ -61,8 +64,6 @@ import { TIPO_VENTA } from '@/utils/tipoVentaUtils';
 import { aCentavos, aPesos } from '@/components/caja/dinero';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import NumericInput from '@/components/common/NumericInput';
-import { Label } from '@/components/ui/label';
 import {
   Dialog,
   DialogContent,
@@ -74,35 +75,43 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { safeFormatDate } from '@/lib/safeFormat';
 import StatCard from '@/components/common/StatCard';
 import { claves } from '~/cliente/claves-de-consulta';
-import { liberarMesaConPregunta } from '~/restaurante/unir-mesas/liberar-con-pregunta';
-import { sonar } from '~/sonidos/gestor';
+import {
+  liberarMesaConPregunta,
+  preguntarPorElGrupo,
+} from '~/restaurante/unir-mesas/liberar-con-pregunta';
+import {
+  liberarTrasCobrar,
+  mesaParaLiberarTrasCobrar,
+} from '~/restaurante/unir-mesas/liberar-tras-cobrar';
+import { MovimientosDeCaja } from '~/restaurante/MovimientosDeCaja';
+import { AparatoEnLaCaja, abrirCajonAlCobrar } from '~/impresion/CajonEnLaCaja';
+import { usePuesto } from '@/components/configuracion/usePuesto';
 
-const METODOS = [
-  {
-    key: 'efectivo',
-    label: 'Efectivo',
-    Icon: Banknote,
-    color: 'border-exito bg-exito/10 text-exito',
-  },
-  {
-    key: 'tarjeta',
-    label: 'Tarjeta',
-    Icon: CreditCard,
-    color: 'border-info bg-info/10 text-info',
-  },
-  {
-    key: 'transferencia',
-    label: 'Transferencia',
-    Icon: Smartphone,
-    color: 'border-acento bg-acento/10 text-acento',
-  },
-  {
-    key: 'mixto',
-    label: 'Mixto',
-    Icon: Layers,
-    color: 'border-advertencia bg-advertencia/10 text-advertencia',
-  },
-];
+/** DP-15 · Quien registra un gasto o una devolución desde la caja (los roles de esos comandos). */
+const PUEDEN_ADMINISTRAR_LA_CAJA = ['dueno', 'administrador', 'gerente'];
+import { sonar } from '~/sonidos/gestor';
+import { economiaDelPeriodo } from '~/restaurante/margen-de-las-ventas';
+import { DividirLaCuenta } from '~/restaurante/DividirLaCuenta';
+import { CancelarLaCuenta, DescuentoDeLaCuenta } from '~/restaurante/AjustesDeLaCuenta';
+import { rotuloDeLaCuenta } from '~/restaurante/cuenta-de-la-caja';
+import { DescuentoAutorizado } from '~/restaurante/DescuentoAutorizado';
+import { cantidadParaMostrar } from '~/restaurante/peso';
+import { totalesDelPapel } from '~/venta/totales-del-papel';
+import {
+  alUsarEsa,
+  entradaDeFijarPropina,
+  estaDecidida,
+  laCajaEligeLaPropina,
+  propinaDelConflicto,
+  textoDelAviso,
+} from '~/venta/propina-en-la-caja';
+import { TarjetaDeCobro } from '~/venta/TarjetaDeCobro';
+import { QuitarDeLaCuenta } from '~/venta/QuitarDeLaCuenta';
+import { propinaBase } from '~/venta/cuenta-del-cobro';
+import { propinaDeLaCuenta, propinaParaLaCuenta } from '~/venta/propina-del-cobro';
+import { notaSinLasOpciones, renglonesDeLasOpciones } from '~/venta/opciones-del-renglon';
+import { usePropinaAlDia } from '~/venta/use-propina-al-dia';
+import { coincideConElFolio, folioVisible } from '@morphiqpos/domain/venta';
 
 /**
  * Los valores que `venta.cobrar` acepta como metadato de la propina.
@@ -136,14 +145,6 @@ export default function Caja() {
   const [codigoBusqueda, setCodigoBusqueda] = useState('');
   const [ventaSeleccionada, setVentaSeleccionada] = useState(null);
   const [detallesSeleccionados, setDetallesSeleccionados] = useState([]);
-  const [metodoPago, setMetodoPago] = useState('efectivo');
-  const [montoEfectivo, setMontoEfectivo] = useState('');
-  const [montoTarjeta, setMontoTarjeta] = useState('');
-  const [montoTransferencia, setMontoTransferencia] = useState('');
-  // Propinas EXACTAS por método (solo en pago mixto con propina > 0).
-  const [propinaEfectivo, setPropinaEfectivo] = useState('');
-  const [propinaTarjeta, setPropinaTarjeta] = useState('');
-  const [propinaTransferencia, setPropinaTransferencia] = useState('');
   const [procesando, setProcesando] = useState(false);
   const [procesandoMsg, setProcesandoMsg] = useState('');
   const [showCierreExito, setShowCierreExito] = useState(false);
@@ -153,14 +154,29 @@ export default function Caja() {
 
   // === Estados de los 3 modales nuevos ===
   const [showAbrirCaja, setShowAbrirCaja] = useState(false);
+  // DP-21 · Bloque 5: el lugar que se eligió abrir («Abrir Caja 2 aquí»); null = el primero libre.
+  const [lugarParaAbrir, setLugarParaAbrir] = useState(null);
   const [showCorteTurno, setShowCorteTurno] = useState(false);
   const [showCierreDiario, setShowCierreDiario] = useState(false);
   const [accionLoading, setAccionLoading] = useState(false);
   // 6A: bloqueo de cierre si hay mesas abiertas
   const [mesasPendientes, setMesasPendientes] = useState(null); // array | null
   const [verificandoMesas, setVerificandoMesas] = useState(false);
-  // === Propina pendiente al abrir una cuenta sin propina capturada ===
-  const [showPropinaCaja, setShowPropinaCaja] = useState(false);
+  // DP-24 · La propina se elige en la tarjeta de cobro: mientras viaja al servidor, y lo que haya
+  // que decirle a quien cobra (la eligió otra pantalla).
+  const [guardandoPropina, setGuardandoPropina] = useState(false);
+  const [avisoDeLaPropina, setAvisoDeLaPropina] = useState(null);
+  // DP-24 · «Agregar a la cuenta» y «Para llevar» desde la tarjeta: `null`, o qué se agrega.
+  const [agregandoALaCuenta, setAgregandoALaCuenta] = useState(null);
+  // DP-24 · El renglón que se está quitando desde la tarjeta (con motivo, y PIN si es la cajera).
+  const [quitandoDeLaCuenta, setQuitandoDeLaCuenta] = useState(null);
+  // DP-24 · «Liquidar propinas» que se ofrece al terminar el corte (el mismo diálogo del Tablero).
+  const [liquidandoTrasElCorte, setLiquidandoTrasElCorte] = useState(false);
+  const { data: usuariosDeLaCaja = [] } = useQuery({
+    queryKey: claves.usuarios.activos(),
+    queryFn: () => api.entidades.UsuarioPOS.filter({ activo: true }),
+    initialData: [],
+  });
 
   // Caja abierta global (fuente única de verdad)
   // Mientras carga, `hayCaja` es falso: el aviso amarillo de «No hay caja abierta» y «Abrir
@@ -168,11 +184,16 @@ export default function Caja() {
   const {
     cajaAbierta,
     hayCaja,
-    cajaEnOtraTerminal,
+    otrasCajas,
+    abiertasEnLaSucursal,
     puedoAbrir,
+    cupoDeCajas,
+    lugaresLibres,
+    nombreDeLaCaja,
     fondoEsperado,
     isLoading: cargandoCaja,
   } = useCajaAbierta({ deEstaTerminal: true });
+  const miPuesto = usePuesto();
 
   // Clave de idempotencia del cobro: se genera al ABRIR el diálogo de cobro y
   // se reusa mientras siga abierto (F1-02 §8, trampa T5). Es lo que impide que
@@ -181,12 +202,79 @@ export default function Caja() {
   // que el siguiente cobro no herede la clave del anterior.
   const [claveCobro, setClaveCobro] = useState(null);
   const ventaEnCobroId = ventaSeleccionada?.id || null;
+  // DP-21 (Bloque 4): con el cobro abierto, la cuenta se relee cada pocos segundos. Si los
+  // comensales (o el mesero) eligen la propina mientras tanto, sale un aviso que interrumpe.
+  const propinaAlDia = usePropinaAlDia({
+    cuenta: ventaSeleccionada,
+    pausada: procesando || guardandoPropina,
+    leer: (ordenId) => api.entidades.Venta.get(ordenId),
+    alCambiar: (parche) => setVentaSeleccionada((prev) => (prev ? { ...prev, ...parche } : prev)),
+  });
   useEffect(() => {
     setClaveCobro(ventaEnCobroId === null ? null : nuevaClave());
+    setAvisoDeLaPropina(null);
   }, [ventaEnCobroId]);
+  // DP-24 · Si los comensales (o el mesero) eligen la propina con el cobro abierto, llega ya puesta
+  // a la tarjeta y se dice ahí mismo, sin un diálogo encima.
+  const propinaDeOtraPantalla = propinaAlDia.aviso;
+  useEffect(() => {
+    if (!propinaDeOtraPantalla) return;
+    setAvisoDeLaPropina(
+      `${textoDelAviso(propinaDeOtraPantalla)}. Ya está puesta en la cuenta; aquí la puedes cambiar.`,
+    );
+    propinaAlDia.usarEsa();
+  }, [propinaDeOtraPantalla]);
+
+  // DP-16 · EL PEDIDO PARA LLEVAR. «Cobrar» en su pantalla arma el borrador en el servidor y abre
+  // ESTE diálogo de cobro. Si se cobra, el pedido guardado en el aparato se borra; si se cancela,
+  // el borrador del servidor se vacía (a la cocina no salió nada) y la pantalla vuelve con todo.
+  const [showParaLlevar, setShowParaLlevar] = useState(false);
+  const [turnoParaLlevar, setTurnoParaLlevar] = useState(0);
+  // DP-18 · A7 · El borrador lo dejó ESTA pantalla (cobro cancelado, o la X «Cerrar sin cobrar (el
+  // pedido se guarda)»): al reabrir vuelve sin preguntar. Sólo lo que quedó de antes de una recarga
+  // se pregunta.
+  const [paraLlevarDeEstaSesion, setParaLlevarDeEstaSesion] = useState(false);
+  const paraLlevarEnCobroRef = useRef(null);
+  const paraLlevarPagadoRef = useRef(false);
+  const cobrarParaLlevar = async (ordenId) => {
+    const venta = await api.entidades.Venta.get(ordenId);
+    if (!venta?.id) throw new Error('No se encontró el pedido para cobrarlo. Intenta de nuevo.');
+    paraLlevarEnCobroRef.current = ordenId;
+    paraLlevarPagadoRef.current = false;
+    setShowParaLlevar(false);
+    await abrirVenta(venta);
+  };
+  useEffect(() => {
+    if (ventaEnCobroId !== null || paraLlevarEnCobroRef.current === null) return;
+    const ordenId = paraLlevarEnCobroRef.current;
+    paraLlevarEnCobroRef.current = null;
+    if (paraLlevarPagadoRef.current) {
+      paraLlevarPagadoRef.current = false;
+      const clave = claveDelParaLlevar(posUser?.id);
+      if (clave) borrarBorrador(almacenDelBorrador(), clave);
+      setTurnoParaLlevar((n) => n + 1);
+      queryClient.invalidateQueries({ queryKey: CLAVE_PARA_LLEVAR_DEL_DIA });
+      return;
+    }
+    api.comandos
+      .ejecutar('/api/restaurante/descartar-para-llevar', { ordenId }, nuevaClave())
+      .catch((err) => {
+        toast.warning(err?.message || 'No se pudo limpiar el cobro cancelado.', { duration: 8000 });
+      });
+    setParaLlevarDeEstaSesion(true);
+    setShowParaLlevar(true);
+  }, [ventaEnCobroId, posUser?.id, queryClient]);
 
   // BLOQUE 0: refetch cada 2s para que QR/Mesero → Caja sea casi en vivo.
   // Sin esto, una cuenta solicitada podía tardar hasta 6s en aparecer en Caja.
+  // QA1-6 (DP-13.5): la parte de una cuenta dividida no tiene mesa; se llama por su nombre
+  // («Mesa 5 · cuenta 1 de 2»), no «Mesa —».
+  const rotuloDeCaja = (v) =>
+    rotuloDeLaCuenta(
+      { mesa_numero: v?.mesa_numero ?? null, cliente_nombre: v?.cliente_nombre ?? null },
+      { mesa: 'Mesa', sinMesa: 'Sin mesa' },
+    );
+
   const { data: ventasPendientes = [] } = useQuery({
     queryKey: ['ventas_pendientes_caja'],
     queryFn: () => api.entidades.Venta.filter({ estado: 'cuenta_solicitada' }),
@@ -216,7 +304,6 @@ export default function Caja() {
 
   // corteAbierto = alias del cierre_diario abierto (single source of truth)
   const corteAbierto = cajaAbierta;
-  const today = new Date().toISOString().slice(0, 10);
 
   // El resumen operativo se basa en la caja abierta actual.
   // Incluye ventas con corte_caja_id == cajaAbierta.id O ventas pagadas DESPUÉS
@@ -226,14 +313,17 @@ export default function Caja() {
     const safeVentas = Array.isArray(ventasHoy) ? ventasHoy : [];
     const safeGastos = Array.isArray(gastos) ? gastos : [];
     if (!cajaAbierta) {
+      // DP-13.2: también sin caja, la economía de la regla (vacía): quien la lea no se cae.
+      const economia = economiaDelPeriodo([]);
       return {
         numVentas: 0,
         totalEfectivo: 0,
         totalTarjeta: 0,
         totalTransferencia: 0,
         totalGeneral: 0,
-        costoTotal: 0,
-        utilidadBruta: 0,
+        costoTotal: economia.costo,
+        utilidadBruta: economia.utilidad,
+        economia,
         totalGastos: 0,
         ticketPromedio: 0,
       };
@@ -267,6 +357,10 @@ export default function Caja() {
     const metodosPagoExacto = desgloseMetodosPagoExacto(ventas);
     // Adaptador para componentes ya escritos: estructura idéntica.
     const metodosPagoConPropinas = metodosPagoExacto;
+  // DP-13.2 · Costo, utilidad y margen SÓLO de las ventas con costo completo: la regla es del
+  // servidor (`estado_costo`, `caja/corte/costo-conocido.ts`) y la aplica `economiaDelPeriodo`.
+  // Sumar la foto del cobro contaba costo cero lo que no tiene receta e inflaba el margen.
+    const economia = economiaDelPeriodo(ventas);
 
     return {
       numVentas: ventas.length,
@@ -274,8 +368,9 @@ export default function Caja() {
       totalTarjeta: metodosPagoExacto.tarjeta.ventas,
       totalTransferencia: metodosPagoExacto.transferencia.ventas,
       totalGeneral: ventas.reduce((s, v) => s + (v.total || 0), 0),
-      costoTotal: ventas.reduce((s, v) => s + (v.costo_total_snapshot || 0), 0),
-      utilidadBruta: ventas.reduce((s, v) => s + (v.utilidad_bruta_snapshot || 0), 0),
+      costoTotal: economia.costo,
+      utilidadBruta: economia.utilidad,
+      economia,
       totalGastos: gastosCaja.reduce((s, g) => s + (g.monto || 0), 0),
       ticketPromedio:
         ventas.length > 0 ? ventas.reduce((s, v) => s + (v.total || 0), 0) / ventas.length : 0,
@@ -285,8 +380,8 @@ export default function Caja() {
     };
   }, [ventasHoy, gastos, cajaAbierta]);
 
-  const margenProm =
-    resumen.totalGeneral > 0 ? (resumen.utilidadBruta / resumen.totalGeneral) * 100 : 0;
+  // DP-13.2 · El margen de las ventas con costo completo; nulo si ninguna lo tiene.
+  const margenProm = resumen.economia?.margen ?? null;
 
   // === FIX 6B-B: Búsqueda histórica completa por folio/código ===
   // Caso real: cliente regresa horas/días después diciendo "me cobraron mal".
@@ -343,8 +438,9 @@ export default function Caja() {
     const found = candidatas.find(
       (v) =>
         norm(v?.codigo_caja) === codigo ||
-        norm(v?.folio) === codigo ||
-        norm(v?.folio).includes(codigo) ||
+        // DP-21 · «1001», «01001» y «DP-01001» son el mismo folio (DP-D128).
+        coincideConElFolio(codigo, v?.serie, v?.folio, config) ||
+        norm(folioVisible(v?.serie, v?.folio, config, 'numero')).includes(codigo) ||
         norm(v?.notas).includes(codigo),
     );
 
@@ -418,59 +514,153 @@ export default function Caja() {
     // sería una propina que no corresponde a lo que se va a cobrar.
     setVentaSeleccionada({ ...ventaFinal, propina_monto: propinaDerivada(ventaFinal) });
     setDetallesSeleccionados(detallesArr);
-    setMontoEfectivo('');
-    setMontoTarjeta('');
-    setMontoTransferencia('');
-    setPropinaEfectivo('');
-    setPropinaTarjeta('');
-    setPropinaTransferencia('');
-    // Solo abrir modal de propina si propinas están activas Y la venta lo requiere.
-    // Tipos que requieren elección explícita en caja:
-    //   - 'pendiente': mesero la dejó pendiente.
-    //   - 'pendiente_cliente': cliente nunca entró al QR a elegir.
-    //   - 'decidir_en_caja': cliente eligió explícitamente decidirla en caja.
-    if (tipsEnabled(config)) {
-      const tipo = venta?.propina_tipo;
-      if (tipo === 'pendiente' || tipo === 'pendiente_cliente' || tipo === 'decidir_en_caja') {
-        setShowPropinaCaja(true);
-      }
-      // Si no tiene tipo (ventas antiguas) NO forzamos modal; quedan en 0 propina.
+  };
+
+  // DP-14.1 (punto 2) · Después de descontar, la cuenta se relee del servidor: el total, las
+  // líneas con su descuento repartido y la propina que se deriva de él. Lo tecleado de pagos se
+  // limpia, porque era para el total de antes.
+  const releerLaCuentaDelCobro = async (ordenId) => {
+    try {
+      const [venta, detalles] = await Promise.all([
+        api.entidades.Venta.get(ordenId),
+        api.entidades.DetalleVenta.filter({ venta_id: ordenId }),
+      ]);
+      // QA2-A3 · La propina que el cajero ya eligió se conserva (el porcentaje, sobre el total nuevo).
+      setVentaSeleccionada((previa) => ({ ...venta, ...propinaAlReleer(previa, venta) }));
+      setDetallesSeleccionados(Array.isArray(detalles) ? detalles : []);
+      queryClient.invalidateQueries({ queryKey: ['ventas_pendientes_caja'] });
+      // Al reemplazar el descuento, «Autorizó X · motivo» es el del nuevo, no el de antes.
+      queryClient.invalidateQueries({ queryKey: ['descuento_autorizado', ordenId] });
+    } catch (err) {
+      toast.error(err?.message || 'Se aplicó, pero no se pudo releer la cuenta. Ábrela otra vez.');
     }
   };
 
   // Total a cobrar = venta real + propina (la venta real `total` NUNCA se modifica).
-  const totalACobrarVenta = useMemo(() => {
-    const t = Number(ventaSeleccionada?.total) || 0;
-    const p = Number(ventaSeleccionada?.propina_monto) || 0;
-    return t + p;
-  }, [ventaSeleccionada]);
+  // DP-14 (ronda 2, bloqueante 1 y medio 4): lo que dice el cobro sale del mismo cálculo que el
+  // papel: los renglones en bruto, el descuento, el IVA y el total del SERVIDOR. Suma.
+  const papelDelCobro = useMemo(
+    () => totalesDelPapel(ventaSeleccionada, detallesSeleccionados),
+    [ventaSeleccionada, detallesSeleccionados],
+  );
+  // DP-24 · Los renglones de la cuenta, en palabras, para la tarjeta de cobro: lo que se vende por
+  // peso dice su peso («Barbacoa · 500 g»), y cada platillo enseña sus opciones y su nota.
+  const renglonesDelCobro = useMemo(
+    () =>
+      (Array.isArray(detallesSeleccionados) ? detallesSeleccionados : []).map((d, i) => {
+        const tipoSnap = d?.tipo_venta_snapshot;
+        const cantidad =
+          tipoSnap === TIPO_VENTA.VARIABLE_MEDIDA
+            ? cantidadParaMostrar(d)
+            : tipoSnap === TIPO_VENTA.PORCION_CONTENEDOR
+              ? `${Number(d?.cantidad_porciones_snapshot) || 0} ${d?.nombre_porcion_snapshot || ''}`.trim()
+              : `×${d?.cantidad}`;
+        const nota = notaSinLasOpciones(d?.notas_producto, d?.opciones_snapshot);
+        return {
+          id: d?.id || String(i),
+          nombre: d?.producto_nombre || 'Producto',
+          cantidad,
+          importeCentavos: aCentavos(d?.subtotal),
+          detalles: [...renglonesDeLasOpciones(d?.opciones_snapshot), ...(nota ? [nota] : [])],
+        };
+      }),
+    [detallesSeleccionados],
+  );
 
-  const calcularCambio = () => {
-    const recibido = parseFloat(montoEfectivo) || 0;
-    return Math.max(0, recibido - totalACobrarVenta);
+  // Lo que la tarjeta dice arriba de la cuenta: la propina que eligió otra pantalla, o el aviso del
+  // portal QR (el comensal todavía no elige, o pidió decidirla en caja).
+  const avisoDelCobro = (() => {
+    if (!ventaSeleccionada) return null;
+    const origen = ventaSeleccionada.propina_origen;
+    const tipo = ventaSeleccionada.propina_tipo;
+    const monto = Number(ventaSeleccionada.propina_monto) || 0;
+    // Los títulos y los mensajes del portal QR son los de siempre; lo nuevo es que la propina se
+    // elige o se cambia en la misma tarjeta.
+    let titulo = avisoDeLaPropina;
+    let mensaje = '';
+    let palette = 'bg-info/10 border-info/30 text-info';
+    if (!titulo && (origen === 'portal_qr' || origen === 'pendiente_portal_qr')) {
+      titulo = 'Cuenta solicitada desde QR';
+      if (origen === 'pendiente_portal_qr' || tipo === 'pendiente_cliente') {
+        titulo = 'QR: esperando propina del comensal';
+        mensaje =
+          'El cliente aún no eligió propina en el QR. Puedes esperar o cobrar definiendo tú la propina.';
+        palette = 'bg-advertencia/10 border-advertencia/30 text-advertencia';
+      } else if (tipo === 'decidir_en_caja') {
+        titulo = 'El cliente decidió en caja';
+        mensaje = 'Define la propina aquí (porcentaje, monto o sin propina) antes de cobrar.';
+      } else if (tipo === 'sin_propina') {
+        mensaje = 'El cliente eligió no dejar propina.';
+      } else if (monto > 0) {
+        mensaje = `Propina sugerida por el cliente: ${formatCurrency(monto)}. Puedes ajustarla o quitarla si lo pide.`;
+      }
+    }
+    if (!titulo) return null;
+    return (
+      <div role="status" className={`rounded-xl p-2.5 border text-xs flex items-start gap-2 ${palette}`}>
+        <Smartphone className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="flex-1">
+          <p className="font-bold">{titulo}</p>
+          {mensaje && <p>{mensaje}</p>}
+        </div>
+      </div>
+    );
+  })();
+
+  // La propina que otra pantalla decidió (los comensales, el mesero) pasa a ser la del cobro, y se
+  // dice en la tarjeta. «Una sola verdad»: la vigente manda; la Caja puede cambiarla ahí mismo.
+  const ponerLaVigente = (vigente) => {
+    setVentaSeleccionada((prev) => (prev ? { ...prev, ...alUsarEsa(vigente) } : prev));
+    setAvisoDeLaPropina(
+      `${textoDelAviso(vigente)}. Ya está puesta en la cuenta; aquí la puedes cambiar.`,
+    );
   };
 
-  // Guarda la propina elegida en caja sobre la venta actual.
+  // DP-24 · La propina se elige en la tarjeta de cobro, con un toque, y se puede cambiar hasta antes
+  // de cobrar.
   //
-  // Ya NO viaja al servidor por su cuenta. La propina va DENTRO del cobro, en
-  // cada pago y con su método (`venta.cobrar`, regla 3 de `F1-01` §3): mandarla
-  // antes en un `Venta.update` suelto abría la ventana en la que la propina
-  // quedaba escrita y el cobro fallaba, y `ordenes` ni siquiera tiene columna de
-  // importe de propina — precisamente para que `total` no se pueda inflar con
-  // una (F1-04 §6.1). Aquí sólo se recuerda lo que el cajero eligió.
-  const aplicarPropinaCaja = (propinaData) => {
-    if (!ventaSeleccionada?.id) {
-      setShowPropinaCaja(false);
-      return;
-    }
+  // El IMPORTE no viaja al servidor por su cuenta: va DENTRO del cobro, en cada pago y con su
+  // método (`venta.cobrar`, regla 3 de `F1-01` §3), y `ordenes` ni siquiera tiene columna de
+  // importe de propina — precisamente para que `total` no se pueda inflar con una (F1-04 §6.1).
+  //
+  // DP-21 (Bloque 4): lo que SÍ viaja en el momento es CÓMO se decidió (tipo y puntos base), por
+  // `cuenta.fijar_propina` y con la versión de la cuenta que esta pantalla leyó. Así la propina
+  // queda en el servidor cuando se elige: el portal se entera y deja de ofrecerla, y si la cuenta
+  // cambió mientras tanto (los comensales acaban de elegir), el servidor contesta la vigente y no
+  // escribe nada. Tocar otra propina en la tarjeta ES cambiarla a propósito: la vigente está a la vista.
+  const aplicarPropinaCaja = async (propina) => {
+    if (!ventaSeleccionada?.id || guardandoPropina) return;
     const payload = {
-      propina_monto: Number(propinaData?.propina_monto) || 0,
-      propina_porcentaje: Number(propinaData?.propina_porcentaje) || 0,
-      propina_tipo: propinaData?.propina_tipo || 'sin_propina',
+      ...propinaParaLaCuenta(propina, aCentavos(ventaSeleccionada.total)),
       propina_origen: 'caja',
     };
+    if (typeof ventaSeleccionada.version === 'number' && laCajaEligeLaPropina(config)) {
+      setGuardandoPropina(true);
+      try {
+        const fijada = await api.comandos.ejecutar(
+          '/api/venta/fijar-propina',
+          entradaDeFijarPropina(ventaSeleccionada.id, ventaSeleccionada.version, payload, true),
+        );
+        if (typeof fijada?.version === 'number') payload.version = fijada.version;
+      } catch (err) {
+        // Otra pantalla la decidió antes (o la cuenta cambió): se enseña la vigente.
+        const vigente = propinaDelConflicto(err?.datos, ventaSeleccionada.total);
+        if (vigente) {
+          ponerLaVigente(vigente);
+        } else {
+          toast.error(err?.message || 'No se pudo guardar la propina. Intenta de nuevo.');
+          // La cuenta cambió por otra cosa (un platillo, un descuento): se relee con su versión.
+          if (err?.datos?.regla === 'PROPINA_VIGENTE') {
+            await releerLaCuentaDelCobro(ventaSeleccionada.id);
+          }
+        }
+        return;
+      } finally {
+        setGuardandoPropina(false);
+      }
+    }
+    setAvisoDeLaPropina(null);
     setVentaSeleccionada((prev) => (prev ? { ...prev, ...payload } : prev));
-    setShowPropinaCaja(false);
   };
 
   // Eliminar/cancelar tickets en CERO ($0.00) — para limpiar caja sin afectar ventas reales.
@@ -483,7 +673,7 @@ export default function Caja() {
     }
     if (
       !confirm(
-        `¿Seguro que quieres borrar este ticket en cero (${venta.folio})?\nEsta acción no se puede deshacer.`,
+        `¿Seguro que quieres borrar este ticket en cero (${folioVisible(venta.serie, venta.folio, config, 'numero')})?\nEsta acción no se puede deshacer.`,
       )
     )
       return;
@@ -523,7 +713,11 @@ export default function Caja() {
     }
   };
 
-  const handleCobrar = async () => {
+  // DP-24 · La cuenta del cobro la hace la tarjeta (`~/venta/cuenta-del-cobro`), en centavos: aquí
+  // llega con sus renglones de pago ya armados —la venta por un lado, la propina por otro, cada
+  // tarjeta en su renglón— o con el motivo por el que NO se puede cobrar. Un «Recibido» menor al
+  // total ya no se cobra como efectivo exacto: llega con su tropiezo y sin pagos.
+  const handleCobrar = async (loTecleado) => {
     if (!ventaSeleccionada?.id) {
       toast.error('No hay venta seleccionada');
       return;
@@ -533,156 +727,53 @@ export default function Caja() {
       toast.error('No hay caja abierta. Abre caja para cobrar.');
       return;
     }
-    const total = ventaSeleccionada.total || 0;
-    if (!total || total <= 0) {
-      toast.error('La venta no tiene total válido');
-      return;
-    }
-    if (!metodoPago) {
-      toast.error('Selecciona un método de pago');
-      return;
-    }
-    // Si la venta quedó marcada "decidir en caja" y aún no se eligió propina, forzar el modal.
-    // Solo si propinas están activas; si están desactivadas, ignoramos el pendiente.
-    // Se aplica a: 'pendiente' (mesero), 'pendiente_cliente' (QR sin elección),
-    // 'decidir_en_caja' (cliente delegó explícitamente en caja) y 'monto_manual'.
-    //
-    // `monto_manual` se añadió porque el importe que se reconstruye de los
-    // puntos base puede diferir en un centavo del que el comensal escribió: el
-    // cajero lo ve prellenado y lo confirma, que es exactamente lo que este
-    // diálogo existe para hacer. Antes ese caso ni forzaba el diálogo ni se
-    // derivaba, así que la propina del portal se perdía entera.
-    if (requiereConfirmarPropinaAntesDeCobrar(ventaSeleccionada, config)) {
-      setShowPropinaCaja(true);
-      toast.error('Define la propina antes de cobrar (o "Sin propina").');
+    if (!loTecleado || loTecleado.tropiezo !== null || loTecleado.pagos.length === 0) {
+      toast.error(loTecleado?.tropiezo || 'Revisa los pagos antes de cobrar.');
       return;
     }
     setProcesando(true);
     setProcesandoMsg('Procesando cobro…');
 
-    // El cliente paga venta + propina. La venta real (`total`) NO se infla.
-    const propinaMonto = Number(ventaSeleccionada.propina_monto) || 0;
-    const totalACobrar = total + propinaMonto;
-
-    let mEfec = parseFloat(montoEfectivo) || 0;
-    let mTar = parseFloat(montoTarjeta) || 0;
-    let mTrans = parseFloat(montoTransferencia) || 0;
-
-    if (metodoPago === 'efectivo') {
-      mEfec = totalACobrar;
-      mTar = 0;
-      mTrans = 0;
-    }
-    if (metodoPago === 'tarjeta') {
-      mTar = totalACobrar;
-      mEfec = 0;
-      mTrans = 0;
-    }
-    if (metodoPago === 'transferencia') {
-      mTrans = totalACobrar;
-      mEfec = 0;
-      mTar = 0;
-    }
-
-    // === Propinas EXACTAS por método (no proporcional) ===
-    // Regla:
-    //  - 1 solo método: 100% de la propina a ese método.
-    //  - Mixto: el cajero debe haber ingresado el desglose; validamos que sume.
-    let propEf = 0,
-      propTa = 0,
-      propTr = 0;
-    if (propinaMonto > 0) {
-      if (metodoPago === 'efectivo') {
-        propEf = propinaMonto;
-      } else if (metodoPago === 'tarjeta') {
-        propTa = propinaMonto;
-      } else if (metodoPago === 'transferencia') {
-        propTr = propinaMonto;
-      } else if (metodoPago === 'mixto') {
-        propEf = parseFloat(propinaEfectivo) || 0;
-        propTa = parseFloat(propinaTarjeta) || 0;
-        propTr = parseFloat(propinaTransferencia) || 0;
-        const sumaProp = propEf + propTa + propTr;
-        if (Math.abs(sumaProp - propinaMonto) > 0.01) {
-          toast.error(
-            `La suma de propinas por método (${formatCurrency(sumaProp)}) debe coincidir con la propina total (${formatCurrency(propinaMonto)}).`,
-          );
-          setProcesando(false);
-          setProcesandoMsg('');
-          return;
-        }
-      }
-    }
+    // Lo que físicamente entra por cada método (con su propina y sin el cambio): para el ticket.
+    const mEfec = aPesos(loTecleado.efectivoCentavos);
+    const mTar = aPesos(loTecleado.tarjetaCentavos);
+    const mTrans = aPesos(loTecleado.transferenciaCentavos);
+    const metodosUsados = [...new Set(loTecleado.pagos.map((pago) => pago.metodo))];
+    const metodoPago = metodosUsados.length === 1 ? metodosUsados[0] : 'mixto';
 
     // === El cuerpo del cobro ================================================
-    // Un renglón de pago por método, cada uno con SU propina, exacta (regla 3
-    // de `F1-01` §3): si el comensal dejó 50 en efectivo y 30 en tarjeta, son
-    // 50 y 30, nunca un reparto proporcional. `montoCentavos` es la VENTA; la
-    // propina viaja en su propio campo y NO cuenta para cubrir el total, que es
-    // la regla 1 — `Venta.total` es la venta SIN propina.
-    const pagos = [];
-    const agregarPago = (metodo, ventaPesos, propinaPesos, recibidoPesos) => {
-      const montoCentavos = aCentavos(ventaPesos);
-      const propinaCentavos = aCentavos(propinaPesos);
-      // Un renglón sin venta PERO con propina es un pago (cierre del restaurante, 2.4): la
-      // cuenta entera con tarjeta y la propina en billete. Antes se descartaba con todo y
-      // propina —el cobro salía sin ella y nadie lo notaba—; sólo se omite el vacío.
-      if (montoCentavos <= 0 && propinaCentavos <= 0) return;
-      const pago = { metodo, montoCentavos: Math.max(montoCentavos, 0) };
-      if (propinaCentavos > 0) pago.propinaCentavos = propinaCentavos;
-      // El «Recibido» sólo se manda si de verdad cubre venta + propina: es de
-      // donde el servidor saca el cambio, y si no alcanza rechaza el cobro. El
-      // campo vacío significa importe exacto, igual que hasta hoy.
-      if (metodo === 'efectivo' && recibidoPesos !== undefined) {
-        const recibidoCentavos = aCentavos(recibidoPesos);
-        if (recibidoCentavos >= montoCentavos + propinaCentavos) {
-          pago.recibidoCentavos = recibidoCentavos;
-        }
-      }
-      pagos.push(pago);
-    };
-
-    if (metodoPago === 'mixto') {
-      agregarPago('efectivo', parseFloat(montoEfectivo) || 0, propEf);
-      agregarPago('tarjeta', parseFloat(montoTarjeta) || 0, propTa);
-      agregarPago('transferencia', parseFloat(montoTransferencia) || 0, propTr);
-    } else {
-      agregarPago(
-        metodoPago,
-        total,
-        propinaMonto,
-        metodoPago === 'efectivo' ? parseFloat(montoEfectivo) || 0 : undefined,
-      );
-    }
-
-    // Sólo puede pasar en mixto, con los tres campos vacíos. Se dice aquí en vez
-    // de mandar un cobro sin pagos y que vuelva un ENTRADA_INVALIDA de esquema.
-    if (pagos.length === 0) {
-      toast.error('Escribe cuánto se pagó con cada método.');
-      setProcesando(false);
-      setProcesandoMsg('');
-      return;
-    }
-
+    // Un renglón por pago, cada uno con SU propina (regla 3 de `F1-01` §3). `montoCentavos` es la
+    // VENTA; la propina viaja en su propio campo y NO cuenta para cubrir el total, que es la
+    // regla 1 — `Venta.total` es la venta SIN propina.
     const cuerpoCobro = {
       ordenId: ventaSeleccionada.id,
-      pagos,
-      // Lo que ESTA pantalla creía que costaba. No cobra: el servidor recalcula
-      // y, si no coincide, rechaza con el total correcto en vez de cobrar otro
-      // número en silencio. El cajero ya le dijo una cifra al cliente.
-      totalEsperadoCentavos: aCentavos(total),
+      pagos: loTecleado.pagos,
+      // Lo que ESTA pantalla creía que costaba. No cobra: el servidor recalcula y, si no
+      // coincide, rechaza con el total correcto en vez de cobrar otro número en silencio.
+      totalEsperadoCentavos: loTecleado.totalCentavos,
     };
-    // Metadatos de cómo se decidió la propina. No son importes —en `ordenes` no
-    // cabe ninguno de propina, y por eso `total` no se puede inflar con una— y
-    // se filtran contra la lista válida para que un valor viejo no tumbe el
-    // cobro entero con ENTRADA_INVALIDA.
-    const puntosBase = Math.round((Number(ventaSeleccionada.propina_porcentaje) || 0) * 100);
-    if (puntosBase > 0 && puntosBase <= 10000) cuerpoCobro.propinaPuntosBase = puntosBase;
-    if (TIPOS_DE_PROPINA.includes(ventaSeleccionada.propina_tipo)) {
-      cuerpoCobro.propinaTipo = ventaSeleccionada.propina_tipo;
+    // Cómo se decidió la propina (nunca un importe: en `ordenes` no cabe ninguno). Si llegó puesta
+    // de otra pantalla —los comensales, el mesero— y así se cobra, se respeta tal cual; si la Caja
+    // la eligió, la cambió o dejó el cambio de propina, queda como decisión de la Caja.
+    const propinaQueTraia = propinaBase(loTecleado.totalCentavos, propinaDeLaCuenta(ventaSeleccionada));
+    if (estaDecidida(ventaSeleccionada) && loTecleado.propinaCentavos === propinaQueTraia) {
+      const puntosBase = Math.round((Number(ventaSeleccionada.propina_porcentaje) || 0) * 100);
+      if (puntosBase > 0 && puntosBase <= 10000) cuerpoCobro.propinaPuntosBase = puntosBase;
+      if (TIPOS_DE_PROPINA.includes(ventaSeleccionada.propina_tipo)) {
+        cuerpoCobro.propinaTipo = ventaSeleccionada.propina_tipo;
+      }
+      if (ORIGENES_DE_PROPINA.includes(ventaSeleccionada.propina_origen)) {
+        cuerpoCobro.propinaOrigen = ventaSeleccionada.propina_origen;
+      }
+    } else {
+      cuerpoCobro.propinaTipo = loTecleado.propinaAEnviar.tipo;
+      cuerpoCobro.propinaPuntosBase = loTecleado.propinaAEnviar.puntosBase;
+      cuerpoCobro.propinaOrigen = 'caja';
     }
-    if (ORIGENES_DE_PROPINA.includes(ventaSeleccionada.propina_origen)) {
-      cuerpoCobro.propinaOrigen = ventaSeleccionada.propina_origen;
+    // DP-21: la versión de la cuenta que está en pantalla. Si cambió después (los comensales
+    // eligieron su propina), el servidor rechaza el cobro con la vigente en vez de cobrar otra.
+    if (typeof ventaSeleccionada.version === 'number') {
+      cuerpoCobro.versionDeLaCuenta = ventaSeleccionada.version;
     }
 
     // 🟡 HOTFIX bandera amarilla #2: bandera declarada FUERA del try para que
@@ -719,26 +810,41 @@ export default function Caja() {
         claveCobro || undefined,
       );
       ventaQuedoPagada = true;
+      if (paraLlevarEnCobroRef.current === ventaSeleccionada.id) {
+        paraLlevarPagadoRef.current = true;
+        // DP-18 · A7 · El borrador se borra AL COBRAR, no cuando el diálogo se cierre: una recarga
+        // entre las dos cosas lo dejaba vivo y el pedido siguiente lo arrastraba (cobro doble).
+        const claveDelBorrador = claveDelParaLlevar(posUser?.id);
+        if (claveDelBorrador) borrarBorrador(almacenDelBorrador(), claveDelBorrador);
+      }
       // El cambio que se le da al cliente es el del servidor, no el de la resta
       // del navegador: allí es donde se sabe qué se cobró de verdad.
       cambio = aPesos(cobro?.cambioCentavos);
 
-      if (ventaSeleccionada.mesa_id) {
-        // La mesa se libera con su comando, no con un `Mesa.update` suelto y
-        // silencioso (`:923`): «se cobró la mesa y sigue marcada como ocupada»
-        // es exactamente lo que bloquea el cierre del día. La venta YA está
-        // cobrada, así que un fallo aquí no puede tirar el cobro — pero sí se
-        // dice, porque la mesa se queda ocupada y alguien tiene que liberarla.
-        try {
+      // La mesa se libera con su comando, no con un `Mesa.update` suelto y
+      // silencioso (`:923`): «se cobró la mesa y sigue marcada como ocupada»
+      // es exactamente lo que bloquea el cierre del día. La venta YA está
+      // cobrada, así que un fallo aquí no puede tirar el cobro — pero sí se
+      // dice, porque la mesa se queda ocupada y alguien tiene que liberarla.
+      // DP-17: una parte de una cuenta dividida nace sin mesa; la suya es la de su cuenta madre,
+      // y se libera al cobrar la ÚLTIMA parte (con las anteriores el servidor dice que faltan).
+      try {
+        const mesaALiberar = await mesaParaLiberarTrasCobrar(ventaSeleccionada, (ordenId) =>
+          api.entidades.Venta.filter({ id: ordenId }, undefined, 1).then((r) => r[0] ?? null),
+        );
+        if (mesaALiberar) {
           // DP-9.6: la principal de mesas unidas pregunta «¿Separar o dejarlas unidas?».
-          await liberarMesaConPregunta(ventaSeleccionada.mesa_id, (entrada) =>
-            api.comandos.ejecutar('/api/restaurante/liberar-mesa', entrada),
+          await liberarTrasCobrar(
+            mesaALiberar,
+            (entrada) => api.comandos.ejecutar('/api/restaurante/liberar-mesa', entrada),
+            preguntarPorElGrupo,
+            Boolean(ventaSeleccionada.orden_padre_id),
           );
-        } catch (errMesa) {
-          toast.warning(errMesa?.message || 'La venta se cobró, pero la mesa sigue ocupada.', {
-            duration: 10000,
-          });
         }
+      } catch (errMesa) {
+        toast.warning(errMesa?.message || 'La venta se cobró, pero la mesa sigue ocupada.', {
+          duration: 10000,
+        });
       }
 
       // BLOQUE 0 — OPTIMISTIC UPDATE:
@@ -760,13 +866,12 @@ export default function Caja() {
       queryClient.invalidateQueries({ queryKey: ['registros_ventas'] });
       queryClient.invalidateQueries({ queryKey: ['propinas_dashboard_ventas'] });
       queryClient.invalidateQueries({ queryKey: ['cortes_caja_estado'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard_data'] });
       // El stock y el ledger los movió la misma transacción del cobro: las tres
       // vistas de inventario se refrescan igual que antes lo hacía el bloque
       // que descontaba a mano.
       queryClient.invalidateQueries({ queryKey: ['ingredientes_all'] });
       queryClient.invalidateQueries({ queryKey: ['descuentos_hoy'] });
-      queryClient.invalidateQueries({ queryKey: ['movimientos_inv'] });
+      queryClient.invalidateQueries({ queryKey: ['registros_movimientos'] });
       // Refetch activo de pendientes para que el badge en el header baje al instante.
       queryClient
         .refetchQueries({ queryKey: ['ventas_pendientes_caja'], type: 'active' })
@@ -786,11 +891,20 @@ export default function Caja() {
           // secas —sin la serie— porque es lo que la misma venta enseña luego en
           // Ventas y en Registros, y es el número que el cliente va a citar.
           folio: cobro?.folio ? String(cobro.folio) : ventaSeleccionada?.folio,
+          // DP-21 · Con la serie el ticket sabe que es una cuenta y pinta el prefijo del negocio.
+          serie: cobro?.serie ?? ventaSeleccionada?.serie,
+          // DP-16 · El número del pedido para llevar lo pone el servidor al cobrar.
+          ...(typeof cobro?.numeroPedido === 'number'
+            ? { canal: 'llevar', numero_pedido: cobro.numeroPedido }
+            : {}),
           metodo_pago: metodoPago,
           monto_efectivo: mEfec,
           monto_tarjeta: mTar,
           monto_transferencia: mTrans,
           cambio,
+          // DP-24 · La propina que de verdad se cobró (con el cambio, si se dejó de propina).
+          propina_monto: aPesos(loTecleado.propinaCentavos),
+          propina_tipo: cuerpoCobro.propinaTipo,
         };
         const detallesSnap = Array.isArray(detallesSeleccionados) ? [...detallesSeleccionados] : [];
         setTicketFinalData({ venta: ventaPagada, detalles: detallesSnap });
@@ -805,15 +919,12 @@ export default function Caja() {
       // Limpieza de estados del cobro (independiente del ticket)
       setVentaSeleccionada(null);
       setDetallesSeleccionados([]);
-      setMetodoPago('efectivo');
-      setMontoEfectivo('');
-      setMontoTarjeta('');
-      setMontoTransferencia('');
-      setPropinaEfectivo('');
-      setPropinaTarjeta('');
-      setPropinaTransferencia('');
       toast.success(`¡Venta cobrada! Cambio: ${formatCurrency(cambio)}`);
       sonar('cobro');
+      // DP-20 · El cajón del aparato se abre solo al cobrar en efectivo (y queda en la auditoría).
+      if (mEfec > 0) {
+        abrirCajonAlCobrar(ventaCobradaId, cobro?.folio ? String(cobro.folio) : undefined);
+      }
     } catch (err) {
       // 🟡 HOTFIX bandera amarilla #2: mensaje correcto según el momento del fallo.
       // - Si venta NO quedó pagada → el motivo TAL CUAL lo dice el dominio, que
@@ -831,6 +942,36 @@ export default function Caja() {
         );
       } else {
         toast.error(err?.message || 'No se pudo cobrar la venta. Intenta de nuevo.');
+        // DP-21: la cuenta cambió mientras se cobraba y el servidor mandó la propina vigente:
+        // se enseña con su aviso («Usar ésa» o «Cambiarla»), nunca se cobra otra en silencio.
+        const propinaVigente = propinaDelConflicto(err?.datos, ventaSeleccionada?.total);
+        if (propinaVigente) ponerLaVigente(propinaVigente);
+        // DP-14 (ronda 2, medio 3): otra caja ya la cobró (o se canceló o se dividió): aquí ya no se
+        // cobra. El cobro se cierra y la lista se relee, en vez de dejar al cajero frente a una
+        // cuenta que ya no está pendiente.
+        if (err?.datos?.regla === 'ORDEN_NO_EDITABLE') {
+          setVentaSeleccionada(null);
+          setDetallesSeleccionados([]);
+          queryClient.invalidateQueries({ queryKey: ['ventas_pendientes_caja'] });
+        }
+        // DP-22 (hallazgo 12): el total cambió con el cobro abierto (se quitó un platillo con la
+        // clave de gerencia, o se descontó desde otro aparato; agregar ya no se puede: la cuenta
+        // pedida no se edita). El aviso de arriba ya lo dijo; aquí la cuenta se RELEE
+        // para que la cajera vea el total nuevo y teclee los pagos otra vez. Sin esto la pantalla
+        // se quedaba con el total viejo y «Cobrar» fallaba igual cada vez, hasta cerrar la cuenta
+        // y volver a abrirla.
+        // DP-D168: lo mismo cuando la cuenta cambió y la caja ya había elegido la propina
+        // (`PROPINA_VIGENTE`: el mesero quitó un platillo con el PIN del gerente): el servidor
+        // rechaza igual y la pantalla se quedaba con los renglones y el total de antes.
+        // DP-D172: el servidor manda `codigo: 'REGLA_DE_NEGOCIO'` y la regla en `datos.regla`; comparar
+        // el `codigo` con 'TOTAL_DESACTUALIZADO' nunca coincidía y la relectura de DP-D168 no corría.
+        if (
+          (err?.datos?.regla === 'TOTAL_DESACTUALIZADO' ||
+            err?.datos?.regla === 'PROPINA_VIGENTE') &&
+          ventaSeleccionada?.id
+        ) {
+          await releerLaCuentaDelCobro(ventaSeleccionada.id);
+        }
       }
     } finally {
       setProcesando(false);
@@ -877,12 +1018,15 @@ export default function Caja() {
       // Del formulario sólo viaja el efectivo contado: el fondo esperado y la
       // diferencia los deriva el servidor, y el folio lo pone el consecutivo
       // atómico, no `generateFolio` en el navegador.
-      await api.comandos.ejecutar('/api/caja/abrir', {
+      const abierta = await api.comandos.ejecutar('/api/caja/abrir', {
         fondoInicialCentavos: aCentavos(form.efectivo_inicial_contado),
+        // DP-21 · Bloque 5: la caja es un lugar con nombre; sin elegir, el servidor da el primero libre.
+        ...(lugarParaAbrir ? { lugar: lugarParaAbrir } : {}),
       });
       invalidarCajaQueries();
       setShowAbrirCaja(false);
-      toast.success('Caja abierta. Ya puedes cobrar.');
+      setLugarParaAbrir(null);
+      toast.success(`${abierta?.nombreDeLaCaja || 'Caja'} abierta. Ya puedes cobrar.`);
     } catch (err) {
       toast.error(err?.message || 'No se pudo abrir la caja');
     } finally {
@@ -997,6 +1141,8 @@ export default function Caja() {
       // en el cajón, y eso es lo que viaja.
       const arqueo = await api.comandos.ejecutar('/api/caja/cerrar', {
         efectivoContadoCentavos: aCentavos(form.efectivo_contado),
+        // DP-D178 · El conteo por billetes y monedas, si se capturó (suma exactamente lo contado).
+        ...(form.denominaciones?.length ? { denominaciones: form.denominaciones } : {}),
         ...(form.notas ? { notas: form.notas } : {}),
       });
       // DP-10.2: cerró con cuentas de mesa vivas porque queda otra caja abierta; el servidor
@@ -1035,16 +1181,6 @@ export default function Caja() {
         notas: form.notas,
       };
 
-      // Cola de sincronización (no bloqueante)
-      try {
-        await api.comandos.ejecutar('/api/caja/encolar-sincronizacion', { corteId });
-        queryClient.invalidateQueries({ queryKey: ['integration_sync_logs_pending'] });
-      } catch (err) {
-        // La caja YA está cerrada: esto es una cola externa, y no encolar un
-        // envío a Sheets no invalida el corte. Pero se dice, en vez de tragarlo.
-        toast.warning(err?.message || 'La caja se cerró; la cola de sincronización no se encoló.');
-      }
-
       invalidarCajaQueries();
       queryClient.invalidateQueries({ queryKey: ['ventas_pagadas_caja'] });
       queryClient.invalidateQueries({ queryKey: ['ventas_hoy'] });
@@ -1056,8 +1192,8 @@ export default function Caja() {
       // tiene folio.
       const folioDelCorte =
         arqueo?.serie && arqueo?.folio
-          ? `${arqueo.serie}-${arqueo.folio}`
-          : (cajaAbierta.folio ?? '');
+          ? folioVisible(arqueo.serie, arqueo.folio, config)
+          : folioVisible(cajaAbierta.serie, cajaAbierta.folio, config);
       const corteFinal = { ...data, id: corteId, folio: folioDelCorte };
       setCorteCerrado(corteFinal);
       setShowCierreDiario(false);
@@ -1080,7 +1216,7 @@ export default function Caja() {
   };
 
   return (
-    <div className="space-y-4 px-1 sm:px-0 max-w-full overflow-x-hidden">
+    <div className="space-y-4 px-1 sm:px-0 max-w-full overflow-x-clip">
       {/* Header — responsive: stack en móvil, botones en grid 3-col */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -1097,9 +1233,11 @@ export default function Caja() {
             <h1 className="text-xl font-heading font-bold">Caja</h1>
             <p className="text-xs text-muted-foreground truncate">
               {hayCaja
-                ? isCajaDirecta
-                  ? 'Punto de venta directo'
-                  : `${ventasPendientes.length} cobros pendientes`
+                ? `${nombreDeLaCaja ? `${nombreDeLaCaja} · ` : ''}${
+                    isCajaDirecta
+                      ? 'Punto de venta directo'
+                      : `${ventasPendientes.length} cobros pendientes`
+                  }`
                 : 'Caja cerrada'}
             </p>
           </div>
@@ -1109,11 +1247,23 @@ export default function Caja() {
         <div className="grid grid-cols-3 sm:flex gap-2 w-full sm:w-auto">
           <Button
             size="sm"
-            onClick={() => setShowAbrirCaja(true)}
-            disabled={hayCaja || cargandoCaja || !puedoAbrir}
+            onClick={() => {
+              // DP-14 (ronda 2, medio 3): en la tercera caja lo dice en pantalla, no en un tooltip.
+              if (!puedoAbrir) {
+                toast.error(`Ya hay ${cupoDeCajas ?? 2} cajas abiertas: cierra una.`);
+                return;
+              }
+              setLugarParaAbrir(null);
+              setShowAbrirCaja(true);
+            }}
+            disabled={hayCaja || cargandoCaja}
             variant={hayCaja || !puedoAbrir ? 'outline' : 'default'}
             title={
-              hayCaja || !puedoAbrir ? 'Ya hay una caja abierta' : 'Abrir caja para comenzar operación'
+              hayCaja
+                ? 'Ya hay una caja abierta'
+                : !puedoAbrir
+                  ? `Ya hay ${cupoDeCajas ?? 2} cajas abiertas: cierra una.`
+                  : 'Abrir caja para comenzar operación'
             }
             className="px-2"
           >
@@ -1154,25 +1304,64 @@ export default function Caja() {
         </div>
       </div>
 
-      {/* La caja de la sucursal está abierta en OTRA terminal: traerla, no abrir otra. */}
-      {!hayCaja && !cargandoCaja && cajaEnOtraTerminal && (
-        <CajaEnOtraTerminal caja={cajaEnOtraTerminal} />
+      {/* DP-18 (revisa DP-14): las cajas abiertas en OTROS aparatos se ven SIEMPRE, con «Trasladar
+          aquí» y, si cabe, «Abrir otra caja aquí (N de M)». El 11-11 esta pantalla callaba la de la
+          tableta cuando cabía otra, y parecía que se había cerrado sola. */}
+      {!cargandoCaja && (
+        <CajasEnOtrosAparatos
+          cajas={otrasCajas}
+          hayCaja={hayCaja}
+          puedoAbrir={puedoAbrir}
+          cupo={cupoDeCajas ?? 1}
+          abiertas={abiertasEnLaSucursal}
+          lugaresLibres={lugaresLibres}
+          onAbrir={(lugar) => {
+            setLugarParaAbrir(lugar ?? null);
+            setShowAbrirCaja(true);
+          }}
+        />
       )}
 
-      {/* Aviso si NO hay caja abierta */}
-      {!hayCaja && !cargandoCaja && !cajaEnOtraTerminal && (
+      {/* Aviso si NO hay caja abierta en este aparato ni en otro */}
+      {!hayCaja && !cargandoCaja && otrasCajas.length === 0 && (
         <div className="px-4 py-3 rounded-xl bg-advertencia/10 border-2 border-advertencia/30 text-sm text-advertencia flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-advertencia" />
           <div className="flex-1">
-            <p className="font-bold">No hay caja abierta</p>
+            <p className="font-bold">No hay caja abierta en este aparato</p>
             <p className="text-xs opacity-90">
               Abre caja para comenzar operación. No se puede cobrar ni generar tickets finales sin
               caja abierta.
             </p>
           </div>
-          <Button size="sm" onClick={() => setShowAbrirCaja(true)} className="shrink-0">
-            <DoorOpen className="w-4 h-4 mr-1" /> Abrir caja
-          </Button>
+          {/* DP-21 · Bloque 5: con dos lugares libres se elige cuál; con uno, se dice su nombre. */}
+          {lugaresLibres.length > 1 ? (
+            <div className="flex shrink-0 flex-wrap gap-2">
+              {lugaresLibres.map((libre) => (
+                <Button
+                  key={libre.lugar}
+                  size="sm"
+                  onClick={() => {
+                    setLugarParaAbrir(libre.lugar);
+                    setShowAbrirCaja(true);
+                  }}
+                >
+                  <DoorOpen className="w-4 h-4 mr-1" /> {textoDeAbrir(libre)}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <Button
+              size="sm"
+              onClick={() => {
+                setLugarParaAbrir(null);
+                setShowAbrirCaja(true);
+              }}
+              className="shrink-0"
+            >
+              <DoorOpen className="w-4 h-4 mr-1" />{' '}
+              {lugaresLibres.length === 1 ? textoDeAbrir(lugaresLibres[0]) : 'Abrir caja'}
+            </Button>
+          )}
         </div>
       )}
 
@@ -1220,17 +1409,47 @@ export default function Caja() {
         </div>
       )}
 
+      {/* DP-16 · PARA LLEVAR: la cajera toma el pedido aquí y lo cobra directo. */}
+      {!isCajaDirecta && hayCaja && (
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => setShowParaLlevar(true)}
+            className="w-full min-h-20 p-5 rounded-2xl border-2 border-primary bg-primary text-primary-foreground text-left transition-all hover:brightness-110 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{
+              boxShadow: '0 2px 0 rgba(255,255,255,0.2) inset, 0 6px 18px rgba(0,0,0,0.15)',
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-superficie/20 flex items-center justify-center shrink-0">
+                <ShoppingBag className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="font-heading font-black text-xl leading-tight">Para llevar</p>
+                <p className="text-xs opacity-90">Toma el pedido y cóbralo aquí</p>
+              </div>
+            </div>
+          </button>
+          <ParaLlevarDeHoy />
+        </div>
+      )}
+
       {hayCaja && cajaAbierta && (
         <div className="px-4 py-2.5 rounded-xl bg-exito/10 border border-exito/30 text-sm text-exito flex items-center gap-2 flex-wrap">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>
             Caja abierta desde{' '}
-            {safeFormatDate(cajaAbierta.fecha_apertura || cajaAbierta.fecha_inicio, 'd MMM, HH:mm')}{' '}
-            · {cajaAbierta.folio}
+            {safeFormatDate(cajaAbierta.fecha_apertura || cajaAbierta.fecha_inicio, 'd MMM, HH:mm')}
+            {folioVisible(cajaAbierta.serie, cajaAbierta.folio, config, 'numero')
+              ? ` · ${folioVisible(cajaAbierta.serie, cajaAbierta.folio, config, 'numero')}`
+              : null}
             {cajaAbierta.usuario_apertura_nombre && ` · por ${cajaAbierta.usuario_apertura_nombre}`}
           </span>
         </div>
       )}
+
+      {/* DP-20 · Dentro de la app: «Abrir cajón» y el aviso de la impresora del aparato. */}
+      <AparatoEnLaCaja rol={posUser?.rol} />
 
       <Tabs defaultValue={isCajaDirecta ? 'buscar' : 'cobros'}>
         {/* Tabs scrollable horizontalmente en móvil */}
@@ -1248,6 +1467,11 @@ export default function Caja() {
           </TabsTrigger>
           <TabsTrigger value="historial" className="shrink-0">
             Historial
+          </TabsTrigger>
+          {/* DP-15 · Retiros, entradas de cambio y corte de turno: antes sólo existían en
+              `/restaurante/caja`, adonde la cajera no llega (se la regresa a `/caja`). */}
+          <TabsTrigger value="movimientos" className="shrink-0">
+            Movimientos
           </TabsTrigger>
         </TabsList>
 
@@ -1277,10 +1501,10 @@ export default function Caja() {
                     >
                       <div className="flex items-start justify-between mb-2">
                         <div>
-                          <p className="font-heading font-bold text-base">
-                            Mesa {v.mesa_numero || '—'}
+                          <p className="font-heading font-bold text-base">{rotuloDeCaja(v)}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {folioVisible(v.serie, v.folio, config, 'numero')}
                           </p>
-                          <p className="text-xs text-muted-foreground">{v.folio}</p>
                         </div>
                         <span
                           className={`px-2 py-1 rounded-full text-xs font-semibold ${esCero ? 'bg-peligro/20 text-peligro' : 'bg-acento/20 text-acento'}`}
@@ -1366,9 +1590,10 @@ export default function Caja() {
                   onChange={(e) => setCodigoBusqueda(e.target.value.toUpperCase())}
                   onKeyDown={(e) => e.key === 'Enter' && buscarVenta()}
                   placeholder="Ej: M03-5821"
+                  aria-label="Código o folio"
                   className="font-mono text-lg h-12 tracking-wider"
                 />
-                <Button onClick={buscarVenta} className="h-12 px-4">
+                <Button onClick={buscarVenta} className="h-12 px-4" aria-label="Buscar">
                   <Search className="w-5 h-5" />
                 </Button>
               </div>
@@ -1393,315 +1618,131 @@ export default function Caja() {
         <TabsContent value="historial">
           <CorteHistorialList limit={100} />
         </TabsContent>
+        <TabsContent value="movimientos">
+          <MovimientosDeCaja
+            puedeAdministrar={PUEDEN_ADMINISTRAR_LA_CAJA.includes(miPuesto)}
+            alMover={() => {
+              // El estado de la caja (y su resumen) se releen: el corte ya cuenta lo que se movió.
+              queryClient.invalidateQueries({ queryKey: ['cortes_caja_estado'] });
+            }}
+          />
+        </TabsContent>
       </Tabs>
 
-      {/* COBRO DIALOG */}
-      <Dialog open={!!ventaSeleccionada} onOpenChange={() => setVentaSeleccionada(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-heading">
-              Cobrar — Mesa {ventaSeleccionada?.mesa_numero || ventaSeleccionada?.folio}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            {/* Aviso si la cuenta involucra el Portal QR del comensal */}
-            {(ventaSeleccionada?.propina_origen === 'portal_qr' ||
-              ventaSeleccionada?.propina_origen === 'pendiente_portal_qr') &&
-              (() => {
-                const origen = ventaSeleccionada?.propina_origen;
-                const tipo = ventaSeleccionada?.propina_tipo;
-                const monto = Number(ventaSeleccionada?.propina_monto) || 0;
-                let titulo = 'Cuenta solicitada desde QR';
-                let mensaje = '';
-                let palette = 'bg-info/10 border-info/30 text-info';
-                if (origen === 'pendiente_portal_qr' || tipo === 'pendiente_cliente') {
-                  titulo = 'QR: esperando propina del comensal';
-                  mensaje =
-                    'El cliente aún no eligió propina en el QR. Puedes esperar o cobrar definiendo tú la propina.';
-                  palette = 'bg-advertencia/10 border-advertencia/30 text-advertencia';
-                } else if (tipo === 'decidir_en_caja') {
-                  titulo = 'El cliente decidió en caja';
-                  mensaje =
-                    'Define la propina aquí (porcentaje, monto o sin propina) antes de cobrar.';
-                  palette = 'bg-info/10 border-info/30 text-info';
-                } else if (tipo === 'sin_propina') {
-                  mensaje = 'El cliente eligió no dejar propina.';
-                } else if (monto > 0) {
-                  mensaje = `Propina sugerida por el cliente: ${formatCurrency(monto)}. Puedes ajustarla o quitarla si lo pide.`;
-                }
-                return (
-                  <div
-                    className={`rounded-xl p-2.5 border text-xs flex items-start gap-2 ${palette}`}
-                  >
-                    <Smartphone className="w-4 h-4 shrink-0 mt-0.5" />
-                    <div className="flex-1">
-                      <p className="font-bold">{titulo}</p>
-                      {mensaje && <p>{mensaje}</p>}
-                    </div>
-                  </div>
-                );
-              })()}
-            <div className="space-y-1 max-h-40 overflow-y-auto">
-              {detallesSeleccionados.map((d, i) => {
-                // 6B / 1.G: líneas variables → "Barbacoa · 500 g"; precio_fijo → "Hamburguesa ×2"
-                const tipoSnap = d?.tipo_venta_snapshot;
-                const esVariable =
-                  tipoSnap === TIPO_VENTA.VARIABLE_MEDIDA ||
-                  tipoSnap === TIPO_VENTA.PORCION_CONTENEDOR;
-                return (
-                  <div key={i} className="flex justify-between text-sm py-1 border-b border-dashed">
-                    <span>
-                      {d?.producto_nombre}
-                      {esVariable ? (
-                        <span className="ml-1 px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[11px] font-bold">
-                          {tipoSnap === TIPO_VENTA.VARIABLE_MEDIDA
-                            ? `${Number(d?.cantidad_variable_snapshot) || 0} ${d?.unidad_variable_snapshot || ''}`
-                            : `${Number(d?.cantidad_porciones_snapshot) || 0} ${d?.nombre_porcion_snapshot || ''}`}
-                        </span>
-                      ) : (
-                        <span> ×{d?.cantidad}</span>
-                      )}
-                    </span>
-                    <span className="font-medium">{formatCurrency(d?.subtotal)}</span>
-                  </div>
-                );
-              })}
-            </div>
-            {/* Subtotal + Propina + Total a cobrar */}
-            <div className="border-t pt-2 space-y-1">
-              <div className="flex justify-between text-sm text-muted-foreground">
-                <span>Subtotal</span>
-                <span>{formatCurrency(ventaSeleccionada?.total || 0)}</span>
-              </div>
-              {(Number(ventaSeleccionada?.propina_monto) || 0) > 0 && (
-                <div className="flex justify-between text-sm text-peligro">
-                  <span>
-                    Propina{' '}
-                    {ventaSeleccionada?.propina_porcentaje > 0
-                      ? `(${ventaSeleccionada.propina_porcentaje}%)`
-                      : ''}
-                  </span>
-                  <span>+ {formatCurrency(Number(ventaSeleccionada?.propina_monto) || 0)}</span>
-                </div>
-              )}
-              {(ventaSeleccionada?.propina_tipo === 'pendiente' ||
-                ventaSeleccionada?.propina_tipo === 'pendiente_cliente' ||
-                ventaSeleccionada?.propina_tipo === 'decidir_en_caja') && (
-                <button
-                  type="button"
-                  onClick={() => setShowPropinaCaja(true)}
-                  className="w-full text-left text-xs text-advertencia bg-advertencia/10 border border-advertencia/30 rounded-md px-2 py-1.5"
-                >
-                  {ventaSeleccionada?.propina_tipo === 'decidir_en_caja'
-                    ? 'Cliente eligió decidir en caja — toca para definir propina'
-                    : ventaSeleccionada?.propina_tipo === 'pendiente_cliente'
-                      ? 'Cliente no eligió propina en QR — toca para definirla'
-                      : 'Propina pendiente — toca para definirla'}
-                </button>
-              )}
-              <div className="flex justify-between font-black text-lg border-t pt-2">
-                <span>TOTAL A COBRAR</span>
-                <span
-                  className={
-                    config?.colorear_importes_monetarios !== false
-                      ? 'text-primary'
-                      : 'text-foreground'
-                  }
-                >
-                  {formatCurrency(totalACobrarVenta)}
-                </span>
-              </div>
-            </div>
-            {(!ventaSeleccionada?.total || ventaSeleccionada.total <= 0) && (
-              <div className="p-3 rounded-xl bg-peligro/10 border border-peligro/30 text-xs text-peligro">
-                Este ticket está en $0.00. No se puede cobrar. Puedes eliminarlo para limpiar la
-                caja.
-              </div>
-            )}
-            <div>
-              <Label className="text-xs text-muted-foreground">Método de pago</Label>
-              <div className="grid grid-cols-2 gap-2 mt-1.5">
-                {METODOS.map((m) => (
-                  <button
-                    key={m.key}
-                    onClick={() => setMetodoPago(m.key)}
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border-2 text-sm font-semibold transition-all ${metodoPago === m.key ? m.color + ' shadow-md' : 'border-border bg-superficie text-muted-foreground hover:bg-muted'}`}
-                  >
-                    <m.Icon className="w-4 h-4 shrink-0" />
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {metodoPago === 'efectivo' && (
-              <div>
-                <Label className="text-xs">Recibido</Label>
-                <NumericInput
-                  value={montoEfectivo}
-                  onChange={(e) => setMontoEfectivo(e.target.value)}
-                  placeholder="0.00"
-                  className="text-xl font-bold h-12 mt-1"
-                />
-                {montoEfectivo && (
-                  <p
-                    className={`text-sm font-bold mt-1 ${calcularCambio() >= 0 ? 'text-exito' : 'text-peligro'}`}
-                  >
-                    Cambio: {formatCurrency(calcularCambio())}
-                  </p>
-                )}
-              </div>
-            )}
-            {metodoPago === 'mixto' && (
+      {/* DP-24 · LA TARJETA DE COBRO: la cuenta y el pago en una sola vista, sin diálogos encimados.
+          La propina se elige ahí mismo (ya no hay «¿Desean agregar propina?» encima del cobro) y la
+          cuenta del dinero la hace `~/venta/cuenta-del-cobro`, en centavos. La cuenta
+          (`ventaSeleccionada`) sigue viviendo aquí. */}
+      <TarjetaDeCobro
+        abierta={!!ventaSeleccionada}
+        titulo={`Cobrar — ${
+          ventaSeleccionada?.canal === 'llevar'
+            ? `Para llevar${ventaSeleccionada?.nombre_pedido ? ` · ${ventaSeleccionada.nombre_pedido}` : ''}`
+            : ventaSeleccionada?.mesa_numero || ventaSeleccionada?.cliente_nombre
+              ? rotuloDeCaja(ventaSeleccionada)
+              : folioVisible(ventaSeleccionada?.serie, ventaSeleccionada?.folio, config, 'numero')
+        }`}
+        clave={`${ventaSeleccionada?.id ?? ''}|${String(aCentavos(ventaSeleccionada?.total))}`}
+        renglones={renglonesDelCobro}
+        subtotalCentavos={aCentavos(papelDelCobro.renglones)}
+        descuentoCentavos={aCentavos(papelDelCobro.descuento)}
+        ivaCentavos={aCentavos(papelDelCobro.iva)}
+        ivaSeSuma={papelDelCobro.ivaSeSuma}
+        totalCentavos={aCentavos(ventaSeleccionada?.total)}
+        propina={tipsEnabled(config) ? propinaDeLaCuenta(ventaSeleccionada) : { tipo: 'sin_propina' }}
+        porcentajes={getPorcentajesSugeridos(config)}
+        propinas={
+          !tipsEnabled(config) ? 'apagadas' : laCajaEligeLaPropina(config) ? 'elige' : 'solo-lectura'
+        }
+        guardandoPropina={guardandoPropina}
+        procesando={procesando}
+        mensajeDeProceso={procesandoMsg}
+        aviso={avisoDelCobro}
+        bajoElDescuento={
+          ventaSeleccionada?.id ? <DescuentoAutorizado ordenId={ventaSeleccionada.id} /> : null
+        }
+        alElegirPropina={aplicarPropinaCaja}
+        alCobrar={handleCobrar}
+        alCerrar={() => setVentaSeleccionada(null)}
+        alBorrarEnCero={() => handleEliminarTicketCero(ventaSeleccionada)}
+        // DP-24 · Quitar un platillo, aquí donde se cobra: de la cuenta de una mesa (el pedido para
+        // llevar se corrige en el suyo, y a una parte de una cuenta dividida no se le quita).
+        alQuitar={
+          ventaSeleccionada?.mesa_id && !ventaSeleccionada?.orden_padre_id
+            ? (renglon) => setQuitandoDeLaCuenta(renglon)
+            : undefined
+        }
+        acciones={
+          <>
+            {/* DP-24 · La Caja le agrega a la cuenta de una mesa, con el mismo buscador y rejilla del
+                mesero: «Agregar» (para comer aquí) y «Para llevar» (va marcado a cocina). A una parte
+                de una cuenta dividida no se le agrega, y el pedido para llevar se corrige en el suyo. */}
+            {ventaSeleccionada?.mesa_id && !ventaSeleccionada?.orden_padre_id && (
               <>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <Label className="text-xs">Efectivo</Label>
-                    <NumericInput
-                      value={montoEfectivo}
-                      onChange={(e) => setMontoEfectivo(e.target.value)}
-                      placeholder="0"
-                      className="mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Tarjeta</Label>
-                    <NumericInput
-                      value={montoTarjeta}
-                      onChange={(e) => setMontoTarjeta(e.target.value)}
-                      placeholder="0"
-                      className="mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Transfer.</Label>
-                    <NumericInput
-                      value={montoTransferencia}
-                      onChange={(e) => setMontoTransferencia(e.target.value)}
-                      placeholder="0"
-                      className="mt-1"
-                    />
-                  </div>
-                </div>
-                {/* Los tres importes son la VENTA por método, sin la propina: la propina se
-                    desglosa abajo. Decirlo aquí evita el «El pago excede el total» de quien
-                    teclea la tarjeta con la propina dentro. */}
-                {(() => {
-                  const venta = Number(ventaSeleccionada?.total) || 0;
-                  const desglosada =
-                    (parseFloat(montoEfectivo) || 0) +
-                    (parseFloat(montoTarjeta) || 0) +
-                    (parseFloat(montoTransferencia) || 0);
-                  const diferencia = Math.round((venta - desglosada) * 100) / 100;
-                  if (diferencia === 0) {
-                    return (
-                      <p className="text-[11px] font-semibold text-exito">
-                        {`✓ La venta (${formatCurrency(venta)}) queda cubierta.`}
-                      </p>
-                    );
-                  }
-                  return (
-                    <p className="text-[11px] font-semibold text-muted-foreground">
-                      {diferencia > 0
-                        ? `Venta sin propina: ${formatCurrency(venta)}. Faltan ${formatCurrency(diferencia)} por desglosar.`
-                        : `Venta sin propina: ${formatCurrency(venta)}. Sobran ${formatCurrency(-diferencia)}: la propina va abajo.`}
-                    </p>
-                  );
-                })()}
-
-                {/* ¿Cómo se pagó la propina? — exacta, no proporcional */}
-                {(Number(ventaSeleccionada?.propina_monto) || 0) > 0 && (
-                  <div className="p-3 rounded-xl bg-peligro/10 border-2 border-peligro/30">
-                    <p className="text-xs font-bold text-peligro mb-2">
-                      ¿Cómo se pagó la propina?{' '}
-                      <span className="font-mono">
-                        {formatCurrency(Number(ventaSeleccionada?.propina_monto) || 0)}
-                      </span>
-                    </p>
-                    <div className="grid grid-cols-3 gap-2">
-                      <div>
-                        <Label className="text-[10px]">Efectivo</Label>
-                        <NumericInput
-                          value={propinaEfectivo}
-                          onChange={(e) => setPropinaEfectivo(e.target.value)}
-                          placeholder="0"
-                          className="mt-1 h-9"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-[10px]">Tarjeta</Label>
-                        <NumericInput
-                          value={propinaTarjeta}
-                          onChange={(e) => setPropinaTarjeta(e.target.value)}
-                          placeholder="0"
-                          className="mt-1 h-9"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-[10px]">Transfer.</Label>
-                        <NumericInput
-                          value={propinaTransferencia}
-                          onChange={(e) => setPropinaTransferencia(e.target.value)}
-                          placeholder="0"
-                          className="mt-1 h-9"
-                        />
-                      </div>
-                    </div>
-                    {(() => {
-                      const sP =
-                        (parseFloat(propinaEfectivo) || 0) +
-                        (parseFloat(propinaTarjeta) || 0) +
-                        (parseFloat(propinaTransferencia) || 0);
-                      const pT = Number(ventaSeleccionada?.propina_monto) || 0;
-                      const cuadra = Math.abs(sP - pT) < 0.01;
-                      return (
-                        <p
-                          className={`mt-2 text-[11px] font-semibold ${cuadra ? 'text-exito' : 'text-peligro'}`}
-                        >
-                          {cuadra
-                            ? `✓ Cuadra: ${formatCurrency(sP)} de propina distribuida.`
-                            : `La suma (${formatCurrency(sP)}) debe ser igual a la propina total (${formatCurrency(pT)}).`}
-                        </p>
-                      );
-                    })()}
-                  </div>
-                )}
+                <Button
+                  variant="outline"
+                  disabled={procesando}
+                  aria-label="Agregar a la cuenta"
+                  onClick={() => setAgregandoALaCuenta({ paraLlevar: false })}
+                >
+                  <Plus className="w-4 h-4" /> Agregar
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={procesando}
+                  onClick={() => setAgregandoALaCuenta({ paraLlevar: true })}
+                >
+                  <ShoppingBag className="w-4 h-4" /> Para llevar
+                </Button>
               </>
             )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setVentaSeleccionada(null)}>
-              Cancelar
-            </Button>
-            {!ventaSeleccionada?.total || ventaSeleccionada.total <= 0 ? (
-              <Button
-                variant="destructive"
-                onClick={() => handleEliminarTicketCero(ventaSeleccionada)}
-              >
-                <Trash2 className="w-4 h-4 mr-1" />
-                Borrar ticket en cero
-              </Button>
-            ) : (
-              <Button
-                onClick={handleCobrar}
-                disabled={procesando}
-                className="min-w-[140px]"
-                style={{
-                  background: 'linear-gradient(135deg, hsl(4,72%,46%) 0%, hsl(4,72%,36%) 100%)',
+            {/* DP-14.1 (punto 2): el descuento —con la clave de quien lo autoriza— y la
+                cancelación de la cuenta, aquí donde se cobra. Con los descuentos apagados, el
+                botón no aparece. */}
+            {(ventaSeleccionada?.mesa_id ||
+              ventaSeleccionada?.orden_padre_id ||
+              ventaSeleccionada?.canal === 'llevar') &&
+              ventaSeleccionada.total > 0 && (
+                <DescuentoDeLaCuenta
+                  ordenId={ventaSeleccionada.id}
+                  base={Math.round(
+                    (Number(ventaSeleccionada.subtotal) || Number(ventaSeleccionada.total) || 0) *
+                      100,
+                  )}
+                  alAplicar={() => {
+                    void releerLaCuentaDelCobro(ventaSeleccionada.id);
+                  }}
+                />
+              )}
+            {/* DP-16 · El pedido para llevar aún no cobrado no se «cancela»: «Cerrar» regresa a él. */}
+            {ventaSeleccionada?.id && ventaSeleccionada.total > 0 && ventaSeleccionada?.canal !== 'llevar' && (
+              <CancelarLaCuenta
+                ordenId={ventaSeleccionada.id}
+                alCancelar={(cancelada) => {
+                  if (!cancelada) return;
+                  setVentaSeleccionada(null);
+                  setDetallesSeleccionados([]);
+                  queryClient.invalidateQueries({ queryKey: ['ventas_pendientes_caja'] });
+                  queryClient.invalidateQueries({ queryKey: ['mesas'] });
+                  toast.success('Cuenta cancelada: queda en el corte con su motivo.');
                 }}
-              >
-                {procesando ? (
-                  <span className="flex items-center gap-2">
-                    <span className="w-4 h-4 border-2 border-borde/40 border-t-borde-fuerte rounded-full animate-spin shrink-0" />
-                    {procesandoMsg || 'Procesando…'}
-                  </span>
-                ) : (
-                  `Cobrar ${formatCurrency(totalACobrarVenta)}`
-                )}
-              </Button>
+              />
             )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            {/* QA1-5 (DP-13.5): la cuenta de una mesa se divide aquí, donde se cobra. */}
+            {ventaSeleccionada?.mesa_id && ventaSeleccionada.total > 0 && (
+              <DividirLaCuenta
+                ordenId={ventaSeleccionada.id}
+                lineas={detallesSeleccionados}
+                onDividida={() => {
+                  setVentaSeleccionada(null);
+                  queryClient.invalidateQueries({ queryKey: ['ventas_pendientes_caja'] });
+                  toast.success('Cuenta dividida: cobra cada parte en Pendientes.');
+                }}
+              />
+            )}
+          </>
+        }
+      />
 
       {/* TICKET FINAL DIALOG — envuelto en SafeBoundary para que un fallo de
           render NO produzca pantalla blanca: solo muestra fallback compacto. */}
@@ -1741,7 +1782,7 @@ export default function Caja() {
                   sonar('ticket');
                   printDocument({
                     mode: 'thermal',
-                    title: `Ticket-${ticketFinalData?.venta?.folio || ''}`,
+                    title: `Ticket-${folioVisible(ticketFinalData?.venta?.serie, ticketFinalData?.venta?.folio, config, 'numero')}`,
                   });
                 } catch (err) {
                   console.error('[Caja] imprimir ticket:', err);
@@ -1756,16 +1797,65 @@ export default function Caja() {
         </DialogContent>
       </Dialog>
 
-      {/* === MODAL DE PROPINA EN CAJA === */}
-      <PropinaDialog
-        open={showPropinaCaja}
-        onOpenChange={setShowPropinaCaja}
-        subtotal={Number(ventaSeleccionada?.total) || 0}
-        loading={procesando}
-        origen="caja"
-        porcentajesSugeridos={getPorcentajesSugeridos(config)}
-        onConfirm={aplicarPropinaCaja}
-      />
+      {/* DP-24 · Quitar un platillo de la cuenta que se está cobrando. */}
+      {quitandoDeLaCuenta && ventaSeleccionada?.id && (
+        <QuitarDeLaCuenta
+          key={quitandoDeLaCuenta.id}
+          ordenId={ventaSeleccionada.id}
+          lineaId={quitandoDeLaCuenta.id}
+          nombre={quitandoDeLaCuenta.nombre}
+          alCerrar={() => setQuitandoDeLaCuenta(null)}
+          alQuitar={async () => {
+            setQuitandoDeLaCuenta(null);
+            // La cuenta cambió en el servidor: se relee sin el platillo, con su total y su versión.
+            await releerLaCuentaDelCobro(ventaSeleccionada.id);
+            queryClient.invalidateQueries({ queryKey: ['mesas'] });
+          }}
+        />
+      )}
+
+      {/* DP-24 · Agregar a la cuenta que se está cobrando (mismo buscador y rejilla). */}
+      {agregandoALaCuenta && ventaSeleccionada?.id && (
+        <ParaLlevarDialog
+          key={`agregar-${ventaSeleccionada.id}-${agregandoALaCuenta.paraLlevar ? 'llevar' : 'aqui'}`}
+          open
+          usuarioId={posUser?.id}
+          agregarA={{
+            ordenId: ventaSeleccionada.id,
+            rotulo: rotuloDeCaja(ventaSeleccionada),
+            paraLlevar: agregandoALaCuenta.paraLlevar,
+          }}
+          onCerrar={() => setAgregandoALaCuenta(null)}
+          onAgregado={async () => {
+            const eraParaLlevar = agregandoALaCuenta.paraLlevar;
+            setAgregandoALaCuenta(null);
+            // La cuenta cambió en el servidor: se relee con sus renglones, su total y su versión.
+            await releerLaCuentaDelCobro(ventaSeleccionada.id);
+            queryClient.invalidateQueries({ queryKey: ['mesas'] });
+            toast.success(
+              eraParaLlevar
+                ? 'Agregado para llevar: ya salió a cocina.'
+                : 'Agregado a la cuenta: ya salió a cocina.',
+            );
+          }}
+        />
+      )}
+
+      {/* DP-16 · La toma del pedido para llevar (se monta al abrirla: lee su borrador del aparato). */}
+      {showParaLlevar && (
+        <ParaLlevarDialog
+          key={turnoParaLlevar}
+          open
+          usuarioId={posUser?.id}
+          deEstaSesion={paraLlevarDeEstaSesion}
+          onCerrar={() => {
+            setParaLlevarDeEstaSesion(true);
+            setShowParaLlevar(false);
+          }}
+          onCobrar={cobrarParaLlevar}
+        />
+      )}
+
 
       {/* === 3 MODALES NUEVOS === */}
       <AbrirCajaDialog
@@ -1807,7 +1897,7 @@ export default function Caja() {
           <div className="space-y-3">
             <div className="p-4 rounded-xl bg-exito/10 border border-exito/30">
               <p className="text-xs text-muted-foreground">Folio del corte</p>
-              <p className="font-mono font-bold text-lg">{corteCerrado?.folio}</p>
+              <p className="font-mono font-bold text-lg">{folioVisible(corteCerrado?.serie, corteCerrado?.folio, config)}</p>
               <p className="text-xs text-muted-foreground mt-2">Total cerrado</p>
               <p
                 className={`font-heading font-black text-2xl ${config?.colorear_importes_monetarios !== false ? 'text-exito' : 'text-foreground'}`}
@@ -1835,6 +1925,20 @@ export default function Caja() {
               >
                 <Printer className="w-4 h-4" /> Imprimir / descargar
               </Button>
+              {/* DP-24 · Ya con el corte hecho, las propinas que queden se liquidan aquí mismo. La
+                  caja ya cerró: esta entrega no cambia el corte (es la del Tablero). */}
+              {PUEDEN_ADMINISTRAR_LA_CAJA.includes(miPuesto) && tipsEnabled(config) && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowCierreExito(false);
+                    setLiquidandoTrasElCorte(true);
+                  }}
+                  className="gap-2"
+                >
+                  <Wallet className="w-4 h-4" /> Liquidar propinas
+                </Button>
+              )}
               <Button variant="ghost" onClick={() => setShowCierreExito(false)}>
                 Cerrar
               </Button>
@@ -1842,6 +1946,14 @@ export default function Caja() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* DP-24 · Liquidar propinas tras el corte: el diálogo de siempre (no hay un segundo camino). */}
+      <LiquidarPropinasDialog
+        open={liquidandoTrasElCorte}
+        onClose={() => setLiquidandoTrasElCorte(false)}
+        meseros={usuariosDeLaCaja}
+        rangoInicial="today"
+      />
 
       {/* 6A: bloqueo cuando hay mesas abiertas */}
       <MesasPendientesCierreDialog

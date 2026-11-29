@@ -20,6 +20,9 @@ allowBuilds:
   # Decodifica y vuelve a codificar las imágenes subidas. Su instalación elige
   # el binario precompilado de libvips para la plataforma actual.
   sharp: true
+  # DP-22 · `pict-node` baja un `pict.exe` de GitHub en su postinstall. No se ejecuta sin que alguien
+  # lo decida: la fase de combinatoria lo aprueba (o instala PICT por su cuenta) cuando lo use.
+  pict-node: false
 
 # Fijadas por seguridad (auditoría de dependencias de la 2.4): `source-map-js` llega por
 # next > postcss y su versión vulnerable (< 1.2.2) permite colgar el proceso con un mapa
@@ -32,6 +35,10 @@ overrides:
   # POS Don Poncho (25-10-2026): llega por jspdf y las de <= 3.4.16 dejan pasar plantillas en
   # SAFE_FOR_TEMPLATES y manejadores vivos con IN_PLACE (GHSA de octubre). jspdf aún no la sube.
   dompurify: 3.4.17
+  # POS Don Poncho (08-11-2026, DP-15): llega por @vercel/functions > @vercel/oidc >
+  # @vercel/cli-config, que fija una < 4.6.6 (GHSA-mrhx-c7xc-m3w5, memoria con colecciones
+  # enormes). La misma que usa todo el repo.
+  '@vercel/cli-config>zod': 4.6.7
 
 catalog:
   typescript: 6.0.3
@@ -45,6 +52,9 @@ catalog:
   react-dom: 19.2.8
   tailwindcss: 4.3.3
   '@tailwindcss/postcss': 4.3.3
+  # DP-20.1: el plugin del modo compatible y su contrato leen el CSS con el mismo PostCSS que ya
+  # trae `@tailwindcss/postcss` (no entra una versión nueva: sólo se puede importar desde la raíz).
+  postcss: 8.5.28
   '@tanstack/react-query': 5.102.8
   sonner: 2.0.8
   lucide-react: 1.42.0
@@ -69,6 +79,10 @@ catalog:
   argon2: 0.45.1
   'kysely-codegen': 0.20.0
   dotenv: 17.4.2
+  # DP-22 · el arnés de QA final (`pruebas/e2e/qa-final`): accesibilidad, combinatoria y propiedades.
+  '@axe-core/playwright': 4.14.0
+  pict-node: 1.3.2
+  fast-check: 4.10.2
 
 minimumReleaseAgeExclude:
   - lucide-react@1.42.0

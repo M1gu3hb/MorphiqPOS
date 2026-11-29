@@ -17,8 +17,12 @@ import { useEffect, useState } from 'react';
 
 import { consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
+import { useAnchoDelPapel } from '~/impresion/use-ancho-del-papel';
 import { useVocabulario } from '~/cliente/vocabulario';
 
+import { cantidadParaMostrar } from './peso.ts';
+import { notaSinLasOpciones, renglonesDeLasOpciones } from '~/venta/opciones-del-renglon';
+import { seMencionaElIva } from '~/venta/se-menciona-el-iva';
 import { lineasQueSigueCobrando, soloLasVivas } from './lineas-vivas.ts';
 import {
   almacenDeLaPestana,
@@ -26,11 +30,14 @@ import {
   type PrecuentaDeLaMesa,
 } from './precuenta-de-la-mesa.ts';
 import {
+  folioDeLaHoja,
   hojaDeLaRespuesta,
   totalesDeLaHoja,
   type HojaImpresa,
   type TotalesDeLaHoja,
 } from './hoja-de-la-precuenta.ts';
+import { type ConFolios } from '@morphiqpos/domain/venta';
+import { useConfig } from '@/lib/ConfigContext';
 
 /**
  * PANTALLA · restaurante · precuenta
@@ -68,8 +75,8 @@ import {
  * ── Lo que no hace ───────────────────────────────────────────────────────
  * No cobra ni fija propina: el mesero no cobra, y eso es control interno. Sin ningún total
  * a la vista —otra tableta, otra pestaña— «Imprimir» sigue encendido: la hoja que sale la
- * calcula el servidor, y se completa con lo que él contesta. Fuera de alcance: el rollo de
- * 58 mm comparte maqueta con el de 80.
+ * calcula el servidor, y se completa con lo que él contesta. El rollo (58 u 80 mm) es el que el
+ * negocio eligió en Configuración (`ancho_papel_ticket`).
  */
 
 export interface LineaPrecuenta {
@@ -79,6 +86,13 @@ export interface LineaPrecuenta {
   readonly precio_unitario_snapshot: number;
   readonly total: number;
   readonly notas_producto: string | null;
+  /** DP-16 · Lo elegido de las opciones, con su precio (la instantánea de la línea). */
+  readonly opciones_snapshot?: unknown;
+  readonly tipo_venta_snapshot?: string | null;
+  readonly cantidad_variable_snapshot?: number | null;
+  readonly unidad_variable_snapshot?: string | null;
+  /** DP-D226 · La mesa de la que vino el renglón al unir mesas; ausente o nulo: es de esta mesa. */
+  readonly mesa_origen_numero?: number | null;
 }
 
 /**
@@ -88,7 +102,10 @@ export interface LineaPrecuenta {
  */
 export interface CuentaPrecuenta {
   readonly id: string;
-  readonly folio: string;
+  /** Nulo hasta que la cuenta se cobra: el folio se lo pone el cobro. */
+  readonly folio: string | null;
+  /** DP-21 · La serie del folio (`A`): con ella se lee con el prefijo del negocio. */
+  readonly serie?: string | null;
   /** Derivado de `mesas.numero`, con `conversion: 'entero'`: NÚMERO. */
   readonly mesa_numero: number | null;
   readonly personas: number | null;
@@ -140,14 +157,23 @@ function Importe({
   return <Dinero centavos={centavos} tamano={tamano} className={className} />;
 }
 
+/** « · lo escrito a mano»: las opciones ya salen aparte, con su precio (DP-16). */
+function notaDelRenglon(linea: LineaPrecuenta): string {
+  const nota = notaSinLasOpciones(linea.notas_producto, linea.opciones_snapshot);
+  return nota === '' ? '' : ` · ${nota}`;
+}
+
 function idDeLaUrl(): string | null {
   if (typeof window === 'undefined') return null;
   return new URLSearchParams(window.location.search).get('cuenta');
 }
 
 export function Precuenta({ ordenId, cuentaInicial, filasIniciales, ancho }: PrecuentaProps) {
+  const { config } = useConfig() as unknown as { readonly config: ConFolios };
   const voc = useVocabulario();
-  const anchoMm = ancho ?? 80;
+  // DP-15 · Sin `ancho` explícito manda el rollo que el negocio eligió en Configuración.
+  const delNegocio = useAnchoDelPapel();
+  const anchoMm = ancho ?? delNegocio;
   const [cuenta, setCuenta] = useState<CuentaPrecuenta | null | undefined>(cuentaInicial);
   const [lineas, setLineas] = useState<readonly LineaPrecuenta[]>(filasIniciales ?? []);
   const [error, setError] = useState<string | null>(null);
@@ -261,7 +287,11 @@ export function Precuenta({ ordenId, cuentaInicial, filasIniciales, ancho }: Pre
     guardada,
     impresa,
   );
-  const codigo = totales.codigo ?? cuenta?.codigo_caja ?? cuenta?.folio ?? '';
+  const codigo =
+    totales.codigo ??
+    cuenta?.codigo_caja ??
+    folioDeLaHoja(cuenta?.folio, cuenta?.serie, config) ??
+    '';
   // Milímetros de verdad; el tope del 100 % evita el desborde a 320 px.
   const estilo = { width: `${anchoMm}mm`, maxWidth: '100%' };
 
@@ -371,7 +401,7 @@ export function Precuenta({ ordenId, cuentaInicial, filasIniciales, ancho }: Pre
             {/* Un botón apagado sin motivo es peor que uno que falla. */}
             <p className="text-xs text-texto-sutil">
               {totales.total === null
-                ? `El total de ${voc.enFraseCon('este', 'orden')} lo calcula el servidor al imprimir: la hoja se completa con él.`
+                ? `El total de ${voc.enFraseCon('este', 'orden')} lo calcula el servidor al imprimir (el total es de la caja): toca Imprimir y la hoja se completa con él.`
                 : `Se ve a tamaño real: papel de ${anchoMm} mm.`}
             </p>
             {copia === null || falloImpresion ? null : (
@@ -403,9 +433,10 @@ interface HojaProps {
 /** La hoja térmica. Lo que se ve aquí es lo que sale del rollo. */
 function Hoja({ cuenta, lineas, estilo, copia, totales }: HojaProps) {
   const voc = useVocabulario();
+  const { config } = useConfig() as unknown as { readonly config: ConFolios };
   const mesa = cuenta.mesa_numero === null ? '—' : String(cuenta.mesa_numero);
   const { propina } = totales;
-  const conFolio = cuenta.folio !== '';
+  const folio = folioDeLaHoja(cuenta.folio, cuenta.serie, config);
 
   const columnas: readonly ColumnaDeTabla<LineaPrecuenta>[] = [
     {
@@ -413,7 +444,13 @@ function Hoja({ cuenta, lineas, estilo, copia, totales }: HojaProps) {
       titulo: voc.titulo('linea_orden'),
       celda: (linea) => (
         <span className="block min-w-0">
-          <span className="font-bold">{linea.cantidad}×</span> {linea.producto_nombre}
+          <span className="font-bold">{cantidadParaMostrar(linea)}×</span> {linea.producto_nombre}
+          {linea.mesa_origen_numero == null ? null : (
+            <span data-origen-del-renglon>
+              {' '}
+              ({voc.titulo('unidad_servicio')} {String(linea.mesa_origen_numero)})
+            </span>
+          )}
           <span className="block text-texto-sutil">
             <Importe
               centavos={centavosDe(
@@ -423,8 +460,13 @@ function Hoja({ cuenta, lineas, estilo, copia, totales }: HojaProps) {
               )}
             />{' '}
             c/u
-            {linea.notas_producto === null ? '' : ` · ${linea.notas_producto}`}
+            {notaDelRenglon(linea)}
           </span>
+          {renglonesDeLasOpciones(linea.opciones_snapshot).map((texto) => (
+            <span key={texto} className="block text-texto-sutil">
+              + {texto}
+            </span>
+          ))}
         </span>
       ),
     },
@@ -442,7 +484,7 @@ function Hoja({ cuenta, lineas, estilo, copia, totales }: HojaProps) {
       nivel={2}
       radio="sm"
       relleno={3}
-      aria-label={`Precuenta de la mesa ${mesa}${conFolio ? `, folio ${cuenta.folio}` : ''}`}
+      aria-label={`Precuenta de la mesa ${mesa}${folio === null ? '' : `, folio ${folio}`}`}
       className="mx-auto flex flex-col gap-(--espacio-2) font-mono text-xs leading-snug text-texto"
       style={estilo}
     >
@@ -456,7 +498,7 @@ function Hoja({ cuenta, lineas, estilo, copia, totales }: HojaProps) {
         )}
       </header>
       <p className="text-center">
-        {conFolio ? `Folio ${cuenta.folio} · ` : ''}Mesa {mesa} · {cuenta.personas ?? '—'} personas
+        {folio === null ? '' : `Folio ${folio} · `}Mesa {mesa} · {cuenta.personas ?? '—'} personas
       </p>
 
       <Tabla
@@ -476,10 +518,15 @@ function Hoja({ cuenta, lineas, estilo, copia, totales }: HojaProps) {
         <dd className="text-right">
           <Importe centavos={totales.subtotal} />
         </dd>
-        <dt>IVA</dt>
-        <dd className="text-right">
-          <Importe centavos={totales.impuestos} />
-        </dd>
+        {/* DP-21 · Sin IVA, el renglón no existe (`seMencionaElIva`). */}
+        {seMencionaElIva(totales.impuestos) ? (
+          <>
+            <dt>IVA</dt>
+            <dd className="text-right">
+              <Importe centavos={totales.impuestos} />
+            </dd>
+          </>
+        ) : null}
         {/* Con propina decidida, lo que se CONSUMIÓ y lo que se PAGA son dos renglones: la
             propina no es consumo, y sumarla en silencio al total de la cuenta la volvería venta. */}
         {propina.tipo === 'porcentaje' ? (
@@ -516,7 +563,7 @@ function Hoja({ cuenta, lineas, estilo, copia, totales }: HojaProps) {
       <section className="text-center" aria-label="Código para caja">
         <p className="text-texto-sutil">CÓDIGO PARA CAJA</p>
         <p className="mt-(--espacio-1) border border-dashed border-borde-fuerte px-(--espacio-2) py-(--espacio-2) text-xl font-bold tracking-widest">
-          {totales.codigo ?? cuenta.codigo_caja ?? cuenta.folio}
+          {totales.codigo ?? cuenta.codigo_caja ?? folio}
         </p>
       </section>
       <p className="text-center text-texto-sutil">Pasa a caja con este código.</p>

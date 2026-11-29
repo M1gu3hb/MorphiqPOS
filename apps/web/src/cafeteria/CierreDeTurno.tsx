@@ -27,6 +27,7 @@ import {
   Vacio,
   type ColumnaDeTabla,
 } from '@morphiqpos/ui/sistema';
+import { folioVisible } from '@morphiqpos/domain/venta';
 import { Check, Milk, OctagonAlert, ShoppingBag, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
@@ -43,9 +44,11 @@ import {
 } from './cifras-del-turno.ts';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
 
 import { sigueEnLaFila } from './fila-de-barra';
 import { TasaDeTerminal } from './TasaDeTerminal.tsx';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * PANTALLA · cafeteria · cierre-de-turno-y-arqueo
@@ -440,6 +443,7 @@ export function CierreDeTurno({
   onCerrado,
 }: CierreDeTurnoProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   // `undefined` es «todavía no se sabe»; `null` es «no hay turno abierto».
   const [turno, setTurno] = useState<TurnoDeCierre | null | undefined>(turnoInicial);
   const [falloDeCarga, setFalloDeCarga] = useState<string | null>(null);
@@ -784,7 +788,9 @@ export function CierreDeTurno({
         <h1 className="text-xl font-bold">Cierre de turno</h1>
         <p className="text-sm text-texto-sutil">
           {turno?.usuario_apertura_nombre ?? 'Turno sin nombre'}
-          {resultado === null ? '' : ` · corte ${resultado.serie}-${resultado.folio}`}
+          {resultado === null
+            ? ''
+            : ` · corte ${folioVisible(resultado.serie, resultado.folio, config)}`}
         </p>
       </header>
 
@@ -828,7 +834,7 @@ export function CierreDeTurno({
                 <CampoDeDinero
                   id={id}
                   tamano={campo.grande ? 'enorme' : 'base'}
-                  autoFocus={campo.clave === 'efectivo'}
+                  autoFocus={campo.clave === 'efectivo' && puedeEnfocarAlAbrir()}
                   disabled={cerrado}
                   placeholder="0.00"
                   aria-required={campo.grande || undefined}
@@ -946,7 +952,7 @@ export function CierreDeTurno({
                   <Vacio
                     icono={<ShoppingBag />}
                     titulo="Todavía no hay ventas cobradas en este turno."
-                    explicacion="Aquí van En taza · Para llevar · Plataforma, con el empaque que salió."
+                    explicacion="Cada canal de venta —Aquí, Para llevar, Plataforma— con el empaque que salió."
                     className="py-(--espacio-4)"
                   />
                 }

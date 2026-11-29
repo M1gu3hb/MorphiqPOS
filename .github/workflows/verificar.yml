@@ -38,6 +38,11 @@ on:
         type: boolean
         default: false
 
+# Sólo lectura del contenido: ningún paso escribe en el repositorio, las incidencias ni los paquetes
+# (las subidas de artefactos no usan el token). Un paso que necesite más lo pide en SU trabajo.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -99,6 +104,11 @@ jobs:
       - name: Contrato de historico/
         run: pnpm verify:historico
 
+      # El maestro es de cada negocio: ni el nombre, ni la carta, ni la organización, ni las URLs
+      # de un cliente como valor fijo (PAR-2 · lote 10).
+      - name: Nada de un cliente como valor fijo
+        run: pnpm verify:fuga
+
       - name: TypeScript estricto
         run: pnpm verify:tsconfig
 
@@ -158,6 +168,12 @@ jobs:
       - name: Tipos
         run: pnpm typecheck
 
+      # Las pantallas de `apps/web/heredado` no pasan por lint ni por tipos. Un nombre sin
+      # declarar ahí (un `useRef` sin importar) truena al ABRIR la pantalla, y ninguna otra
+      # puerta lo ve: pasó en DP-21 y tumbó una sección entera de Configuración.
+      - name: Los nombres sin declarar del heredado
+        run: pnpm verify:heredado
+
       # --- Pruebas ----------------------------------------------------------
       - name: Pruebas unitarias
         run: pnpm test:unit
@@ -201,6 +217,12 @@ jobs:
       # --- Build y humo -----------------------------------------------------
       - name: Build de producción
         run: pnpm build
+
+      # DP-20.1: sobre el CSS que acaba de salir del build. Si Tailwind o Next cambian la forma
+      # del CSS y un POS con motor viejo se quedaría con colores sólidos o diálogos corridos, se
+      # ve aquí y no en el restaurante.
+      - name: El modo compatible, en el CSS de producción
+        run: pnpm verify:modo-compatible
 
       - name: Cabeceras de seguridad en vivo
         run: pnpm verify:cabeceras
@@ -444,6 +466,12 @@ jobs:
         # corre ahí. Firefox y WebKit son 300 MB por cabeza que nadie usa aquí.
         run: pnpm exec playwright install --with-deps chromium
 
+      # DP-20 · Sin aplicación ni base: el ticket se dibuja en el navegador, se codifica a ESC/POS
+      # y la impresora falsa lee los bytes de vuelta. Una vez basta: no depende del estilo.
+      - name: El ticket impreso es el de la pantalla, punto por punto
+        if: matrix.modelo == 'restaurante' && (matrix.estilo == 'reducido' || matrix.estilo == 'morphiq')
+        run: pnpm test:impresion
+
       - name: El rol de la aplicación en la base
         env:
           PGPASSWORD: morphiqpos_ci
@@ -620,7 +648,7 @@ jobs:
   jornada:
     name: Jornada completa · ${{ matrix.modelo }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
@@ -671,6 +699,9 @@ jobs:
       SESSION_SECRET: e2e_de_ci_firma_de_sesion_efimera_2026_x
       PIN_PEPPER: e2e_de_ci_pimienta_de_pin_efimera_2026_xx
       NODE_ENV: production
+      # DP-24: las capturas de la tarjeta de cobro (800×600, 1024×768, 1280×800) caen aquí y se suben
+      # con las trazas: una prueba que pasa no deja nada en `.resultados`, y hay que MIRARLAS.
+      MORPHIQPOS_CAPTURAS: ${{ github.workspace }}/capturas-caja
       TZ: America/Mexico_City
 
     steps:
@@ -749,6 +780,14 @@ jobs:
         if: matrix.modelo == 'restaurante'
         run: pnpm test:e2e pruebas/e2e/restaurante-operaciones.spec.ts --project=escritorio --workers=1 --retries=0
 
+      # EL MODO PRESENTACIÓN (PAR-2 · L7): el dueño general desbloquea con su PIN de demostración, prepara y
+      # enciende el espejo; ahí no hay mantenimiento de plataforma —ni botones ni sesión— y un comando de
+      # plataforma a mano responde 403. Al apagarlo vuelve al restaurante real. Va la última: un espejo
+      # encendido invalida las sesiones del restaurante real (y `finally` lo apaga pase lo que pase).
+      - name: El modo presentación
+        if: matrix.modelo == 'restaurante'
+        run: pnpm test:e2e pruebas/e2e/modo-presentacion.spec.ts --project=escritorio --workers=1 --retries=0
+
       - name: Las trazas del día
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -757,10 +796,11 @@ jobs:
           path: |
             pruebas/e2e/.resultados
             playwright-report
+            capturas-caja
           retention-days: 7
           if-no-files-found: ignore
 
-  # LO QUE TRAJO POS DON PONCHO (PAR-1), en el restaurante de demostración: cada cambio con su
+  # LO QUE TRAJO EL RESTAURANTE DE PRODUCCIÓN (PAR-1), en el restaurante de demostración: cada cambio con su
   # prueba de navegador, en los aparatos donde lo usa quien lo opera. Dos tandas en paralelo para
   # no alargar la jornada: la SALA (recetas, portal sin asignación y globos, «Solicitudes», cocina
   # en el teléfono, botones del menú QR, QR con diseño, estaciones, QR de la mesa unida, los
@@ -768,14 +808,14 @@ jobs:
   # y unir mesas desde el mapa) y la EXPERIENCIA (Morfi, el modo espera
   # con y sin PIN y los sonidos). Cada suite resetea la demo al empezar. Sin reintentos.
   paridad:
-    name: Lo de Don Poncho · ${{ matrix.tanda }}
+    name: Paridad del restaurante · ${{ matrix.tanda }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     strategy:
       fail-fast: false
       matrix:
-        tanda: [sala, experiencia]
+        tanda: [sala, experiencia, mesas-y-cocina, caja]
 
     services:
       postgres:
@@ -803,6 +843,9 @@ jobs:
       SESSION_SECRET: e2e_de_ci_firma_de_sesion_efimera_2026_x
       PIN_PEPPER: e2e_de_ci_pimienta_de_pin_efimera_2026_xx
       NODE_ENV: production
+      # Las capturas de la tarjeta de cobro (800×600, 1024×768, 1280×800) caen aquí y se suben con
+      # las trazas: una prueba que pasa no deja nada en `.resultados`, y hay que MIRARLAS.
+      MORPHIQPOS_CAPTURAS: ${{ github.workspace }}/capturas-caja
       TZ: America/Mexico_City
 
     steps:
@@ -859,6 +902,7 @@ jobs:
           pnpm test:e2e pruebas/e2e/qr-de-mesa-unida.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/pedido-compartido.spec.ts --project=escritorio --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/unir-mesas-en-el-mapa.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/menores-dp13.spec.ts pruebas/e2e/portal-dp13.spec.ts --project=escritorio --workers=1 --retries=0
 
       - name: La experiencia (DP-11.1 a 11.3)
         if: matrix.tanda == 'experiencia'
@@ -868,6 +912,64 @@ jobs:
           pnpm test:e2e pruebas/e2e/modo-espera-pin.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/sonidos.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
 
+      # Lo que se sumó después sobre el restaurante: lo que se vio en el uso diario (el modo del
+      # menú que «se regresaba», las cajas de los otros aparatos, «Personalizar menú»), dónde se
+      # ve un platillo, unir mesas poco a poco con el dedo, la cuenta con pendientes, lo que ve el
+      # mesero, el editor del mapa, y la cocina por platillo. Las dos últimas van al final: dejan
+      # mesas y personas de prueba que otras suites (cajas-del-negocio) no esperan.
+      - name: Las mesas y la cocina
+        if: matrix.tanda == 'mesas-y-cocina'
+        run: |
+          pnpm test:e2e pruebas/e2e/configuracion-que-no-se-regresa.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/cajas-del-negocio.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/personalizar-menu.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/donde-se-ve-el-platillo.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/agregar-mesas-al-tacto.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/unir-poco-a-poco-sin-error.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/cuenta-con-pendientes.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/lo-que-ve-el-mesero.spec.ts --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/mapa-de-mesas-editor.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/cocina-por-platillo.spec.ts --project=tablet --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/mini-jornada-de-cocina.spec.ts --project=tablet --workers=1 --retries=0
+          # PAR-2.L7 · Dejan personas y mesas de prueba: van al final.
+          pnpm test:e2e pruebas/e2e/usuarios-y-mesas.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/configuracion-secciones.spec.ts --project=escritorio --workers=1 --retries=0
+
+      # LA CAJA MANDA: lo que la cajera hace con la cuenta sin salir de la tarjeta de cobro
+      # —agregar, para llevar, quitar con el PIN de un gerente— y las propinas en el corte, con lo
+      # entregado saliendo del cajón; la propina, una sola verdad entre la Caja y el portal; y lo
+      # que ya se cobraba desde ahí: lo quitado, el descuento en el ticket, el IVA, dividir la
+      # cuenta, los folios y lo que se vende por peso. Cada una resetea la demo al empezar. Corre
+      # sobre el restaurante: el maestro no tiene un modelo «caja» propio.
+      - name: La Caja manda
+        if: matrix.tanda == 'caja'
+        run: |
+          # Cada suite corre aunque otra falle: así una vuelta de CI muestra TODO lo roto, y el
+          # trabajo falla igual al final.
+          fallo=0
+          pnpm test:e2e pruebas/e2e/tarjeta-de-cobro.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/la-caja-manda.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/propina-una-sola-verdad.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/quitado-en-la-caja.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/ticket-con-descuento.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/sin-iva.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/dividir-en-la-caja.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/sala-dp14c-cierre.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/folios-con-prefijo.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/barbacoa-por-kilo.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          # PAR-2.L7 · Dinero, permisos y cobro que sólo corrían a mano: el descuento (su política y
+          # el aviso de que se quitó), cancelar con PIN y con la cocina detenida, la cancelación del
+          # mesero, el PIN al abrir y las opciones obligatorias. Suman unos 6 minutos.
+          pnpm test:e2e pruebas/e2e/descuento-aviso-y-politica.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/descuento-y-cancelar-dp14-ronda2.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/cancelacion-del-mesero.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/cancelar-con-la-cocina-detenida.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/pin-al-abrir.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/pos-opciones-obligatorias.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          # Envejece el carrito con `psql` en la base del servicio de Postgres de este trabajo.
+          MORPHIQPOS_BASE_DESECHABLE_PUERTO=5433 MORPHIQPOS_BASE_DESECHABLE_NOMBRE=morphiqpos_e2e             MORPHIQPOS_BASE_DESECHABLE_USUARIO=morphiqpos PGPASSWORD=morphiqpos_ci MORPHIQPOS_PSQL=psql             pnpm test:e2e pruebas/e2e/carrito-caducado-dp14-ronda2.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          exit $fallo
+
       - name: Las trazas
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -876,6 +978,7 @@ jobs:
           path: |
             pruebas/e2e/.resultados
             playwright-report
+            capturas-caja
           retention-days: 7
           if-no-files-found: ignore
 

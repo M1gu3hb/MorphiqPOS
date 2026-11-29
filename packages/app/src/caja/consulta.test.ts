@@ -17,6 +17,20 @@ vi.mock('@morphiqpos/data', async () => {
   };
 });
 
+// DP-18 · 1.2 · Con caja abierta, `caja.estado` también trae las cajas de otros aparatos (eso lo
+// prueba `otras-cajas.integracion.test.ts` contra la base); aquí sólo importa el arqueo.
+vi.mock('./traer.ts', () => ({
+  cajasDeLaSucursal: vi.fn().mockResolvedValue({
+    enOtraTerminal: null,
+    otrasCajas: [],
+    abiertasEnLaSucursal: 1,
+    puedoAbrir: false,
+    cupoDeCajas: 1,
+    lugaresLibres: [],
+    nombresDeCajas: ['Caja principal'],
+  }),
+}));
+
 const CONTEXTO = {
   ambito: {
     organizacionId: '11111111-1111-4111-8111-111111111111',
@@ -42,6 +56,7 @@ describe('D-3 · arqueo visible después del conteo', () => {
       id: '66666666-6666-4666-8666-666666666666',
       sucursalId: '22222222-2222-4222-8222-222222222222',
       terminalId: '33333333-3333-4333-8333-333333333333',
+      lugar: 1,
       serie: 'CC',
       fondoInicialCentavos: 200_000n,
       abiertaEn: new Date('2026-09-14T08:00:00.000Z'),

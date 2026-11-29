@@ -14,6 +14,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import CocinaProductoDialog from './CocinaProductoDialog';
 import { formatearCantidadVariable } from '@/utils/tipoVentaUtils';
+import { quienRecoge, rotuloDeLaComanda } from '~/restaurante/rotulo-de-la-comanda';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -84,7 +85,7 @@ export default function CocinaKanbanCard({
       >
         <div className="flex-1 min-w-0">
           <p className="font-heading font-bold text-sm leading-tight">
-            {pedido?.mesa_numero ? `Mesa ${pedido.mesa_numero}` : 'Mostrador'}
+            {rotuloDeLaComanda(pedido || {})}
           </p>
           <p className="text-[10px] text-muted-foreground">
             {timeLabel} · {totalProductos} producto{totalProductos !== 1 ? 's' : ''} ({itemCount}{' '}
@@ -123,7 +124,7 @@ export default function CocinaKanbanCard({
         )}
         {estado === 'listo' && (
           <p className="text-xs text-center text-exito font-medium italic py-1">
-            Esperando que el mesero recoja
+            {quienRecoge(pedido || {})}
           </p>
         )}
       </div>
@@ -169,7 +170,7 @@ export default function CocinaKanbanCard({
                   <button
                     type="button"
                     onClick={(e) => handleProductoClick(e, item)}
-                    className="w-full flex items-start gap-1.5 text-sm text-left hover:bg-superficie rounded px-1 py-0.5 transition-colors group"
+                    className="w-full flex items-start gap-1.5 text-sm text-left hover:bg-superficie rounded px-1 py-0.5 any-pointer-coarse:min-h-(--altura-tactil) transition-colors group"
                     title="Ver ficha interna del producto"
                   >
                     {esVariable ? (

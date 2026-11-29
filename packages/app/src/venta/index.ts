@@ -30,10 +30,18 @@ export { repartirPagos, type PagoEntrante, type PagoValidado } from './pagos.ts'
 export { cotizar, IMPUESTO_POR_OMISION, type Cotizacion, type LineaCotizada } from './cotizar.ts';
 
 export {
-  autorizarDescuento,
-  entradaAutorizarDescuento,
-  type ResultadoAutorizacion,
-} from './descuento.ts';
+  CLAVE_DESCUENTOS_PERMITIDOS,
+  descuentosPermitidosEn,
+  entradaPermitirDescuentos,
+  permitirDescuentos,
+} from './descuentos-permitidos.ts';
+
+export {
+  CLAVE_DESCUENTO_SIEMPRE_PIDE_PIN,
+  descuentoSiemprePidePinEn,
+  entradaFijarDescuentoSiemprePidePin,
+  fijarDescuentoSiemprePidePin,
+} from './politica-de-descuento.ts';
 
 export {
   cancelarApartada,
@@ -71,3 +79,16 @@ export {
   type ResultadoDevolucionDeVenta,
   type VentaParaDevolver,
 } from './devolucion-de-venta.ts';
+export {
+  descuentoAutorizadoComando,
+  entradaDescuentoAutorizado,
+  type DescuentoAutorizado,
+} from './descuento-autorizado.ts';
+export {
+  entradaTopesDeLosPuestos,
+  topesDeLosPuestos,
+  type TopeDelPuesto,
+} from './topes-de-los-puestos.ts';
+
+// DP-20 · Cada ticket que sale queda registrado; desde el segundo dice «REIMPRESIÓN».
+export { registrarImpresion, type ResultadoRegistrarImpresion } from './impresion-del-ticket.ts';

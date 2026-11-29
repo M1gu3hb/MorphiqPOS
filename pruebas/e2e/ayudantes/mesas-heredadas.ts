@@ -64,6 +64,11 @@ export const CARTA = {
 export interface PlatilloPedido {
   readonly nombre: string;
   readonly veces: number;
+  /**
+   * DP-13.5 (QA1-4) · La opción obligatoria del platillo («Pollo» para el relleno): el mesero ya
+   * no lo agrega sin elegirla. Sin ella, `armarElPedido` deja abierto el diálogo de opciones.
+   */
+  readonly opcion?: string;
 }
 
 /** Lo que cuestan varios platillos juntos, en centavos. */
@@ -209,6 +214,9 @@ export async function abrirLaMesa(
   return { mesaId, ordenId };
 }
 
+/** Más que el reposo del toque seguro (350 ms) entre dos toques al mismo platillo. */
+const PAUSA_ENTRE_TOQUES_MS = 450;
+
 /**
  * Toca cada platillo las veces que se piden, en el diálogo de la mesa. Los platillos son
  * botones cuyo nombre empieza por el del platillo y sigue con su precio: «Arrachera al carbón
@@ -220,9 +228,19 @@ export async function armarElPedido(
   platillos: readonly PlatilloPedido[],
 ): Promise<void> {
   const mesa = dialogoDeLaMesa(page, numero);
-  for (const { nombre, veces } of platillos) {
+  for (const { nombre, veces, opcion } of platillos) {
     const tesela = mesa.getByRole('button', { name: new RegExp(`^${escapar(nombre)} \\$`) });
-    for (let i = 0; i < veces; i += 1) await tesela.click();
+    for (let i = 0; i < veces; i += 1) {
+      // DP-23 · El toque seguro ignora un segundo agregado del mismo platillo en menos de 350 ms
+      // (un rebote del panel): quien pide dos toca dos veces con su pausa, no a la velocidad del script.
+      if (i > 0) await page.waitForTimeout(PAUSA_ENTRE_TOQUES_MS);
+      await tesela.click();
+      if (opcion === undefined) continue;
+      const personalizar = page.getByRole('dialog', { name: 'Personalizar producto' });
+      await personalizar.getByRole('button', { name: opcion, exact: true }).click();
+      await personalizar.getByRole('button', { name: 'Agregar al pedido' }).click();
+      await expect(personalizar).toHaveCount(0);
+    }
   }
 }
 
@@ -400,6 +418,14 @@ export async function pedirLaCuenta(
     await pregunta.getByRole('button', { name: 'Aplicar' }).click();
   }
   const precuenta = page.getByRole('dialog').filter({ hasText: 'PRE-CUENTA' });
+  // DP-25 · Si a la mesa le faltan platillos por entregar, el aviso se acepta: aquí se prueba otra cosa.
+  const avisoDePendientes = page.getByRole('dialog', {
+    name: 'A esta mesa todavía le faltan platillos',
+  });
+  await expect(avisoDePendientes.or(precuenta)).toBeVisible({ timeout: 30_000 });
+  if (await avisoDePendientes.isVisible()) {
+    await avisoDePendientes.getByRole('button', { name: 'Pedir la cuenta de todos modos' }).click();
+  }
   await yaAbierto(precuenta);
   // El TOTAL de la hoja, no cualquier cifra: sin propina el subtotal dice lo mismo.
   await expect(precuenta).toContainText(
@@ -407,7 +433,7 @@ export async function pedirLaCuenta(
   );
   const codigo = /M\d{2}-\d{4}/.exec(await precuenta.innerText())?.[0] ?? '';
   expect(codigo, 'La precuenta no trae el código para caja.').not.toBe('');
-  await precuenta.getByRole('button', { name: 'Cerrar' }).click();
+  await precuenta.getByRole('button', { name: 'Cerrar' }).first().click();
   await expect(precuenta).toBeHidden();
   return codigo;
 }
@@ -656,14 +682,22 @@ export async function cocinaDejaLista(
 
   const rango = (c: ComandaDelServidor): number => (c.estado === 'nuevo' ? 0 : 1);
 
-  for (let vuelta = 0; vuelta < comandasEsperadas * 8; vuelta += 1) {
+  // DP-24 · La cocina mueve cada PLATILLO: con varios en el bloque de la mesa se toca «Preparar todo»
+  // / «Todo listo»; con uno solo, su propio «Preparar» / «Listo».
+  for (let vuelta = 0; vuelta < comandasEsperadas * 16; vuelta += 1) {
     const pendientes = await faltan();
     if (pendientes.length === 0) break;
     const progresoAntes = pendientes.reduce((suma, c) => suma + rango(c), 0);
     const hayNuevas = pendientes.some((c) => c.estado === 'nuevo');
-    const boton = cocina
-      .getByRole('button', { name: hayNuevas ? 'Preparar' : 'Listo', exact: true })
-      .first();
+    const delBloque = cocina.getByRole('button', {
+      name: hayNuevas ? 'Preparar todo' : 'Todo listo',
+      exact: true,
+    });
+    const delPlatillo = cocina.getByRole('button', {
+      name: hayNuevas ? 'Preparar' : 'Listo',
+      exact: true,
+    });
+    const boton = ((await delBloque.count()) > 0 ? delBloque : delPlatillo).first();
     await expect(
       boton,
       `La cocina no enseña el botón «${hayNuevas ? 'Preparar' : 'Listo'}» y al servidor le faltan ${String(pendientes.length)} comanda(s).`,
@@ -698,7 +732,7 @@ export async function abrirLaCaja(rosa: Page, fondoCentavos: number): Promise<vo
   const apertura = rosa.getByRole('dialog').filter({ hasText: 'Efectivo inicial contado' });
   await apertura.getByPlaceholder('0.00').fill(pesos(fondoCentavos));
   await apertura.getByRole('button', { name: 'Abrir caja' }).click();
-  await expect(rosa.getByText('Caja abierta. Ya puedes cobrar.').first()).toBeVisible({
+  await expect(rosa.getByText(/abierta. Ya puedes cobrar./).first()).toBeVisible({
     timeout: 30_000,
   });
 }
@@ -762,7 +796,7 @@ export async function leerElCobro(respuesta: Response): Promise<RespuestaDeCobro
 export async function cerrarElTicket(rosa: Page): Promise<void> {
   const ticket = rosa.getByRole('dialog').filter({ hasText: 'TICKET DE PAGO' });
   await yaAbierto(ticket);
-  await ticket.getByRole('button', { name: 'Cerrar' }).click();
+  await ticket.getByRole('button', { name: 'Cerrar' }).first().click();
   await expect(ticket).toBeHidden();
 }
 
@@ -969,13 +1003,21 @@ export async function prepararElPortalDelComensal(
     readonly mesero: string | null;
     /** Además de pedir atención y la cuenta, que el comensal pueda mandar pedidos a cocina. */
     readonly pedidosDelComensal?: boolean;
+    /**
+     * DP-12.2 · Quién manda a cocina. Con pedidos del comensal y sin decirlo, como antes de DP-12:
+     * también los comensales, que abren su mesa al enviar. Las pruebas del mesero que confirma
+     * piden `'mesero'`.
+     */
+    readonly envian?: 'mesero' | 'comensales';
+    readonly abrenMesa?: boolean;
   },
 ): Promise<string> {
-  // 1 · Configuración → Operación: «Activar asignación de mesas a meseros», encendida si la mesa
-  // lleva mesero y apagada si no.
+  const envian = que.envian ?? (que.pedidosDelComensal === true ? 'comensales' : 'mesero');
+  const abrenMesa = envian === 'comensales' && (que.abrenMesa ?? que.envian === undefined);
+  // 1 · Configuración → Salón: «Activar asignación de mesas a meseros», encendida si la mesa
+  // lleva mesero y apagada si no (DP-21 · Bloque 21: cada tarjeta guarda lo suyo).
   const conAsignacion = que.mesero !== null;
-  await duena.goto('/configuracion');
-  await duena.getByRole('tab', { name: 'Operación' }).click();
+  await duena.goto('/configuracion?seccion=salon');
   const asignacion = duena
     .getByText('Activar asignación de mesas a meseros')
     .locator('xpath=ancestor::div[contains(@class,"flex items-start")][1]')
@@ -985,23 +1027,27 @@ export async function prepararElPortalDelComensal(
     await asignacion.click();
   }
   await expect(asignacion).toHaveAttribute('aria-checked', String(conAsignacion));
-  if (que.pedidosDelComensal === true) {
-    // «Permitir que el comensal envíe pedidos desde el QR»: con y sin asignación (DP-9.2).
-    const pedidos = duena
-      .getByText('Permitir que el comensal envíe pedidos desde el QR')
-      .locator('xpath=ancestor::div[contains(@class,"flex items-start")][1]')
-      .getByRole('switch');
-    await expect(pedidos).toBeEnabled();
-    if ((await pedidos.getAttribute('aria-checked')) !== 'true') await pedidos.click();
-    await expect(pedidos).toHaveAttribute('aria-checked', 'true');
-  }
-  await duena.getByRole('button', { name: 'Guardar configuración' }).first().click();
+  await guardarLaTarjeta(duena, 'Asignación de mesas a meseros');
+  // Lo EFECTIVO: un negocio que nunca la guardó la tiene apagada (todo lector la compara con
+  // `=== true`), y desde DP-21 una tarjeta sólo guarda lo que se tocó: dejarla como ya estaba no
+  // escribe nada.
   await expect
-    .poll(async () => (await configuracionDelNegocio(duena))['asignacion_mesas_activa'], {
-      message: 'La asignación de mesas no quedó guardada en el servidor.',
+    .poll(async () => (await configuracionDelNegocio(duena))['asignacion_mesas_activa'] === true, {
+      message: 'La asignación de mesas no quedó como se pidió en el servidor.',
     })
     .toBe(conAsignacion);
   if (que.pedidosDelComensal === true) {
+    // Configuración → Portal de comensales → Pedidos: «Permitir que el comensal envíe pedidos».
+    await duena.goto('/configuracion?seccion=portal');
+    // Por su nombre accesible: la ayuda de la tarjeta también cita esta frase (DP-21 · Bloque 14).
+    const pedidos = duena.getByRole('switch', {
+      name: 'Permitir que el comensal envíe pedidos desde el QR',
+      exact: true,
+    });
+    await expect(pedidos).toBeEnabled();
+    if ((await pedidos.getAttribute('aria-checked')) !== 'true') await pedidos.click();
+    await expect(pedidos).toHaveAttribute('aria-checked', 'true');
+    await guardarLaTarjeta(duena, 'Pedidos desde el portal');
     await expect
       .poll(
         async () => (await configuracionDelNegocio(duena))['portal_qr_permitir_pedidos_cliente'],
@@ -1013,9 +1059,8 @@ export async function prepararElPortalDelComensal(
   // 2 · Configuración → Mesas: el mesero de la mesa, si lleva.
   if (que.mesero !== null) await asignarElMesero(duena, que.mesa, que.zona, que.mesero);
 
-  // 3 · Portal QR → Configuración: encenderlo y dejar que sea el comensal quien pide la cuenta.
-  await duena.goto('/portal-qr');
-  await duena.getByRole('tab', { name: 'Configuración' }).click();
+  // 3 · Configuración → Portal de comensales: encenderlo y dejar que sea el comensal quien pide la cuenta.
+  await duena.goto('/configuracion?seccion=portal');
   const fila = (rotulo: string) =>
     duena
       .getByText(rotulo, { exact: true })
@@ -1026,20 +1071,53 @@ export async function prepararElPortalDelComensal(
   await expect(portal).toHaveAttribute('aria-checked', 'true');
   await fila('¿Quién dispara la pantalla de propina del QR?').getByRole('combobox').click();
   await duena.getByRole('option', { name: 'Cliente solicita' }).click();
-  await duena.getByRole('button', { name: 'Guardar configuración' }).click();
+  // DP-12.2 · Pedidos desde el portal: quién manda a cocina y si los comensales abren su mesa.
+  await fila('Quién manda a cocina').getByRole('combobox').click();
+  await duena
+    .getByRole('option', {
+      name: envian === 'mesero' ? 'Sólo el mesero confirma y envía' : 'También los comensales',
+    })
+    .click();
+  const abren = fila('Los comensales pueden abrir su mesa').getByRole('switch');
+  if (envian === 'comensales' && (await abren.getAttribute('aria-checked')) !== String(abrenMesa)) {
+    await abren.click();
+  }
+  for (const tarjeta of [
+    'Activación y menú',
+    'Pedidos desde el portal',
+    'Cuenta y propina desde QR',
+  ]) {
+    await guardarLaTarjeta(duena, tarjeta);
+  }
   await expect
     .poll(
       async () => {
         const guardada = await configuracionDelNegocio(duena);
-        return [guardada['portal_qr_activo'], guardada['portal_qr_cuenta_modo']];
+        return [
+          guardada['portal_qr_activo'],
+          guardada['portal_qr_cuenta_modo'],
+          // Lo EFECTIVO: sin guardar nunca, manda el mesero (lo de omisión). Desde DP-21 una
+          // tarjeta sólo guarda lo que se tocó, así que elegir lo que ya decía no escribe nada.
+          guardada['portal_qr_envia_a_cocina'] === 'comensales' ? 'comensales' : 'mesero',
+          guardada['portal_qr_comensales_abren_mesa'] === true,
+        ];
       },
-      { message: 'El portal QR no quedó encendido con «Cliente solicita» en el servidor.' },
+      { message: 'El portal QR no quedó como se pidió en el servidor.' },
     )
-    .toEqual([true, 'cliente_solicita']);
+    .toEqual([true, 'cliente_solicita', envian, abrenMesa]);
 
-  // 4 · Portal QR → Mesas QR: los códigos que se imprimen. El botón pregunta con el diálogo del
+  // 4 · Portal QR → Mesas QR: los códigos que se imprimen. Desde DP-21 los ajustes del portal viven
+  // en Configuración, así que hay que IR a la pantalla del Portal QR. El botón pregunta con el diálogo del
   // navegador.
+  await duena.goto('/portal-qr');
   await duena.getByRole('tab', { name: 'Mesas QR' }).click();
+  // «Generar tokens faltantes» recorre las mesas que YA cargaron: con la lista todavía en
+  // esqueleto el botón ya se ve, acepta el diálogo, no encuentra mesas sin código y no genera
+  // ninguno (era la intermitente «La mesa 6 no tiene su código QR»). Se espera a la tarjeta.
+  await expect(
+    duena.getByText(new RegExp(`^Mesa ${String(que.mesa)}(\\D|$)`)).first(),
+    `La tarjeta de la mesa ${String(que.mesa)} no apareció en «Mesas QR».`,
+  ).toBeVisible();
   duena.once('dialog', (aviso) => {
     void aviso.accept();
   });
@@ -1059,7 +1137,8 @@ export async function prepararElPortalDelComensal(
 
 /**
  * Configuración → Mesas: la dueña le pone su mesero a la mesa, desde el mapa. Los mosaicos no
- * tienen rol: se tocan por su número, dentro del mapa.
+ * tienen rol: se tocan por su número, dentro del mapa. En el teléfono no hay mapa sino una lista
+ * (`MesaListMobile`), y la mesa se abre con su botón «Editar mesa N».
  */
 async function asignarElMesero(
   duena: Page,
@@ -1067,9 +1146,12 @@ async function asignarElMesero(
   zona: string,
   mesero: string,
 ): Promise<void> {
-  await duena.getByRole('tab', { name: 'Mesas' }).click();
+  await duena.goto('/configuracion?seccion=salon');
   await duena.getByRole('button', { name: new RegExp(`^${escapar(zona)}`) }).click();
-  await duena.locator('div.select-none').getByText(String(mesa), { exact: true }).first().click();
+  const enLaLista = duena.getByRole('button', { name: `Editar mesa ${String(mesa)}`, exact: true });
+  const delMapa = duena.locator('div.select-none').getByText(String(mesa), { exact: true }).first();
+  await expect(enLaLista.or(delMapa).first()).toBeVisible();
+  await ((await enLaLista.isVisible()) ? enLaLista : delMapa).click();
   const dialogo = duena.getByRole('dialog');
   await expect(dialogo).toBeVisible();
   await dialogo.getByRole('combobox').filter({ hasText: 'Sin asignar' }).click();
@@ -1081,4 +1163,17 @@ async function asignarElMesero(
       message: `La mesa ${String(mesa)} no quedó con su mesero asignado en el servidor.`,
     })
     .toBe(mesero);
+}
+
+/**
+ * Configuración → una tarjeta: toca su «Guardar» si hay algo que guardar (DP-21 · Bloque 21: cada
+ * tarjeta guarda sólo lo suyo y su botón está apagado mientras no cambió nada).
+ */
+export async function guardarLaTarjeta(page: Page, tarjeta: string): Promise<void> {
+  const guardar = page.getByRole('region', { name: tarjeta }).getByRole('button', {
+    name: 'Guardar',
+    exact: true,
+  });
+  await expect(guardar).toBeVisible();
+  if (await guardar.isEnabled()) await guardar.click();
 }

@@ -30,7 +30,16 @@ import { fileURLToPath } from 'node:url';
 
 import pg from 'pg';
 
+import { PROYECTO_DEL_MAESTRO, PROYECTOS_AJENOS } from '@morphiqpos/contracts/negocios';
+
 import { tlsPara } from '../tls.ts';
+
+import {
+  exigirBaseQueSePuedeTocar,
+  exigirConexionDirecta,
+  PUERTO_DEL_POOLER_DE_TRANSACCION,
+  type EntornoDeConexion,
+} from './base-permitida.ts';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 
@@ -41,12 +50,17 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..
  * siempre: `turbo` y `pnpm --filter` lo cambian. Resolver la ruta desde este
  * archivo hace que dé igual desde dónde se invoque.
  */
-function entorno(clave: string): string | undefined {
-  const delProceso = process.env[clave];
-  if (delProceso !== undefined && delProceso !== '') return delProceso;
+export function leerDelEntorno(
+  clave: string,
+  proceso: EntornoDeConexion,
+  raiz: string,
+): string | undefined {
+  const delProceso = proceso[clave];
+  // L8F-3: definida y vacía = «ausente a propósito» (como `dotenv`): no se busca en el archivo.
+  if (delProceso !== undefined) return delProceso === '' ? undefined : delProceso;
 
   for (const nombre of ['.env.local', '.env']) {
-    const ruta = join(RAIZ, nombre);
+    const ruta = join(raiz, nombre);
     if (!existsSync(ruta)) continue;
     for (const linea of readFileSync(ruta, 'utf8').split(/\r?\n/)) {
       const limpia = linea.trim();
@@ -63,6 +77,8 @@ function entorno(clave: string): string | undefined {
   }
   return undefined;
 }
+
+const entorno = (clave: string): string | undefined => leerDelEntorno(clave, process.env, RAIZ);
 
 /** El proyecto de la base compartida de la Fase A (MorphiqPOS). */
 export const PROYECTO_DE_LA_FASE_A = 'wyqmzhliurwyxuyxznpb';
@@ -81,6 +97,16 @@ export function proyectoVerificado(): string {
       `MORPHIQPOS_PROYECTO_VERIFICADO es «${valor}»: tiene que ser la referencia de un proyecto ` +
         'de Supabase (20 letras minúsculas y números).',
     );
+  }
+  // L8D-2: la CLI se lanza con `--project-ref <valor>`: ni un proyecto de otro cliente ni ninguno que
+  // no sea el del maestro (la guarda de conexión tampoco admite otro).
+  if (PROYECTOS_AJENOS.includes(valor)) {
+    throw new Error(
+      'MORPHIQPOS_PROYECTO_VERIFICADO es un proyecto de otro cliente: ese proyecto no se toca ni para leer.',
+    );
+  }
+  if (valor !== PROYECTO_DEL_MAESTRO) {
+    throw new Error('MORPHIQPOS_PROYECTO_VERIFICADO no es el del maestro.');
   }
   return valor;
 }
@@ -116,6 +142,22 @@ export function referenciaDeLaCadena(cadena: string): string | undefined {
   return undefined;
 }
 
+/**
+ * PAR-2.L8C · L8C-4 · El proyecto AL QUE ENTRA una cadena, decidido por el destino RESULTANTE de la
+ * guarda (`origen === 'maestro'`), no por el sufijo del usuario: un usuario `x.<ref>` con host local
+ * entra a una base local. `undefined` si no es el maestro o si la guarda no la admite.
+ */
+export function proyectoAlQueEntra(cadena: string): string | undefined {
+  try {
+    return exigirBaseQueSePuedeTocar(cadena).origen === 'maestro'
+      ? PROYECTO_DEL_MAESTRO
+      : undefined;
+  } catch {
+    // La guarda no admite la cadena (ilegible, ajena, pooler…): no es «el maestro».
+    return undefined;
+  }
+}
+
 export interface OpcionesConsulta {
   /** Referencia de proyecto que la cadena DEBE tener. Si no coincide, lanza. */
   readonly proyectoEsperado?: string;
@@ -140,7 +182,7 @@ export async function consultarViva(
 
   const esperado = opciones.proyectoEsperado;
   if (esperado !== undefined) {
-    const real = referenciaDeLaCadena(cadena);
+    const real = proyectoAlQueEntra(cadena);
     if (real !== esperado) {
       throw new Error(
         `Verificación cancelada: la cadena apunta a ${real ?? 'un destino irreconocible'} ` +
@@ -164,19 +206,36 @@ export async function consultarViva(
  * un script de `scripts/` no puede resolverlo, y duplicar el TLS a mano sería la
  * manera de que un día uno de los dos lo baje sin que nadie lo note.
  */
+/**
+ * PAR-2.L8 · B-3 · Las dos funciones de abajo son las de `base-permitida.ts`, la ÚNICA lectura de la
+ * cadena de conexión (la del driver, no `new URL()`): una verificación entra por la misma lista
+ * positiva que un guion, y `?port=`, `PGPORT` o `?host=` no la burlan.
+ */
+export { PUERTO_DEL_POOLER_DE_TRANSACCION };
+
+/** Lanza si la cadena entra por el pooler de transacción (6543), el de la app (DP-D92). */
+export function exigirQueNoSeaElPooler(
+  cadena: string,
+  entorno: EntornoDeConexion = process.env,
+): void {
+  exigirConexionDirecta(cadena, entorno);
+}
+
 export async function consultarEn(
   cadena: string,
   sql: string,
   valores: readonly unknown[] = [],
 ): Promise<{ readonly rows: readonly Record<string, unknown>[] }> {
+  // La base se decide ANTES de abrir nada: la lista positiva, los proyectos ajenos y el pooler.
+  const destino = exigirBaseQueSePuedeTocar(cadena);
   // El TLS sale de `tlsPara`, el MISMO que usa la aplicación: raíz de Supabase
   // fijada y `rejectUnauthorized: true`. Que esta conexión sólo lea catálogo no
   // es excusa para bajarlo — por ese canal viaja también la contraseña de la
   // base, y un canal cifrado pero sin autenticar se lo entrega a cualquiera que
   // esté en la ruta.
   const cliente = new pg.Client({
-    connectionString: cadena,
-    ssl: tlsPara(cadena),
+    connectionString: destino.cadena,
+    ssl: tlsPara(destino.cadena),
     statement_timeout: 60_000,
   });
 

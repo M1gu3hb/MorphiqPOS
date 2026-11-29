@@ -22,7 +22,7 @@
  *      `MORPHIQPOS_SUPABASE_PROJECT_REF=wyqmzhliurwyxuyxznpb` (la sesión y el vínculo del CLI).
  *   3. Lo pendiente, con `emitirTanda` del ejecutor: lee el ledger y escribe la tanda en un
  *      archivo temporal; NO la aplica (`db:migrate -- --ensayo` sí aplica: no se usa).
- *   4. La 186 y la 187 del disco son las de Don Poncho byte por byte (su hash), y lo pendiente es
+ *   4. La 186 y la 187 del disco son las del restaurante de producción byte por byte (su hash), y lo pendiente es
  *      EXACTAMENTE la 186 y la 187. Si no, aborta sin tocar nada.
  *   5. La huella de todos los negocios.
  *   6. `pnpm db:migrate`.
@@ -156,24 +156,37 @@ if (transporte === 'cli' && saltarVerificacion) {
 }
 const url = process.env['DATABASE_URL'] ?? '';
 if (url === '') alto('Falta DATABASE_URL (las lecturas). Pásala con --entorno <archivo>.');
-const { referenciaDeLaCadena } =
-  await import('../packages/data/src/verificacion/consulta-directa.ts');
+const { exigirQueEsLaBaseDelMaestro, exigirQueEsLaBaseLocal } =
+  await import('../packages/data/src/verificacion/base-permitida.ts');
 const { esDeUnProyectoIntocable } = await import('../packages/contracts/src/negocios/index.ts');
 if (transporte === 'cli') {
   // Las lecturas (lo pendiente y las huellas) tienen que ser de la MISMA base que migra el CLI:
   // si no, se comprobaría una base y se migraría otra.
-  if (referenciaDeLaCadena(url) !== PROYECTO) {
-    alto(`DATABASE_URL no es del proyecto ${PROYECTO} (el que migra el CLI). Revisa --entorno.`);
+  // Por el destino RESULTANTE de la guarda, no por el sufijo del usuario (L8D-1): un `x.<ref>` con
+  // host local leería una base local y el CLI migraría producción.
+  try {
+    exigirQueEsLaBaseDelMaestro(url);
+  } catch (e) {
+    alto(
+      `DATABASE_URL no entra al proyecto ${PROYECTO} (el que migra el CLI): ` +
+        `${e instanceof Error ? e.message : String(e)} Revisa --entorno.`,
+    );
   }
   process.env['MORPHIQPOS_DB_VERIFICACION'] = url;
   process.env['MORPHIQPOS_PROYECTO_VERIFICADO'] = PROYECTO;
   process.env['SUPABASE_CLI_PATH'] ??= existsSync(CLI_DE_LA_LAPTOP) ? CLI_DE_LA_LAPTOP : 'supabase';
   process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'] = PROYECTO;
-  const cli = process.env['SUPABASE_CLI_PATH'];
-  const version = spawnSync(cli, ['--version'], { encoding: 'utf8' });
-  if (version.status !== 0) {
+  const { resolverCli } = await import('../packages/data/src/verificacion/cli-supabase.ts');
+  let cli = '';
+  try {
+    cli = resolverCli(
+      process.env['SUPABASE_CLI_PATH'] === 'supabase'
+        ? undefined
+        : process.env['SUPABASE_CLI_PATH'],
+    );
+  } catch (e) {
     alto(
-      `El CLI de Supabase no responde (${cli}). En PowerShell: ` +
+      `${e instanceof Error ? e.message : String(e)} En PowerShell: ` +
         `$env:SUPABASE_CLI_PATH = '${CLI_DE_LA_LAPTOP}'`,
     );
   }
@@ -193,7 +206,7 @@ if (transporte === 'cli') {
         `& '${cli}' link --project-ref ${PROYECTO}`,
     );
   }
-  console.log(`✓ CLI ${version.stdout.trim()} vinculado a ${PROYECTO}`);
+  console.log(`✓ CLI ${cli} vinculada a ${PROYECTO}`);
 } else if (transporte === 'url') {
   // Cadena VACÍA y no `delete`: el `db:migrate` hijo carga el `.env` de la raíz con dotenv, que
   // no pisa una variable definida pero sí recarga una borrada; el `.env` de la laptop trae el
@@ -223,6 +236,13 @@ if (transporte === 'cli') {
   // Decodificada y contra los dos intocables: un `%77yqm…` en el usuario no la esconde.
   if (esDeUnProyectoIntocable(url)) {
     alto('Con --transporte url no se migra la base compartida (ni la de otro cliente).');
+  }
+  try {
+    exigirQueEsLaBaseLocal(url);
+  } catch (e) {
+    alto(
+      `Con --transporte url sólo se ensaya en una base local: ${e instanceof Error ? e.message : String(e)}`,
+    );
   }
   if (!saltarVerificacion) {
     alto(
@@ -259,19 +279,19 @@ try {
     `  ${String(antesDeMigrar.yaEstaban)} aplicadas; pendientes: ${antesDeMigrar.lista.join(', ') || 'ninguna'}`,
   );
 
-  paso(4, 'La 186 y la 187: las de Don Poncho, y exactamente lo pendiente');
+  paso(4, 'La 186 y la 187: las del restaurante de producción, y exactamente lo pendiente');
   const { leerMigraciones } = await import('../packages/data/src/migraciones/lectura.ts');
   const enDisco = new Map(leerMigraciones().map((m) => [m.archivo, m.hash]));
   for (const e of ESPERADAS) {
     const hash = enDisco.get(e.archivo);
     if (hash !== e.hash) {
       alto(
-        `${e.archivo} no es la de Don Poncho byte por byte (hash ${hash ?? 'ausente'}, debía ser ` +
+        `${e.archivo} no es la del restaurante de producción byte por byte (hash ${hash ?? 'ausente'}, debía ser ` +
           `${e.hash}). No se migra: una corrección va en una migración nueva (189+).`,
       );
     }
   }
-  console.log('✓ la 186 y la 187 del disco son las de Don Poncho (mismo hash)');
+  console.log('✓ la 186 y la 187 del disco son las del restaurante de producción (mismo hash)');
   if (reanudar === null) {
     if (!mismaLista(antesDeMigrar.lista, NOMBRES)) {
       // Sin pendientes (y el disco ya verificado): la base YA las tiene; que el pie lo diga.

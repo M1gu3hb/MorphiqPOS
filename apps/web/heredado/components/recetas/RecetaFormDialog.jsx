@@ -25,11 +25,18 @@ import { toast } from 'sonner';
 import { Plus, Trash2, Save } from 'lucide-react';
 import { formatCurrency, formatPercent } from '@/utils/financialUtils';
 import { economiaDelPlatillo } from '~/inventario/costo-del-platillo';
+import { textoDelCostoPorUnidad } from '~/inventario/costo-por-unidad';
 import IngredienteAutocomplete from './IngredienteAutocomplete';
 import CategoriaSelect from '@/components/productos/CategoriaSelect';
 import ImageUploader from '@/components/common/ImageUploader';
+import { SelectorDeFondo } from '~/portal/menu-digital/SelectorDeFondo';
 import TipoVentaSection from '@/components/productos/TipoVentaSection';
-import { TIPO_VENTA, validarProductoVariable, esProductoVariable } from '@/utils/tipoVentaUtils';
+import {
+  TIPO_VENTA,
+  validarProductoVariable,
+  esProductoVariable,
+  mlPorPorcionEfectivo,
+} from '@/utils/tipoVentaUtils';
 import { canonicalUnidad, convertirAUnidadBase } from '@/utils/unidadesMedida';
 import { textoDecimal } from '@/components/inventario/comandos';
 import { AreaDePreparacionSelect } from '~/restaurante/AreaDePreparacionSelect';
@@ -82,6 +89,7 @@ const EMPTY_PRODUCTO = {
   descripcion: '',
   precio_venta: '',
   imagen_url: '',
+  fondo_tarjeta: null,
   visible_en_pos: true,
   activo: true,
 };
@@ -139,6 +147,7 @@ export default function RecetaFormDialog({
         descripcion: productoToEdit.descripcion || '',
         precio_venta: productoToEdit.precio_venta ?? '',
         imagen_url: productoToEdit.imagen_url || '',
+        fondo_tarjeta: productoToEdit.fondo_tarjeta ?? null,
         visible_en_pos: productoToEdit.visible_en_pos !== false,
         activo: productoToEdit.activo !== false,
       });
@@ -181,6 +190,8 @@ export default function RecetaFormDialog({
         presets_variable_qr: Array.isArray(productoToEdit.presets_variable_qr)
           ? productoToEdit.presets_variable_qr
           : [],
+        // DP-16 (QA R2, H1): «Vender sólo en estas presentaciones» también se edita en Recetas.
+        solo_presets_variable: productoToEdit.solo_presets_variable === true,
         capacidad_contenedor_ml: productoToEdit.capacidad_contenedor_ml,
         porciones_por_contenedor: productoToEdit.porciones_por_contenedor,
         ml_por_porcion: productoToEdit.ml_por_porcion,
@@ -289,7 +300,12 @@ export default function RecetaFormDialog({
             // `null`, no cadena vacía: la columna es un uuid y '' no lo es.
             // `ingrediente_base_nombre` tampoco viaja — es otro derivado.
             ingrediente_base_id: tipoVentaState.ingrediente_base_id || null,
-            unidad_variable: tipoVentaState.unidad_variable || '',
+            // Sólo el producto por medida lleva unidad. '' no es una unidad y la base lo
+            // rechazaba (DP-18 · A2: el de porción mandaba '').
+            unidad_variable:
+              tipoVentaState.tipo_venta === TIPO_VENTA.VARIABLE_MEDIDA
+                ? tipoVentaState.unidad_variable || null
+                : null,
             precio_por_unidad_variable: tipoVentaState.precio_por_unidad_variable,
             cantidad_minima_variable: tipoVentaState.cantidad_minima_variable,
             cantidad_maxima_variable: tipoVentaState.cantidad_maxima_variable,
@@ -297,16 +313,26 @@ export default function RecetaFormDialog({
             presets_variable_qr: Array.isArray(tipoVentaState.presets_variable_qr)
               ? tipoVentaState.presets_variable_qr
               : [],
+            // DP-16 · Sólo en sus presentaciones (y sólo si tiene alguna), como en Productos.
+            solo_presets_variable:
+              tipoVentaState.solo_presets_variable === true &&
+              Array.isArray(tipoVentaState.presets_variable_qr) &&
+              tipoVentaState.presets_variable_qr.length > 0,
             capacidad_contenedor_ml: tipoVentaState.capacidad_contenedor_ml,
             porciones_por_contenedor: tipoVentaState.porciones_por_contenedor,
-            ml_por_porcion: tipoVentaState.ml_por_porcion,
+            // El «auto» de la pantalla viaja ya calculado (capacidad ÷ porciones): la base
+            // exige el dato y el cobro lo usa para saber cuánto baja del contenedor.
+            ml_por_porcion:
+              tipoVentaState.tipo_venta === TIPO_VENTA.PORCION_CONTENEDOR
+                ? mlPorPorcionEfectivo(tipoVentaState) || undefined
+                : tipoVentaState.ml_por_porcion,
             nombre_porcion: tipoVentaState.nombre_porcion || '',
             precio_por_porcion: tipoVentaState.precio_por_porcion,
             presets_porcion_qr: Array.isArray(tipoVentaState.presets_porcion_qr)
               ? tipoVentaState.presets_porcion_qr
               : [],
           }
-        : { tipo_venta: TIPO_VENTA.PRECIO_FIJO };
+        : { tipo_venta: TIPO_VENTA.PRECIO_FIJO, solo_presets_variable: false };
 
       // El costo, la utilidad y el margen NO viajan. Son columnas que el
       // servidor calcula —`margen_bp` y `utilidad_unitaria` son generadas en la
@@ -321,6 +347,8 @@ export default function RecetaFormDialog({
         // `null` y no '': el puente valida que una imagen sea una URL, y la cadena vacía no lo
         // es; con '' no se podía guardar la receta de un platillo sin foto (DP-9.1).
         imagen_url: producto.imagen_url || null,
+        // DP-16 · El fondo de la tarjeta del menú digital (sin foto); el puente sólo acepta la lista.
+        fondo_tarjeta: producto.fondo_tarjeta ?? null,
         // DP-9.1: el área elegida (o ninguna, y el servidor la aprende de su categoría). La
         // visibilidad en el menú digital no viaja: al crear vale la de la columna y al editar
         // se queda la que tiene, en vez de volver a encender un platillo escondido del QR.
@@ -417,7 +445,7 @@ export default function RecetaFormDialog({
                 <Input
                   value={producto.nombre}
                   onChange={(e) => setProducto({ ...producto, nombre: e.target.value })}
-                  placeholder="Ej: Capuchino"
+                  placeholder="Ej: Tacos al pastor"
                 />
               </div>
               <div>
@@ -440,6 +468,7 @@ export default function RecetaFormDialog({
                 <Label className="text-xs">Precio de venta *</Label>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   value={producto.precio_venta}
                   onChange={(e) => setProducto({ ...producto, precio_venta: e.target.value })}
@@ -466,10 +495,21 @@ export default function RecetaFormDialog({
                   />
                 </div>
               </div>
+              {/* DP-16 (QA-D, H-01): con recetas los platillos se editan aquí, no en Productos. */}
+              {!producto.imagen_url && (
+                <div className="sm:col-span-2">
+                  <SelectorDeFondo
+                    valor={producto.fondo_tarjeta}
+                    alCambiar={(fondo) => setProducto({ ...producto, fondo_tarjeta: fondo })}
+                    nombre={producto.nombre}
+                  />
+                </div>
+              )}
               <div className="flex items-center justify-between sm:col-span-2">
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
                     <Switch
+                      aria-label="Activo"
                       checked={producto.activo}
                       onCheckedChange={(v) => setProducto({ ...producto, activo: v })}
                     />
@@ -477,6 +517,7 @@ export default function RecetaFormDialog({
                   </div>
                   <div className="flex items-center gap-2">
                     <Switch
+                      aria-label="Visible en POS"
                       checked={producto.visible_en_pos}
                       onCheckedChange={(v) => setProducto({ ...producto, visible_en_pos: v })}
                     />
@@ -536,8 +577,11 @@ export default function RecetaFormDialog({
                           Stock: {Number(l.ingrediente.stock_actual || 0).toLocaleString()}{' '}
                           {l.ingrediente.unidad_base}
                           {' · '}
-                          {formatCurrency(l.ingrediente.costo_por_unidad_base)}/
-                          {l.ingrediente.unidad_base}
+                          {textoDelCostoPorUnidad(
+                            l.ingrediente.costo_por_unidad_base,
+                            l.ingrediente.unidad_base,
+                            formatCurrency,
+                          )}
                         </p>
                       )}
                     </div>
@@ -547,6 +591,7 @@ export default function RecetaFormDialog({
                       </Label>
                       <Input
                         type="number"
+                        inputMode="decimal"
                         step="0.01"
                         value={l.cantidad_usada}
                         onChange={(e) => updateLinea(idx, { cantidad_usada: e.target.value })}

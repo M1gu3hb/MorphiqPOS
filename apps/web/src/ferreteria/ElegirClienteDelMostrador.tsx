@@ -33,6 +33,8 @@ import {
   type ClienteParaElegir,
   type ObraDelPuente,
 } from './cliente-del-mostrador.ts';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
+import { useVocabulario } from '~/cliente/vocabulario';
 
 /**
  * ELEGIR AL CLIENTE DE CRÉDITO en el mostrador (C.10 de la 2.4).
@@ -61,6 +63,7 @@ export function ElegirClienteDelMostrador({
   readonly alCerrar: () => void;
   readonly alElegir: (eleccion: EleccionDeCliente) => void;
 }) {
+  const voc = useVocabulario();
   const [clientes, setClientes] = useState<readonly ClienteParaElegir[] | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
@@ -176,7 +179,7 @@ export function ElegirClienteDelMostrador({
             />
             <Input
               id="buscar-cliente"
-              autoFocus
+              autoFocus={puedeEnfocarAlAbrir()}
               value={busqueda}
               className="pl-(--espacio-8)"
               placeholder="Construcciones, 4455…"
@@ -271,7 +274,7 @@ export function ElegirClienteDelMostrador({
                 />
                 {aMano.trim() !== '' && (
                   <p className="text-xs font-semibold">
-                    No está en la lista: ¿le hablas al cliente antes de despachar?
+                    No está en la lista: ¿hablas con {voc.enFrase('cliente')} antes de despachar?
                   </p>
                 )}
               </div>

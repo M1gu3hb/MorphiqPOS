@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DISENO_POR_OMISION, type DisenoDeQr } from './diseno';
 import { conNumeroDeMesa, opcionesDeLaPieza, svgDeLaPieza } from './pieza';
 
-const CONTENIDO = 'https://pos-don-poncho.vercel.app/qr/Zx9_a8Kq2LmN4pQr7sTu1vWx3yZb5cDe';
+const CONTENIDO = 'https://morphiqpos.vercel.app/qr/Zx9_a8Kq2LmN4pQr7sTu1vWx3yZb5cDe';
 const LOGO = { ancho: 100, alto: 100, datos: 'data:image/png;base64,iVBORw0KGgo=' } as const;
 
 const enmarcado: DisenoDeQr = {

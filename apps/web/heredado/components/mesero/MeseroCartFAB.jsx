@@ -1,10 +1,12 @@
 'use client';
-import React, { forwardRef, useImperativeHandle, useState } from 'react';
-import { ShoppingCart, Send, X, Receipt } from 'lucide-react';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { ArrowLeftRight, Printer, ShoppingCart, Send, X, Receipt } from 'lucide-react';
+import { Link } from '@/enrutado';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProductoFichaExpandible from './ProductoFichaExpandible';
+import { LoEnviadoDeLaMesa } from '~/restaurante/LoEnviadoDeLaMesa';
 
 /**
  * Barra inferior horizontal de carrito + bottom sheet para Mesero en móvil.
@@ -18,6 +20,7 @@ const MeseroCartFAB = forwardRef(function MeseroCartFAB(
     totalCarrito,
     totalActual,
     detallesVenta,
+    comandasDeLaCuenta = [],
     notaMesa,
     setNotaMesa,
     cambiarCantidad,
@@ -30,10 +33,61 @@ const MeseroCartFAB = forwardRef(function MeseroCartFAB(
     config,
     onUpdateNotas,
     onUpdateExclusiones,
+    // DP-22 · «Cambiar de mesa» también aquí: en el teléfono el pedido de la mesa vive en esta hoja
+    // y el panel de la tableta (donde estaba el botón) no se pinta. La regla la decide la página.
+    puedeCambiarDeMesa = false,
+    alCambiarDeMesa,
+    // DP-22 · Con la cuenta ya pedida, el camino a la pantalla Precuenta para imprimir otra hoja
+    // (`null` si la cuenta aún no se pide). Lo arma la página.
+    hrefDeLaPrecuenta = null,
   },
   ref,
 ) {
   const [open, setOpen] = useState(false);
+  // DP-22 · Hallazgo 34: con el teclado en pantalla abierto (un campo con el foco), la barra flotante
+  // tapaba la parte baja de la primera tarjeta del resultado. Mientras se escribe se esconde.
+  const [escribiendo, setEscribiendo] = useState(false);
+
+  useEffect(() => {
+    const esCampoDeTexto = (el) =>
+      el instanceof HTMLElement &&
+      el.matches(
+        'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]',
+      );
+    const alEntrar = (evento) => setEscribiendo(esCampoDeTexto(evento.target));
+    const alSalir = () => setEscribiendo(false);
+    document.addEventListener('focusin', alEntrar);
+    document.addEventListener('focusout', alSalir);
+    return () => {
+      document.removeEventListener('focusin', alEntrar);
+      document.removeEventListener('focusout', alSalir);
+    };
+  }, []);
+
+  // Si la hoja se cierra con el foco dentro de un campo que desaparece, el navegador no siempre avisa
+  // (`focusout`): se vuelve a mirar quién tiene el foco, para que la barra no se quede escondida.
+  useEffect(() => {
+    if (open) return;
+    const activo = document.activeElement;
+    setEscribiendo(
+      activo instanceof HTMLElement &&
+        activo.matches('input:not([type="checkbox"]):not([type="radio"]), textarea'),
+    );
+  }, [open]);
+
+  // DP-22 · Lote 8: al quitar el último renglón del carrito la hoja se cierra sola. Antes se quedaba
+  // abierta, con el velo encima de los platillos, hasta que se tocaba el velo. Sólo se cierra al PASAR
+  // de «con renglones» a «vacío»: una hoja abierta a propósito con el carrito vacío (para pedir la
+  // cuenta o cambiar de mesa) no se toca.
+  const piezasEnElCarrito = (Array.isArray(carrito) ? carrito : []).reduce(
+    (suma, renglon) => suma + (renglon?.cantidad || 0),
+    0,
+  );
+  const piezasDeAntes = useRef(piezasEnElCarrito);
+  useEffect(() => {
+    if (piezasDeAntes.current > 0 && piezasEnElCarrito === 0) setOpen(false);
+    piezasDeAntes.current = piezasEnElCarrito;
+  }, [piezasEnElCarrito]);
 
   useImperativeHandle(
     ref,
@@ -53,7 +107,13 @@ const MeseroCartFAB = forwardRef(function MeseroCartFAB(
   const cantidad = safeCarrito.reduce((s, i) => s + (i?.cantidad || 0), 0);
   const puedePedirCuenta =
     !!ventaActiva && safeCarrito.length === 0 && estadoMesa !== 'cuenta_solicitada';
-  const visible = cantidad > 0 || puedePedirCuenta;
+  // DP-22 · Hallazgo 38: con la cuenta ya pedida la barra se queda si hay algo que ofrecer: cambiar de
+  // mesa (el servidor lo permite) o imprimir otra hoja de la precuenta.
+  const cuentaPedida = estadoMesa === 'cuenta_solicitada';
+  const visible =
+    cantidad > 0 ||
+    puedePedirCuenta ||
+    (cuentaPedida && (puedeCambiarDeMesa || hrefDeLaPrecuenta !== null));
 
   if (!visible) return null;
 
@@ -65,7 +125,8 @@ const MeseroCartFAB = forwardRef(function MeseroCartFAB(
 
   return (
     <>
-      {/* Barra inferior horizontal — móvil */}
+      {/* Barra inferior horizontal — móvil (escondida mientras se escribe: ver `escribiendo`) */}
+      {!escribiendo && (
       <motion.div
         initial={{ y: 80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -98,10 +159,18 @@ const MeseroCartFAB = forwardRef(function MeseroCartFAB(
           </div>
           <div className="flex-1 min-w-0 text-left">
             <p className="text-[11px] font-medium opacity-90 leading-tight">
-              {isCart ? `${cantidad} ${cantidad === 1 ? 'producto' : 'productos'}` : 'Mesa abierta'}
+              {isCart
+                ? `${cantidad} ${cantidad === 1 ? 'producto' : 'productos'}`
+                : cuentaPedida
+                  ? 'Cuenta pedida'
+                  : 'Mesa abierta'}
             </p>
             <p className="font-heading font-black text-base leading-tight truncate">
-              {isCart ? `${fmt(safeTotalCarrito)} · Ver pedido` : 'Solicitar cuenta'}
+              {isCart
+                ? `${fmt(safeTotalCarrito)} · Ver pedido`
+                : cuentaPedida
+                  ? 'Ver pedido'
+                  : 'Solicitar cuenta'}
             </p>
           </div>
           <span className="shrink-0 px-3 py-1.5 rounded-xl bg-white/20 text-xs font-bold">
@@ -109,6 +178,7 @@ const MeseroCartFAB = forwardRef(function MeseroCartFAB(
           </span>
         </button>
       </motion.div>
+      )}
 
       {/* Bottom sheet */}
       <AnimatePresence>
@@ -128,8 +198,7 @@ const MeseroCartFAB = forwardRef(function MeseroCartFAB(
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              className="fixed inset-x-0 bottom-0 z-[66] bg-superficie rounded-t-3xl shadow-2xl flex flex-col"
-              style={{ maxHeight: '88dvh' }}
+              className="fixed inset-x-0 bottom-0 z-[66] bg-superficie rounded-t-3xl shadow-2xl flex flex-col max-h-[88dvh]"
             >
               <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b">
                 <div className="flex items-center gap-2">
@@ -154,17 +223,10 @@ const MeseroCartFAB = forwardRef(function MeseroCartFAB(
                     <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1.5">
                       Ya enviado a cocina
                     </p>
-                    {safeDetalles.map((d, i) => (
-                      <div
-                        key={d?.id || `det-${i}`}
-                        className="flex justify-between text-xs py-0.5"
-                      >
-                        <span className="text-muted-foreground">
-                          {d?.producto_nombre || '—'} ×{d?.cantidad || 0}
-                        </span>
-                        <span className="font-medium">{fmt(d?.subtotal || 0)}</span>
-                      </div>
-                    ))}
+                    <LoEnviadoDeLaMesa
+                      renglones={safeDetalles}
+                      comandas={Array.isArray(comandasDeLaCuenta) ? comandasDeLaCuenta : []}
+                    />
                     <div className="flex justify-between text-xs font-bold border-t pt-1 mt-1">
                       <span>Subtotal enviado</span>
                       <span>{fmt(safeTotalActual)}</span>
@@ -262,6 +324,31 @@ const MeseroCartFAB = forwardRef(function MeseroCartFAB(
                   >
                     <Receipt className="w-4 h-4 mr-1.5" />
                     Solicitar cuenta
+                  </Button>
+                )}
+                {/* DP-22 · Hallazgo 35: con la cuenta pedida, otra hoja de la precuenta a un toque. */}
+                {hrefDeLaPrecuenta !== null && (
+                  <Button asChild variant="outline" className="w-full h-12">
+                    <Link to={hrefDeLaPrecuenta}>
+                      <Printer className="w-4 h-4 mr-1.5" />
+                      Imprimir otra hoja de la precuenta
+                    </Link>
+                  </Button>
+                )}
+                {puedeCambiarDeMesa && (
+                  <Button
+                    onClick={() => {
+                      // Primero se cierra la hoja (como al enviar o pedir la cuenta) y luego el padre
+                      // abre el panel de las mesas libres.
+                      setOpen(false);
+                      alCambiarDeMesa?.();
+                    }}
+                    disabled={loading}
+                    variant="outline"
+                    className="w-full h-12"
+                  >
+                    <ArrowLeftRight className="w-4 h-4 mr-1.5" />
+                    Cambiar de mesa
                   </Button>
                 )}
               </div>

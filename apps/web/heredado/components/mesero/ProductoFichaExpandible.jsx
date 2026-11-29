@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ChevronDown, X, Plus, Minus, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatearCantidadVariable } from '@/utils/tipoVentaUtils';
+import { BotonQueAgrega, REPOSO_DE_MAS_Y_MENOS_MS } from '~/tacto/BotonQueAgrega';
 
 /**
  * Ficha del producto en el carrito del mesero — expandible.
@@ -95,7 +96,10 @@ export default function ProductoFichaExpandible({
       onUpdateNotas(item.id, buildNotaFinal(exclusiones, val));
   };
 
-  const hayModif = exclusiones.length > 0 || (nota || '').trim().length > 0;
+  // DP-25 · 3.2: lo elegido de las opciones («Extras: Michelado») también se ve en el carrito, no
+  // sólo las exclusiones y la nota: el precio sube y el mesero tiene que ver por qué.
+  const hayModif =
+    modificadoresPrefix !== '' || exclusiones.length > 0 || (nota || '').trim().length > 0;
 
   // 6B / 1.D — Si el item es variable, mostramos cantidad real ("500 g" / "4 shots")
   // en vez de los controles ±. Las líneas variables NO se incrementan: para más
@@ -119,7 +123,7 @@ export default function ProductoFichaExpandible({
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
-            className="flex items-center gap-1 text-left w-full"
+            className="flex items-center gap-1 text-left w-full any-pointer-coarse:min-h-(--altura-tactil)"
           >
             <span className="text-xs font-medium truncate">{item?.nombre || '—'}</span>
             <ChevronDown
@@ -127,7 +131,7 @@ export default function ProductoFichaExpandible({
             />
           </button>
           {hayModif && (
-            <p className="text-[10px] text-advertencia italic truncate">
+            <p data-opciones-del-carrito className="text-xs text-texto italic break-words">
               ↳ {buildNotaFinal(exclusiones, nota)}
             </p>
           )}
@@ -140,29 +144,36 @@ export default function ProductoFichaExpandible({
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
               {cantidadVariableTxt || '—'}
             </span>
-            <button
-              onClick={() => onCambiarCantidad && onCambiarCantidad(item.id, -1)}
-              className="w-6 h-6 rounded-full bg-superficie border flex items-center justify-center"
+            <BotonQueAgrega
+              alAgregar={() => onCambiarCantidad && onCambiarCantidad(item.id, -1)}
+              reposoMs={REPOSO_DE_MAS_Y_MENOS_MS}
+              className="w-6 h-6 any-pointer-coarse:size-11 rounded-full bg-superficie border flex items-center justify-center"
               title="Quitar línea"
+              aria-label={`Quitar ${item?.nombre || 'la línea'} del carrito`}
             >
               <X className="w-3 h-3" />
-            </button>
+            </BotonQueAgrega>
           </div>
         ) : (
           <div className="flex items-center gap-1 shrink-0">
-            <button
-              onClick={() => onCambiarCantidad && onCambiarCantidad(item.id, -1)}
-              className="w-6 h-6 rounded-full bg-superficie border flex items-center justify-center"
+            {/* DP-18 · A13: sin nombre accesible el lector de pantalla sólo oía «botón». */}
+            <BotonQueAgrega
+              alAgregar={() => onCambiarCantidad && onCambiarCantidad(item.id, -1)}
+              reposoMs={REPOSO_DE_MAS_Y_MENOS_MS}
+              className="w-6 h-6 any-pointer-coarse:size-11 rounded-full bg-superficie border flex items-center justify-center"
+              aria-label={`Quitar uno de ${item?.nombre || 'este platillo'}`}
             >
               <Minus className="w-3 h-3" />
-            </button>
+            </BotonQueAgrega>
             <span className="w-6 text-center text-xs font-bold">{item?.cantidad || 0}</span>
-            <button
-              onClick={() => onCambiarCantidad && onCambiarCantidad(item.id, 1)}
-              className="w-6 h-6 rounded-full bg-superficie border flex items-center justify-center"
+            <BotonQueAgrega
+              alAgregar={() => onCambiarCantidad && onCambiarCantidad(item.id, 1)}
+              reposoMs={REPOSO_DE_MAS_Y_MENOS_MS}
+              className="w-6 h-6 any-pointer-coarse:size-11 rounded-full bg-superficie border flex items-center justify-center"
+              aria-label={`Agregar uno de ${item?.nombre || 'este platillo'}`}
             >
               <Plus className="w-3 h-3" />
-            </button>
+            </BotonQueAgrega>
           </div>
         )}
       </div>

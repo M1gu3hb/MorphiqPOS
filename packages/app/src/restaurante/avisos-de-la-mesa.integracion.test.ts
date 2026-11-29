@@ -5,6 +5,7 @@ import { comando } from '../produccion.ts';
 import {
   ambitoDe,
   clave,
+  conPuestoDeGerencia,
   exigirOk,
   sembrarNegocio,
   sembrarSucursal,
@@ -42,7 +43,7 @@ let producto = '';
 let mesas: readonly string[] = [];
 
 const ambito = () => ambitoDe(negocio, sucursal.sucursalId, null);
-/** Cancelar una cuenta con consumo es de caja o de dirección: el mesero no puede. */
+/** Cancelar una cuenta con consumo es de caja, de dirección y (DP-12.4) del mesero; aquí lo hace la gerente. */
 const ambitoDeLaGerente = () => ({ ...ambito(), rol: 'gerente' as const });
 
 function mesaDe(indice: number): string {
@@ -186,7 +187,7 @@ describe('los avisos del comensal se van con su grupo', () => {
     exigirOk(
       await comando(cancelarOrden, {
         entrada: { ordenId, motivo: 'se fueron sin consumir' },
-        ambito: ambitoDeLaGerente(),
+        ambito: conPuestoDeGerencia(ambitoDeLaGerente()),
         idempotencyKey: clave(),
       }),
       'restaurante.cancelar_orden',

@@ -8,16 +8,19 @@ import { z } from 'zod';
 import { validarEntorno } from '@morphiqpos/contracts';
 
 import { definirComando } from '../comando.ts';
+import { leerDocumentoConCandado } from '../configuracion/documento-con-candado.ts';
 import { Rechazo } from '../fallos.ts';
 import { hashearPin } from '../identidad/pin.ts';
 import { configuracionRepuesta, duenoGeneralDe } from './dueno-general.ts';
 import { recalcularCostosRecetas } from '../inventario/recetas.ts';
+import { espejoDe } from '../presentacion/espejo-de.ts';
 import { sembrarArranque, type ResumenArranque } from './arranque.ts';
 import {
   APARIENCIA_DE_DEMO,
   cajasSimultaneasDeDemo,
   IMPUESTO_DE_DEMO,
   PIN_DEL_DUENO_DE_DEMO,
+  propinaDeLaDemo,
   TOPES_DE_DESCUENTO,
 } from './como-nueva.ts';
 import { semillaParaPaquete } from './datos.ts';
@@ -65,23 +68,25 @@ export const CONTRASENA_DE_PRESENTACION_DEMO = 'demo1234';
  * Antes sólo se le añadía la contraseña del Modo Presentación y se conservaba todo lo
  * demás: el IVA que `humo-impuesto` movió, el estilo que alguien probó, un logo de
  * prueba. Ahora el documento se REESCRIBE: IVA general incluido en el precio, la
- * apariencia del giro y la contraseña. Nada de lo que dejó la corrida anterior.
+ * apariencia del giro, la contraseña y —sólo en el restaurante— la mesera eligiendo la propina
+ * (DP-21). Nada de lo que dejó la corrida anterior.
  */
-async function reponerConfiguracion(
+export async function reponerConfiguracion(
   tx: Transaccion,
   organizacionId: string,
   giro: keyof typeof APARIENCIA_DE_DEMO,
   pimienta: string,
 ): Promise<void> {
-  const fila = await tx
-    .selectFrom('configuracion')
-    .select(['id', 'version', 'valores'])
-    .where('organizacion_id', '=', organizacionId)
-    .executeTakeFirst();
+  // Con candado (DP-13.3b). Este SÍ reemplaza el documento entero a propósito —una demo recién
+  // nacida no conserva nada de la corrida anterior, tampoco la marca de plataforma—, pero lee la
+  // versión de la que parte: sin el candado, una escritura que subiera la versión entre las dos
+  // la dejaba igual que la nuestra y UNA de las dos subidas se perdía.
+  const fila = await leerDocumentoConCandado(tx, organizacionId);
   // Todo se repone menos la concesión del dueño general (`dueno-general.ts`).
   const valores = configuracionRepuesta(fila?.valores, {
     impuesto: { ...IMPUESTO_DE_DEMO },
     apariencia: { ...APARIENCIA_DE_DEMO[giro] },
+    ...propinaDeLaDemo(giro),
     presentacion_password_hash: await hashearPin(CONTRASENA_DE_PRESENTACION_DEMO, pimienta),
   });
 
@@ -184,13 +189,10 @@ export async function exigirEspejoDePresentacion(
   const fila = await tx
     .selectFrom('configuracion')
     .innerJoin('organizaciones', 'organizaciones.id', 'configuracion.organizacion_id')
-    .select([
-      'organizaciones.nombre',
-      sql<string | null>`configuracion.valores->>'presentacion_espejo_de'`.as('espejoDe'),
-    ])
+    .select(['organizaciones.nombre', 'configuracion.valores'])
     .where('configuracion.organizacion_id', '=', organizacionId)
     .executeTakeFirst();
-  if (fila?.espejoDe === undefined || fila.espejoDe === null || fila.espejoDe === '')
+  if (fila === undefined || espejoDe(fila.valores) === null)
     return exigirQueSeaDemo(organizacionId);
   return { nombre: fila.nombre };
 }

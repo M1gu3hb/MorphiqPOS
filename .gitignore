@@ -20,6 +20,8 @@ blob-report
 # La salida de las pruebas de navegador: trazas, capturas y el .last-run.json.
 # Se coló al indice en la primera corrida y no es codigo: cambia en cada pasada.
 pruebas/e2e/.resultados
+pruebas/impresion/.resultados
+pruebas/impresion/.arnes
 # Las sesiones guardadas por rol (`storageState`) del día completo: una cookie de demo
 # por persona, para entrar UNA vez por corrida y no quemar el límite de intentos.
 pruebas/e2e/.sesiones
@@ -77,3 +79,14 @@ supabase/.temp/
 
 # Los worktrees aislados de los agentes de desarrollo: nunca son parte de la entrega.
 .claude/worktrees/
+
+# DP-22 · el QA final: capturas, informes y resultados de cada corrida.
+qa/qa-final/capturas/
+qa/qa-final/informes/
+qa/qa-final/resultados/
+
+# --- Skills de terceros para las sesiones de QA (DP-22): se instalan en cada máquina, no se versionan ---
+.claude/skills/
+
+# --- Claude Code: la configuracion local de cada quien ---
+.claude/settings.local.json

@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import { api } from '@/api/cliente';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -16,15 +16,53 @@ import {
 } from '@/components/ui/select';
 import { Save } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  hayCambios,
+  leidoDe,
+  parcheDeLaSeccion,
+  ponerAlDia,
+  seToco,
+} from '~/configuracion/parche-de-la-seccion';
+import { useCambiosSinGuardar } from '~/configuracion/cambios-sin-guardar';
+
+/** DP-21 · Bloque 21: el portal se reparte en tres tarjetas; cada una guarda sólo estas claves. */
+const CLAVES_DEL_PORTAL = {
+  activacion: [
+    'portal_qr_activo',
+    'portal_qr_modo_menu',
+    'portal_qr_mostrar_precios',
+    'portal_qr_mostrar_sin_imagen',
+    'portal_qr_mensaje_bienvenida',
+  ],
+  pedidos: [
+    'portal_qr_envia_a_cocina',
+    'portal_qr_comensales_abren_mesa',
+    'portal_qr_permitir_pedidos_cliente',
+  ],
+  cuenta: [
+    'portal_qr_permitir_ordenar',
+    'portal_qr_permitir_cuenta',
+    'portal_qr_permitir_ayuda',
+    'portal_qr_cuenta_modo',
+    'portal_qr_mostrar_precuenta',
+    'portal_qr_permitir_propina_cliente',
+  ],
+};
+const TITULOS_DEL_PORTAL = {
+  activacion: 'Activación y menú',
+  pedidos: 'Pedidos desde el portal',
+  cuenta: 'Cuenta y propina desde QR',
+};
 
 /**
  * Pestaña "Configuración QR": activar portal, modo menú, qué botones se muestran, etc.
  */
-export default function ConfiguracionQRTab({ config }) {
+export default function ConfiguracionQRTab({ config, grupo = 'activacion', conMesas = true }) {
   const queryClient = useQueryClient();
+  const idDelTitulo = useId();
   const [form, setForm] = useState({
     portal_qr_activo: false,
-    portal_qr_modo_menu: 'productos_pos',
+    portal_qr_modo_menu: 'digital',
     portal_qr_mostrar_precios: true,
     portal_qr_mostrar_sin_imagen: true,
     portal_qr_permitir_ordenar: true,
@@ -34,14 +72,22 @@ export default function ConfiguracionQRTab({ config }) {
     portal_qr_permitir_propina_cliente: true,
     portal_qr_cuenta_modo: 'mesero_dispara',
     portal_qr_mensaje_bienvenida: '',
+    // DP-12.2: quién manda a cocina (por omisión el mesero) y si los comensales abren su mesa.
+    portal_qr_envia_a_cocina: 'mesero',
+    portal_qr_comensales_abren_mesa: false,
+    portal_qr_permitir_pedidos_cliente: false,
   });
+  const [guardado, setGuardado] = useState(false);
   const [saving, setSaving] = useState(false);
+  // DP-18: lo que se leyó al llenar el formulario; al guardar sólo viaja lo que difiere de esto.
+  const leido = useRef({});
+  const alLlenar = useRef(null);
 
   useEffect(() => {
     if (!config) return;
-    setForm({
+    const desdeLaConfig = {
       portal_qr_activo: config.portal_qr_activo === true,
-      portal_qr_modo_menu: config.portal_qr_modo_menu || 'productos_pos',
+      portal_qr_modo_menu: config.portal_qr_modo_menu || 'digital',
       portal_qr_mostrar_precios: config.portal_qr_mostrar_precios !== false,
       portal_qr_mostrar_sin_imagen: config.portal_qr_mostrar_sin_imagen !== false,
       portal_qr_permitir_ordenar: config.portal_qr_permitir_ordenar !== false,
@@ -53,8 +99,28 @@ export default function ConfiguracionQRTab({ config }) {
       portal_qr_mensaje_bienvenida:
         config.portal_qr_mensaje_bienvenida ||
         '¡Bienvenido! Explora nuestro menú y pídenos atención cuando quieras.',
-    });
+      portal_qr_envia_a_cocina:
+        config.portal_qr_envia_a_cocina === 'comensales' ? 'comensales' : 'mesero',
+      portal_qr_comensales_abren_mesa: config.portal_qr_comensales_abren_mesa === true,
+      portal_qr_permitir_pedidos_cliente: config.portal_qr_permitir_pedidos_cliente === true,
+    };
+    // Contra lo GUARDADO (crudo): lo nunca guardado viaja la primera vez; lo guardado y no tocado, no.
+    leido.current = leidoDe(config, Object.keys(desdeLaConfig));
+    // DP-21 · Bloque 21: otra tarjeta que guarda (o un aparato que cambia algo) no borra lo que
+    // aquí se eligió y todavía no se guarda.
+    const antes = alLlenar.current;
+    alLlenar.current = desdeLaConfig;
+    setForm((enPantalla) => ponerAlDia(enPantalla, antes, desdeLaConfig));
   }, [config]);
+
+  // DP-21 · Bloque 21: cada tarjeta del portal guarda SÓLO sus claves.
+  const clavesDelGrupo = CLAVES_DEL_PORTAL[grupo] ?? [];
+  const delGrupo = Object.fromEntries(
+    Object.entries(form).filter(([clave]) => clavesDelGrupo.includes(clave)),
+  );
+  // DP-21: «con cambios» es lo que se tocó desde que se llenó, no lo que nunca se guardó.
+  const sucia = !!config?.id && seToco(delGrupo, alLlenar.current);
+  useCambiosSinGuardar('portal:' + grupo, sucia);
 
   const guardar = async () => {
     if (!config?.id) {
@@ -62,10 +128,18 @@ export default function ConfiguracionQRTab({ config }) {
       return;
     }
     setSaving(true);
+    setGuardado(false);
     try {
-      await api.entidades.ConfiguracionNegocio.update(config.id, form);
-      queryClient.invalidateQueries({ queryKey: ['config_remote'] });
-      toast.success('Configuración guardada');
+      const parche = parcheDeLaSeccion(delGrupo, leido.current);
+      if (!hayCambios(parche)) {
+        toast.info('No hay cambios que guardar');
+        return;
+      }
+      await api.entidades.ConfiguracionNegocio.update(config.id, parche);
+      // La configuración vive en ['config'] (ConfigContext): al volver a esta pestaña se rellena
+      // con lo nuevo. Era ['config_remote'], que nadie lee (DP-18).
+      await queryClient.invalidateQueries({ queryKey: ['config'] });
+      setGuardado(true);
     } catch (err) {
       console.error('[ConfiguracionQRTab] guardar:', err);
       toast.error('No se pudo guardar');
@@ -85,7 +159,12 @@ export default function ConfiguracionQRTab({ config }) {
   );
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div role="region" aria-labelledby={idDelTitulo} className="space-y-4 max-w-2xl mt-4">
+      <h3 id={idDelTitulo} className="text-lg font-semibold">
+        {TITULOS_DEL_PORTAL[grupo]}
+      </h3>
+      {grupo === 'activacion' && (
+        <>
       {/* === BLOQUE DE AYUDA — explica qué hace cada switch del Portal QR === */}
       {/* No cambia comportamiento. Solo claridad visual para el administrador. */}
       <div className="rounded-xl border border-info/30 bg-info/10 p-3 text-xs text-info space-y-1">
@@ -97,7 +176,8 @@ export default function ConfiguracionQRTab({ config }) {
           </li>
           <li>
             <strong>Portal QR encendido + "Quiero ordenar" apagado:</strong> el cliente ve el menú
-            pero NO puede mandar pedidos a cocina.
+            pero no puede avisar «quiero ordenar». Que pueda mandar pedidos depende de «Permitir que
+            el comensal envíe pedidos desde el QR» (Configuración → Portal de comensales).
           </li>
           <li>
             <strong>"Pedir cuenta" apagado:</strong> el cliente no solicita cuenta desde el QR;
@@ -114,6 +194,7 @@ export default function ConfiguracionQRTab({ config }) {
         </ul>
       </div>
 
+
       <div className="rounded-xl border bg-superficie p-4">
         <Row
           label="Activar Portal QR"
@@ -124,18 +205,22 @@ export default function ConfiguracionQRTab({ config }) {
             onCheckedChange={(v) => setForm({ ...form, portal_qr_activo: v })}
           />
         </Row>
-        <Row label="Modo de menú QR" hint="Qué se muestra al cliente cuando escanea el QR.">
+        <Row
+          label="Cómo se ve el menú"
+          hint="Lo que ve el comensal al escanear el QR. «Menú digital» es el estilo nuevo: tarjetas con foto o con su fondo."
+        >
           <Select
             value={form.portal_qr_modo_menu}
             onValueChange={(v) => setForm({ ...form, portal_qr_modo_menu: v })}
           >
-            <SelectTrigger className="w-44 h-9">
+            <SelectTrigger className="w-56 h-9" aria-label="Cómo se ve el menú">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="productos_pos">Productos del POS</SelectItem>
-              <SelectItem value="menu_subido">Menú subido</SelectItem>
-              <SelectItem value="mixto">Mixto</SelectItem>
+              <SelectItem value="digital">Menú digital</SelectItem>
+              <SelectItem value="productos_pos">A la carta</SelectItem>
+              <SelectItem value="menu_subido">Páginas subidas</SelectItem>
+              <SelectItem value="mixto">A la carta y páginas</SelectItem>
             </SelectContent>
           </Select>
         </Row>
@@ -153,6 +238,79 @@ export default function ConfiguracionQRTab({ config }) {
         </Row>
       </div>
 
+      {/* DP-12.2 · Pedidos desde el portal: el mesero confirma lo que arman los comensales. */}
+
+      <div className="rounded-xl border bg-superficie p-4 space-y-2">
+        <Label className="text-sm font-bold">Mensaje de bienvenida</Label>
+        <Textarea
+          value={form.portal_qr_mensaje_bienvenida}
+          onChange={(e) => setForm({ ...form, portal_qr_mensaje_bienvenida: e.target.value })}
+          rows={3}
+          placeholder="Mensaje que verá el cliente al escanear su QR."
+        />
+      </div>
+
+
+        </>
+      )}
+      {grupo === 'pedidos' && (
+        <>
+      <div className="rounded-xl border bg-superficie p-4">
+        <p className="text-sm font-bold mb-1">Pedidos desde el portal</p>
+        <p className="text-xs text-muted-foreground mb-2">
+          Los comensales arman el pedido de su mesa desde sus teléfonos, aunque la mesa esté
+          cerrada. Aquí decides quién lo manda a cocina.
+        </p>
+        <Row
+          label="Quién manda a cocina"
+          hint="Con «Sólo el mesero», los comensales lo llaman para confirmar y él lo envía a su nombre."
+        >
+          <Select
+            value={form.portal_qr_envia_a_cocina}
+            onValueChange={(v) => setForm({ ...form, portal_qr_envia_a_cocina: v })}
+          >
+            <SelectTrigger className="w-64 max-w-full h-9" aria-label="Quién manda a cocina">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="mesero">Sólo el mesero confirma y envía</SelectItem>
+              <SelectItem value="comensales">También los comensales</SelectItem>
+            </SelectContent>
+          </Select>
+        </Row>
+        <Row
+          label="Los comensales pueden abrir su mesa"
+          hint="Sólo si también envían los comensales: al enviar, abren la mesa ellos mismos."
+        >
+          <Switch
+            aria-label="Los comensales pueden abrir su mesa"
+            disabled={form.portal_qr_envia_a_cocina !== 'comensales'}
+            checked={
+              form.portal_qr_envia_a_cocina === 'comensales' &&
+              form.portal_qr_comensales_abren_mesa
+            }
+            onCheckedChange={(v) => setForm({ ...form, portal_qr_comensales_abren_mesa: v })}
+          />
+        </Row>
+        {conMesas && (
+          <Row
+            label="Permitir que el comensal envíe pedidos desde el QR"
+            hint="Si está activo, el comensal puede agregar productos a un carrito y enviar el pedido a cocina. El cobro siempre se realiza en caja. Funciona con y sin asignación de mesas."
+          >
+            <Switch
+              aria-label="Permitir que el comensal envíe pedidos desde el QR"
+              checked={form.portal_qr_permitir_pedidos_cliente}
+              onCheckedChange={(v) => setForm({ ...form, portal_qr_permitir_pedidos_cliente: v })}
+            />
+          </Row>
+        )}
+      </div>
+
+
+        </>
+      )}
+      {grupo === 'cuenta' && (
+        <>
       <div className="rounded-xl border bg-superficie p-4">
         <p className="text-sm font-bold mb-1">Botones de atención del cliente</p>
         <p className="text-xs text-muted-foreground mb-2">
@@ -179,6 +337,7 @@ export default function ConfiguracionQRTab({ config }) {
       </div>
 
       {/* ===== Sección: cuenta y propina QR ===== */}
+
       {/* La sección de propina QR depende del switch GLOBAL de propinas
           (config.propinas_activas). Si está apagado, deshabilitamos los
           controles relacionados y mostramos el mensaje explicativo. El selector
@@ -225,7 +384,7 @@ export default function ConfiguracionQRTab({ config }) {
               hint={
                 propinasGlobalActivas
                   ? 'Si está apagada, no aparecen opciones de propina al cliente. La propina la maneja mesero/caja.'
-                  : 'Activa “Propinas” en Configuración general para usar esta función.'
+                  : 'Activa “Propinas” en Configuración → Ventas y cobro para usar esta función.'
               }
             >
               <Switch
@@ -244,19 +403,18 @@ export default function ConfiguracionQRTab({ config }) {
         );
       })()}
 
-      <div className="rounded-xl border bg-superficie p-4 space-y-2">
-        <Label className="text-sm font-bold">Mensaje de bienvenida</Label>
-        <Textarea
-          value={form.portal_qr_mensaje_bienvenida}
-          onChange={(e) => setForm({ ...form, portal_qr_mensaje_bienvenida: e.target.value })}
-          rows={3}
-          placeholder="Mensaje que verá el cliente al escanear su QR."
-        />
-      </div>
 
-      <div className="flex justify-end">
-        <Button onClick={guardar} disabled={saving} className="gap-2">
-          <Save className="w-4 h-4" /> {saving ? 'Guardando...' : 'Guardar configuración'}
+        </>
+      )}
+
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {guardado && (
+          <p role="status" className="text-sm font-medium">
+            ✓ Guardado
+          </p>
+        )}
+        <Button onClick={guardar} disabled={saving || !sucia} variant="outline" className="gap-2">
+          <Save className="w-4 h-4" /> {saving ? 'Guardando...' : 'Guardar'}
         </Button>
       </div>
     </div>

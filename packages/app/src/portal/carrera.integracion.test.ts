@@ -75,6 +75,9 @@ beforeAll(async () => {
     const banderas = {
       portal_qr_activo: true,
       portal_qr_permitir_pedidos_cliente: true,
+      // DP-12.2: estas pruebas hablan del comensal que abre y pide.
+      portal_qr_envia_a_cocina: 'comensales',
+      portal_qr_comensales_abren_mesa: true,
       asignacion_mesas_activa: true,
       portal_qr_cuenta_modo: 'ambos',
     };
@@ -207,5 +210,22 @@ describe('el portal con dos teléfonos en la misma mesa', () => {
       expect(final.renglones).toBe(1);
     }
     expect(final.total_centavos).toBe(final.sumaDeLineas);
+  });
+
+  it('DP-25 · el comensal pide su cuenta aunque su platillo siga sin prepararse: el portal no se bloquea', async () => {
+    const { token, ordenId } = await mesaConQR(33);
+    exigirOk(await pedir(token, taco), 'el pedido');
+    const sinPreparar = await obtenerDb()
+      .selectFrom('comanda_items as i')
+      .innerJoin('comandas as c', 'c.id', 'i.comanda_id')
+      .select('i.estado')
+      .where('c.orden_id', '=', ordenId)
+      .execute();
+    expect(sinPreparar.length, 'el pedido no llegó a cocina').toBeGreaterThan(0);
+    expect(sinPreparar.every((p) => p.estado === 'pendiente')).toBe(true);
+
+    exigirOk(await pedirLaCuenta(token), 'portal.pedir_cuenta');
+
+    expect((await estadoDe(ordenId)).estado).toBe('cuenta_solicitada');
   });
 });

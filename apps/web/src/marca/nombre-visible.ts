@@ -108,6 +108,16 @@ export function nombreVisibleDelNegocio(nombre: unknown): string {
 }
 
 /**
+ * El subtítulo de Configuración: «Ajustes de <el negocio>», nunca la marca de la plataforma
+ * (DP-21, bloque 14).
+ */
+export function tituloDeLosAjustes(nombre: unknown): string {
+  const visible = nombreVisibleDelNegocio(nombre);
+  // Sin un nombre que mostrar, `nombreVisibleDelNegocio` cae en la marca de la plataforma: aquí no.
+  return visible === MARCA_DE_PLATAFORMA ? 'Ajustes del negocio' : `Ajustes de ${visible}`;
+}
+
+/**
  * La marca de la plataforma que firma un documento («Morphiq»). Es un campo editable
  * (`platform_brand`): si el negocio escribió otra cosa, se respeta; sólo se corrige lo que
  * está vacío o lo que todavía dice la marca anterior.

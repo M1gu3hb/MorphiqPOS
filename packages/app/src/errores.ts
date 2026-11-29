@@ -1,4 +1,9 @@
-import type { CodigoComando, ErrorComando, ProblemaDeCampo } from '@morphiqpos/contracts';
+import type {
+  CodigoComando,
+  ErrorComando,
+  ErrorDominio,
+  ProblemaDeCampo,
+} from '@morphiqpos/contracts';
 import type { ZodType } from 'zod';
 
 /**
@@ -75,4 +80,16 @@ export function validar<T>(esquema: ZodType<T>, valor: unknown): Validacion<T> {
 function estrictoSiEsObjeto<T>(esquema: ZodType<T>): ZodType<T> {
   const posible = esquema as { strict?: () => ZodType<T> };
   return typeof posible.strict === 'function' ? posible.strict() : esquema;
+}
+
+/**
+ * H-017 · Lo único de los detalles de un error de dominio que viaja al cliente: CUÁNTO descuento hay
+ * que autorizar cuando el puesto no alcanza. La pantalla pide el PIN de un supervisor por ESE monto
+ * (la firma lo lleva exacto) y no lo adivina. Nada más de sus detalles sale: pueden llevar topes o ids.
+ */
+export function montoQueSePide(error: ErrorDominio): { readonly descuentoCentavos?: number } {
+  const monto = error.detalles['descuentoCentavos'];
+  return error.codigo === 'PUESTO_NO_OTORGABLE' && typeof monto === 'number' && monto > 0
+    ? { descuentoCentavos: monto }
+    : {};
 }

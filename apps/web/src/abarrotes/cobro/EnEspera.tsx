@@ -19,6 +19,7 @@ import { invocarComando } from '~/cliente/api';
 
 import type { RenglonRetomado } from './catalogo.ts';
 import { paraElServidor, type LineaDeVenta } from './lineas.ts';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * F6 · «AHORITA VENGO POR LA CARTERA» (F-224, C.10 de la 2.4).
@@ -204,7 +205,7 @@ export function EnEspera({
           <Label htmlFor="apartar-nota">Para reconocerla (opcional)</Label>
           <Input
             id="apartar-nota"
-            autoFocus
+            autoFocus={puedeEnfocarAlAbrir()}
             maxLength={60}
             placeholder="El señor de la gorra"
             value={nota}
@@ -232,7 +233,7 @@ export function EnEspera({
           <Label htmlFor="cancelar-motivo">Por qué se cancela la {cancelando.codigo}</Label>
           <Input
             id="cancelar-motivo"
-            autoFocus
+            autoFocus={puedeEnfocarAlAbrir()}
             maxLength={200}
             placeholder="no volvió por ella"
             value={cancelando.motivo}

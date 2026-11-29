@@ -370,6 +370,18 @@ export const MODULOS_POR_PLANTILLA: Readonly<Record<Plantilla, readonly Modulo[]
 };
 
 /**
+ * Las plantillas cuyo preajuste enciende el módulo `propinas` (PAR-2 · L9C-1).
+ *
+ * El concepto «propinas» lo decide el MÓDULO, no una lista de giros escrita a mano: cafetería,
+ * restaurante y estética lo tienen; tienda y ferretería no. Los comandos de propinas que
+ * Registros, el Dashboard y la Caja llaman en todos los giros se declaran con esta lista, y la
+ * pantalla decide con el mismo módulo (`canAccessModule('propinas', …)`).
+ */
+export const PAQUETES_CON_PROPINAS = PLANTILLAS.filter((plantilla) =>
+  MODULOS_POR_PLANTILLA[plantilla].includes('propinas'),
+);
+
+/**
  * Qué plantilla estrena un negocio de cada giro, DECLARADO uno por uno.
  *
  * ── Por qué existe este mapa ───────────────────────────────────────────────

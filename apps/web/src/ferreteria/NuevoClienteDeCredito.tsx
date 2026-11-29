@@ -14,6 +14,7 @@ import { Aviso, CampoDeDinero } from '@morphiqpos/ui/sistema';
 import { useState } from 'react';
 
 import { ErrorApi, invocarComando } from '~/cliente/api';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * EL CLIENTE DE CRÉDITO NUEVO (C.10 de la 2.4).
@@ -97,7 +98,7 @@ export function NuevoClienteDeCredito({
             <Label htmlFor="cliente-nuevo-nombre">Nombre o razón social</Label>
             <Input
               id="cliente-nuevo-nombre"
-              autoFocus
+              autoFocus={puedeEnfocarAlAbrir()}
               value={nombre}
               onChange={(evento) => {
                 setNombre(evento.target.value);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { crearComando, definirComando } from './comando.ts';
 import { ambitoDeCajero, crearFabrica, type TxFalsa } from './pruebas/dobles.ts';
+import { sanear } from './saneado.ts';
 
 /**
  * Auditoría de acciones sensibles.
@@ -199,5 +200,52 @@ describe('comando() · saneado del payload (R31)', () => {
     // Lo que no es secreto se conserva: si no, la auditoría no sirve para nada.
     expect(texto).toContain('Caja 1');
     expect(texto).toContain('esto sí se guarda');
+  });
+});
+
+describe('sanear · el id crudo del teléfono del comensal (DP-12.2)', () => {
+  it('redacta `dispositivo` y deja las claves que sólo lo contienen', () => {
+    const texto = JSON.stringify(
+      sanear({
+        dispositivo: 'telefono-del-comensal-1234567890',
+        item: { productoId: 'p1', cantidad: '2' },
+        dispositivoId: 'terminal-caja-1',
+      }),
+    );
+    expect(texto).not.toContain('telefono-del-comensal-1234567890');
+    expect(texto).toContain('terminal-caja-1');
+    expect(texto).toContain('"cantidad":"2"');
+  });
+});
+
+describe('sanear · la autorización firmada del supervisor (DP-14 ronda 2)', () => {
+  const FIRMADA = `${'eyJvcmciOiJ4In0'.repeat(8)}.${'c2lnbmF0dXJh'.repeat(4)}`;
+
+  it('redacta `autorizacion` cuando es la autorización firmada, a cualquier profundidad', () => {
+    const texto = JSON.stringify(
+      sanear({ autorizacion: FIRMADA, anidado: { autorizacion: FIRMADA } }),
+    );
+    expect(texto).not.toContain(FIRMADA);
+    expect(texto).not.toContain('eyJvcmciOiJ4In0');
+  });
+
+  it('deja el NONCE de un solo uso: es el registro de que se gastó, no una credencial', () => {
+    expect(sanear({ autorizacion: '0123456789abcdef' })).toEqual({
+      autorizacion: '0123456789abcdef',
+    });
+    // Los nonces de las pruebas son UUID: tampoco son la firmada.
+    const uuid = '5b0d2a3e-7c1f-4a55-9d3e-0a1b2c3d4e5f';
+    expect(sanear({ autorizacion: uuid })).toEqual({ autorizacion: uuid });
+    expect(sanear({ autorizacion: 12345 })).toEqual({ autorizacion: '[redactado]' });
+    // Con punto (cuerpo.firma) o larga, ya no es un nonce.
+    expect(sanear({ autorizacion: 'abc.def' })).toEqual({ autorizacion: '[redactado]' });
+    expect(sanear({ autorizacion: 'a'.repeat(100) })).toEqual({ autorizacion: '[redactado]' });
+  });
+
+  it('no se come las claves que sólo se le parecen', () => {
+    expect(sanear({ autorizadoPor: 'empleo-1', autorizo: 'La Gerente' })).toEqual({
+      autorizadoPor: 'empleo-1',
+      autorizo: 'La Gerente',
+    });
   });
 });

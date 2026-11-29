@@ -255,6 +255,12 @@ const EXENTOS = new Map([
     'La tinta y el papel de un QR impreso (DP-9.8): datos del diseno que se guardan y salen al ' +
       'papel, no colores de la interfaz. Viven solo en ese archivo',
   ],
+  [
+    'colores-del-papel.ts',
+    'La tinta y el papel de la impresora termica (DP-20): el negro puro y el blanco puro con que ' +
+      'se dibuja lo que va al rollo y de los que sale la imagen de 1 bit. No son colores de la ' +
+      'interfaz ni cambian con el estilo. Viven solo en ese archivo',
+  ],
 ]);
 
 /**

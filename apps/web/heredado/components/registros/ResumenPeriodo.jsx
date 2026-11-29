@@ -1,5 +1,5 @@
 'use client';
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,21 +15,14 @@ import {
   DollarSign,
   Heart,
 } from 'lucide-react';
-import {
-  format,
-  startOfDay,
-  endOfDay,
-  subDays,
-  startOfMonth,
-  endOfMonth,
-  startOfYear,
-  endOfYear,
-} from 'date-fns';
+import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useConfig } from '@/lib/ConfigContext';
 import { canAccessModule } from '@/lib/packageConfig';
-import { sumarPropinas } from '@/utils/tipsUtils';
 import { EsqueletoDeBloque, EsqueletoDeCifras } from '~/cliente/EstadosDeCarga';
+import { fechaEnElPeriodo } from '~/registros/periodo-de-registros';
+import { subtituloDelMargen } from '~/restaurante/margen-de-las-ventas';
+import { economiaDelResumen, totalesDelResumen } from '~/registros/resumen-del-servidor';
 
 const PERIODOS = [
   { id: 'today', label: 'Hoy' },
@@ -41,53 +34,49 @@ const PERIODOS = [
 ];
 
 export default function ResumenPeriodo({
+  // H3 · Los TOTALES salen de `resumen` (el servidor suma el periodo entero, sin tope). Las listas
+  // sólo sirven para el detalle del PDF.
+  resumen,
   ventas = [],
   compras = [],
   gastos = [],
   onPDF,
-  // Ventas, compras o gastos todavía no llegan: los importes serían los de un periodo vacío.
+  // El resumen todavía no llega: los importes serían los de un periodo vacío.
   cargando = false,
+  // El servidor no pudo calcularlo: se dice y se deja reintentar, nunca se enseñan ceros.
+  fallo = false,
+  onReintentar,
+  // DP-18 · El periodo es de la PÁGINA: el resumen y las pestañas piden al servidor el mismo.
+  periodo,
+  desde,
+  hasta,
+  range,
+  onPeriodo,
+  onDesde,
+  onHasta,
 }) {
   const { config, paquete_modo } = useConfig();
   const colorize = config?.colorear_importes_monetarios !== false;
   const sinCostos = !canAccessModule('costos_basicos', paquete_modo);
-  const [periodo, setPeriodo] = useState('today');
-  const [desde, setDesde] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [hasta, setHasta] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const inRange = (fecha) => fechaEnElPeriodo(fecha, range);
 
-  const range = useMemo(() => {
-    const now = new Date();
-    if (periodo === 'today') return { from: startOfDay(now), to: endOfDay(now) };
-    if (periodo === '7d') return { from: startOfDay(subDays(now, 6)), to: endOfDay(now) };
-    if (periodo === '30d') return { from: startOfDay(subDays(now, 29)), to: endOfDay(now) };
-    if (periodo === 'mes') return { from: startOfMonth(now), to: endOfMonth(now) };
-    if (periodo === 'year') return { from: startOfYear(now), to: endOfDay(now) };
-    return { from: startOfDay(new Date(desde)), to: endOfDay(new Date(hasta)) };
-  }, [periodo, desde, hasta]);
-
-  const inRange = (dateStr) => {
-    if (!dateStr) return false;
-    const t = new Date(dateStr).getTime();
-    return t >= range.from.getTime() && t <= range.to.getTime();
-  };
-
+  // Las listas (pueden venir truncadas) sólo alimentan el detalle del PDF.
   const ventasP = ventas.filter(
     (v) => v.estado === 'pagada' && inRange(v.fecha_cierre || v.created_date),
   );
   const comprasP = compras.filter((c) => inRange(c.fecha || c.created_date));
   const gastosP = gastos.filter((g) => inRange(g.fecha || g.created_date));
 
-  const totals = {
-    ingresos: ventasP.reduce((s, v) => s + (v.total || 0), 0),
-    utilidad: ventasP.reduce((s, v) => s + (v.utilidad_bruta_snapshot || 0), 0),
-    nVentas: ventasP.length,
-    compras: comprasP.reduce((s, c) => s + (c.total_compra || 0), 0),
-    gastos: gastosP.reduce((s, g) => s + (g.monto || 0), 0),
-    propinas: sumarPropinas(ventasP),
-  };
+  // DP-12.6: la utilidad y el margen son los de las ventas con costo conocido. Las SIN RECETA
+  // tienen el costo desconocido (no cero): no entran, y se dice cuántas son. Si ninguna tiene
+  // costo, la utilidad y el margen son nulos y la tarjeta dice «sin receta».
+  // H3 · Todo esto lo suma el servidor (centavos enteros, el periodo entero); aquí sólo se lee.
+  const sinResumen = !resumen;
+  const economia = sinResumen ? null : economiaDelResumen(resumen);
+  const totals = sinResumen ? null : totalesDelResumen(resumen);
   // Neto NO incluye propinas (no son del restaurante).
-  const neto = totals.ingresos - totals.compras - totals.gastos;
-  const margen = totals.ingresos > 0 ? (totals.utilidad / totals.ingresos) * 100 : 0;
+  const neto = totals?.neto ?? 0;
+  const margen = economia?.margen ?? null;
 
   return (
     <Card className="p-4 bg-superficie/70 backdrop-blur-sm">
@@ -98,6 +87,7 @@ export default function ResumenPeriodo({
         </div>
         <Button
           size="sm"
+          disabled={cargando || sinResumen}
           onClick={() =>
             onPDF?.({
               ...range,
@@ -107,7 +97,8 @@ export default function ResumenPeriodo({
               gastos: gastosP,
               totals,
               margen,
-              propinas: totals.propinas,
+              economia,
+              propinas: totals?.propinas ?? 0,
             })
           }
         >
@@ -119,7 +110,7 @@ export default function ResumenPeriodo({
         {PERIODOS.map((p) => (
           <button
             key={p.id}
-            onClick={() => setPeriodo(p.id)}
+            onClick={() => onPeriodo(p.id)}
             className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${periodo === p.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
           >
             {p.label}
@@ -134,7 +125,7 @@ export default function ResumenPeriodo({
             <Input
               type="date"
               value={desde}
-              onChange={(e) => setDesde(e.target.value)}
+              onChange={(e) => onDesde(e.target.value)}
               className="h-8 text-xs"
             />
           </div>
@@ -143,22 +134,31 @@ export default function ResumenPeriodo({
             <Input
               type="date"
               value={hasta}
-              onChange={(e) => setHasta(e.target.value)}
+              onChange={(e) => onHasta(e.target.value)}
               className="h-8 text-xs"
             />
           </div>
         </div>
       )}
 
+      {fallo && !cargando && sinResumen && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-peligro/30 bg-peligro/10 p-3">
+          <p className="text-sm text-peligro">No se pudo calcular el resumen del periodo.</p>
+          <Button size="sm" variant="outline" onClick={() => onReintentar?.()}>
+            Reintentar
+          </Button>
+        </div>
+      )}
+
       {cargando ? (
         <EsqueletoDeCifras cantidad={sinCostos ? 3 : 5} />
-      ) : (
+      ) : sinResumen ? null : (
         <div className={`grid grid-cols-2 ${sinCostos ? 'lg:grid-cols-3' : 'lg:grid-cols-5'} gap-3`}>
           <Stat
             icon={DollarSign}
             label="Ingresos"
             value={formatCurrency(totals.ingresos)}
-            sub={`${totals.nVentas} ventas`}
+            sub={`${totals.nVentas} ${totals.nVentas === 1 ? 'venta cobrada' : 'ventas cobradas'}`}
             color={colorize ? 'text-primary' : 'text-foreground'}
           />
           <Stat
@@ -179,8 +179,8 @@ export default function ResumenPeriodo({
               <Stat
                 icon={TrendingUp}
                 label="Utilidad bruta"
-                value={formatCurrency(totals.utilidad)}
-                sub={`${(Number.isFinite(Number(margen)) ? Number(margen) : 0).toFixed(1)}% margen`}
+                value={totals.utilidad === null ? '—' : formatCurrency(totals.utilidad)}
+                sub={subtituloDelMargen(economia)}
                 color={colorize ? 'text-exito' : 'text-foreground'}
               />
               <Stat
@@ -196,7 +196,7 @@ export default function ResumenPeriodo({
 
       {cargando && <EsqueletoDeBloque conSeparacion etiqueta="Cargando el neto del periodo" />}
 
-      {!cargando && !sinCostos && (
+      {!cargando && !sinResumen && !sinCostos && (
         <div className="mt-4 p-3 rounded-lg bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20 flex justify-between items-center">
           <div>
             <p className="text-xs text-muted-foreground">
@@ -215,7 +215,7 @@ export default function ResumenPeriodo({
           </p>
         </div>
       )}
-      {!cargando && sinCostos && (
+      {!cargando && !sinResumen && sinCostos && (
         <div className="mt-4 p-3 rounded-lg bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20 flex justify-between items-center">
           <div>
             <p className="text-xs text-muted-foreground">Total cobrado en el periodo</p>

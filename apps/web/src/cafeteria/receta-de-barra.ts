@@ -1,4 +1,4 @@
-import { centavosDe } from '~/cliente/dinero-del-puente';
+import { EN_CIENMILLONESIMAS, centavosDe, redondearACentavos } from '~/cliente/dinero-del-puente';
 
 /**
  * LA RECETA DE UNA BEBIDA, en lo que se puede calcular sin pintar nada: el canal de
@@ -131,15 +131,21 @@ export function costoEnCanal(
   lineas: readonly LineaDeReceta[],
   canal: 'aqui' | 'llevar',
 ): CostoDeCanal {
-  let centavos = 0;
+  // Se suma el importe EXACTO de cada línea y se redondea una sola vez, como el producto.
+  let exacto = 0n;
   let sinCosto = 0;
   for (const linea of lineas) {
     if (!entraEnCanal(linea, canal)) continue;
-    const costo = costoDeLinea(linea);
+    const costo = centavosDe(
+      'RecetaEscandallo',
+      'costo_linea_calculado',
+      linea.costo_linea_calculado,
+      EN_CIENMILLONESIMAS,
+    );
     if (costo === null) sinCosto += 1;
-    else centavos += costo;
+    else exacto += costo;
   }
-  return { centavos, sinCosto };
+  return { centavos: redondearACentavos(exacto), sinCosto };
 }
 
 /** El margen bruto en puntos enteros, o nada si no hay precio contra qué medirlo. */

@@ -4,12 +4,8 @@ import { ErrorDominio } from '@morphiqpos/contracts';
 import { conTransaccion, obtenerDb, repoSesion } from '@morphiqpos/data';
 import { destinosDePresentacion } from '../sesion/permisos-presentacion.ts';
 import { resolverSesion } from '../sesion/resolver.ts';
-import {
-  DURACION_SESION_SEGUNDOS,
-  firmarSesion,
-  nuevoIdDeSesion,
-  verificarSesion,
-} from '../sesion/token.ts';
+import { DURACION_DE_LA_PRESENTACION_SEGUNDOS } from '../sesion/politica.ts';
+import { firmarSesion, nuevoIdDeSesion, verificarSesion } from '../sesion/token.ts';
 import { abrirSesionEnElEspejo, gemeloEnPresentacion } from '../presentacion/espejo.ts';
 import { resolverTerminal } from './entrar.ts';
 
@@ -188,7 +184,7 @@ export async function cambiarNegocioDePresentacion(peticion: {
       },
       peticion.secreto,
     ),
-    maxEdadSegundos: DURACION_SESION_SEGUNDOS,
+    maxEdadSegundos: DURACION_DE_LA_PRESENTACION_SEGUNDOS,
     deviceToken: terminal.deviceToken,
     destino,
   };

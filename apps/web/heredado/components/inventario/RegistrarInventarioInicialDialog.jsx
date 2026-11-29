@@ -372,11 +372,7 @@ export default function RegistrarInventarioInicialDialog({ open, onClose, ingred
       // Invalidar caches SIEMPRE — para reflejar lo que sí quedó y lo que se revirtió.
       [
         'ingredientes_all',
-        'ingredientes_dashboard',
-        'movimientos_inv',
-        'movimientos_inventario',
         'registros_movimientos',
-        'inventario',
       ].forEach((k) => {
         try {
           queryClient.invalidateQueries({ queryKey: [k] });
@@ -526,7 +522,7 @@ export default function RegistrarInventarioInicialDialog({ open, onClose, ingred
                       <Input
                         value={line.nuevo_nombre}
                         onChange={(e) => updateLine(idx, { nuevo_nombre: e.target.value })}
-                        placeholder="Ej: Café molido"
+                        placeholder="Ej: Harina de trigo"
                       />
                     </div>
                     <div>
@@ -551,11 +547,12 @@ export default function RegistrarInventarioInicialDialog({ open, onClose, ingred
                 )}
 
                 {/* Cantidad / unidad / costo */}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
                   <div>
                     <Label className="text-xs">Cantidad existente *</Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       value={line.cantidad}
                       onChange={(e) => updateLine(idx, { cantidad: e.target.value })}
                       placeholder="0"
@@ -583,6 +580,7 @@ export default function RegistrarInventarioInicialDialog({ open, onClose, ingred
                     <Label className="text-xs">Costo estimado total ($) *</Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       value={line.costo_total}
                       onChange={(e) => updateLine(idx, { costo_total: e.target.value })}
                       placeholder="$0"
@@ -605,6 +603,7 @@ export default function RegistrarInventarioInicialDialog({ open, onClose, ingred
                     </Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       value={line.piezas_por_paquete}
                       onChange={(e) => updateLine(idx, { piezas_por_paquete: e.target.value })}
                       placeholder={

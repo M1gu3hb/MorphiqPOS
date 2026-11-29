@@ -34,6 +34,8 @@ export interface ProductoDeComanda extends repoVentaCatalogo.ProductoParaVender 
   readonly tiempoServicioDefault: number | null;
   /** F-315 · Lo que el menú dice que tarda. Se congela en el item al comandar. */
   readonly minutosPreparacion: number | null;
+  /** DP-15 · Fin del día en que se marcó agotado, o nulo (ver `catalogo/agotado.ts`). */
+  readonly agotadoHasta: Date | null;
 }
 
 export async function productosDeComanda(
@@ -76,6 +78,8 @@ export async function productosDeComanda(
       'p.cantidad_minima_variable as cantidadMinimaVariable',
       'p.cantidad_maxima_variable as cantidadMaximaVariable',
       'p.incremento_variable as incrementoVariable',
+      'p.solo_presets_variable as soloPresetsVariable',
+      'p.presets_variable as presetsVariable',
       'p.capacidad_contenedor_ml as capacidadContenedorMl',
       'p.ml_por_porcion as mlPorPorcion',
       'p.porciones_por_contenedor as porcionesPorContenedor',
@@ -87,8 +91,10 @@ export async function productosDeComanda(
       'c.estacion_preparacion_id as estacionDeCategoriaId',
       'p.tiempo_servicio_default as tiempoServicioDefault',
       'p.minutos_preparacion as minutosPreparacion',
+      'p.agotado_hasta as agotadoHasta',
       'p.insumo_base_id as insumoBaseId',
       'ib.nombre as insumoBaseNombre',
+      'ib.unidad_base as unidadBaseDelInsumoBase',
       'i.id as insumoId',
       'i.unidad_base as unidadBaseInsumo',
     ])

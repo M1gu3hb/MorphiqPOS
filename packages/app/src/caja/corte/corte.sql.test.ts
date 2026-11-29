@@ -1,6 +1,7 @@
 import type { Transaccion } from '@morphiqpos/data';
 import { describe, expect, it } from 'vitest';
 
+import { leerCancelaciones } from './cancelaciones.ts';
 import * as consultas from './consultas.ts';
 import * as mostrador from './extras-mostrador.ts';
 import * as salon from './extras-salon.ts';
@@ -29,6 +30,15 @@ const VENTANA = {
   cerradaEn: new Date('2026-09-26T03:00:00Z'),
 };
 const AHORA = new Date('2026-09-26T03:00:00Z');
+/** DP-13.2 · El alcance que `alcanceDelCorte` calcula para una caja (no el Cierre del día). */
+const ALCANCE = {
+  sesionId: SESION,
+  sucursalId: VENTANA.sucursalId,
+  abreId: '44444444-4444-4444-8444-444444444444',
+  cierraElDia: false,
+  desde: VENTANA.abiertaEn,
+  hasta: VENTANA.cerradaEn,
+};
 
 const grabadora = () => transaccionGrabadora();
 
@@ -45,11 +55,22 @@ const CONSULTAS: readonly (readonly [string, Acotada, (tx: Transaccion) => Promi
   ['productosVendidos', 'sesion', (tx) => consultas.productosVendidos(tx, ORG, SESION)],
   ['ventasPorPersona', 'sesion', (tx) => consultas.ventasPorPersona(tx, ORG, SESION)],
   ['gastosDelCorte', 'sesion', (tx) => consultas.gastosDelCorte(tx, ORG, SESION)],
-  ['cancelacionesDelCorte', 'ventana', (tx) => consultas.cancelacionesDelCorte(tx, ORG, VENTANA)],
+  ['alcanceDelCorte', 'sesion', (tx) => consultas.alcanceDelCorte(tx, ORG, SESION, AHORA)],
+  ['cancelacionesDelCorte', 'ventana', (tx) => consultas.cancelacionesDelCorte(tx, ORG, ALCANCE)],
+  [
+    'leerCancelaciones (Registros)',
+    'negocio',
+    (tx) =>
+      leerCancelaciones(tx, ORG, {
+        sucursalId: null,
+        desde: VENTANA.abiertaEn,
+        hasta: VENTANA.cerradaEn,
+      }),
+  ],
   ['descuentosPorUsuario', 'sesion', (tx) => consultas.descuentosPorUsuario(tx, ORG, SESION)],
   ['alertasDeInventario', 'negocio', (tx) => consultas.alertasDeInventario(tx, ORG, AHORA)],
   ['insumosConsumidos', 'sesion', (tx) => consultas.insumosConsumidos(tx, ORG, SESION)],
-  ['salidasSinVenta', 'ventana', (tx) => consultas.salidasSinVenta(tx, ORG, VENTANA)],
+  ['salidasSinVenta', 'ventana', (tx) => consultas.salidasSinVenta(tx, ORG, ALCANCE)],
   ['propinasPorMesero', 'sesion', (tx) => extras.propinasPorMesero(tx, ORG, SESION)],
   ['ventasPorCanal', 'sesion', (tx) => extras.ventasPorCanal(tx, ORG, SESION)],
   ['consumoPorCanal', 'sesion', (tx) => extras.consumoPorCanal(tx, ORG, SESION)],
@@ -89,8 +110,10 @@ describe('la hoja del corte · cada consulta, acotada', () => {
   it.each(CONSULTAS)('%s lleva el negocio y se acota a su %s', async (_nombre, acotada, correr) => {
     const { tx, conexion } = grabadora();
     await correr(tx);
-    expect(conexion.consultas).toHaveLength(1);
-    const [consulta] = conexion.consultas;
+    // Una sola consulta del corte; las que visten los folios (DP-21) sólo leen su prefijo.
+    const delCorte = conexion.consultas.filter((c) => !c.sql.includes('from "configuracion"'));
+    expect(delCorte).toHaveLength(1);
+    const [consulta] = delCorte;
     const parametros = consulta?.parameters ?? [];
     expect(
       parametros,

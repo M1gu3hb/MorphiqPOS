@@ -2,6 +2,7 @@ import 'server-only';
 
 import { ErrorDominio } from '@morphiqpos/contracts';
 import { obtenerDb } from '@morphiqpos/data';
+import { ordenarCategorias, ordenarMenu } from '@morphiqpos/domain/catalogo';
 
 import { leerConfiguracion } from '../puente/configuracion.ts';
 import { buscadorDeProduccion, resolverAmbitoPortal, type AmbitoPortal } from './ambito.ts';
@@ -128,8 +129,8 @@ export async function payloadDelPortal(
 
   // El menú SUBIDO también pide del catálogo cuando se puede ordenar (DP-5): los botones de cada
   // página (DP-9.7) abren los platillos del catálogo.
-  const usaCatalogo =
-    banderas.modoMenu === 'productos_pos' || banderas.modoMenu === 'mixto' || puedeOrdenar;
+  // DP-16 · El menú digital también es del catálogo: todo modo menos las páginas solas.
+  const usaCatalogo = banderas.modoMenu !== 'menu_subido' || puedeOrdenar;
   const usaSecciones = banderas.modoMenu === 'menu_subido' || banderas.modoMenu === 'mixto';
 
   // Las dos banderas de presentación DECIDEN aquí, en el servidor, y no sólo
@@ -159,6 +160,7 @@ export async function payloadDelPortal(
       ambito,
       cuenta,
       puedeOrdenar && !faltaMesero(banderas, ambito.empleadoAsignadoId),
+      banderas.quienEnvia === 'comensales' && banderas.comensalesAbrenMesa,
     ),
     productos,
     categorias,
@@ -210,6 +212,7 @@ function mesaPublica(
   ambito: AmbitoPortal,
   cuenta: CuentaPublica | null,
   puedeOrdenarAqui: boolean,
+  comensalesAbren: boolean,
 ): MesaPublica {
   const tieneMesero = ambito.empleadoAsignadoId !== null;
   const abierta = cuenta !== null || ambito.ordenActivaId !== null || ambito.estadoMesa !== 'libre';
@@ -221,7 +224,8 @@ function mesaPublica(
     estado: ambito.estadoMesa,
     tiene_mesero: tieneMesero,
     venta_activa_id: cuenta?.id ?? null,
-    puede_abrir: puedeOrdenarAqui && !abierta,
+    // DP-12.2: abrir es de los comensales sólo si el negocio los deja enviar y abrir.
+    puede_abrir: puedeOrdenarAqui && comensalesAbren && !abierta,
     // `puedeOrdenar` ya contiene `portal_qr_permitir_pedidos_cliente`: repetirlo
     // aquí daría dos sitios donde decidir lo mismo, y con el tiempo dirían cosas
     // distintas.
@@ -244,6 +248,8 @@ async function productosVisibles(
       'p.imagen_url as imagen_url',
       'p.categoria_id as categoria_id',
       'c.nombre as categoria_nombre',
+      'c.orden as categoria_orden',
+      'p.orden_en_categoria as orden_en_categoria',
       'p.precio_venta_centavos as precio_venta_centavos',
       'p.tipo_venta as tipo_venta',
       'p.unidad_venta as unidad_venta',
@@ -252,13 +258,22 @@ async function productosVisibles(
       'p.nombre_porcion as nombre_porcion',
       'p.precio_por_porcion_centavos as precio_por_porcion_centavos',
       'p.presets_variable as presets_variable',
+      'p.solo_presets_variable as solo_presets_variable',
+      'p.fondo_tarjeta as fondo_tarjeta',
       'p.presets_porcion as presets_porcion',
+      'p.agotado_hasta as agotado_hasta',
     ])
     .where('p.organizacion_id', '=', organizacionId)
     .where('p.activo', '=', true)
     // El interruptor por producto. Un producto del POS que Miguel no quiso en
-    // el menú digital no aparece aquí ni aunque esté activo.
+    // el menú digital no aparece aquí ni aunque esté activo. DP-D227: es el ÚNICO interruptor del
+    // portal; lo oculto del POS (`visible_en_pos`) sigue aquí.
     .where('p.visible_en_menu_digital', '=', true)
+    // DP-24 · UN SOLO ORDEN del menú (el mismo de la rejilla del mesero y de la Caja): la categoría,
+    // el lugar en ella y el nombre. La base recorta con ese orden y `ordenarMenu` lo fija igual que
+    // las pantallas (mismo alfabeto).
+    .orderBy('c.orden')
+    .orderBy('p.orden_en_categoria', (ob) => ob.asc().nullsLast())
     .orderBy('p.nombre')
     .limit(TOPE_CATALOGO)
     .execute();
@@ -267,8 +282,19 @@ async function productosVisibles(
   const opciones = await opcionesDelMenu(
     organizacionId,
     filas.map((fila) => fila.id),
+    conPrecios,
   );
-  return filas.map((fila) => productoDeMenu(fila, conPrecios, opciones.get(fila.id) ?? []));
+  const enElOrdenDelMenu = ordenarMenu(
+    filas,
+    filas.flatMap((fila) =>
+      fila.categoria_id === null
+        ? []
+        : [{ id: fila.categoria_id, nombre: fila.categoria_nombre, orden: fila.categoria_orden }],
+    ),
+  );
+  return enElOrdenDelMenu.map((fila) =>
+    productoDeMenu(fila, conPrecios, opciones.get(fila.id) ?? []),
+  );
 }
 
 async function categoriasVisibles(organizacionId: string): Promise<readonly CategoriaDeMenu[]> {
@@ -283,7 +309,8 @@ async function categoriasVisibles(organizacionId: string): Promise<readonly Cate
     .limit(TOPE_CATALOGO)
     .execute();
 
-  return filas.map(categoriaDeMenu);
+  // DP-24 · Las categorías en el MISMO orden que usan las pantallas (`ordenarCategorias`).
+  return ordenarCategorias(filas).map(categoriaDeMenu);
 }
 
 async function seccionesVisibles(organizacionId: string): Promise<readonly SeccionDeMenu[]> {

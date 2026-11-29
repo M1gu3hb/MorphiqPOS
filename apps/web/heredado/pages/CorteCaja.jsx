@@ -22,11 +22,21 @@ import { DollarSign, Receipt, TrendingUp, Scissors, FileText } from 'lucide-reac
 import { safeFormatDate } from '@/lib/safeFormat';
 import CorteViewerDialog from '@/components/cortes/CorteViewerDialog';
 import { claves } from '~/cliente/claves-de-consulta';
+import { diaDelNegocioDeUnValor, hoyDelNegocio } from '~/cliente/dia-del-negocio';
+import {
+  SIN_RECETA,
+  economiaDelPeriodo,
+  seVeElMargen,
+  subtituloDelMargen,
+} from '~/restaurante/margen-de-las-ventas';
+import { folioVisible } from '@morphiqpos/domain/venta';
+import { useConfig } from '@/lib/ConfigContext';
 
 /** La lista de «todavía no llegó nada»: una sola, para que los `useMemo` no se invaliden. */
 const SIN_FILAS = [];
 
 export default function CorteCaja() {
+  const { config } = useConfig();
   const queryClient = useQueryClient();
   const [showCierre, setShowCierre] = useState(false);
   const [efectivoContado, setEfectivoContado] = useState('');
@@ -34,7 +44,7 @@ export default function CorteCaja() {
   const [procesando, setProcesando] = useState(false);
   const [verCorte, setVerCorte] = useState(null);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = hoyDelNegocio();
 
   // La misma pregunta que el tablero y Caja hacen (`Venta.filter({ estado: 'pagada' })`): una
   // sola clave, una sola lectura. SIN `initialData: []`: sembraría `[]` como si ya hubiera
@@ -62,29 +72,37 @@ export default function CorteCaja() {
 
   const resumen = useMemo(() => {
     const ventas = ventasHoy.filter((v) => {
-      if (!corteAbierto) return v.created_date?.startsWith(today);
+      if (!corteAbierto) return diaDelNegocioDeUnValor(v.created_date) === today;
       return new Date(v.created_date) >= new Date(corteAbierto.fecha_inicio);
     });
     const gastosHoy = gastos.filter((g) => {
       if (!corteAbierto) return g.fecha === today;
       return new Date(g.created_date) >= new Date(corteAbierto.fecha_inicio);
     });
+    // DP-13.2 · Costo, utilidad y margen SÓLO de las ventas con costo completo: la regla es del
+    // servidor (`estado_costo`, `caja/corte/costo-conocido.ts`) y la aplica `economiaDelPeriodo`.
+    // Sumar la foto del cobro contaba costo cero lo que no tiene receta e inflaba el margen.
+    const economia = economiaDelPeriodo(ventas);
     return {
       numVentas: ventas.length,
       totalEfectivo: ventas.reduce((s, v) => s + (v.monto_efectivo || 0), 0),
       totalTarjeta: ventas.reduce((s, v) => s + (v.monto_tarjeta || 0), 0),
       totalTransferencia: ventas.reduce((s, v) => s + (v.monto_transferencia || 0), 0),
       totalGeneral: ventas.reduce((s, v) => s + (v.total || 0), 0),
-      costoTotal: ventas.reduce((s, v) => s + (v.costo_total_snapshot || 0), 0),
-      utilidadBruta: ventas.reduce((s, v) => s + (v.utilidad_bruta_snapshot || 0), 0),
+      costoTotal: economia.costo,
+      utilidadBruta: economia.utilidad,
+      economia,
       totalGastos: gastosHoy.reduce((s, g) => s + (g.monto || 0), 0),
       ticketPromedio:
         ventas.length > 0 ? ventas.reduce((s, v) => s + (v.total || 0), 0) / ventas.length : 0,
     };
   }, [ventasHoy, gastos, corteAbierto, today]);
 
-  const margenProm =
-    resumen.totalGeneral > 0 ? (resumen.utilidadBruta / resumen.totalGeneral) * 100 : 0;
+  const margenProm = resumen.economia?.margen ?? null;
+  // Quien no ve márgenes no lee «sin receta»: no se le pinta ni la utilidad ni el margen.
+  const seVe = seVeElMargen(resumen.economia);
+  const utilidadEnTexto =
+    resumen.utilidadBruta === null ? SIN_RECETA : formatCurrency(resumen.utilidadBruta);
 
   const efectivoEsperado = resumen.totalEfectivo || 0;
   const efectivoContadoNum = (() => {
@@ -169,7 +187,7 @@ export default function CorteCaja() {
       {corteAbierto && (
         <div className="p-3 bg-exito/10 border border-exito/30 rounded-lg text-sm text-exito">
           Corte abierto desde {safeFormatDate(corteAbierto.fecha_inicio, 'd MMM, HH:mm')} · Folio:{' '}
-          {corteAbierto.folio}
+          {folioVisible(corteAbierto.serie, corteAbierto.folio, config, 'numero')}
         </div>
       )}
 
@@ -180,12 +198,14 @@ export default function CorteCaja() {
           icon={DollarSign}
           subtitle={`${resumen.numVentas} transacciones`}
         />
-        <StatCard
-          title="Utilidad bruta"
-          value={formatCurrency(resumen.utilidadBruta)}
-          icon={TrendingUp}
-          subtitle={`${margenProm.toFixed(1)}% margen`}
-        />
+        {seVe && (
+          <StatCard
+            title="Utilidad bruta"
+            value={utilidadEnTexto}
+            icon={TrendingUp}
+            subtitle={subtituloDelMargen(resumen.economia)}
+          />
+        )}
         <StatCard
           title="Ticket promedio"
           value={formatCurrency(resumen.ticketPromedio)}
@@ -230,7 +250,9 @@ export default function CorteCaja() {
                   className="flex justify-between items-center gap-3 text-sm py-2 border-b last:border-0"
                 >
                   <div className="flex-1 min-w-0">
-                    <span className="font-medium">{c.folio}</span>
+                    <span className="font-medium">
+                      {folioVisible(c.serie, c.folio, config, 'numero')}
+                    </span>
                     <span className="text-xs text-muted-foreground ml-2">
                       {safeFormatDate(c.fecha_cierre, 'd MMM yyyy, HH:mm', '')}
                     </span>
@@ -261,20 +283,24 @@ export default function CorteCaja() {
                 <p className="text-xs text-muted-foreground">Total ventas</p>
                 <p className="font-bold">{formatCurrency(resumen.totalGeneral)}</p>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Utilidad bruta</p>
-                <p className="font-bold text-exito">
-                  {formatCurrency(resumen.utilidadBruta)}
-                </p>
-              </div>
+              {seVe && (
+                <div>
+                  <p className="text-xs text-muted-foreground">Utilidad bruta</p>
+                  <p className="font-bold text-exito">{utilidadEnTexto}</p>
+                </div>
+              )}
               <div>
                 <p className="text-xs text-muted-foreground">Efectivo esperado</p>
                 <p className="font-bold">{formatCurrency(efectivoEsperado)}</p>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Margen prom.</p>
-                <p className="font-bold">{formatPercent(margenProm)}</p>
-              </div>
+              {seVe && (
+                <div>
+                  <p className="text-xs text-muted-foreground">Margen prom.</p>
+                  <p className="font-bold">
+                    {margenProm === null ? SIN_RECETA : formatPercent(margenProm)}
+                  </p>
+                </div>
+              )}
             </div>
             <div>
               <Label className="text-xs">Efectivo contado en caja</Label>

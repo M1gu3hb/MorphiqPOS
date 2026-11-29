@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 
 import { repoLimite } from '@morphiqpos/data';
 
-import { correlationIdDe, registrar } from '../observabilidad.ts';
+import { claseDelFallo, correlationIdDe, registrar } from '../observabilidad.ts';
 
 /**
  * Límite de peticiones por TOKEN DE MESA (E7-3).
@@ -67,10 +67,39 @@ export const LIMITES_PORTAL = {
    * aire para dos pestañas abiertas sin dejar que alguien barra el endpoint con un token.
    */
   cocina_consulta: { intentos: 120, ventanaSegundos: MINUTO },
-  // El carrito compartido (DP-9.5): cada teléfono de la mesa lo mira cada 2-3 s —seis
-  // teléfonos son ~150 por minuto—, y agregar o quitar es lo que una mesa hace pidiendo.
-  carrito_estado: { intentos: 240, ventanaSegundos: MINUTO },
+  // El carrito compartido (DP-9.5): cada teléfono de la mesa lo mira cada 2-3 s (~24 al minuto),
+  // y agregar o quitar es lo que una mesa hace pidiendo. DP-12.2: el sondeo se cuenta POR
+  // TELÉFONO (60 deja aire para dos pestañas) y, aparte, por mesa con techo para 40 teléfonos.
+  carrito_estado: { intentos: 60, ventanaSegundos: MINUTO },
+  carrito_mesa: { intentos: 2400, ventanaSegundos: MINUTO },
   carrito: { intentos: 150, ventanaSegundos: CINCO_MINUTOS },
+  /**
+   * DP-13.3 · Emitir un id de teléfono (`telefono.ts`) es lo que hace crecer la mesa. Por MESA: una
+   * mesa de diez personas gasta diez en un par de minutos, y 40 en un cuarto de hora deja aire
+   * para los que recargan en una pestaña privada. Por IP: el WiFi del local es UNA IP para todos
+   * los comensales de todas las mesas (25 mesas × 4 = 100 teléfonos), así que el techo es holgado
+   * y sólo frena a quien se pone a fabricar teléfonos desde un solo sitio.
+   */
+  telefono_nuevo_mesa: { intentos: 40, ventanaSegundos: 3 * CINCO_MINUTOS },
+  telefono_nuevo_ip: { intentos: 200, ventanaSegundos: 3 * CINCO_MINUTOS },
+  /**
+   * DP-14.6 · Por MESA e IP juntas: quien tiene el QR (una foto desde la acera) fabricaba 40
+   * teléfonos y dejaba sin cupo a los comensales de verdad por un cuarto de hora. Este cubo se mira
+   * primero y lo que niega no gasta el de la mesa, así que una sola IP no agota más de esto del
+   * tope de la mesa. Los comensales comparten la IP del WiFi, de ahí que no sea más bajo.
+   */
+  telefono_nuevo_mesa_ip: { intentos: 12, ventanaSegundos: 3 * CINCO_MINUTOS },
+  /**
+   * DP-21 · Los AVISOS al mesero («Llamar al mesero», «Ayuda», «Pedir la cuenta»): el QR está
+   * impreso, y quien le toma una foto podía hacer sonar la tableta del mesero sin parar (volver a
+   * llamar renueva el aviso, y cada aviso nuevo suena). Por TELÉFONO —el id que firma el servidor;
+   * uno inventado cae en el cubo «sin teléfono»— y por MESA. Una mesa de seis comensales avisa una
+   * vez cada uno y alguno repite: 3 por teléfono y 6 por mesa en un minuto sobran; no se cuenta por
+   * IP porque todos los comensales comparten el WiFi del local. Pasado el tope, al comensal se le
+   * dice «Ya avisamos a tu mesero» y el mesero no oye nada más.
+   */
+  aviso_telefono: { intentos: 3, ventanaSegundos: MINUTO },
+  aviso_mesa: { intentos: 6, ventanaSegundos: MINUTO },
   /** Preparar y Listo: una cocina con prisa no pasa de unos cuantos por minuto. */
   cocina_transicion: { intentos: 60, ventanaSegundos: CINCO_MINUTOS },
 } as const satisfies Readonly<Record<string, Limite>>;
@@ -113,13 +142,13 @@ export async function permitirPortal(
   try {
     const { intentos, esperaSegundos } = await repoLimite.contarIntento(clave, ventanaSegundos);
     return { ok: intentos <= maximo, esperaSegundos };
-  } catch {
+  } catch (error: unknown) {
     registrar({
       nivel: 'alerta',
       modulo: 'portal_limite_tasa',
       correlationId: correlationIdDe(contexto.correlationId),
       organizacionId: contexto.organizacionId ?? null,
-      mensaje: `No se pudo contar el intento de ${accion}.`,
+      mensaje: `No se pudo contar el intento de ${accion}. ${claseDelFallo(error)}`,
     });
     return { ok: true, esperaSegundos: 0 };
   }

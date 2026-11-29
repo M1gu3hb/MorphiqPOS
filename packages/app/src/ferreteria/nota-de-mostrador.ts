@@ -317,7 +317,14 @@ export const crearNotaMostrador = definirComando<
           : {
               descuentoCentavos: descuento.descuentoCentavos.toString(),
               motivoDelDescuento: entrada.descuento?.motivo ?? null,
+              // H-006 · Lo que leen el corte y el cobro de un descuento (`motivo`, `autorizadoPor`)
+              // y el NONCE gastado: `gastarLaAutorizacion` lo busca aquí para que la misma firma no
+              // sirva en una segunda nota.
+              motivo: entrada.descuento?.motivo ?? null,
               autorizadoPor: descuento.autorizadoPor,
+              autorizadoRol: descuento.autorizadoRol,
+              autorizacion: descuento.autorizacion,
+              pidioRol: descuento.pidioRol,
             }),
       },
     });

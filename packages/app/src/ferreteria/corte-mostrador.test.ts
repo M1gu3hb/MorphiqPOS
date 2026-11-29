@@ -36,6 +36,9 @@ const CABLE: repoVentaCatalogo.ProductoParaVender = {
   permiteVentaSinStock: false,
   insumoId: 'c0000000-0000-4000-8000-000000000020',
   unidadBaseInsumo: 'm',
+  // DP-18: el cable se vende por metros de su propio insumo; no cuelga de un «ingrediente base».
+  insumoBaseId: null,
+  unidadBaseDelInsumoBase: null,
 };
 
 describe('el precio de la pieza de la que se corta', () => {

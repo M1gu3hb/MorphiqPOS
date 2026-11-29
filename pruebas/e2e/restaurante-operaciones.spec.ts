@@ -1,6 +1,7 @@
 import {
   expect,
   type Browser,
+  type Locator,
   type Page,
   type Response,
   test,
@@ -101,7 +102,6 @@ import {
  *   D-2 · ninguna pantalla separa un grupo de mesas (`restaurante.separar_mesas` no cuelga de nada);
  *   D-3 · lo que cocina dejó listo para la mesa unida no se entrega desde la principal;
  *   D-4 · la pantalla de la mesa unida dice «está libre» y ofrece «Abrir la mesa»;
- *   D-5 · la autorización firmada del supervisor sirve para otra cuenta (no va atada a la cuenta);
  *   D-6 · una demo con una cuenta dividida no se puede resetear (500 al confirmar el reseteo);
  *   D-7 · cancelar la cuenta de un grupo deja viva en cocina la comanda de la mesa unida.
  *
@@ -115,9 +115,9 @@ import {
  * el supervisor, y no quien cobra— y «quién pidió» con quien cobró y con el corte por usuario.
  *
  * Tampoco está el IVA fuera del precio (cambiar la configuración del negocio a mitad del día
- * movería el total de todas las demás pruebas), ni que la mesera NO vea «Anular» en la pantalla
- * (ya no llega a ella: eso lo prueba `ajustes-de-la-cuenta-por-rol.test.ts`; aquí, lo que el
- * servidor le niega). Se corre en la PC (`--project=escritorio`), como las otras suites del
+ * movería el total de todas las demás pruebas), ni que la cocina NO vea «Anular» en la pantalla
+ * (eso lo prueba `ajustes-de-la-cuenta-por-rol.test.ts`; aquí, lo que el servidor le niega). Que
+ * la MESERA sí anula y cancela, con tacto real, lo prueba `cancelacion-del-mesero.spec.ts`. Se corre en la PC (`--project=escritorio`), como las otras suites del
  * restaurante que cuelgan de la jornada.
  */
 
@@ -161,6 +161,21 @@ const PRECIO: Readonly<Record<string, number>> = Object.fromEntries(
 );
 
 /** Lo que valen unos platillos, en centavos. */
+/**
+ * DP-14.2 (DP-D61) · Todo descuento pide la clave de quien lo autoriza, aunque quepa en el tope de
+ * quien cobra: la gerente que cobra vuelve a teclear la suya (va primera en «Quién autoriza»).
+ */
+async function laGerenteVuelveATeclearSuPin(dialogo: Locator): Promise<void> {
+  const gerente = personaDe(SLUG, 'gerente');
+  await dialogo
+    .getByRole('group', { name: 'Quién autoriza' })
+    .getByRole('button', { name: gerente.nombre })
+    .click();
+  await dialogo.locator('#descuento-pin').fill(gerente.pin);
+  await dialogo.getByRole('button', { name: 'Autorizar' }).click();
+  await expect(dialogo.getByText(`Autorizó ${gerente.nombre}.`)).toBeVisible();
+}
+
 function importeDe(platillos: readonly Platillo[]): number {
   return platillos.reduce((suma, p) => suma + p.veces * (PRECIO[p.nombre] ?? Number.NaN), 0);
 }
@@ -270,14 +285,26 @@ interface Linea {
   readonly totalCentavos: number;
 }
 
+/**
+ * Todas las líneas de la cuenta, también las quitadas. Desde DP-14.1 (DP-D62) `DetalleVenta` sólo
+ * sirve lo que se sigue cobrando: lo quitado se lee en `RenglonQuitado`, sin importes (cero aquí).
+ */
 async function todasLasLineas(page: Page, ordenId: string): Promise<readonly Linea[]> {
-  const filas = await consultarPuente<{
-    id?: string;
-    producto_nombre?: string | null;
-    cantidad?: number | string | null;
-    descuento?: number | null;
-    total?: number | null;
-  }>(page, 'DetalleVenta', { filtro: { venta_id: ordenId }, limite: 120 });
+  const [vivas, quitadas] = await Promise.all([
+    consultarPuente<{
+      id?: string;
+      producto_nombre?: string | null;
+      cantidad?: number | string | null;
+      descuento?: number | null;
+      total?: number | null;
+    }>(page, 'DetalleVenta', { filtro: { venta_id: ordenId }, limite: 120 }),
+    consultarPuente<{
+      id?: string;
+      producto_nombre?: string | null;
+      cantidad?: number | string | null;
+    }>(page, 'RenglonQuitado', { filtro: { venta_id: ordenId }, limite: 120 }),
+  ]);
+  const filas = [...vivas, ...quitadas.map((q) => ({ ...q, descuento: null, total: null }))];
   return filas
     .map((f) => ({
       id: f.id ?? '',
@@ -861,6 +888,15 @@ async function pedirLaCuentaDeLaMesa(sala: Page, propina: RegExp): Promise<void>
     .getByRole('button', { name: /^Pedir/ })
     .click();
   await sala.getByRole('group', { name: 'Propina' }).getByRole('button', { name: propina }).click();
+  // DP-25 · Si a la mesa le faltan platillos por entregar, el aviso se acepta: aquí se prueba otra cosa.
+  const avisoDePendientes = sala.getByRole('dialog', {
+    name: 'A esta mesa todavía le faltan platillos',
+  });
+  const hojaDeLaCuenta = sala.getByRole('article', { name: /^Precuenta de la mesa/ });
+  await expect(avisoDePendientes.or(hojaDeLaCuenta)).toBeVisible();
+  if (await avisoDePendientes.isVisible()) {
+    await avisoDePendientes.getByRole('button', { name: 'Pedir la cuenta de todos modos' }).click();
+  }
   await sala.waitForURL(/\/restaurante\/precuenta\?cuenta=/);
   await expect(sala.getByRole('article', { name: /^Precuenta de la mesa/ })).toBeVisible();
 }
@@ -1063,7 +1099,8 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         );
         // Es una regla de negocio, no un permiso del rol: 422 y el mensaje dice qué falta.
         expect(sinPin.estado).toBe(422);
-        expect(sinPin.mensaje ?? '').toMatch(/supervisor/);
+        // DP-14.2 · Todo descuento lo autoriza alguien con su PIN, y el mensaje lo dice.
+        expect(sinPin.mensaje ?? '').toMatch(/gerente, administrador o dueño/);
         expect(await leerCuenta(duena, ordenId)).toMatchObject({
           totalCentavos: bruta,
           descuentoCentavos: 0,
@@ -1091,8 +1128,9 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         // El tope de la gerente es el de la siembra: $2,000 o el 30 %.
         expect(Number(quienes.datos.topeCentavos)).toBe(200_000);
         expect(quienes.datos.topeBp).toBe(3_000);
-        // Nadie se autoriza a sí mismo: Beatriz no está entre quienes pueden autorizarla.
-        expect(quienes.datos.quienesAutorizan.map((q) => q.nombre)).not.toContain('Beatriz');
+        // DP-14.2 · Beatriz, gerente, va primera: puede volver a teclear su propio PIN (hasta su
+        // tope); para el 40 % hace falta alguien por encima.
+        expect(quienes.datos.quienesAutorizan[0]?.nombre).toBe('Beatriz');
         supervisorEmpleo =
           quienes.datos.quienesAutorizan.find((q) => q.nombre === supervisor.nombre)?.empleoId ??
           '';
@@ -1105,8 +1143,8 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         await dialogo.getByRole('button', { name: 'En porcentaje' }).click();
         await dialogo.locator('#descuento-porcentaje').fill('40');
         await dialogo.locator('#descuento-motivo').fill('mesa de la casa');
-        // Pasa del tope de quien cobra: la pantalla lo dice y pide a quien autoriza.
-        await expect(dialogo.getByText(/Pasa de tu tope/)).toBeVisible();
+        // DP-14.2 · Todo descuento pide a quien autoriza: la pantalla lo dice.
+        await expect(dialogo.getByText(/Todo descuento lo autoriza/)).toBeVisible();
         await expect(dialogo.getByRole('button', { name: 'Aplicar el descuento' })).toBeDisabled();
         await dialogo
           .getByRole('group', { name: 'Quién autoriza' })
@@ -1252,7 +1290,8 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         });
         expect(sinPin.ok, 'La cajera descontó sobre su tope sin autorización.').toBe(false);
         expect(sinPin.estado).toBe(422);
-        expect(sinPin.mensaje ?? '').toMatch(/supervisor/);
+        // DP-14.2 · Todo descuento lo autoriza alguien con su PIN, y el mensaje lo dice.
+        expect(sinPin.mensaje ?? '').toMatch(/gerente, administrador o dueño/);
         expect(await leerCuenta(duena, ordenId)).toMatchObject({
           totalCentavos: bruta,
           descuentoCentavos: 0,
@@ -1290,7 +1329,15 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         const firmada = await comando<{ readonly autorizacion: string }>(
           rosa,
           '/api/identidad/supervisor',
-          { empleoId: gerenteEmpleo, pin: gerente.pin },
+          // DP-13.2 (D-5): para ESTA cuenta y para un descuento, como la pide la pantalla.
+          // DP-14.2: y por ESTE monto.
+          {
+            empleoId: gerenteEmpleo,
+            pin: gerente.pin,
+            ordenId,
+            para: 'descuento',
+            montoCentavos: descuento,
+          },
         );
         expect(firmada.ok, `identidad.supervisor: ${firmada.mensaje ?? ''}`).toBe(true);
         const aplicado = await comando<{
@@ -1315,7 +1362,9 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
       });
 
       await test.step('la cuenta de prueba se cancela: no es una venta y la mesa vuelve a libre', async () => {
-        const cancelada = await comando(rosa, '/api/restaurante/cancelar-orden', {
+        // DP-13.2 (DP-D51): la cuenta ya se pidió; la cajera necesitaría el PIN de un gerente para
+        // cancelarla. La cancela la dueña, que autoriza por su puesto.
+        const cancelada = await comando(duena, '/api/restaurante/cancelar-orden', {
           ordenId,
           motivo: 'prueba del PIN de la gerente',
         });
@@ -1355,13 +1404,16 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         totalCentavos: importeDe(pedido),
       });
 
-      await test.step('la mesera NO puede anular: el servidor se lo niega y la cuenta no cambia', async () => {
-        const lupita = await dia.equipo.pagina(info, 'mesero');
+      // DP-24 · Anular lo enviado es de la caja (con PIN) y de la gerencia (DP-D210); que la mesera
+      // ya no puede lo prueba `cancelacion-del-mesero.spec.ts`. Aquí, que tampoco el COCINERO (el
+      // empleo de cocina; la pantalla `cocina` de este día es la de la dueña): el servidor se lo niega.
+      await test.step('el cocinero NO puede anular: el servidor se lo niega y la cuenta no cambia', async () => {
+        const cocinero = await dia.equipo.pagina(info, 'cocina');
         const sopa = (await todasLasLineas(duena, ordenId)).find(
           (l) => l.nombre === CARTA.sopa.nombre,
         );
         expect(sopa, 'La cuenta no tiene la sopa que se comandó.').toBeDefined();
-        const negado = await comando(lupita, '/api/restaurante/anular-linea', {
+        const negado = await comando(cocinero, '/api/restaurante/anular-linea', {
           ordenId,
           lineaId: sopa?.id,
           motivo: 'error_mesero',
@@ -1500,9 +1552,10 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
       await irALaMesa(duena, mesaId, 6);
       await pedirLaCuentaDeLaMesa(duena, /^La decide la caja/);
 
-      await test.step('la mesera NO puede cancelar la cuenta: el servidor se lo niega y la cuenta sigue viva', async () => {
-        const lupita = await dia.equipo.pagina(info, 'mesero');
-        const negado = await comando(lupita, '/api/restaurante/cancelar-orden', {
+      // DP-12.4 · Cancelar una cuenta también es de la mesera ahora; el cocinero sigue sin poder.
+      await test.step('el cocinero NO puede cancelar la cuenta: el servidor se lo niega y la cuenta sigue viva', async () => {
+        const cocinero = await dia.equipo.pagina(info, 'cocina');
+        const negado = await comando(cocinero, '/api/restaurante/cancelar-orden', {
           ordenId,
           motivo: 'no debería poder',
         });
@@ -1709,6 +1762,11 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
       .getByRole('button', { name: `Mesa ${String(numeroDeLaQueSeUne)}`, exact: true })
       .click();
     await plano.getByRole('button', { name: /^Unir 2 mesas/ }).click();
+    // DP-12.3: la otra mesa tiene gente y su cuenta: se pregunta antes (la suya no se nombra).
+    const aviso = sala.getByRole('alertdialog', { name: '¿Unir de todos modos?' });
+    await expect(aviso).toContainText(`La Mesa ${String(numeroDeLaQueSeUne)} tiene gente`);
+    await expect(aviso).not.toContainText(`La Mesa ${String(numeroPrincipal)} tiene gente`);
+    await aviso.getByRole('button', { name: 'Unir', exact: true }).click();
     const numero = sala.getByRole('alertdialog', { name: '¿Qué número queda?' });
     await numero
       .getByRole('radio', { name: `Mesa ${String(numeroPrincipal)}`, exact: true })
@@ -1805,23 +1863,19 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
 
       await test.step('cocina sigue sirviendo cada tarjeta en su mesa, y la sala entrega desde la principal', async () => {
         await enLaColumna(cocina, 'Nuevos');
-        await expect(tarjetasDeLaMesa(cocina, 'Mesa 1')).toHaveCount(comandasDeLaPrincipal, {
+        // DP-25 · P6: cocina dice la mesa PRINCIPAL: las comandas de la unida salen a su nombre.
+        const todasLasDelGrupo = comandasDeLaPrincipal + comandasDelMiembro;
+        await expect(tarjetasDeLaMesa(cocina, 'Mesa 1')).toHaveCount(todasLasDelGrupo, {
           timeout: 30_000,
         });
-        await expect(tarjetasDeLaMesa(cocina, 'Mesa 2')).toHaveCount(comandasDelMiembro, {
-          timeout: 30_000,
-        });
-        await cocinaDejaListaLaMesa(cocina, 1, comandasDeLaPrincipal);
-        await cocinaDejaListaLaMesa(cocina, 2, comandasDelMiembro);
+        await expect(tarjetasDeLaMesa(cocina, 'Mesa 2')).toHaveCount(0);
+        await cocinaDejaListaLaMesa(cocina, 1, todasLasDelGrupo);
         // «Marcar entregado» en la principal entrega también lo de la mesa unida (D-3): al unir,
         // sus comandas pasaron a la cuenta del grupo.
         await entregarEnLaMesa(duena, 1, CARTA.sopa.nombre);
-        expect(estadosDe(await comandasDeLaMesa(duena, principal.mesaId))).toEqual(
-          Array<string>(comandasDeLaPrincipal).fill('entregado'),
-        );
         await expect
-          .poll(async () => estadosDe(await comandasDeLaMesa(duena, miembro.mesaId)))
-          .toEqual(Array<string>(comandasDelMiembro).fill('entregado'));
+          .poll(async () => estadosDe(await comandasDeLaMesa(duena, principal.mesaId)))
+          .toEqual(Array<string>(todasLasDelGrupo).fill('entregado'));
       });
 
       await test.step('la sala pide la cuenta del grupo: una sola, con todo', async () => {
@@ -2066,6 +2120,9 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
       const dialogo = beatriz.getByRole('dialog', { name: 'Cancelar la cuenta' });
       await dialogo.locator('#cancelar-cuenta-motivo').fill(motivo);
       await dialogo.getByRole('button', { name: 'Cancelar la cuenta sin cobrar' }).click();
+      // DP-18 · A19: con mesas unidas, cancelar pregunta lo mismo que liberar; aquí se dejan unidas.
+      await expect(dialogo.getByText('¿Separar mesas o dejarlas unidas?')).toBeVisible();
+      await dialogo.getByRole('button', { name: 'Dejarlas unidas' }).click();
       await expect(beatriz.getByText(/Ninguna cuenta está esperando cobro/)).toBeVisible();
 
       await test.step('el servidor la tiene cancelada, sin folio ni un solo pago, y las mesas siguen unidas', async () => {
@@ -2075,7 +2132,7 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         const cuenta = await leerCuenta(duena, principal.ordenId);
         expect(cuenta.folio, 'Una cuenta cancelada no consume folio.').toBeNull();
         expect(cuenta.pagos).toEqual({ efectivo: 0, tarjeta: 0, transferencia: 0 });
-        // DP-9.6: la unión es del salón; cancelar la cuenta no separa las mesas.
+        // DP-9.6: la unión es del salón; con «Dejarlas unidas», cancelar no separa las mesas.
         expect((await unionEnElServidor(duena, unionId)).cerradaEn).toBeNull();
       });
 
@@ -2400,7 +2457,8 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         { nombre: CARTA.cerveza.nombre, veces: 1 },
       ] as const;
       const bruta = importeDe(pedido10);
-      // Dentro del tope de Beatriz ($2,000 y 30 %): no pide supervisor, y el importe no es redondo.
+      // Dentro del tope de Beatriz ($2,000 y 30 %), y el importe no es redondo. Desde DP-14.2 ella
+      // vuelve a teclear su PIN.
       const descuento = 3_333;
       const venta10 = bruta - descuento;
       const antes10 = await existencias(duena);
@@ -2416,7 +2474,7 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
       const dialogoDescuento = beatriz.getByRole('dialog', { name: 'Descuento' });
       await dialogoDescuento.locator('#descuento-importe').fill(pesos(descuento));
       await dialogoDescuento.locator('#descuento-motivo').fill('cliente frecuente');
-      await expect(dialogoDescuento.getByText(/Pasa de tu tope/)).toHaveCount(0);
+      await laGerenteVuelveATeclearSuPin(dialogoDescuento);
       await dialogoDescuento.getByRole('button', { name: 'Aplicar el descuento' }).click();
       await expect(dialogoDescuento).toBeHidden();
 
@@ -2636,7 +2694,7 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         const dialogo = beatriz.getByRole('dialog', { name: 'Descuento' });
         await dialogo.locator('#descuento-importe').fill(pesos(descuento));
         await dialogo.locator('#descuento-motivo').fill('cortesía a una de las dos');
-        await expect(dialogo.getByText(/Pasa de tu tope/)).toHaveCount(0);
+        await laGerenteVuelveATeclearSuPin(dialogo);
         const [aplicado] = await Promise.all([
           beatriz.waitForResponse(
             (r) =>
@@ -2737,8 +2795,8 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
   // ══ HALLAZGOS: lo que la aplicación hace hoy y no debe ═══════════════════════
   //
   // Cada una de estas pruebas exige el comportamiento CORRECTO. Las que siguen en `test.fixme` no
-  // se corren y dicen arriba qué falla (D-5, pendiente del reporte 021); D-4, D-6 y D-7 se
-  // arreglaron en el cierre del 21-10, y D-2 y D-3 con DP-9.6: todas ésas corren. El día que el defecto se arregle se quita el `fixme` y la
+  // se corren y dicen arriba qué falla; D-4, D-6 y D-7 se arreglaron en el cierre del 21-10, D-2 y
+  // D-3 con DP-9.6 y D-5 con DP-13.2: todas ésas corren. El día que el defecto se arregle se quita el `fixme` y la
   // prueba tiene que pasar sin tocar nada más. Cada una limpia lo que arma (separa el grupo y
   // cancela sus cuentas), así que con el `fixme` quitado deja el día como lo encontró.
 
@@ -2751,6 +2809,8 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
     readonly principal: Awaited<ReturnType<typeof sentarYComandar>>;
     readonly unida: Awaited<ReturnType<typeof sentarYComandar>>;
     readonly unionId: string;
+    /** Cuántas comandas traía la mesa unida ANTES de unir (después salen a nombre de la principal). */
+    readonly comandasDeLaUnida: number;
   }> {
     const principal = await sentarYComandar(dia.duena, dia.duena, numeroPrincipal, 2, [
       { nombre: CARTA.cerveza.nombre, veces: 2 },
@@ -2758,8 +2818,9 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
     const unida = await sentarYComandar(dia.duena, dia.duena, numeroUnida, 2, [
       { nombre: CARTA.arrachera.nombre, veces: 1 },
     ]);
+    const comandasDeLaUnida = (await comandasDe(dia.duena, unida.ordenId)).length;
     const unionId = await unirPorLaPantalla(dia.duena, principal, numeroPrincipal, numeroUnida);
-    return { principal, unida, unionId };
+    return { principal, unida, unionId, comandasDeLaUnida };
   }
 
   /** Lo deshace todo sin cobrar nada: separa el grupo y cancela la cuenta que quedó en la principal. */
@@ -2854,31 +2915,32 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         .filter((c) => !previas.has(c.id))
         .map((c) => c.estado);
     try {
-      const deLaPrincipal = (await estadosNuevos(grupo.principal.mesaId)).length;
-      const deLaUnida = (await estadosNuevos(grupo.unida.mesaId)).length;
-      expect(deLaUnida, 'La mesa unida no mandó nada a cocina.').toBeGreaterThan(0);
-      await cocinaDejaListaLaMesa(dia.cocina, 7, deLaPrincipal);
-      await cocinaDejaListaLaMesa(dia.cocina, 8, deLaUnida);
+      // DP-25 · P6: las comandas de la unida salen a nombre de la principal (cocina dice la 7).
+      const delGrupo = (await estadosNuevos(grupo.principal.mesaId)).length;
+      expect(grupo.comandasDeLaUnida, 'La mesa unida no mandó nada a cocina.').toBeGreaterThan(0);
+      expect(delGrupo, 'La cocina no ve lo de la unida a nombre de la principal.').toBeGreaterThan(
+        grupo.comandasDeLaUnida,
+      );
+      await cocinaDejaListaLaMesa(dia.cocina, 7, delGrupo);
       await entregarEnLaMesa(dia.duena, 7, CARTA.arrachera.nombre);
       await expect
-        .poll(() => estadosNuevos(grupo.unida.mesaId), {
+        .poll(() => estadosNuevos(grupo.principal.mesaId), {
           message:
             'Lo de la mesa unida sigue «listo» tras entregar desde el grupo: se enfriaría en la ventana.',
         })
-        .toEqual(Array<string>(deLaUnida).fill('entregado'));
+        .toEqual(Array<string>(delGrupo).fill('entregado'));
     } finally {
       await deshacerElGrupo(dia, grupo);
       await dia.equipo.cerrar();
     }
   });
 
-  // D-5 · LA AUTORIZACIÓN DEL SUPERVISOR NO VA ATADA A LA CUENTA.
-  //   Qué falla: `identidad/supervisor.ts` firma una autorización de dos minutos atada sólo al
-  //   negocio y a quien la pidió (`CargaDeAutorizacion`: org, supervisor, rol, solicita, exp), no a
-  //   la cuenta ni al importe, y el descuento no la consume: la misma cajera la presenta en OTRA
-  //   cuenta y el servidor descuenta «autorizado» sin que el supervisor haya visto esa cuenta.
-  //   Se exige: que el servidor rechace una autorización ya usada, o presentada en otra cuenta.
-  test.fixme('D-5 · una autorización de supervisor sirve para UNA cuenta: presentada en otra, se rechaza', async ({
+  // D-5 · LA AUTORIZACIÓN DEL SUPERVISOR VA ATADA A LA CUENTA. Arreglado en DP-13.2:
+  //   `identidad/supervisor.ts` firma la autorización para la cuenta que el supervisor ve
+  //   (`cuenta`) y para lo que autoriza (`para`); el descuento sólo acepta la de SU cuenta. Lo que
+  //   fallaba: iba atada sólo al negocio y a quien la pidió, y la misma cajera la presentaba en
+  //   OTRA cuenta y el servidor descontaba «autorizado».
+  test('D-5 · una autorización de supervisor sirve para UNA cuenta: presentada en otra, se rechaza', async ({
     browser,
   }, info) => {
     test.setTimeout(6 * 60_000);
@@ -2890,6 +2952,7 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
       const descuento = Math.round(importeDe(pedido) * 0.2);
       const a = await sentarYComandar(dia.duena, dia.duena, 3, 2, pedido);
       const b = await sentarYComandar(dia.duena, dia.duena, 6, 2, pedido);
+      const sinCancelar: string[] = [];
       try {
         const tope = await comando<{
           readonly quienesAutorizan: readonly {
@@ -2902,7 +2965,15 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
         const firmada = await comando<{ readonly autorizacion: string }>(
           rosa,
           '/api/identidad/supervisor',
-          { empleoId: gerenteEmpleo, pin: gerente.pin },
+          // Como la pide la pantalla del descuento: para la cuenta A y para un descuento.
+          // DP-14.2: y por ESTE monto.
+          {
+            empleoId: gerenteEmpleo,
+            pin: gerente.pin,
+            ordenId: a.ordenId,
+            para: 'descuento',
+            montoCentavos: descuento,
+          },
         );
         expect(firmada.ok, `identidad.supervisor: ${firmada.mensaje ?? ''}`).toBe(true);
         const enLaPrimera = await comando(rosa, '/api/restaurante/descontar-cuenta', {
@@ -2925,13 +2996,21 @@ test.describe('las operaciones de mesa del restaurante, por las vistas adicional
           'El servidor descontó otra cuenta con una autorización que ya se usó en la primera.',
         ).toBe(false);
       } finally {
+        // DP-24 · La cajera ya no cancela sin el PIN de un gerente (DP-D210): la limpieza la hace
+        // la dueña, y se comprueba, porque una cuenta que se queda abierta en la 3 o en la 6 no
+        // deja cerrar la caja en la prueba 7.
         for (const cuenta of [a, b]) {
-          await comando(rosa, '/api/restaurante/cancelar-orden', {
+          const cancelada = await comando(dia.duena, '/api/restaurante/cancelar-orden', {
             ordenId: cuenta.ordenId,
             motivo: 'prueba de la autorización reutilizada',
           });
+          if (!cancelada.ok) sinCancelar.push(cancelada.mensaje ?? cuenta.ordenId);
         }
       }
+      expect(
+        sinCancelar,
+        'Quedó sin cancelar una cuenta de prueba: su mesa seguiría ocupada al cierre.',
+      ).toEqual([]);
     } finally {
       await dia.equipo.cerrar();
     }

@@ -12,7 +12,7 @@ import { crearAlmacenArchivos } from './archivos.ts';
 
 const SUPABASE = {
   endpoint: 'https://abcdefghijklmnopqrst.supabase.co/storage/v1',
-  bucket: 'pos-don-poncho',
+  bucket: 'morphiqpos',
   accessKey: 'abcdefghijklmnopqrst',
   secretKey: 'llave-de-prueba',
 };

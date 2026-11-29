@@ -6,9 +6,15 @@ import { repoOrdenes } from '@morphiqpos/data';
 import type { TotalesOrden } from '@morphiqpos/domain/venta';
 import type { z } from 'zod';
 
-import { definirComando } from '../definicion.ts';
+import { definirComando, type ContextoComando } from '../definicion.ts';
 import { cotizar } from '../venta/cotizar.ts';
+import {
+  descuentoVigenteDe,
+  revaluarElDescuento,
+  type DescuentoQuitado,
+} from '../venta/revaluar-descuento.ts';
 import { estacionesActivas, mesaOperable, ordenDeMesa } from './datos.ts';
+import { exigirNoAgotados } from '../catalogo/agotado.ts';
 import { productosDeComanda } from './catalogo-comanda.ts';
 import { insertarComandas, insertarItems } from './comandas.ts';
 import { agruparEnComandas, resolverEstacion } from './estaciones.ts';
@@ -16,6 +22,8 @@ import { entradaEnviarPedido } from './esquemas.ts';
 import { insertarLineas, prepararLinea, type LineaPreparada } from './lineas.ts';
 import { mesaTrasComanda, type EstadoMesa } from './transiciones.ts';
 import { sellarTransicionDeMesa } from './sala-escrituras.ts';
+import { prepararLasOpciones } from './opciones-de-la-linea.ts';
+import { lineaConLasOpciones } from './precio-de-las-opciones.ts';
 
 /**
  * `restaurante.enviar_pedido` — E6-4, el comando más importante del módulo.
@@ -61,6 +69,8 @@ export interface ResultadoEnviarPedido {
   readonly comandas: readonly ComandaEmitida[];
   /** El total lo calcula el servidor sobre las líneas que acaba de escribir. */
   readonly totalCentavos: string;
+  /** H-018 · Si la cuenta traía un descuento y con lo nuevo ya no cupo en su tope, se quitó. */
+  readonly descuentoQuitado?: DescuentoQuitado;
 }
 
 export const enviarPedido = definirComando<
@@ -76,97 +86,133 @@ export const enviarPedido = definirComando<
   sucursal: { ordenId: 'ordenes' },
   entrada: entradaEnviarPedido,
   async ejecutar(ctx, entrada) {
-    const { organizacionId, empleoId } = ctx.ambito;
-
-    const orden = await ctx.paso('cargar_orden', () =>
-      ordenDeMesa(ctx.tx, organizacionId, entrada.ordenId),
-    );
-    if (!(ORDEN_ADMITE_PEDIDO as readonly string[]).includes(orden.estado)) {
-      throw new ErrorDominio(
-        'ORDEN_NO_EDITABLE',
-        'Esa cuenta ya se cerró; no se le pueden mandar más platos.',
-        { estado: orden.estado },
-      );
-    }
-
-    // El precio sale del catálogo DENTRO de esta transacción. El endpoint no
-    // recibe importes: si los recibiera, quien llama elegiría lo que paga.
-    const preparadas = await ctx.paso('valorar_lineas', () =>
-      prepararTodas(ctx.tx, organizacionId, entrada),
-    );
-
-    await ctx.paso('escribir_lineas', () =>
-      insertarLineas(ctx.tx, organizacionId, entrada.ordenId, preparadas),
-    );
-
-    // LO RETENIDO NO SE COMANDA. Es la mitad de F-323 que se puede olvidar sin
-    // que nada falle: las líneas se escriben igual y la cuenta cuadra igual,
-    // sólo que el fuerte sale con la sopa.
-    const grupos = agruparEnComandas(preparadas.filter((l) => l.marchaEstado !== 'retenida'));
-    const comandas = grupos.map((grupo) => ({ id: crypto.randomUUID(), grupo }));
-
-    if (comandas.length > 0) {
-      await ctx.paso('escribir_comandas', () =>
-        insertarComandas(ctx.tx, {
-          organizacionId,
-          orden,
-          notas: entrada.notas ?? null,
-          comandas,
-          marchadaEn: ctx.ahora,
-        }),
-      );
-      await ctx.paso('escribir_items', () => insertarItems(ctx.tx, organizacionId, comandas));
-    }
-
-    // Los totales se recalculan sobre las líneas persistidas, no sobre lo que
-    // trajo la pantalla. Es lo que hace innecesario el rescate de totales en
-    // cero de `ventaTotales.js` antes de la precuenta (F1-01 §4).
-    const { totales } = await ctx.paso('cotizar', () =>
-      cotizar(ctx.tx, organizacionId, entrada.ordenId),
-    );
-    await ctx.paso('confirmar_orden', () =>
-      confirmarOrden(ctx.tx, organizacionId, entrada.ordenId, totales),
-    );
-
-    const mesaId = orden.mesaId;
-    if (mesaId !== null) {
-      await ctx.paso('avanzar_mesa', () =>
-        avanzarMesa(ctx.tx, organizacionId, mesaId, comandas.length > 0, {
-          ordenId: orden.id,
-          empleoId,
-          ahora: ctx.ahora,
-        }),
-      );
-    }
-
-    const emitidas = comandas.map(({ id, grupo }) => ({
-      id,
-      area: grupo.area,
-      estacionId: grupo.estacion.id,
-      estacionNombre: grupo.estacion.nombre,
-      items: grupo.lineas.length,
-    }));
-
+    const resultado = await comandarLasLineas(ctx, entrada);
     ctx.auditar({
       entidadId: entrada.ordenId,
       payload: {
-        lineas: preparadas.length,
-        comandas: emitidas.length,
-        estaciones: emitidas.map((c) => c.estacionNombre),
-        totalCentavos: totales.totalCentavos.toString(),
+        lineas: resultado.lineas,
+        comandas: resultado.comandas.length,
+        estaciones: resultado.comandas.map((c) => c.estacionNombre),
+        totalCentavos: resultado.totalCentavos,
+        ...(resultado.descuentoQuitado === undefined
+          ? {}
+          : { descuentoQuitado: resultado.descuentoQuitado }),
       },
     });
-
-    return {
-      ordenId: entrada.ordenId,
-      lineas: preparadas.length,
-      comandas: emitidas,
-      totalCentavos: totales.totalCentavos.toString(),
-    };
+    return resultado;
   },
 });
 
-type EntradaPedido = z.output<typeof entradaEnviarPedido>;
+/**
+ * El cuerpo de `restaurante.enviar_pedido`, sin su auditoría: las líneas, las comandas por
+ * estación, los totales y la mesa. Lo comparte el envío del carrito del portal que confirma el
+ * mesero (DP-12.2, `carrito-del-mesero.ts`): lo que los comensales armaron sale a cocina por el
+ * MISMO camino que lo que captura el mesero, a su nombre y con el precio del catálogo.
+ */
+export async function comandarLasLineas(
+  ctx: ContextoComando<Transaccion>,
+  entrada: EntradaPedido,
+): Promise<ResultadoEnviarPedido> {
+  const { organizacionId, empleoId } = ctx.ambito;
+
+  const orden = await ctx.paso('cargar_orden', () =>
+    ordenDeMesa(ctx.tx, organizacionId, entrada.ordenId),
+  );
+  if (!(ORDEN_ADMITE_PEDIDO as readonly string[]).includes(orden.estado)) {
+    throw new ErrorDominio(
+      'ORDEN_NO_EDITABLE',
+      'Esa cuenta ya se cerró; no se le pueden mandar más platos.',
+      { estado: orden.estado },
+    );
+  }
+
+  // El precio sale del catálogo DENTRO de esta transacción. El endpoint no
+  // recibe importes: si los recibiera, quien llama elegiría lo que paga.
+  const valoradas = await ctx.paso('valorar_lineas', () =>
+    prepararTodas(ctx.tx, organizacionId, entrada, ctx.ahora),
+  );
+  // DP-14.6-3 · El platillo con un grupo obligatorio sin su elección no se escribe, venga de donde
+  // venga el pedido (mesero, carrito del mesero o portal).
+  const elegidas = await ctx.paso('opciones', () =>
+    prepararLasOpciones(
+      ctx.tx,
+      organizacionId,
+      valoradas.map((l, i) => ({
+        productoId: l.producto.id,
+        productoNombre: l.producto.nombre,
+        notas: l.notas,
+        opciones: entrada.lineas[i]?.opciones,
+      })),
+    ),
+  );
+  // DP-16 · El precio de las opciones se suma aquí, del catálogo, antes de escribir la línea.
+  const preparadas = valoradas.map((l, i) => lineaConLasOpciones(l, elegidas[i] ?? []));
+
+  // H-018 · Lo que valía el descuento ANTES de agregar: la cuenta cambia, el descuento se revalora.
+  const descuentoAntes = await descuentoVigenteDe(ctx.tx, organizacionId, entrada.ordenId);
+  await ctx.paso('escribir_lineas', () =>
+    insertarLineas(ctx.tx, organizacionId, entrada.ordenId, preparadas),
+  );
+  const { descuentoQuitado } = await revaluarElDescuento(ctx, entrada.ordenId, descuentoAntes);
+
+  // LO RETENIDO NO SE COMANDA. Es la mitad de F-323 que se puede olvidar sin
+  // que nada falle: las líneas se escriben igual y la cuenta cuadra igual,
+  // sólo que el fuerte sale con la sopa.
+  const grupos = agruparEnComandas(preparadas.filter((l) => l.marchaEstado !== 'retenida'));
+  const comandas = grupos.map((grupo) => ({ id: crypto.randomUUID(), grupo }));
+
+  if (comandas.length > 0) {
+    await ctx.paso('escribir_comandas', () =>
+      insertarComandas(ctx.tx, {
+        organizacionId,
+        orden,
+        notas: entrada.notas ?? null,
+        comandas,
+        marchadaEn: ctx.ahora,
+      }),
+    );
+    await ctx.paso('escribir_items', () => insertarItems(ctx.tx, organizacionId, comandas));
+  }
+
+  // Los totales se recalculan sobre las líneas persistidas, no sobre lo que
+  // trajo la pantalla. Es lo que hace innecesario el rescate de totales en
+  // cero de `ventaTotales.js` antes de la precuenta (F1-01 §4).
+  const { totales } = await ctx.paso('cotizar', () =>
+    cotizar(ctx.tx, organizacionId, entrada.ordenId),
+  );
+  await ctx.paso('confirmar_orden', () =>
+    confirmarOrden(ctx.tx, organizacionId, entrada.ordenId, totales),
+  );
+
+  const mesaId = orden.mesaId;
+  if (mesaId !== null) {
+    await ctx.paso('avanzar_mesa', () =>
+      avanzarMesa(ctx.tx, organizacionId, mesaId, comandas.length > 0, {
+        ordenId: orden.id,
+        empleoId,
+        ahora: ctx.ahora,
+      }),
+    );
+  }
+
+  const emitidas = comandas.map(({ id, grupo }) => ({
+    id,
+    area: grupo.area,
+    estacionId: grupo.estacion.id,
+    estacionNombre: grupo.estacion.nombre,
+    items: grupo.lineas.length,
+  }));
+
+  return {
+    ordenId: entrada.ordenId,
+    lineas: preparadas.length,
+    comandas: emitidas,
+    totalCentavos: totales.totalCentavos.toString(),
+    ...(descuentoQuitado === null ? {} : { descuentoQuitado }),
+  };
+}
+
+export type EntradaPedido = z.output<typeof entradaEnviarPedido>;
 
 /**
  * Valora todas las líneas contra el catálogo antes de escribir ninguna.
@@ -174,10 +220,11 @@ type EntradaPedido = z.output<typeof entradaEnviarPedido>;
  * Todo o nada, y por eso la valoración va primero: si el tercer plato no
  * existe, no se ha escrito el primero y no hay nada que deshacer a mano.
  */
-async function prepararTodas(
+export async function prepararTodas(
   tx: Transaccion,
   organizacionId: string,
   entrada: EntradaPedido,
+  ahora: Date,
 ): Promise<readonly LineaPreparada[]> {
   const [productos, estaciones, visualInicial] = await Promise.all([
     productosDeComanda(
@@ -188,6 +235,15 @@ async function prepararTodas(
     estacionesActivas(tx, organizacionId),
     repoOrdenes.siguienteOrdenVisual(tx, organizacionId, entrada.ordenId),
   ]);
+
+  // DP-15 · Un platillo agotado del día no entra a la cuenta: se dice cuál, antes de escribir nada.
+  exigirNoAgotados(
+    entrada.lineas.flatMap((l) => {
+      const producto = productos.get(l.productoId);
+      return producto === undefined ? [] : [producto];
+    }),
+    ahora,
+  );
 
   return entrada.lineas.map((capturada, indice) => {
     const producto = productos.get(capturada.productoId);

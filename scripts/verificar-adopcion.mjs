@@ -44,6 +44,48 @@ function lectorDesde(ruta) {
 }
 
 /**
+ * DP-16 (2.2) · LA PANTALLA GRANDE DE COCINA son siete archivos de `cocina/`, y sólo UNO de ellos
+ * es la pantalla: `TableroDeCocina` (más `ColumnasDeCocina`, que pinta el vacío y la espera de cada
+ * columna). Los demás son piezas que reciben lo que ya se leyó: el tiempo de una comanda, un
+ * platillo, la tarjeta, la tira de resumen y el cuadro de alertas de Configuración. Cada fila dice
+ * qué estado NO tiene la pieza y quién lo pinta.
+ */
+function ESTADOS_DE_LA_COCINA_GRANDE() {
+  const lo = (pantalla, estados, razon) => estados.map((estado) => ({ pantalla, estado, razon }));
+  const RECIBE =
+    'Recibe lo que el tablero de cocina ya leyó; sus estados los pinta ColumnasDeCocina.';
+  return [
+    ...lo(
+      'cocina/AlertasDeEspera',
+      ['vacio', 'cargando'],
+      'Es un formulario de dos campos de Configuración: no lee nada ni puede estar vacío.',
+    ),
+    ...lo(
+      'cocina/ColumnasDeCocina',
+      ['error'],
+      'No lee nada: el fallo de red lo avisa TableroDeCocina arriba, con el último tablero conocido.',
+    ),
+    ...lo(
+      'cocina/EsperaChip',
+      ['vacio', 'cargando', 'error'],
+      'Es el tiempo de UNA comanda: sin fecha dice «—».',
+    ),
+    ...lo('cocina/RenglonDePlatillo', ['vacio', 'cargando', 'error'], RECIBE),
+    ...lo(
+      'cocina/ResumenDeProduccion',
+      ['vacio', 'cargando', 'error'],
+      'Es la tira de arriba: sin pendientes dice «Nada pendiente por preparar» en su renglón, y no lee nada.',
+    ),
+    ...lo(
+      'cocina/TableroDeCocina',
+      ['vacio', 'cargando'],
+      'No lee nada: sus columnas pintan el vacío y la espera (ColumnasDeCocina).',
+    ),
+    ...lo('cocina/TarjetaDeCocina', ['vacio', 'cargando', 'error'], RECIBE),
+  ];
+}
+
+/**
  * LOS ESTADOS QUE UNA PANTALLA NO TIENE, declarados y no escondidos.
  *
  * Una fila por pantalla y estado, con la razón de por qué ESE estado no existe en
@@ -51,6 +93,185 @@ function lectorDesde(ruta) {
  * acaba pintando el estado, la fila sobra y hay que borrarla.
  */
 export const SIN_ESTADO = [
+  {
+    pantalla: 'tacto/MapaDeMesas',
+    estado: 'vacio',
+    razon:
+      'Pieza del mapa del mesero, no pantalla: dibuja lo que le pasan (las mesas, y encima «no hay mesas» y «cargando», que pinta la página que la usa). El fallo de la lectura lo dice la página.',
+  },
+  {
+    pantalla: 'tacto/MapaDeMesas',
+    estado: 'cargando',
+    razon:
+      'Pieza del mapa del mesero, no pantalla: dibuja lo que le pasan (las mesas, y encima «no hay mesas» y «cargando», que pinta la página que la usa). El fallo de la lectura lo dice la página.',
+  },
+  {
+    pantalla: 'tacto/MapaDeMesas',
+    estado: 'error',
+    razon:
+      'Pieza del mapa del mesero, no pantalla: dibuja lo que le pasan (las mesas, y encima «no hay mesas» y «cargando», que pinta la página que la usa). El fallo de la lectura lo dice la página.',
+  },
+  {
+    pantalla: 'tacto/NavegacionConAviso',
+    estado: 'vacio',
+    razon:
+      'Pieza del menú lateral, no pantalla: envuelve la lista de enlaces que le pasan y sólo agrega el aviso de «hay más por desplazar»; el vacío, la carga y el fallo no son suyos.',
+  },
+  {
+    pantalla: 'tacto/NavegacionConAviso',
+    estado: 'cargando',
+    razon:
+      'Pieza del menú lateral, no pantalla: envuelve la lista de enlaces que le pasan y sólo agrega el aviso de «hay más por desplazar»; el vacío, la carga y el fallo no son suyos.',
+  },
+  {
+    pantalla: 'tacto/NavegacionConAviso',
+    estado: 'error',
+    razon:
+      'Pieza del menú lateral, no pantalla: envuelve la lista de enlaces que le pasan y sólo agrega el aviso de «hay más por desplazar»; el vacío, la carga y el fallo no son suyos.',
+  },
+  {
+    pantalla: 'tacto/BotonQueAgrega',
+    estado: 'vacio',
+    razon:
+      'Pieza del toque seguro (DP-23), no pantalla: es un botón que agrega al pedido y sólo decide si un toque cuenta; el vacío, la carga y el fallo son de la lista que lo pinta.',
+  },
+  {
+    pantalla: 'tacto/BotonQueAgrega',
+    estado: 'cargando',
+    razon:
+      'Pieza del toque seguro (DP-23), no pantalla: es un botón que agrega al pedido y sólo decide si un toque cuenta; el vacío, la carga y el fallo son de la lista que lo pinta.',
+  },
+  {
+    pantalla: 'tacto/BotonQueAgrega',
+    estado: 'error',
+    razon:
+      'Pieza del toque seguro (DP-23), no pantalla: es un botón que agrega al pedido y sólo decide si un toque cuenta; el vacío, la carga y el fallo son de la lista que lo pinta.',
+  },
+  {
+    pantalla: 'portal/menu-digital/MenuDigital',
+    estado: 'error',
+    razon:
+      'El fallo de la lectura del portal lo pinta la página entera (`PortalCliente`, ScreenError): el menú recibe los platillos ya leídos.',
+  },
+  {
+    pantalla: 'portal/menu-digital/MenuALaCarta',
+    estado: 'error',
+    razon:
+      'El fallo de la lectura del portal lo pinta la página entera (`PortalCliente`, ScreenError): la carta recibe los platillos ya leídos.',
+  },
+  {
+    pantalla: 'portal/menu-digital/BarraDeSecciones',
+    estado: 'vacio',
+    razon:
+      'Pieza de los menús, no pantalla: sólo se pinta cuando hay secciones (el vacío lo dice el menú con `Vacio`).',
+  },
+  {
+    pantalla: 'portal/menu-digital/BarraDeSecciones',
+    estado: 'cargando',
+    razon:
+      'No lee nada: recibe las secciones ya armadas; la carga la pinta el menú con `EsqueletoDeLista`.',
+  },
+  {
+    pantalla: 'portal/menu-digital/BarraDeSecciones',
+    estado: 'error',
+    razon: 'No lee nada: el fallo de la lectura lo pinta la página del portal.',
+  },
+  {
+    pantalla: 'portal/menu-digital/SelectorDeFondo',
+    estado: 'vacio',
+    razon: 'La lista de fondos es fija (`FONDOS_DE_TARJETA`): nunca está vacía.',
+  },
+  {
+    pantalla: 'portal/menu-digital/SelectorDeFondo',
+    estado: 'cargando',
+    razon: 'No lee nada: la lista de fondos viene del código.',
+  },
+  {
+    pantalla: 'portal/menu-digital/SelectorDeFondo',
+    estado: 'error',
+    razon: 'No lee nada ni escribe: el guardado y su error son del diálogo del producto.',
+  },
+  {
+    pantalla: 'inventario/FaltaElAlmacen',
+    estado: 'vacio',
+    razon:
+      'DP-18 (A4) · Pieza de Inventario y Compras, no pantalla: se pinta sólo cuando la sucursal no tiene almacén, que es su único caso.',
+  },
+  {
+    pantalla: 'inventario/FaltaElAlmacen',
+    estado: 'cargando',
+    razon:
+      'No lee nada: quien la pinta ya leyó los almacenes; su única espera es la del botón («Creando…») y su fallo se queda escrito en el aviso.',
+  },
+  ...ESTADOS_DE_LA_COCINA_GRANDE(),
+  // DP-24 · Las dos piezas del aviso de «listo» y de la nubecita del mapa.
+  ...['vacio', 'cargando', 'error'].map((estado) => ({
+    pantalla: 'restaurante/AvisosDeListo',
+    estado,
+    razon:
+      'Pieza del aviso de «listo» (DP-24), no pantalla: pinta los avisos que le pasa el vigilante (`use-avisos-de-listo`). Sin avisos no pinta tarjetas; la lectura y su fallo son del vigilante, que se calla y reintenta.',
+  })),
+  ...['vacio', 'cargando', 'error'].map((estado) => ({
+    pantalla: 'restaurante/NubesDeLaMesa',
+    estado,
+    razon:
+      'Pieza de la mesa del mapa (DP-24), no pantalla: dice «Cantina ✓», «Cocina 2 de 4» con lo que ya leyó el mapa del mesero; sin nada que decir no pinta nada. La carga y el fallo los dice el mapa.',
+  })),
+  // DP-25 · Parte 3 · Lo que ve el mesero dentro de la mesa: tres piezas que reciben lo ya leído.
+  ...['vacio', 'cargando', 'error'].map((estado) => ({
+    pantalla: 'restaurante/LeyendaDeLaMesa',
+    estado,
+    razon:
+      'Pieza de la mesa del mesero (DP-25), no pantalla: explica los estados y los colores con textos fijos y no lee nada, así que no tiene lista que pueda llegar vacía, ni espera, ni lectura que pueda fallar.',
+  })),
+  ...['vacio', 'cargando', 'error'].map((estado) => ({
+    pantalla: 'restaurante/LoEnviadoDeLaMesa',
+    estado,
+    razon:
+      'Pieza de la mesa del mesero (DP-25), no pantalla: pinta los renglones y las comandas que le pasa Mesero; la cuenta sin nada enviado no la pinta y la carga y el fallo de la lectura los dice la mesa.',
+  })),
+  ...['vacio', 'cargando'].map((estado) => ({
+    pantalla: 'restaurante/VigilaLaCuenta',
+    estado,
+    razon:
+      'Vigilante de la mesa del mesero (DP-25), no pantalla: no pinta nada mientras la cuenta está viva y sólo dice, con un Aviso, que otro la cerró; su lectura cada pocos segundos es silenciosa.',
+  })),
+  {
+    pantalla: 'catalogo/opciones/EditorDeGrupo',
+    estado: 'vacio',
+    razon:
+      'Formulario de un solo grupo (DP-16): la lista de opciones vacía no es un estado sino el punto de partida, y el botón «Agregar opción» y el aviso de validación ya lo dicen.',
+  },
+  {
+    pantalla: 'catalogo/opciones/EditorDeGrupo',
+    estado: 'cargando',
+    razon:
+      'No lee nada: recibe el borrador por props desde OpcionesDelPlatilloDialog, que es quien espera la biblioteca y pinta el esqueleto de carga.',
+  },
+  {
+    pantalla: 'restaurante/para-llevar/ParaLlevarDeHoy',
+    estado: 'vacio',
+    razon:
+      'DP-16 · La lista de pedidos para llevar vive DENTRO de la Caja, bajo el botón «Para llevar»: sin pedidos del día no ocupa lugar (un «no hay pedidos» empujaría hacia abajo los cobros pendientes de las mesas).',
+  },
+  {
+    pantalla: 'restaurante/para-llevar/ParaLlevarDeHoy',
+    estado: 'cargando',
+    razon:
+      'DP-16 · Se relee cada 4 s dentro de la Caja: un esqueleto parpadearía en cada lectura. Mientras llega la primera no pinta nada; si falla, lo dice con un Aviso.',
+  },
+  {
+    pantalla: 'configuracion/CajaYDescuentos',
+    estado: 'vacio',
+    razon:
+      'Dos ajustes del negocio (DP-14.2): cuántas cajas a la vez y si se permiten descuentos. No tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/UmbralDeRetiro',
+    estado: 'vacio',
+    razon:
+      'Un solo ajuste del negocio (DP-16): a partir de qué monto un retiro pide el PIN de un gerente. Vacío es un valor válido (no se pide), no una lista que llegue sin nada.',
+  },
   {
     pantalla: 'configuracion/ExperienciaDelNegocio',
     estado: 'vacio',
@@ -74,6 +295,298 @@ export const SIN_ESTADO = [
     estado: 'cargando',
     razon:
       'Lee el almacén del navegador, que responde al instante; sin almacén pinta lo de omisión. No hay viaje al servidor.',
+  },
+  {
+    pantalla: 'configuracion/QuienEligeLaPropina',
+    estado: 'vacio',
+    razon:
+      'Tres casillas fijas (comensales, mesero y Caja; DP-21): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/QuienEligeLaPropina',
+    estado: 'cargando',
+    razon:
+      'Lee la configuración del negocio que el armazón ya cargó (`useConfig`); mientras no llega pinta lo de omisión. No hace su propio viaje al servidor.',
+  },
+  {
+    pantalla: 'configuracion/PoliticasDeLaSala',
+    estado: 'vacio',
+    razon:
+      'Dos interruptores fijos (PO-25 y PO-01), uno por tarjeta: no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/QuienPagaDelCajon',
+    estado: 'vacio',
+    razon:
+      'Dos interruptores fijos de Configuración (el del almacén y el del cajero): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'impresion/TicketDeLaVenta',
+    estado: 'vacio',
+    razon:
+      'Lee UN ticket por su orden, no una lista: un ticket sin renglones lo dibuja PreCuentaTicket, que es el papel mismo.',
+  },
+  {
+    pantalla: 'venta/AvisoDeDescuentoQuitado',
+    estado: 'vacio',
+    razon:
+      'Es una región de avisos que debe estar siempre montada y sin texto hasta que llega un aviso (así se anuncia a un lector de pantalla); sin aviso no pinta nada a propósito.',
+  },
+  {
+    pantalla: 'venta/AvisoDeDescuentoQuitado',
+    estado: 'cargando',
+    razon:
+      'No lee nada del servidor: el aviso lo pone en el momento la acción que quita el descuento, así que no hay espera que pintar.',
+  },
+  {
+    pantalla: 'configuracion/IvaDelNegocio',
+    estado: 'vacio',
+    razon:
+      'Tres opciones fijas (sin IVA, 8 % y 16 %) y un interruptor (DP-21): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/NombresDeLasCajas',
+    estado: 'vacio',
+    razon:
+      'Un campo por lugar de caja (DP-21 · Bloque 5): el cupo va de 1 a 4, nunca hay cero lugares.',
+  },
+  {
+    pantalla: 'configuracion/NombresDeLasCajas',
+    estado: 'cargando',
+    razon:
+      'Lee la configuración del negocio que el armazón ya cargó (`useConfig`) y el cupo que le pasa «Cajas abiertas a la vez», que es quien pinta el esqueleto. No hace su propio viaje al servidor.',
+  },
+  {
+    pantalla: 'configuracion/TerminalesDeLaSucursal',
+    estado: 'vacio',
+    razon:
+      'Siempre está «Este aparato» (DP-21 · Bloque 5); la lista de los demás aparatos, si no hay ninguno, simplemente no se pinta: no es un vacío que haya que explicar.',
+  },
+  {
+    pantalla: 'configuracion/TarjetaDeAjustes',
+    estado: 'vacio',
+    razon:
+      'Campos fijos de la configuración (DP-21 · Bloque 21) con valores de omisión: no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/BarraLateralDelAparato',
+    estado: 'cargando',
+    razon:
+      'Lee el almacén del navegador, que responde al instante: no hay viaje al servidor (DP-21 · Bloque 21).',
+  },
+  {
+    pantalla: 'configuracion/BarraLateralDelAparato',
+    estado: 'error',
+    razon:
+      'No lee nada que pueda fallar: si el aparato no deja guardar, la elección vive en memoria (use-barra-lateral).',
+  },
+  {
+    pantalla: 'configuracion/TarjetaDeAjustes',
+    estado: 'cargando',
+    razon:
+      'Recibe la configuración que la pantalla ya leyó; mientras llega, sus campos van deshabilitados (DP-21 · Bloque 21).',
+  },
+  {
+    pantalla: 'configuracion/BarraLateralDelAparato',
+    estado: 'vacio',
+    razon:
+      'Dos opciones fijas (abierta o plegada) que se recuerdan en el aparato (DP-21 · Bloque 21): no tiene lista ni lectura al servidor.',
+  },
+  {
+    pantalla: 'configuracion/FoliosDelNegocio',
+    estado: 'vacio',
+    razon:
+      'Tres campos fijos (prefijo y los dos primeros folios) con valores de omisión (DP-21 · Bloque 6): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/VistaPreviaDelPapel',
+    estado: 'vacio',
+    razon:
+      'Dibuja una cuenta de ejemplo fija (DP-21 · Bloque 12): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/VistaPreviaDelPapel',
+    estado: 'cargando',
+    razon:
+      'Pieza de la tarjeta «El ticket a tu gusto», no pantalla: recibe ya leída la configuración que ésta cargó; el esqueleto de la espera lo pinta la tarjeta.',
+  },
+  {
+    pantalla: 'configuracion/VistaPreviaDelPapel',
+    estado: 'error',
+    razon:
+      'Pieza de la tarjeta «El ticket a tu gusto», no pantalla: no hace su propio viaje al servidor; el fallo de la lectura lo dice la tarjeta.',
+  },
+  {
+    pantalla: 'configuracion/PapelATuGusto',
+    estado: 'vacio',
+    razon:
+      'Dos columnas de interruptores fijos (DP-21 · Bloque 12): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'venta/PagosDeLaVenta',
+    estado: 'vacio',
+    razon:
+      'DP-25 · Pieza del detalle de la venta (Ventas y «Ver ticket»): recibe los pagos ya leídos y, sin pagos, no pinta nada; el detalle de la venta sigue completo.',
+  },
+  {
+    pantalla: 'venta/PagosDeLaVenta',
+    estado: 'cargando',
+    razon:
+      'DP-25 · Pieza, no pantalla: la lectura la hace el diálogo que la contiene; mientras no llega no pinta nada y el ticket o el detalle se leen igual.',
+  },
+  {
+    pantalla: 'venta/PagosDeLaVenta',
+    estado: 'error',
+    razon:
+      'DP-25 · Pieza, no pantalla: si la lectura de los pagos falla, el diálogo que la contiene dice «No se pudieron leer los pagos de esta venta» en su lugar.',
+  },
+  {
+    pantalla: 'configuracion/VerElPin',
+    estado: 'vacio',
+    razon:
+      'DP-25 · Parte 7 · El ojito del dueño y su diálogo: un PIN, «No disponible» o el campo de su PIN; no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/VerElPin',
+    estado: 'cargando',
+    razon:
+      'DP-25 · Parte 7 · No lee nada al abrir: la lectura de quién tiene copia la hace la sección de Personas, y al pedir el PIN el botón de su campo (`PinDeSupervisor`) lleva su propia espera.',
+  },
+  {
+    pantalla: 'venta/PagoDeLaCaja',
+    estado: 'vacio',
+    razon:
+      'Pieza de los diálogos de gasto y compra (DP-21 · Bloque 11): dibuja dos frases y un aviso que le pasan; no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'venta/PagoDeLaCaja',
+    estado: 'cargando',
+    razon:
+      'Pieza de los diálogos de gasto y compra, no pantalla: mientras la lectura del cajón no llega no pinta nada y el diálogo sigue usable (es un dato extra, nunca bloquea).',
+  },
+  {
+    pantalla: 'configuracion/CorteDeLaCaja',
+    estado: 'vacio',
+    razon:
+      'Un interruptor y un porcentaje (DP-21 · Bloque 20): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'sistema/EstadosDelSistema',
+    estado: 'vacio',
+    razon:
+      'Página de muestras fijas para comparar el motor viejo con el de hoy (DP-21 · Bloque 15): pinta las mismas piezas en sus estados y no lee datos: no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'sistema/EstadosDelSistema',
+    estado: 'cargando',
+    razon:
+      'Página de muestras fijas para comparar el motor viejo con el de hoy (DP-21 · Bloque 15): pinta las mismas piezas en sus estados y no lee datos: no tiene nada que esperar.',
+  },
+  {
+    pantalla: 'sistema/EstadosDelSistema',
+    estado: 'error',
+    razon:
+      'Página de muestras fijas para comparar el motor viejo con el de hoy (DP-21 · Bloque 15): pinta las mismas piezas en sus estados y no lee datos: no tiene lectura que pueda fallar.',
+  },
+  {
+    pantalla: 'tablero/ComoVaTuSemana',
+    estado: 'vacio',
+    razon:
+      'Una gráfica por cubetas fijas (DP-21 · Bloque 13): un periodo sin ventas no es una lista vacía, es una gráfica en cero (los días sin venta salen en cero, por diseño).',
+  },
+  {
+    pantalla: 'guias/GuiaDeRecetasEInventario',
+    estado: 'vacio',
+    razon:
+      'Un panel de texto fijo (DP-21 · Bloque 17, «¿Cómo funciona?»): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'guias/GuiaDeRecetasEInventario',
+    estado: 'cargando',
+    razon:
+      'Un panel de texto fijo que vive en el código: no lee nada del servidor, así que no hay nada que esperar.',
+  },
+  {
+    pantalla: 'guias/GuiaDeRecetasEInventario',
+    estado: 'error',
+    razon:
+      'Un panel de texto fijo que vive en el código: no lee nada del servidor, así que no hay lectura que pueda fallar.',
+  },
+  {
+    pantalla: 'configuracion/CandadoDeMando',
+    estado: 'vacio',
+    razon:
+      'Un selector de minutos con opciones fijas (DP-21): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/CandadoDeMando',
+    estado: 'cargando',
+    razon:
+      'Lee la configuración del negocio que el armazón ya cargó (`useConfig`); mientras no llega pinta los 10 minutos de omisión. No hace su propio viaje al servidor.',
+  },
+  {
+    pantalla: 'espera/CandadoDeLaSesion',
+    estado: 'vacio',
+    razon:
+      'Una capa que pide el PIN o no pinta nada (DP-21): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'espera/CandadoDeLaSesion',
+    estado: 'cargando',
+    razon:
+      'Decide con la sesión del armazón y una marca del navegador, que responden al instante. El «comprobando» del PIN lo pinta `PedirPinAlDespertar`.',
+  },
+  {
+    pantalla: 'espera/CandadoDeLaSesion',
+    estado: 'error',
+    razon:
+      'No hace viajes al servidor: el PIN lo comprueba `PedirPinAlDespertar`, que es quien pinta el Aviso si el PIN no es o no hay conexión.',
+  },
+  {
+    pantalla: 'configuracion/AnuncioDeComandasDelAparato',
+    estado: 'vacio',
+    razon: 'Un interruptor de ESTE aparato (DP-21): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/AnuncioDeComandasDelAparato',
+    estado: 'cargando',
+    razon:
+      'Lee el almacén del navegador, que responde al instante; sin almacén pinta lo de omisión. No hay viaje al servidor.',
+  },
+  {
+    pantalla: 'cocina/PreguntaDelAnuncio',
+    estado: 'vacio',
+    razon:
+      'Es una pregunta de una sola vez (DP-22), no una lista: si no hay nada que preguntar, no se pinta.',
+  },
+  {
+    pantalla: 'cocina/PreguntaDelAnuncio',
+    estado: 'cargando',
+    razon:
+      'Lee el almacén del navegador, que responde al instante; sin almacén no hay elección y se pregunta igual. No hay viaje al servidor.',
+  },
+  {
+    pantalla: 'cocina/AvisoDeSilencio',
+    estado: 'vacio',
+    razon:
+      'Es una línea que explica por qué el aparato no suena (DP-22), no una lista: si el aparato anuncia, no se pinta nada.',
+  },
+  {
+    pantalla: 'cocina/AvisoDeSilencio',
+    estado: 'cargando',
+    razon: 'Lee el almacén del navegador, que responde al instante; no hay viaje al servidor.',
+  },
+  {
+    pantalla: 'configuracion/PruebaDeLaVozDeComandas',
+    estado: 'vacio',
+    razon:
+      'Un botón que dice una comanda de ejemplo fija (DP-21): no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'configuracion/PruebaDeLaVozDeComandas',
+    estado: 'cargando',
+    razon:
+      'No lee nada: la frase de ejemplo se arma al pintarse y la voz es del navegador. No hay viaje al servidor.',
   },
   {
     pantalla: 'configuracion/SonidoDelAparato',
@@ -713,22 +1226,6 @@ export const SIN_ESTADO = [
       'No lee el salón: recibe las mesas del mapa, que ya cargó. Su fallo al unir lo dice un Aviso.',
   },
   {
-    pantalla: 'restaurante/unir-mesas/MesasQueSeFunden',
-    estado: 'vacio',
-    razon:
-      'Es sólo el dibujo de las mesas bajo sus botones (DP-9.6): sin mesas no dibuja nada y el mapa dice su vacío.',
-  },
-  {
-    pantalla: 'restaurante/unir-mesas/MesasQueSeFunden',
-    estado: 'cargando',
-    razon: 'No lee nada: dibuja el plano que le da UnirMesasEnElMapa.',
-  },
-  {
-    pantalla: 'restaurante/unir-mesas/MesasQueSeFunden',
-    estado: 'error',
-    razon: 'No lee ni escribe: es un SVG de adorno, sin nada que pueda fallar.',
-  },
-  {
     pantalla: 'restaurante/unir-mesas/EligeElNumero',
     estado: 'vacio',
     razon:
@@ -793,6 +1290,12 @@ export const SIN_ESTADO = [
     razon: 'No lee nada: recibe el estado que el portal ya sondea.',
   },
   {
+    pantalla: 'inventario/AvisoDeInsumosBajos',
+    estado: 'vacio',
+    razon:
+      'DP-22 · DP-D159 · Pieza del Tablero, no pantalla: el aviso de insumo bajo SIN insumos bajos no se pinta (esa es la regla: no hay nada que avisar); lo que falla al leer lo dice con su Aviso.',
+  },
+  {
     pantalla: 'telefono-de-cocina/ComandaEnElTelefono',
     estado: 'vacio',
     razon:
@@ -804,6 +1307,56 @@ export const SIN_ESTADO = [
     razon:
       'No lee nada: recibe la comanda que el teléfono ya leyó, y el teléfono enseña su espera.',
   },
+  ...['telefono-de-cocina/CarruselDeComandas', 'telefono-de-cocina/TiraDeMesas'].flatMap(
+    (pantalla) => [
+      {
+        pantalla,
+        estado: 'vacio',
+        razon:
+          'DP-16 · 2.3 · Pieza del teléfono de cocina, no pantalla: sin comandas o sin mesas no se pinta, y el teléfono enseña su Vacio.',
+      },
+      {
+        pantalla,
+        estado: 'cargando',
+        razon: 'No lee nada: recibe lo que el teléfono ya leyó, y el teléfono enseña su espera.',
+      },
+      {
+        pantalla,
+        estado: 'error',
+        razon: 'No lee nada: el fallo de la lectura lo dice el teléfono con su Aviso.',
+      },
+    ],
+  ),
+  ...[
+    'restaurante/personalizar-menu/EditorDelPlatillo',
+    'restaurante/personalizar-menu/MenuEnGeneral',
+    'restaurante/personalizar-menu/VistaDelTelefono',
+  ].flatMap((pantalla) => [
+    {
+      pantalla,
+      estado: 'vacio',
+      razon:
+        'DP-18 · 1.3 · Pieza de «Personalizar menú», no pantalla: sin platillos no se pinta, y la pantalla enseña su Vacio.',
+    },
+    {
+      pantalla,
+      estado: 'cargando',
+      razon:
+        'No lee nada: recibe lo que «Personalizar menú» ya leyó, y la pantalla enseña su espera.',
+    },
+  ]),
+  {
+    pantalla: 'restaurante/personalizar-menu/VistaDelTelefono',
+    estado: 'error',
+    razon:
+      'No lee ni escribe: dibuja lo que se está editando; los fallos de lectura y de guardado los dice «Personalizar menú» con su Aviso.',
+  },
+  ...['vacio', 'cargando', 'error'].map((estado) => ({
+    pantalla: 'restaurante/personalizar-menu/DondeSeVe',
+    estado,
+    razon:
+      'Pieza de «El orden del menú» (DP-25 · DP-D227), no pantalla: dice dónde se ve un platillo y ofrece ocultarlo; no lee nada y recibe lo que la pantalla ya leyó. La lista vacía, la carga y el fallo de la lectura o del guardado los dice «El orden del menú» con su Vacio, su esqueleto y su Aviso.',
+  })),
   {
     pantalla: 'telefono-de-cocina/ConectarTelefono',
     estado: 'vacio',
@@ -1033,6 +1586,18 @@ export const SIN_ESTADO = [
       'No lee nada antes de pintarse: lo único asíncrono es registrar el retiro, y mientras corre el botón pasa a `cargando`.',
   },
   {
+    pantalla: 'venta/EntradaDeCambio',
+    estado: 'vacio',
+    razon:
+      'Formulario de la entrada de cambio (DP-15, A1-B1): un importe, de dónde viene y el motivo. No hay ninguna lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'venta/EntradaDeCambio',
+    estado: 'cargando',
+    razon:
+      'No lee nada antes de pintarse: lo único asíncrono es registrar la entrada, y mientras corre el botón pasa a `cargando`.',
+  },
+  {
     pantalla: 'venta/CampoDePesos',
     estado: 'vacio',
     razon:
@@ -1151,24 +1716,6 @@ export const SIN_ESTADO = [
       'Sin modelos concedidos no hay una lista vacía que explicar: se pinta ModoPresentacion, el modo de presentación de siempre, que es lo que ve el dueño que no es el general (D-42). Con concesión, la lista trae al menos su propio negocio.',
   },
   {
-    pantalla: 'restaurante/AccesosDelDueno',
-    estado: 'vacio',
-    razon:
-      'Seis accesos fijos del giro, escritos en el archivo: no hay lista que pueda llegar vacía.',
-  },
-  {
-    pantalla: 'restaurante/AccesosDelDueno',
-    estado: 'cargando',
-    razon:
-      'No lee nada: la sesión ya la trae el proveedor de autenticación del tablero, y sin dueño ni administrador la pieza no se pinta.',
-  },
-  {
-    pantalla: 'restaurante/AccesosDelDueno',
-    estado: 'error',
-    razon:
-      'Son enlaces: ni lee ni escribe, así que no hay operación que pueda fallar dentro de la pieza.',
-  },
-  {
     pantalla: 'restaurante/DividirLaCuenta',
     estado: 'vacio',
     razon:
@@ -1211,6 +1758,18 @@ export const SIN_ESTADO = [
       'No lee nada antes de pintarse: el total llega por props. Lo único asíncrono es pedir la cuenta, y mientras corre las teselas quedan deshabilitadas.',
   },
   {
+    pantalla: 'restaurante/AvisoDePendientesDeLaCuenta',
+    estado: 'vacio',
+    razon:
+      'Sólo se abre cuando el servidor devolvió al menos un platillo sin entregar (una lista vacía no la abre); cada bloque se omite si no tiene nada.',
+  },
+  {
+    pantalla: 'restaurante/AvisoDePendientesDeLaCuenta',
+    estado: 'cargando',
+    razon:
+      'No lee nada: la lista llega por props con el rechazo del servidor. Lo único asíncrono es pedir la cuenta de todos modos, y mientras corre los dos botones quedan deshabilitados.',
+  },
+  {
     pantalla: 'restaurante/QuePasoConLoQuitado',
     estado: 'vacio',
     razon:
@@ -1227,6 +1786,593 @@ export const SIN_ESTADO = [
     estado: 'error',
     razon:
       'Va dentro del renglón de un ajuste de inventario: si los motivos no se leen lo dice en una línea bajo el selector y deja la corrección de conteo. Un Aviso o un ErrorDePantalla ahí ocuparía el renglón entero.',
+  },
+  // DP-12.6: el margen de una fila del historial de ventas, que salió de Ventas.jsx. Una línea de
+  // texto que recibe la venta por props: no lee, no lista y no escribe.
+  {
+    pantalla: 'restaurante/MargenDeLaVenta',
+    estado: 'vacio',
+    razon:
+      'Es una línea de texto dentro de la fila de una venta, no una lista: sin costo conocido dice «Margen —, sin receta» y sin permiso para ver costos no se pinta.',
+  },
+  {
+    pantalla: 'restaurante/MargenDeLaVenta',
+    estado: 'cargando',
+    razon:
+      'No lee nada: la venta llega por props desde Ventas, que pinta su esqueleto mientras la lee.',
+  },
+  {
+    pantalla: 'restaurante/MargenDeLaVenta',
+    estado: 'error',
+    razon:
+      'Sin operación propia que falle: si la lista de ventas no se puede leer lo dice Ventas con su ErrorDeLectura.',
+  },
+  {
+    pantalla: 'portal/carrito-compartido/RenglonDelCarrito',
+    estado: 'vacio',
+    razon:
+      'Es UNA línea del carrito del teléfono (DP-12.2): la lista y su vacío son de CarritoDeLaMesa.',
+  },
+  {
+    pantalla: 'portal/carrito-compartido/RenglonDelCarrito',
+    estado: 'cargando',
+    razon: 'No lee nada: la línea llega por props; el carrito pinta su carga.',
+  },
+  {
+    pantalla: 'portal/carrito-compartido/RenglonDelCarrito',
+    estado: 'error',
+    razon: 'Sin lectura propia que falle: quitar avisa con el toast del carrito, que relee.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/DialogoDelPortalModoMesero',
+    estado: 'vacio',
+    razon:
+      'Es el diálogo que envuelve a CarritoDelPortalParaElMesero (DP-12.2), que pinta su Vacio.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/DialogoDelPortalModoMesero',
+    estado: 'cargando',
+    razon: 'El carrito que envuelve pinta su EsqueletoDeLista mientras lee.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/DialogoDelPortalModoMesero',
+    estado: 'error',
+    razon: 'El carrito que envuelve pinta su Aviso si no se puede leer.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/MenuDeLaMesa',
+    estado: 'vacio',
+    razon:
+      'Es el globo de una mesa (DP-12.2): dos o tres opciones fijas, sin lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/MenuDeLaMesa',
+    estado: 'cargando',
+    razon: 'No lee nada: la mesa llega por props desde el mapa.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/MenuDeLaMesa',
+    estado: 'error',
+    razon: 'Sin operación propia: cada opción la hace la pantalla del mesero, que avisa si falla.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/RenglonDelCarritoDelMesero',
+    estado: 'vacio',
+    razon:
+      'Es UNA línea del carrito en modo mesero (DP-12.2): la lista y su vacío son de CarritoDelPortalParaElMesero.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/RenglonDelCarritoDelMesero',
+    estado: 'cargando',
+    razon: 'No lee nada: la línea llega por props; el carrito pinta su carga.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/RenglonDelCarritoDelMesero',
+    estado: 'error',
+    razon: 'Sin lectura propia: cambiar y quitar avisan con el toast del carrito, que relee.',
+  },
+  {
+    pantalla: 'restaurante/unir-mesas/AvisoDeMesasOcupadas',
+    estado: 'vacio',
+    razon:
+      'Es la pregunta «¿Unir de todos modos?» (DP-12.3): sólo se abre con mesas ocupadas que nombrar.',
+  },
+  {
+    pantalla: 'restaurante/unir-mesas/AvisoDeMesasOcupadas',
+    estado: 'cargando',
+    razon: 'Los importes llegan por props, ya leídos por UnirMesasEnElMapa antes de abrirla.',
+  },
+  {
+    pantalla: 'restaurante/unir-mesas/AvisoDeMesasOcupadas',
+    estado: 'error',
+    razon: 'Sin operación propia: unir lo hace UnirMesasEnElMapa, que pinta su Aviso si falla.',
+  },
+  {
+    pantalla: 'restaurante/unir-mesas/MesaQueTiembla',
+    estado: 'vacio',
+    razon:
+      'Es UNA mesa del plano de «Unir mesas» (DP-12.3): el plano y su vacío son de UnirMesasEnElMapa.',
+  },
+  {
+    pantalla: 'restaurante/unir-mesas/MesaQueTiembla',
+    estado: 'cargando',
+    razon: 'No lee nada: la mesa, su forma y su lugar llegan por props desde UnirMesasEnElMapa.',
+  },
+  {
+    pantalla: 'restaurante/unir-mesas/MesaQueTiembla',
+    estado: 'error',
+    razon: 'Sin operación propia: arrastrar y tocar los resuelve UnirMesasEnElMapa.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/ElegirLaMesa',
+    estado: 'cargando',
+    razon:
+      'El respaldo del escáner sin cámara (DP-13.2): las mesas llegan por props del mapa, ya leídas.',
+  },
+  {
+    pantalla: 'restaurante/portal-mesero/ElegirLaMesa',
+    estado: 'error',
+    razon:
+      'No lee ni escribe nada: tocar una mesa la abre la pantalla del mesero, que avisa si falla.',
+  },
+  {
+    pantalla: 'configuracion/DialogoDelSonido',
+    estado: 'vacio',
+    razon:
+      'Es el diálogo que abre el botón junto a «Salir» (DP-13.3): envuelve `SonidoDelAparato`, sin lista.',
+  },
+  {
+    pantalla: 'configuracion/DialogoDelSonido',
+    estado: 'cargando',
+    razon: 'No lee nada: el ajuste vive en el aparato y lo pinta `SonidoDelAparato`.',
+  },
+  {
+    pantalla: 'configuracion/DialogoDelSonido',
+    estado: 'error',
+    razon: 'Sin operación propia: si el aparato no deja guardar, lo dice `SonidoDelAparato`.',
+  },
+  {
+    pantalla: 'sonidos/AvisoDeSonidoBloqueado',
+    estado: 'vacio',
+    razon:
+      'Es un botón que sólo aparece mientras el navegador no deja sonar (DP-13.2): no tiene lista.',
+  },
+  {
+    pantalla: 'sonidos/AvisoDeSonidoBloqueado',
+    estado: 'cargando',
+    razon: 'No lee nada: escucha al gestor de sonido, que vive en el navegador.',
+  },
+  {
+    pantalla: 'sonidos/AvisoDeSonidoBloqueado',
+    estado: 'error',
+    razon: 'Tocarlo desbloquea el audio; un fallo de reproducción lo dice Configuración → Sonidos.',
+  },
+  {
+    pantalla: 'sonidos/ProveedorDeSonidos',
+    estado: 'vacio',
+    razon: 'Es el proveedor de sonido de la pestaña: envuelve la aplicación y monta su aviso.',
+  },
+  {
+    pantalla: 'sonidos/ProveedorDeSonidos',
+    estado: 'cargando',
+    razon: 'No lee nada del servidor: la configuración llega por props del diseño.',
+  },
+  {
+    pantalla: 'sonidos/ProveedorDeSonidos',
+    estado: 'error',
+    razon: 'Sin operación propia: el aviso del sonido bloqueado es lo único que pinta.',
+  },
+  {
+    pantalla: 'tablero/AvisoDelTopeDeVentas',
+    estado: 'vacio',
+    razon:
+      'DP-15.1 · Un aviso de una línea que el Tablero monta con un número ya leído: no tiene lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'tablero/AvisoDelTopeDeVentas',
+    estado: 'cargando',
+    razon:
+      'DP-15.1 · No lee nada del servidor: recibe por props cuántas ventas llegaron; la carga la pinta el Tablero.',
+  },
+  // ── DP-20 · La impresión por la app, Configuración → Impresión y el laboratorio de hardware ──
+  {
+    pantalla: 'impresion/BarraDeImpresion',
+    estado: 'vacio',
+    razon:
+      'Sin trabajos de impresión no pinta NADA (devuelve `null`): la barra sólo existe mientras algo sale o falló. No es una lista que se consulte.',
+  },
+  {
+    pantalla: 'impresion/BarraDeImpresion',
+    estado: 'cargando',
+    razon:
+      'No lee nada del servidor para pintarse: enseña el avance de cada trabajo, que es su propio «cargando» (la barra de progreso de cada renglón).',
+  },
+  {
+    pantalla: 'impresion/CajonEnLaCaja',
+    estado: 'vacio',
+    razon:
+      'Piezas de la Caja (el botón «Abrir cajón» y el aviso de la impresora): sin app o sin cajón no pintan nada. No hay lista.',
+  },
+  {
+    pantalla: 'impresion/CajonEnLaCaja',
+    estado: 'cargando',
+    razon:
+      'Mientras se leen los ajustes del aparato no se pinta nada (un botón que aparece tarde es mejor que un hueco en la Caja); abrir el cajón lo dice el botón con `cargando`.',
+  },
+  {
+    pantalla: 'impresion/pantallas/AjustesDeLaApp',
+    estado: 'vacio',
+    razon:
+      'Tres ajustes fijos del aparato (modo ligero, versión y diagnóstico): no hay lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'impresion/pantallas/AjustesDeLaApp',
+    estado: 'cargando',
+    razon:
+      'La app contesta al instante desde el propio aparato; mientras, las opciones se ven sin elegir y la versión dice «…». No hay viaje al servidor.',
+  },
+  {
+    pantalla: 'impresion/pantallas/ImpresionDelAparato',
+    estado: 'vacio',
+    razon:
+      'Sin impresora configurada no hay «lista vacía»: hay un Aviso que dice quién la deja lista y dónde.',
+  },
+  {
+    pantalla: 'impresion/pantallas/CopiasDeImpresion',
+    estado: 'vacio',
+    razon:
+      'Tres números del negocio (ticket, precuenta y corte) que siempre valen de 1 a 3: nunca están vacíos.',
+  },
+  {
+    pantalla: 'impresion/pantallas/EntradaAlLaboratorio',
+    estado: 'vacio',
+    razon: 'La puerta del laboratorio: pide la contraseña o enseña el laboratorio. No lista nada.',
+  },
+  {
+    pantalla: 'impresion/pantallas/Laboratorio',
+    estado: 'vacio',
+    razon:
+      'El armazón del laboratorio: monta sus secciones, que son fijas. El vacío de cada lista lo dice su sección (las impresoras, los bytes).',
+  },
+  {
+    pantalla: 'impresion/pantallas/Laboratorio',
+    estado: 'cargando',
+    razon:
+      'No lee nada por sí mismo: parte del perfil del aparato, que ya leyó quien lo monta; cada sección pinta su propia espera.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabAparato',
+    estado: 'vacio',
+    razon:
+      'El diagnóstico del aparato siempre trae sistema, memoria y pantalla; las listas que pueden venir sin nada (impresoras, USB) lo dicen con su texto dentro de la tarjeta.',
+  },
+  {
+    pantalla: 'impresion/pantallas/RevisionDelSpooler',
+    estado: 'vacio',
+    razon:
+      'Un solo ajuste del aparato (preguntar o no al spooler de Windows antes de imprimir): no hay lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabMedidas',
+    estado: 'vacio',
+    razon: 'Campos fijos del perfil (lenguaje, puntos, corte): no hay lista.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabMedidas',
+    estado: 'cargando',
+    razon: 'Formulario controlado por el laboratorio: no lee nada.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabMedidas',
+    estado: 'error',
+    razon:
+      'El error de cada campo lo pinta el propio campo (`campos`), junto a lo que hay que corregir; la sección no tiene un fallo propio.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabCajon',
+    estado: 'vacio',
+    razon: 'Campos fijos del perfil (el cajón y qué imprime el aparato): no hay lista.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabCajon',
+    estado: 'cargando',
+    razon: 'Formulario controlado por el laboratorio: no lee nada.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabCajon',
+    estado: 'error',
+    razon:
+      'El error de cada campo lo pinta el propio campo (`campos`); la sección no tiene un fallo propio.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabPruebas',
+    estado: 'vacio',
+    razon: 'Una botonera fija de pruebas: no hay lista.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabPruebas',
+    estado: 'cargando',
+    razon:
+      'La espera de cada prueba la dice su botón («Enviando…») y su resultado al lado: no hay un bloque que esperar.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabProbarCajon',
+    estado: 'vacio',
+    razon: 'Un botón de prueba y una pregunta de sí o no: no hay lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabProbarCajon',
+    estado: 'cargando',
+    razon:
+      'La espera del pulso la dice el botón de prueba («Enviando…»); la pregunta «¿Se abrió el cajón?» sólo aparece cuando ya hay qué confirmar.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabVistaPrevia',
+    estado: 'vacio',
+    razon:
+      'Antes de pedirla no hay «vista vacía»: hay un botón para dibujarla. Lo que enseña es una imagen, no una lista.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabVistaPrevia',
+    estado: 'cargando',
+    razon: 'Dibujar tarda décimas de segundo y lo dice el botón con `cargando`.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabBytes',
+    estado: 'cargando',
+    razon: 'Enseña los bytes del último trabajo, que ya están en memoria: no espera nada.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabBytes',
+    estado: 'error',
+    razon:
+      'No hace nada que pueda fallar: sólo escribe en hexadecimal lo que el laboratorio ya mandó.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabPerfil',
+    estado: 'vacio',
+    razon: 'Guardar, exportar, importar y quitar el perfil: acciones, no una lista.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabPerfil',
+    estado: 'cargando',
+    razon: 'La espera de cada acción la dice su botón con `cargando`.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabPendientes',
+    estado: 'vacio',
+    razon:
+      'Una lista fija y corta de lo que todavía no está disponible: nunca llega vacía (cuando se vacíe, la sección se quita).',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabPendientes',
+    estado: 'cargando',
+    razon:
+      'Es texto fijo escrito en el propio archivo: no lee nada del servidor ni del aparato, así que no hay nada que esperar.',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabPendientes',
+    estado: 'error',
+    razon: 'Texto fijo: no hace nada que pueda fallar.',
+  },
+  {
+    pantalla: 'impresion/pantallas/BotonDePrueba',
+    estado: 'vacio',
+    razon: 'Es un BOTÓN con su resultado al lado, no una pantalla: no pinta ninguna lista.',
+  },
+  {
+    pantalla: 'impresion/pantallas/BotonDePrueba',
+    estado: 'cargando',
+    razon: 'Su espera es el propio botón (`cargando`) y el texto «Enviando…».',
+  },
+  {
+    pantalla: 'impresion/pantallas/BotonDePrueba',
+    estado: 'error',
+    razon:
+      'El resultado de la prueba —bien o mal— va en una línea junto al botón, con su símbolo y su texto: un Aviso por cada botón de la botonera la volvería ilegible.',
+  },
+  {
+    pantalla: 'impresion/pantallas/ReglaDeCalibracion',
+    estado: 'vacio',
+    razon:
+      'No es una pantalla: es un DOCUMENTO que se imprime (la regla en puntos de la impresora), con el estilo térmico.',
+  },
+  {
+    pantalla: 'impresion/pantallas/ReglaDeCalibracion',
+    estado: 'cargando',
+    razon: 'Un dibujo fijo que sale al rollo: no lee nada.',
+  },
+  {
+    pantalla: 'impresion/pantallas/ReglaDeCalibracion',
+    estado: 'error',
+    razon: 'Un dibujo fijo que sale al rollo: no hace nada que pueda fallar.',
+  },
+  {
+    pantalla: 'impresion/pantallas/campos',
+    estado: 'vacio',
+    razon:
+      'Son CAMPOS del laboratorio (texto, número, casilla, opciones), no una pantalla: no pintan ninguna lista.',
+  },
+  {
+    pantalla: 'impresion/pantallas/campos',
+    estado: 'cargando',
+    razon: 'Campos controlados por quien los monta: no leen nada.',
+  },
+  {
+    pantalla: 'impresion/pantallas/campos',
+    estado: 'error',
+    razon:
+      'El mensaje de un campo va pegado a ese campo y ligado con `aria-describedby` (así lo lee el lector de pantalla al entrar al campo); un Aviso aparte perdería esa liga.',
+  },
+  // ── DP-20.1 · El modo compatible ──────────────────────────────────────────────────────────────
+  {
+    pantalla: 'impresion/pantallas/LabMotor',
+    estado: 'vacio',
+    razon:
+      'No pinta una lista que pueda venir vacía: las sondas son una lista fija que sale al tocar «Probar compatibilidad».',
+  },
+  {
+    pantalla: 'impresion/pantallas/LabMotor',
+    estado: 'cargando',
+    razon: 'Las sondas se le preguntan al navegador en el momento: no espera a nadie ni lee nada.',
+  },
+  {
+    pantalla: 'compatibilidad/AvisoDeAparatoViejo',
+    estado: 'vacio',
+    razon:
+      'Es un aviso fijo de dos renglones para un motor sin capas de CSS: no pinta ninguna lista.',
+  },
+  {
+    pantalla: 'compatibilidad/AvisoDeAparatoViejo',
+    estado: 'cargando',
+    razon:
+      'Sale ya escrito en el HTML del servidor, sin JavaScript: no lee nada ni espera a nadie.',
+  },
+  {
+    pantalla: 'compatibilidad/AvisoDeAparatoViejo',
+    estado: 'error',
+    razon:
+      'Se ve justo donde el sistema de diseño NO llegó (un motor sin `@layer` descarta toda la hoja de Tailwind): un `Aviso` del sistema saldría sin estilos. Su aspecto va en `app/globals.css`, fuera de las capas.',
+  },
+  {
+    pantalla: 'restaurante/TiempoDeLaMesa',
+    estado: 'vacio',
+    razon:
+      'Pieza de la tesela de una mesa (DP-D177), no pantalla: dice «35 min» con lo que ya leyó el plano del mesero; sin cuenta, sin fecha o sin reloj no pinta nada. El vacío, la carga y el fallo de la lectura los dice el plano.',
+  },
+  {
+    pantalla: 'restaurante/TiempoDeLaMesa',
+    estado: 'cargando',
+    razon:
+      'Pieza de la tesela de una mesa (DP-D177), no pantalla: dice «35 min» con lo que ya leyó el plano del mesero; sin cuenta, sin fecha o sin reloj no pinta nada. El vacío, la carga y el fallo de la lectura los dice el plano.',
+  },
+  {
+    pantalla: 'restaurante/TiempoDeLaMesa',
+    estado: 'error',
+    razon:
+      'Pieza de la tesela de una mesa (DP-D177), no pantalla: dice «35 min» con lo que ya leyó el plano del mesero; sin cuenta, sin fecha o sin reloj no pinta nada. El vacío, la carga y el fallo de la lectura los dice el plano.',
+  },
+  {
+    pantalla: 'caja/ConteoPorDenominacion',
+    estado: 'vacio',
+    razon:
+      'Pieza del cierre de la caja (DP-D178), no pantalla: once filas de piezas que teclea quien cuenta; no lee nada. Sus estados (cargando y error del cierre) los pinta el diálogo que la monta.',
+  },
+  {
+    pantalla: 'caja/ConteoPorDenominacion',
+    estado: 'cargando',
+    razon:
+      'Pieza del cierre de la caja (DP-D178), no pantalla: once filas de piezas que teclea quien cuenta; no lee nada. Sus estados (cargando y error del cierre) los pinta el diálogo que la monta.',
+  },
+  {
+    pantalla: 'caja/ConteoPorDenominacion',
+    estado: 'error',
+    razon:
+      'Pieza del cierre de la caja (DP-D178), no pantalla: once filas de piezas que teclea quien cuenta; no lee nada. Sus estados (cargando y error del cierre) los pinta el diálogo que la monta.',
+  },
+  // ── DP-24 · La tarjeta de cobro de la Caja y sus piezas: reciben la cuenta ya leída y lo que
+  //    no cuadra lo dice la tarjeta con su Aviso.
+  {
+    pantalla: 'venta/TarjetaDeCobro',
+    estado: 'vacio',
+    razon:
+      'La cuenta que se cobra siempre trae platillos; sin renglones vale $0.00 y la tarjeta lo dice con su Aviso («Este ticket está en $0.00»): no hay lista que pueda llegar vacía sin decirlo.',
+  },
+  {
+    pantalla: 'venta/TarjetaDeCobro',
+    estado: 'cargando',
+    razon:
+      'No lee nada: recibe la cuenta ya leída por la Caja que la monta. Lo único que espera es el cobro, y mientras corre el botón de cobrar pasa a `cargando` con su mensaje.',
+  },
+  {
+    pantalla: 'venta/PagoDeLaTarjeta',
+    estado: 'vacio',
+    razon:
+      'Pieza de la tarjeta de cobro (DP-24), no pantalla: los controles del pago —la propina, la forma de pago y los importes—. No pinta ninguna lista que pueda llegar vacía.',
+  },
+  {
+    pantalla: 'venta/PagoDeLaTarjeta',
+    estado: 'cargando',
+    razon:
+      'Pieza de la tarjeta de cobro (DP-24), no pantalla: los controles del pago —la propina, la forma de pago y los importes—. No lee nada: mientras la propina viaja o el cobro corre sus controles se apagan, y la espera la dice el botón de cobrar de la tarjeta.',
+  },
+  {
+    pantalla: 'venta/PagoDeLaTarjeta',
+    estado: 'error',
+    razon:
+      'Pieza de la tarjeta de cobro (DP-24), no pantalla: los controles del pago —la propina, la forma de pago y los importes—. Lo que no cuadra (falta efectivo, las tarjetas no suman) lo calcula `cuenta-del-cobro` y lo pinta la tarjeta que la monta con su Aviso, junto al botón apagado.',
+  },
+  {
+    pantalla: 'venta/TecladoDeImportes',
+    estado: 'vacio',
+    razon:
+      'Pieza de la tarjeta de cobro (DP-24), no pantalla: doce teclas fijas que escriben en el campo activo. No lista nada que pueda llegar vacío.',
+  },
+  {
+    pantalla: 'venta/TecladoDeImportes',
+    estado: 'cargando',
+    razon:
+      'Pieza de la tarjeta de cobro (DP-24), no pantalla: doce teclas fijas que escriben en el campo activo. No lee nada y no espera nada.',
+  },
+  {
+    pantalla: 'venta/TecladoDeImportes',
+    estado: 'error',
+    razon:
+      'Pieza de la tarjeta de cobro (DP-24), no pantalla: doce teclas fijas que escriben en el campo activo. No decide si el importe está bien: lo decide la tarjeta que lo monta, que pinta su Aviso.',
+  },
+  {
+    pantalla: 'venta/QuitarDeLaCuenta',
+    estado: 'vacio',
+    razon:
+      'No pinta nada propio (DP-24): lee si el platillo ya salió de cocina y monta el diálogo de quitar (`AnularLineaDialog`), que no lista nada: recibe un solo platillo.',
+  },
+  {
+    pantalla: 'venta/QuitarDeLaCuenta',
+    estado: 'cargando',
+    razon:
+      'No pinta nada propio (DP-24): lee si el platillo ya salió de cocina y monta el diálogo de quitar (`AnularLineaDialog`), y esa lectura dura un instante: mientras tanto la tarjeta de cobro sigue a la vista y no hay nada que esqueletar.',
+  },
+  {
+    pantalla: 'venta/QuitarDeLaCuenta',
+    estado: 'error',
+    razon:
+      'No pinta nada propio (DP-24): lee si el platillo ya salió de cocina y monta el diálogo de quitar (`AnularLineaDialog`), que es quien pinta su Aviso si no se pudo quitar. Si la cocina no se puede leer, el platillo cuenta como ya preparado.',
+  },
+  {
+    pantalla: 'restaurante/rejilla/PestanasDeCategoria',
+    estado: 'vacio',
+    razon:
+      'Pieza de la rejilla de platillos (DP-24), no pantalla: las pestañas de categoría con su color; recibe las categorías ya leídas por quien la monta (mesero, Caja, POS) y sin categorías sólo queda «Todas». La lista vacía, la carga y el fallo de la lectura los dice la rejilla.',
+  },
+  {
+    pantalla: 'restaurante/rejilla/PestanasDeCategoria',
+    estado: 'cargando',
+    razon:
+      'Pieza de la rejilla de platillos (DP-24), no pantalla: las pestañas de categoría con su color; recibe las categorías ya leídas por quien la monta (mesero, Caja, POS) y sin categorías sólo queda «Todas». La lista vacía, la carga y el fallo de la lectura los dice la rejilla.',
+  },
+  {
+    pantalla: 'restaurante/rejilla/PestanasDeCategoria',
+    estado: 'error',
+    razon:
+      'Pieza de la rejilla de platillos (DP-24), no pantalla: las pestañas de categoría con su color; recibe las categorías ya leídas por quien la monta (mesero, Caja, POS) y sin categorías sólo queda «Todas». La lista vacía, la carga y el fallo de la lectura los dice la rejilla.',
+  },
+  {
+    pantalla: 'restaurante/rejilla/SelectorDeColorDeCategoria',
+    estado: 'vacio',
+    razon:
+      'Pieza del diálogo de categorías (DP-24), no pantalla: la paleta fija de 16 colores; no lee nada y no tiene lista que pueda llegar vacía, cargar o fallar.',
+  },
+  {
+    pantalla: 'restaurante/rejilla/SelectorDeColorDeCategoria',
+    estado: 'cargando',
+    razon:
+      'Pieza del diálogo de categorías (DP-24), no pantalla: la paleta fija de 16 colores; no lee nada y no tiene lista que pueda llegar vacía, cargar o fallar.',
+  },
+  {
+    pantalla: 'restaurante/rejilla/SelectorDeColorDeCategoria',
+    estado: 'error',
+    razon:
+      'Pieza del diálogo de categorías (DP-24), no pantalla: la paleta fija de 16 colores; no lee nada y no tiene lista que pueda llegar vacía, cargar o fallar.',
   },
 ];
 

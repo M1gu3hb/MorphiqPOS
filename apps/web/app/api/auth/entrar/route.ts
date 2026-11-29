@@ -12,6 +12,7 @@ import {
   leerEstacionDeLaSesion,
   organizacionDeQuienEntra,
 } from '@morphiqpos/app/identidad';
+import { esDePlataformaEnLaSesion } from '@morphiqpos/app/mantenimiento';
 import { elegirNegocioDeLaEntrada, negociosDelDespliegue } from '@morphiqpos/app/negocio';
 import { sesionDePresentacion } from '@morphiqpos/app/presentacion';
 import { correlationIdDe, registrar } from '@morphiqpos/app/observabilidad';
@@ -252,6 +253,13 @@ export async function POST(peticion: Request): Promise<Response> {
         activo: true,
         organizacionId: enPresentacion?.organizacionId ?? resultado.organizacionId,
         enPresentacion: enPresentacion !== null,
+        // DP-12.1: los botones de mantenimiento sólo para el usuario de plataforma, y nunca desde el
+        // espejo de la presentación (H-009): el mismo cálculo que `/api/catalogo/sesion`.
+        es_plataforma: await esDePlataformaEnLaSesion(
+          { enPresentacion: enPresentacion !== null, delegada: false },
+          resultado.organizacionId,
+          validada.data.empleoId,
+        ),
         ...estacion,
       },
     },

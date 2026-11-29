@@ -7,6 +7,7 @@ import { destinosDePresentacion } from '@morphiqpos/app/sesion';
 import { correlationIdDe, registrar } from '@morphiqpos/app/observabilidad';
 import { colorDePersona, etiquetaDeRolEnElGiro, rolMH } from '@morphiqpos/app/puente';
 
+import { NOMBRE_DEL_SISTEMA } from '~/marca/nombre-visible';
 import { NOMBRE_COOKIE_DISPOSITIVO } from '~/servidor/dispositivo';
 import { cookieDeEntrada } from '~/servidor/entrada';
 
@@ -100,7 +101,7 @@ export async function GET(peticion: Request): Promise<Response> {
     const respuesta = json(200, {
       ok: true,
       datos: {
-        negocio: unico?.nombre ?? 'Morphiq POS',
+        negocio: unico?.nombre ?? NOMBRE_DEL_SISTEMA,
         slug: unico?.slug,
         negocios: contextos.map(({ nombre, slug }) => ({ nombre, slug })),
         usuarios,

@@ -1,4 +1,5 @@
 'use client';
+import { BotonComoFunciona } from '~/guias/GuiaDeRecetasEInventario';
 import React, { useState, useMemo, useRef } from 'react';
 import { api } from '@/api/cliente';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,13 +9,23 @@ import { economiaDelProducto } from '~/inventario/costo-del-platillo';
 import PageHeader from '@/components/common/PageHeader';
 import EmptyState from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Plus, Eye, Package, ArrowRight } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import ProductoDesglose from '@/components/productos/ProductoDesglose';
+import { useConfig } from '@/lib/ConfigContext';
+import { BookOpen, Plus, Eye, Package, ArrowRight, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import RecetaAccordionRow from '@/components/recetas/RecetaAccordionRow';
 import RecetaFormDialog from '@/components/recetas/RecetaFormDialog';
 import { EncabezadoDeColumnas, EsqueletoDeRecetas } from '@/components/recetas/RejillaDeRecetas';
 import { usePOSAuth } from '@/lib/POSAuthContext';
 import { hasPermission } from '@/lib/permissions';
+import { printDocument } from '@/lib/print';
 import { Navigate, Link } from '@/enrutado';
 import { Card } from '@/components/ui/card';
 
@@ -26,6 +37,9 @@ export default function Recetas() {
   const [showForm, setShowForm] = useState(false);
   const [editProducto, setEditProducto] = useState(null);
   const [editLines, setEditLines] = useState([]);
+  // La ficha de la receta que se va a imprimir (hoja carta); `null` = cerrada.
+  const [fichaImprimible, setFichaImprimible] = useState(null);
+  const { config } = useConfig();
   const location = useLocation();
   // ?producto=<id> → abrir automáticamente y hacer scroll
   const targetProductoId = useMemo(() => {
@@ -156,7 +170,21 @@ export default function Recetas() {
     setShowForm(true);
   };
 
-  const handlePrint = () => window.print();
+  // La hoja carta imprime el nodo `.ticket-printable.letter-doc` que esté montado: se monta la
+  // ficha de ESTA receta en un diálogo y de ahí sale (sin ella, el papel salía en blanco).
+  const handlePrint = (producto) => setFichaImprimible(producto);
+
+  const imprimirLaFicha = () => {
+    try {
+      printDocument({
+        mode: 'letter',
+        title: `Receta-${fichaImprimible?.nombre || 'producto'}`,
+      });
+    } catch (err) {
+      console.error('[Recetas] imprimir ficha:', err);
+      toast.error('No se pudo imprimir la ficha.');
+    }
+  };
 
   /**
    * Eliminar una receta y retirar su producto, en UNA transacción.
@@ -207,15 +235,18 @@ export default function Recetas() {
             : 'Consulta los ingredientes y gramajes de cada receta'
         }
         actions={
-          canEdit ? (
-            <Button onClick={openNew} className="gap-2">
-              <Plus className="w-4 h-4" /> Nueva receta
-            </Button>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted text-xs text-muted-foreground">
-              <Eye className="w-3.5 h-3.5" /> Solo lectura
-            </span>
-          )
+          <>
+            <BotonComoFunciona />
+            {canEdit ? (
+              <Button onClick={openNew} className="gap-2">
+                <Plus className="w-4 h-4" /> Nueva receta
+              </Button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted text-xs text-muted-foreground">
+                <Eye className="w-3.5 h-3.5" /> Solo lectura
+              </span>
+            )}
+          </>
         }
       />
 
@@ -311,6 +342,34 @@ export default function Recetas() {
           </div>
         </div>
       )}
+
+      <Dialog open={fichaImprimible !== null} onOpenChange={(abierto) => !abierto && setFichaImprimible(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-heading">Ficha de la receta</DialogTitle>
+          </DialogHeader>
+          <div className="bg-muted/30 rounded-lg p-2 min-w-0">
+            <ProductoDesglose
+              producto={fichaImprimible}
+              lineas={fichaImprimible?.recetaLines || []}
+              config={config}
+              ingredienteBase={
+                fichaImprimible?.ingrediente_base_id
+                  ? ingredientesById.get(fichaImprimible.ingrediente_base_id)
+                  : null
+              }
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setFichaImprimible(null)}>
+              Cerrar
+            </Button>
+            <Button onClick={imprimirLaFicha}>
+              <Printer className="w-4 h-4 mr-1" /> Imprimir
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {canEdit && (
         <RecetaFormDialog

@@ -32,7 +32,47 @@ config({
   quiet: true,
 });
 
-const ensayo = process.argv.includes('--ensayo');
+/**
+ * PAR-2.L8C · L8C-6 · LOS ARGUMENTOS, leídos una sola vez y sin perdonar nada: `--ensayo`, y
+ * `--emitir <archivo>` (el archivo es obligatorio). Un argumento que el ejecutor no conoce falla; antes
+ * se ignoraba, y un `--emitir` sin archivo caía en silencio a APLICAR.
+ */
+function leerArgumentos(argumentos) {
+  let ensayo = false;
+  let emitir;
+  for (let i = 0; i < argumentos.length; i += 1) {
+    const actual = argumentos[i];
+    if (actual === '--') {
+      // El separador de pnpm (`pnpm … migrate -- --ensayo`): no es un argumento del ejecutor.
+    } else if (actual === '--ensayo') {
+      ensayo = true;
+    } else if (actual === '--emitir') {
+      if (emitir !== undefined) {
+        throw new Error('--emitir sólo se admite una vez.');
+      }
+      const archivo = argumentos[i + 1];
+      if (archivo === undefined || archivo === '' || archivo.startsWith('--')) {
+        throw new Error('--emitir pide un archivo: node bin/migrar.mjs --emitir <archivo>.');
+      }
+      emitir = archivo;
+      i += 1;
+    } else {
+      throw new Error(
+        'Hay un argumento que el ejecutor no conoce: sólo admite --ensayo y --emitir <archivo>.',
+      );
+    }
+  }
+  return { ensayo, emitir };
+}
+
+let ensayo;
+let emitir;
+try {
+  ({ ensayo, emitir } = leerArgumentos(process.argv.slice(2)));
+} catch (error) {
+  console.error(`\n✗ No se migra: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 
 /**
  * `--emitir <archivo>` escribe la tanda y NO la aplica.
@@ -59,21 +99,75 @@ const ensayo = process.argv.includes('--ensayo');
  * La atomicidad NO se pierde: el `begin`/`commit` viaja dentro del texto, así
  * que quien lo ejecute lo ejecuta entero o no ejecuta nada.
  */
-const indiceEmitir = process.argv.indexOf('--emitir');
-const emitir = indiceEmitir === -1 ? undefined : process.argv[indiceEmitir + 1];
 const projectRef = process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'];
 const cliPath = process.env['SUPABASE_CLI_PATH'];
 
-const ejecutor = await import('../src/migraciones/ejecutor.ts');
+/**
+ * PAR-2.L8 · B-2 · A QUÉ BASE VA, decidido ANTES de conectar y dicho ANTES de aplicar nada.
+ *
+ * Este es el guion que más escribe (DDL), así que pasa por la MISMA lista positiva que los demás
+ * (`base-permitida.ts`): la base local o el proyecto del maestro por la conexión directa o la de
+ * sesión; nunca el pooler de la app (6543), un host fuera de la lista ni el proyecto de otro cliente.
+ * Con un proyecto vinculado del CLI de Supabase, el ref tiene que ser el del maestro. La CI migra su
+ * base de servicio en `localhost` y las bases desechables, en local: ambas pasan.
+ */
+const { exigirBaseQueSePuedeTocar, exigirProyectoVinculadoDelMaestro } =
+  await import('../src/verificacion/base-permitida.ts');
+const { PROYECTO_DEL_MAESTRO } = await import('@morphiqpos/contracts/negocios');
+
+/** El ref del vinculado, NORMALIZADO una sola vez por la guarda (L8D-5): es el que se dice y el que viaja. */
+let refVinculado;
+
+/** ¿La cadena entra al proyecto del maestro? Lo que la guarda no admite no cuenta como «sí». */
+function esDelMaestro(cadena) {
+  try {
+    return exigirBaseQueSePuedeTocar(cadena).origen === 'maestro';
+  } catch {
+    // La guarda no admite la cadena (local, ajena, pooler, ilegible): no es la del maestro.
+    return false;
+  }
+}
+
+function decidirLaBase() {
+  if (emitir === undefined && projectRef !== undefined && projectRef.length > 0) {
+    // L8E-4: dos destinos a la vez no se resuelven en silencio: ni gana el ref ni gana la cadena.
+    const cadena = process.env['DATABASE_URL'] ?? '';
+    if (cadena !== '' && !esDelMaestro(cadena)) {
+      throw new Error(
+        'Hay dos destinos: MORPHIQPOS_SUPABASE_PROJECT_REF (el proyecto vinculado del maestro) y una ' +
+          'DATABASE_URL que no es la del maestro. Quita uno de los dos.',
+      );
+    }
+    refVinculado = exigirProyectoVinculadoDelMaestro(projectRef);
+    return `proyecto vinculado del maestro (${PROYECTO_DEL_MAESTRO})`;
+  }
+  return exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']).etiqueta;
+}
+
+let ejecutor;
+try {
+  console.log(`  Base: ${decidirLaBase()}`);
+  ejecutor = await import('../src/migraciones/ejecutor.ts');
+} catch (error) {
+  console.error(`\n✗ No se migra: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 let cerrar = () => Promise.resolve();
 
 try {
   let resultado;
   if (emitir !== undefined) {
     resultado = await ejecutor.emitirTanda({ archivo: emitir, ensayo });
-  } else if (projectRef !== undefined && projectRef.length > 0) {
-    console.log(`  proyecto Supabase vinculado "${projectRef}"`);
-    resultado = await ejecutor.migrarVinculado({ projectRef, cliPath, ensayo });
+  } else if (refVinculado !== undefined) {
+    console.log(`  proyecto Supabase vinculado "${refVinculado}"`);
+    resultado = await ejecutor.migrarVinculado({
+      projectRef: refVinculado,
+      cliPath,
+      ensayo,
+      informar: (texto) => {
+        console.log(texto);
+      },
+    });
   } else {
     const cliente = await import('../src/cliente.ts');
     cerrar = cliente.cerrarDb;

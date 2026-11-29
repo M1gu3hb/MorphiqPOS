@@ -4,6 +4,7 @@ import { ErrorDominio } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 
 import { cerrarAvisosDeLaMesa } from './avisos-de-la-mesa.ts';
+import { moverElCarrito } from './carrito-del-salon.ts';
 import { bloquearElGrupo } from './union-del-salon.ts';
 
 /**
@@ -223,6 +224,9 @@ export async function cambiarDeMesa(
     .where('id', '=', datos.ordenId)
     .execute();
 
+  // DP-12.2: el carrito del portal sigue a la cuenta: lo armado en la vieja pasa a la nueva.
+  await moverElCarrito(tx, datos.organizacionId, origen.id, destino.id, datos.ahora);
+
   // LA MITAD QUE NADIE SE ACUERDA DE HACER. Sin esto la comanda viva sigue
   // diciendo «mesa 4» y el plato sale a una mesa vacía.
   const comandas = await tx
@@ -276,215 +280,6 @@ export async function cambiarDeMesa(
     .execute();
 
   return { comandasReapuntadas: Number(comandas.numUpdatedRows) };
-}
-
-export interface DatosDeUnion {
-  readonly organizacionId: string;
-  readonly principal: MesaEnSala;
-  /** `null`: una unión del salón sin cuenta todavía (DP-9.6); la toma al abrirse una. */
-  readonly ordenPrincipalId: string | null;
-  readonly miembros: readonly { readonly mesa: MesaEnSala; readonly ordenId: string | null }[];
-  readonly empleadoId: string;
-  readonly ahora: Date;
-  /** DP-9.6 · Dónde estaba cada mesa del grupo antes de unir: separar la regresa ahí. */
-  readonly originales: ReadonlyMap<string, { readonly x: number; readonly y: number }>;
-}
-
-export interface UnionEscrita {
-  readonly unionId: string;
-  readonly lineasMovidas: number;
-  readonly cuentasAbsorbidas: number;
-}
-
-/** Estados de cuenta que todavía están sobre una mesa. */
-const CUENTAS_VIVAS = [
-  'borrador',
-  'confirmada',
-  'en_preparacion',
-  'lista',
-  'cuenta_solicitada',
-] as const;
-
-/**
- * F-302 · Diez personas juntan las mesas 4 y 5, y el sistema deja de ver dos.
- *
- * ── Lo que duele hoy ───────────────────────────────────────────────────────
- * Las mesas se juntan físicamente y el sistema sigue viendo dos cuentas: el
- * mesero comanda partido y la cuenta sale partida. Se resuelve a mano pasando
- * todo a una mesa, que es teclear el pedido dos veces con la gente esperando.
- *
- * ── El consumo se MUEVE, no se copia ───────────────────────────────────────
- * Las líneas de las cuentas absorbidas cambian de `orden_id`. Copiarlas dejaría
- * el mismo platillo en dos cuentas y el comensal lo pagaría dos veces; y la
- * cuenta absorbida pasa a `absorbida`, un estado que el trigger de la 071
- * impide cobrar por la misma razón.
- *
- * ── Las mesas miembro se quedan SIN cuenta propia ──────────────────────────
- * `orden_activa_id` a nulo. Es lo que hace imposible que alguien comande en la
- * mesa 5 mientras el grupo se cobra en la 4, que es exactamente el descuadre
- * que esta función viene a cerrar.
- */
-export async function unirMesas(tx: Transaccion, datos: DatosDeUnion): Promise<UnionEscrita> {
-  const union = await tx
-    .insertInto('uniones_mesa')
-    .values({
-      organizacion_id: datos.organizacionId,
-      sucursal_id: datos.principal.sucursalId,
-      mesa_principal_id: datos.principal.id,
-      orden_id: datos.ordenPrincipalId,
-      abierta_en: datos.ahora,
-      empleado_id: datos.empleadoId,
-      principal_x_original: datos.originales.get(datos.principal.id)?.x ?? null,
-      principal_y_original: datos.originales.get(datos.principal.id)?.y ?? null,
-    })
-    .returning('id')
-    .executeTakeFirstOrThrow();
-
-  let lineasMovidas = 0;
-  let cuentasAbsorbidas = 0;
-  let personas = datos.principal.personas;
-
-  for (const miembro of datos.miembros) {
-    const { mesa, ordenId } = miembro;
-
-    if (ordenId !== null) {
-      if (datos.ordenPrincipalId === null) {
-        throw new ErrorDominio(
-          'ORDEN_NO_EDITABLE',
-          `La cuenta de la mesa ${String(mesa.numero)} necesita una cuenta en la principal que la absorba.`,
-        );
-      }
-      // Lo que cocina tiene en marcha para esta mesa pasa a la cuenta del grupo (D-3): así
-      // «Marcar entregado» en la principal alcanza lo que se pidió en la unida.
-      await tx
-        .updateTable('comandas')
-        .set({ orden_id: datos.ordenPrincipalId, updated_at: datos.ahora })
-        .where('organizacion_id', '=', datos.organizacionId)
-        .where('orden_id', '=', ordenId)
-        .execute();
-      const movidas = await tx
-        .updateTable('orden_lineas')
-        .set({ orden_id: datos.ordenPrincipalId, updated_at: datos.ahora })
-        .where('organizacion_id', '=', datos.organizacionId)
-        .where('orden_id', '=', ordenId)
-        .executeTakeFirst();
-      lineasMovidas += Number(movidas.numUpdatedRows);
-
-      // Se sella DESPUÉS de mover: mientras las líneas viajaban, la cuenta
-      // absorbida seguía siendo su dueña y el `where` de estado seguía valiendo.
-      const sellada = await tx
-        .updateTable('ordenes')
-        .set({
-          estado: 'absorbida',
-          union_id: union.id,
-          subtotal_centavos: 0n,
-          descuento_centavos: 0n,
-          impuestos_centavos: 0n,
-          total_centavos: 0n,
-          costo_total_centavos: 0n,
-          utilidad_centavos: 0n,
-          margen_bp: 0,
-          updated_at: datos.ahora,
-        })
-        .where('organizacion_id', '=', datos.organizacionId)
-        .where('id', '=', ordenId)
-        .where('estado', 'in', [...CUENTAS_VIVAS])
-        .executeTakeFirst();
-
-      if (Number(sellada.numUpdatedRows) !== 1) {
-        throw new ErrorDominio(
-          'ORDEN_NO_EDITABLE',
-          `La cuenta de la mesa ${mesa.numero} cambió mientras se unían las mesas.`,
-        );
-      }
-      cuentasAbsorbidas += 1;
-    }
-
-    await tx
-      .insertInto('union_mesa_miembros')
-      .values({
-        union_id: union.id,
-        mesa_id: mesa.id,
-        orden_absorbida_id: ordenId,
-        union_abierta: true,
-        posicion_x_original: datos.originales.get(mesa.id)?.x ?? null,
-        posicion_y_original: datos.originales.get(mesa.id)?.y ?? null,
-      })
-      .execute();
-
-    // SIN cuenta propia. Ver el docblock: es lo que impide comandar en la 5
-    // mientras el grupo se cobra en la 4.
-    await tx
-      .updateTable('mesas')
-      .set({
-        estado: datos.principal.estado,
-        orden_activa_id: null,
-        ocupada_desde: mesa.ocupadaDesde ?? datos.ahora,
-        empleado_atiende_id: datos.principal.empleadoAtiendeId,
-        // DP-9.6: el mapa la oculta y su QR cae en la principal.
-        unida_a_mesa_id: datos.principal.id,
-      })
-      .where('organizacion_id', '=', datos.organizacionId)
-      .where('id', '=', mesa.id)
-      .execute();
-
-    await registrarEventoMesa(tx, {
-      organizacionId: datos.organizacionId,
-      sucursalId: mesa.sucursalId,
-      mesaId: mesa.id,
-      ordenId: datos.ordenPrincipalId,
-      estadoAnterior: mesa.estado,
-      estadoNuevo: datos.principal.estado,
-      personas: mesa.personas,
-      empleadoId: datos.empleadoId,
-      ahora: datos.ahora,
-    });
-
-    personas += mesa.personas;
-  }
-
-  if (datos.ordenPrincipalId !== null) {
-    await tx
-      .updateTable('ordenes')
-      .set({ union_id: union.id, updated_at: datos.ahora })
-      .where('organizacion_id', '=', datos.organizacionId)
-      .where('id', '=', datos.ordenPrincipalId)
-      .execute();
-  }
-
-  // La principal recibe a toda la gente: es la que va a decir «mesa de diez».
-  await tx
-    .updateTable('mesas')
-    .set({ personas_actuales: personas })
-    .where('organizacion_id', '=', datos.organizacionId)
-    .where('id', '=', datos.principal.id)
-    .execute();
-
-  // Sin cuenta no hay movimiento de cuenta que registrar: la unión queda en su tabla.
-  if (datos.ordenPrincipalId === null) {
-    return { unionId: union.id, lineasMovidas, cuentasAbsorbidas };
-  }
-  await tx
-    .insertInto('movimientos_cuenta')
-    .values({
-      organizacion_id: datos.organizacionId,
-      sucursal_id: datos.principal.sucursalId,
-      tipo: 'union',
-      orden_origen_id: datos.ordenPrincipalId,
-      mesa_origen_id: datos.principal.id,
-      lineas: JSON.stringify(
-        datos.miembros.map((m) => ({
-          mesa: m.mesa.numero,
-          orden_absorbida_id: m.ordenId,
-          personas: m.mesa.personas,
-        })),
-      ),
-      empleado_id: datos.empleadoId,
-      created_at: datos.ahora,
-    })
-    .execute();
-
-  return { unionId: union.id, lineasMovidas, cuentasAbsorbidas };
 }
 
 export interface DatosDeSeparacion {

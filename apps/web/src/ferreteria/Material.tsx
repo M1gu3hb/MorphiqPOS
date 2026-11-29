@@ -19,6 +19,8 @@ import { useEffect, useState, type ReactElement } from 'react';
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioAjeno, folioVisible } from '@morphiqpos/domain/venta';
 
 /**
  * PANTALLA · ferreteria · material
@@ -130,6 +132,11 @@ interface Mensaje {
   readonly texto: string;
 }
 
+/** Lo que contesta el corte de material: la nota que abrió, con su folio. */
+interface NotaDelCorte {
+  readonly folio: string;
+}
+
 /** Lo que salió bien. El folio va aparte porque se pinta grande. */
 interface Hecho extends Mensaje {
   readonly detalle: string;
@@ -223,11 +230,12 @@ function columnasDePiezas({
     {
       clave: 'rotulo',
       titulo: 'Rótulo',
-      orden: (p) => p.folio,
+      // Se ordena por lo guardado, no por lo que se pinta.
+      orden: ({ folio }) => folio,
       celda: (p) => (
         <span className="flex flex-col gap-(--espacio-1)">
           {/* Como está escrito con plumón en la cinta: es lo que se busca en el rack. */}
-          <span className="font-numeros text-base font-bold">{p.folio}</span>
+          <span className="font-numeros text-base font-bold">{folioAjeno(p.folio)}</span>
           <EstadoDePieza pieza={p} esLaRecomendada={recomendada === p.piezaId} />
           {/* En el teléfono no cabe la columna «Abierta» y el dato va aquí: se corta
               junto al rack, y los días dicen qué rollo conviene acabarse. */}
@@ -384,10 +392,11 @@ function ElegirMaterial(): ReactElement {
 
 export function Material({ productoId, piezasIniciales }: MaterialProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const [piezas, setPiezas] = useState<readonly PiezaViva[] | null>(piezasIniciales ?? null);
   const [recomendada, setRecomendada] = useState<string | null>(null);
   const [necesita, setNecesita] = useState('');
-  const [nueva, setNueva] = useState({ folio: '', metros: '' });
+  const [nueva, setNueva] = useState({ rotulo: '', metros: '' });
   const [corte, setCorte] = useState({ piezaId: '', metros: '', merma: MERMA_PROPUESTA });
   const [error, setError] = useState<Mensaje | null>(null);
   const [hecho, setHecho] = useState<Hecho | null>(null);
@@ -462,7 +471,8 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
       setError({ donde: 'abrir', texto: 'Pon cuánto trae el rollo.' });
       return;
     }
-    if (nueva.folio.trim() === '') {
+    const folio = nueva.rotulo.trim();
+    if (folio === '') {
       setError({ donde: 'abrir', texto: 'El rollo lleva rótulo: es como se vuelve a encontrar.' });
       return;
     }
@@ -475,11 +485,11 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
       // exigía y por eso esto contestaba 400 en cada apertura; ahora es opcional y el
       // comando resuelve el principal de la sucursal.
       medidaBase: base,
-      folio: nueva.folio.trim(),
+      folio,
       ubicacionId: null,
     })
       .then(() => {
-        setNueva({ folio: '', metros: '' });
+        setNueva({ rotulo: '', metros: '' });
         setHecho({
           donde: 'abrir',
           texto: 'Pieza abierta.',
@@ -510,7 +520,7 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
     setOcupado('cortar');
     setError(null);
     setHecho(null);
-    invocarComando<{ readonly folio: string }>(RUTA_CORTAR, {
+    invocarComando<NotaDelCorte>(RUTA_CORTAR, {
       materialId: productoId,
       piezaId: corte.piezaId,
       medida: entregada,
@@ -521,11 +531,12 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
         // El folio se DICE: el corte abrió una nota y ese número es lo que el cliente
         // canta en la caja. «Cortado.» a secas dejaba al mostradorista sin nada que
         // decirle.
+        const { folio } = salida;
         setHecho({
           donde: 'cortar',
-          texto: `Cortado. ${voc.titulo('orden')} ${salida.folio}: se cobra en caja.`,
+          texto: `Cortado. ${voc.titulo('orden')} ${folioVisible(null, salida.folio, config)}: se cobra en caja.`,
           detalle: 'Es lo que el cliente dice al pagar.',
-          folio: salida.folio,
+          folio,
         });
         consultar(null);
       })
@@ -554,11 +565,12 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
 
   function avisoDeHecho(donde: Seccion): ReactElement | null {
     if (hecho?.donde !== donde) return null;
+    const folioDelHecho = folioVisible(null, hecho.folio, config);
     return (
       <Aviso tono="exito" titulo={hecho.texto}>
         {/* El número, grande: es lo único que el cliente se lleva del pasillo. */}
-        {hecho.folio === undefined ? null : (
-          <span className="block font-numeros text-3xl font-bold text-texto">{hecho.folio}</span>
+        {folioDelHecho === '' ? null : (
+          <span className="block font-numeros text-3xl font-bold text-texto">{folioDelHecho}</span>
         )}
         {hecho.detalle}
       </Aviso>
@@ -672,7 +684,9 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
           {laRecomendada !== undefined && (
             <p className="flex flex-wrap items-baseline gap-x-(--espacio-2) text-base">
               <span>Corta de</span>
-              <span className="font-numeros text-xl font-bold">{laRecomendada.folio}</span>
+              <span className="font-numeros text-xl font-bold">
+                {folioAjeno(laRecomendada.folio)}
+              </span>
               <span className="text-texto-sutil">· quedan</span>
               <Cifra valor={metrosDe(laRecomendada.medidaRestanteBase)} decimales={2} unidad="m" />
             </p>
@@ -744,7 +758,7 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
             className="h-[calc(var(--altura-control)*1.2)] font-numeros text-lg font-bold"
             placeholder="elígela arriba"
             readOnly
-            value={piezaDelCorte?.folio ?? ''}
+            value={folioAjeno(piezaDelCorte?.folio)}
           />
         </div>
         <div className="grid grid-cols-2 gap-(--espacio-3)">
@@ -787,7 +801,7 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
             </dd>
             {piezaDelCorte !== undefined && quedaBase !== null && (
               <>
-                <dt className="font-semibold">Queda en {piezaDelCorte.folio}</dt>
+                <dt className="font-semibold">Queda en {folioAjeno(piezaDelCorte.folio)}</dt>
                 <dd className="flex flex-wrap items-baseline justify-end gap-x-(--espacio-2) text-right">
                   <Cifra
                     valor={metrosDe(quedaBase)}
@@ -857,9 +871,9 @@ export function Material({ productoId, piezasIniciales }: MaterialProps) {
               id="nueva-folio"
               className="h-[calc(var(--altura-control)*1.2)] font-numeros"
               placeholder="R-115"
-              value={nueva.folio}
+              value={nueva.rotulo}
               onChange={(evento) => {
-                setNueva({ ...nueva, folio: evento.target.value });
+                setNueva({ ...nueva, rotulo: evento.target.value });
               }}
             />
             <p className={NOTA}>Corto, porque se escribe con plumón en la cinta.</p>

@@ -13,6 +13,7 @@ import PreCuentaTicket from '@/components/tickets/PreCuentaTicket';
 import PropinaDialog from '@/components/propinas/PropinaDialog';
 import SafeBoundary from '@/components/common/SafeBoundary';
 import CantidadVariableDialog from '@/components/mesero/CantidadVariableDialog';
+import SeleccionModificadoresDialog from '@/components/mesero/SeleccionModificadoresDialog';
 import BarcodeScanner from '@/components/barcode/BarcodeScanner';
 import {
   Dialog,
@@ -31,6 +32,15 @@ import { printDocument } from '@/lib/print';
 import { tipsEnabled, getPorcentajesSugeridos } from '@/utils/tipsUtils';
 import { TIPO_VENTA, esProductoVariable } from '@/utils/tipoVentaUtils';
 import { sonar } from '~/sonidos/gestor';
+import { consultaDeLasOpciones } from '~/restaurante/use-opciones-de-los-platillos';
+import { conSusOpciones, pideOpciones } from '~/restaurante/opciones-de-los-platillos';
+import { opcionesParaElComando, tieneGruposParaOfrecer } from '~/venta/opciones-en-pos';
+import { useEscanerDelDocumento } from '~/cliente/use-escaner-del-documento';
+import { folioVisible } from '@morphiqpos/domain/venta';
+import { detallesDelTicket, ventaDelTicket } from '~/impresion/ticket-del-servidor';
+import { ordenarMenu } from '@morphiqpos/domain/catalogo';
+import { PestanasDeCategoria } from '~/restaurante/rejilla/PestanasDeCategoria';
+import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
 
 /** Centavos del servidor (llegan como cadena) a los pesos que la interfaz pinta. */
 const centavosAPesos = (valor) => (Number(valor) || 0) / 100;
@@ -47,84 +57,11 @@ const aCentavos = (pesos) => Math.round((Number(pesos) || 0) * 100);
  */
 const aCantidad = (valor) => (Number(valor) || 0).toFixed(4);
 
-/**
- * El ticket del servidor con la forma que `PreCuentaTicket` ya pinta.
- *
- * Los importes son los CONGELADOS de la orden, no un recálculo: reimprimir con
- * el precio de hoy no reproduce el documento que se le dio al cliente. Y el
- * folio ya no se inventa en el navegador con `generateFolio` — lo asigna el
- * servidor con `UPDATE … RETURNING`, que es lo que impide dos ventas con el
- * mismo número.
- *
- * `impuestos` y `descuentos` no se pasan a propósito: el ticket de mostrador
- * nunca los ha enseñado —el precio de anaquel ya lleva el IVA— y añadir un
- * renglón cambiaría el documento de Miguel.
- */
-function ventaDelTicket(ticket, cobro, folio, propina, cajero) {
-  const pagos = Array.isArray(ticket?.pagos) ? ticket.pagos : [];
-  const metodo = pagos[0]?.metodo || '';
-  const propinaCentavos = Number(cobro?.propinaCentavos) || 0;
-  // La propina se cobró con el mismo método que la venta, y este ticket siempre
-  // ha enseñado en «Efectivo» lo que el cliente entregó, propina incluida.
-  const cobradoPor = (m) =>
-    centavosAPesos(
-      pagos
-        .filter((p) => p?.metodo === m)
-        .reduce((s, p) => s + (Number(p?.montoCentavos) || 0), 0) +
-        (m === metodo ? propinaCentavos : 0),
-    );
-
-  return {
-    folio,
-    fecha_cierre: ticket?.emitidoEn,
-    estado: 'pagada',
-    subtotal: centavosAPesos(ticket?.totalCentavos),
-    total: centavosAPesos(ticket?.totalCentavos),
-    metodo_pago: metodo,
-    monto_efectivo: cobradoPor('efectivo'),
-    monto_tarjeta: cobradoPor('tarjeta'),
-    monto_transferencia: cobradoPor('transferencia'),
-    cambio: centavosAPesos(cobro?.cambioCentavos),
-    propina_monto: centavosAPesos(cobro?.propinaCentavos),
-    propina_porcentaje: Number(propina?.propina_porcentaje) || 0,
-    propina_tipo: propina?.propina_tipo || 'sin_propina',
-    usuario_cajero_nombre: cajero?.nombre,
-  };
-}
-
-/**
- * Las líneas del ticket, con los rótulos de una línea variable.
- *
- * `venta.ticket` devuelve los importes congelados pero no `tipo_venta`, y sin
- * él `formatearCantidadVariable` imprimiría «500×» donde hoy dice «500 g ×».
- * Se completan desde el carrito que se acaba de cobrar: las dos listas salen de
- * `orden_lineas` ordenadas por `orden_visual`, así que el índice casa.
- */
-function detallesDelTicket(ticket, carrito) {
-  const lineas = Array.isArray(ticket?.lineas) ? ticket.lineas : [];
-  return lineas.map((l, i) => {
-    const item = carrito?.[i];
-    return {
-      producto_nombre: l?.nombre,
-      cantidad: Number(l?.cantidad) || 0,
-      precio_unitario_snapshot: centavosAPesos(l?.precioUnitarioCentavos),
-      subtotal: centavosAPesos(l?.importeCentavos),
-      ...(item?.tipo_venta
-        ? {
-            tipo_venta_snapshot: item.tipo_venta,
-            cantidad_variable_snapshot: item.cantidad_variable,
-            unidad_variable_snapshot: item.unidad_variable,
-            cantidad_porciones_snapshot: item.cantidad_porciones,
-            nombre_porcion_snapshot: item.nombre_porcion,
-          }
-        : {}),
-    };
-  });
-}
-
 export default function POS() {
   const [search, setSearch] = useState('');
-  const [escanerAbierto, setEscanerAbierto] = useState(false);
+  // DP-13.2: la cámara es del documento; si se entró sin recargar, abrir recarga una vez.
+  const { abierto: escanerAbierto, abrir: abrirElEscaner, cerrar: cerrarElEscaner } =
+    useEscanerDelDocumento();
   const [activeCategory, setActiveCategory] = useState('all');
   const [showPayment, setShowPayment] = useState(false);
   const [showCartMobile, setShowCartMobile] = useState(false);
@@ -133,6 +70,8 @@ export default function POS() {
   const [showTicket, setShowTicket] = useState(false);
   // 6B / 1.K — Modal de cantidad para productos variables.
   const [productoVariable, setProductoVariable] = useState(null);
+  // DP-14.6-3 · El platillo con opciones que el cajero está eligiendo.
+  const [productoConOpciones, setProductoConOpciones] = useState(null);
   // === Propina (Esencial/Operativo: flujo tradicional) ===
   const [showPropina, setShowPropina] = useState(false);
   const [propina, setPropina] = useState({
@@ -217,7 +156,8 @@ export default function POS() {
         nombre: l.productoNombre,
         precio_venta: centavosAPesos(l.precioUnitarioCentavos),
         cantidad,
-        notas: '',
+        // DP-14.6-3 · Lo elegido de las opciones, para que el cajero lo lea en la cuenta.
+        notas: estadoVenta?.opcionesPorLinea?.[l.id] ?? '',
         ...(esMedida || esPorcion
           ? {
               tipo_venta: tipo,
@@ -230,17 +170,18 @@ export default function POS() {
           : {}),
       };
     });
-  }, [cotizacion, productosPorId]);
+  }, [cotizacion, productosPorId, estadoVenta]);
 
   const refrescarCarrito = () => queryClient.invalidateQueries({ queryKey: ['venta_borrador'] });
 
   const filtered = useMemo(() => {
-    return productos.filter((p) => {
+    // DP-24 · EL orden del menú (el mismo del mesero, del portal y de «Para llevar»).
+    return ordenarMenu(productos, categorias).filter((p) => {
       const matchSearch = !search || p.nombre.toLowerCase().includes(search.toLowerCase());
       const matchCat = activeCategory === 'all' || p.categoria_id === activeCategory;
       return matchSearch && matchCat;
     });
-  }, [productos, search, activeCategory]);
+  }, [productos, categorias, search, activeCategory]);
 
   // El total lo derivó el servidor de las líneas persistidas, con la regla de
   // impuesto del negocio. Sumarlo otra vez aquí sería el segundo sitio donde se
@@ -262,6 +203,32 @@ export default function POS() {
    * rechazar nada, así que el aviso siempre era cierto.
    */
   const addToCart = async (product) => {
+    // DP-14.6-3 · Un platillo con opciones las pide primero (como el mesero): el servidor rechaza
+    // el que tiene un grupo obligatorio sin su elección. Si la lectura de opciones falla, se dice.
+    if (pideOpciones(product, undefined) !== 'no') {
+      try {
+        let conOpciones = conSusOpciones(
+          [product],
+          await queryClient.ensureQueryData(consultaDeLasOpciones()),
+        )[0];
+        // La pista del producto manda sobre la lectura guardada (DP-D65, como el mesero): si dice
+        // que tiene opciones y lo guardado no conoce sus grupos (se los pusieron después), relee.
+        if (product.tiene_opciones === true && !tieneGruposParaOfrecer(conOpciones)) {
+          conOpciones = conSusOpciones(
+            [product],
+            await queryClient.fetchQuery(consultaDeLasOpciones()),
+          )[0];
+        }
+        if (tieneGruposParaOfrecer(conOpciones)) {
+          setProductoConOpciones(conOpciones);
+          return true;
+        }
+      } catch (e) {
+        console.error('[POS] opciones de los platillos:', e);
+        toast.error('No pude leer las opciones de este platillo. Intenta de nuevo.');
+        return false;
+      }
+    }
     // 6B / 1.K — Si es variable, abrir modal de captura. NO se agrupa con
     // líneas anteriores (cada línea variable es independiente).
     if (esProductoVariable(product)) {
@@ -273,19 +240,24 @@ export default function POS() {
       // Se sigue agrupando: repetir un producto sube la cantidad de SU línea en
       // vez de abrir otra, que es lo que el cajero ve hoy. Lo que cambia es
       // quién lo escribe y quién pone el precio.
-      const existente = cart.find((i) => i.producto_id === product.id && !i.tipo_venta);
+      const existente =
+        product.tiene_opciones === true
+          ? undefined
+          : cart.find((i) => i.producto_id === product.id && !i.tipo_venta);
       if (existente) {
-        await api.comandos.ejecutar('/api/venta/cambiar-cantidad', {
+        const cambiada1 = await api.comandos.ejecutar('/api/venta/cambiar-cantidad', {
           ordenId,
           lineaId: existente.linea_id,
           cantidad: aCantidad(existente.cantidad + 1),
         });
+        avisarSiSeQuitoElDescuento(cambiada1);
       } else {
-        await api.comandos.ejecutar('/api/venta/agregar-linea', {
+        const agregada1 = await api.comandos.ejecutar('/api/venta/agregar-linea', {
           ordenId: await asegurarOrden(),
           productoId: product.id,
           cantidad: aCantidad(1),
         });
+        avisarSiSeQuitoElDescuento(agregada1);
       }
       await refrescarCarrito();
       sonar('agregar');
@@ -323,6 +295,26 @@ export default function POS() {
     if (await addToCart(producto)) toast.success(`${producto.nombre} agregado`);
   };
 
+  /** DP-14.6-3 · El cajero eligió las opciones del platillo: va a la cuenta con ellas. */
+  const handleConfirmOpciones = async (eleccion) => {
+    const producto = productoConOpciones;
+    setProductoConOpciones(null);
+    if (!producto) return;
+    try {
+      const agregada2 = await api.comandos.ejecutar('/api/venta/agregar-linea', {
+        ordenId: await asegurarOrden(),
+        productoId: producto.id,
+        cantidad: aCantidad(1),
+        opciones: opcionesParaElComando(eleccion),
+      });
+      avisarSiSeQuitoElDescuento(agregada2);
+      await refrescarCarrito();
+      sonar('agregar');
+    } catch (e) {
+      toast.error(e?.message || 'No se pudo agregar el producto.');
+    }
+  };
+
   /**
    * 6B / 1.K — Recibe snapshot del CantidadVariableDialog y crea línea variable.
    *
@@ -345,12 +337,13 @@ export default function POS() {
     // pide al menos un carácter y rechazaría la línea entera.
     const unidad = esPorcion ? 'porcion' : snap.unidad_variable || '';
     try {
-      await api.comandos.ejecutar('/api/venta/agregar-linea', {
+      const agregada3 = await api.comandos.ejecutar('/api/venta/agregar-linea', {
         ordenId: await asegurarOrden(),
         productoId: producto.id,
         cantidad: aCantidad(esPorcion ? snap.cantidad_porciones : snap.cantidad_variable),
         ...(unidad ? { unidad } : {}),
       });
+      avisarSiSeQuitoElDescuento(agregada3);
       await refrescarCarrito();
       sonar('agregar');
     } catch (e) {
@@ -377,11 +370,12 @@ export default function POS() {
       // El subtotal NO se reescala: el comando revalora la línea contra el
       // catálogo, porque el mayoreo cambia el precio unitario al cruzar su
       // mínimo y multiplicar el subtotal viejo se saltaría ese salto.
-      await api.comandos.ejecutar('/api/venta/cambiar-cantidad', {
+      const cambiada2 = await api.comandos.ejecutar('/api/venta/cambiar-cantidad', {
         ordenId,
         lineaId: item.linea_id,
         cantidad: aCantidad(qty),
       });
+      avisarSiSeQuitoElDescuento(cambiada2);
       await refrescarCarrito();
       sonar('cantidad');
     } catch (e) {
@@ -393,10 +387,11 @@ export default function POS() {
     const item = cart?.[idx];
     if (!item) return;
     try {
-      await api.comandos.ejecutar('/api/venta/quitar-linea', {
+      const quitada1 = await api.comandos.ejecutar('/api/venta/quitar-linea', {
         ordenId,
         lineaId: item.linea_id,
       });
+      avisarSiSeQuitoElDescuento(quitada1);
       await refrescarCarrito();
       sonar('quitar');
     } catch (e) {
@@ -414,10 +409,11 @@ export default function POS() {
   const limpiarCarrito = async () => {
     try {
       for (const item of cart) {
-        await api.comandos.ejecutar('/api/venta/quitar-linea', {
+        const quitada2 = await api.comandos.ejecutar('/api/venta/quitar-linea', {
           ordenId,
           lineaId: item.linea_id,
         });
+        avisarSiSeQuitoElDescuento(quitada2);
       }
     } catch (e) {
       toast.error(e?.message || 'No se pudo limpiar la orden.');
@@ -518,7 +514,9 @@ export default function POS() {
       );
 
       const ticket = await api.comandos.ejecutar('/api/venta/ticket', { ordenId: cobro.ordenId });
-      const folio = ticket?.folio ? `${ticket.serie}-${ticket.folio}` : ticket?.serie || '';
+      const folio = ticket?.folio
+        ? folioVisible(ticket.serie, ticket.folio, config)
+        : ticket?.serie || '';
 
       queryClient.invalidateQueries({ queryKey: ['venta_borrador'] });
       queryClient.invalidateQueries({ queryKey: ['ingredientes_all'] });
@@ -526,7 +524,7 @@ export default function POS() {
 
       // Mostrar ticket final (snapshot defensivo)
       setTicketFinal({
-        venta: ventaDelTicket(ticket, cobro, folio, propina, posUser),
+        venta: ventaDelTicket(ticket, cobro, folio, propina, posUser, cobro.ordenId),
         detalles: detallesDelTicket(ticket, carritoCobrado),
       });
       setShowTicket(true);
@@ -558,7 +556,7 @@ export default function POS() {
   const handlePrintTicket = () => {
     try {
       sonar('ticket');
-      printDocument({ mode: 'thermal', title: `Ticket-${ticketFinal?.venta?.folio || ''}` });
+      printDocument({ mode: 'thermal', title: `Ticket-${folioVisible(ticketFinal?.venta?.serie, ticketFinal?.venta?.folio, config, 'numero')}` });
     } catch (e) {
       console.error('[POS] Error al imprimir:', e);
       toast.error('No se pudo iniciar la impresión.');
@@ -612,38 +610,24 @@ export default function POS() {
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 shrink-0"
-                onClick={() => setEscanerAbierto(true)}
+                onClick={abrirElEscaner}
                 title="Escanear código de barras"
               >
                 <ScanLine className="w-4 h-4" />
               </Button>
             )}
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            <Button
-              variant={activeCategory === 'all' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setActiveCategory('all')}
-              className="shrink-0"
-            >
-              Todos
-            </Button>
-            {categorias.map((c) => (
-              <Button
-                key={c.id}
-                variant={activeCategory === c.id ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setActiveCategory(c.id)}
-                className="shrink-0"
-              >
-                {c.nombre}
-              </Button>
-            ))}
-          </div>
+          <PestanasDeCategoria
+            categorias={categorias}
+            elegida={activeCategory}
+            alElegir={setActiveCategory}
+            etiquetaDeTodas="Todos"
+            claveDeTodas="all"
+          />
         </div>
 
         {/* Product grid */}
-        <div className="flex-1 overflow-y-auto">
+        <div data-rejilla-de-platillos="" className="flex-1 overflow-y-auto">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
             {filtered.map((p) => (
               <ProductCard key={p.id} product={p} onAdd={addToCart} showCost={showCost} />
@@ -700,6 +684,15 @@ export default function POS() {
         </div>
       )}
 
+      <SeleccionModificadoresDialog
+        open={!!productoConOpciones}
+        producto={productoConOpciones}
+        onClose={() => setProductoConOpciones(null)}
+        onConfirm={handleConfirmOpciones}
+        // /pos no guarda notas por línea: el campo no se ofrece (se perdían en silencio).
+        conNotas={false}
+      />
+
       {/* 6B / 1.K — Modal para capturar cantidad de productos variables. */}
       <CantidadVariableDialog
         open={!!productoVariable}
@@ -715,15 +708,15 @@ export default function POS() {
       {canAccessModule('escaner_codigo_barras') && (
         <BarcodeScanner
           open={escanerAbierto}
-          onClose={() => setEscanerAbierto(false)}
+          onClose={cerrarElEscaner}
           onDetected={handleCodigoEscaneado}
           continuous
           miniCart={cart}
           onViewCart={() => {
-            setEscanerAbierto(false);
+            cerrarElEscaner();
             setShowCartMobile(true);
           }}
-          onFinish={() => setEscanerAbierto(false)}
+          onFinish={cerrarElEscaner}
         />
       )}
 

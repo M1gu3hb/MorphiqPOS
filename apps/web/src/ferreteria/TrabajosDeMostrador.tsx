@@ -29,6 +29,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { consultarPuente, ErrorApi, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { useFoliosDelNegocio } from '~/venta/usar-folios';
+import { folioVisible } from '@morphiqpos/domain/venta';
 
 import { SurtirLista, type ResultadoDelSurtido } from './SurtirLista.tsx';
 
@@ -194,9 +196,11 @@ function diasHasta(fecha: string | null): number {
 }
 
 function comoNotaApartada(fila: FilaDeNotaApartada): NotaApartada {
+  // El folio viaja tal como se guardó; las pantallas lo visten al pintarlo.
+  const folio = fila.codigo_caja ?? 'sin folio';
   return {
     notaId: fila.nota_id,
-    folio: fila.codigo_caja ?? 'sin folio',
+    folio,
     cliente: fila.cliente_nombre ?? 'sin nombre',
     // A texto: el importe viaja en centavos enteros y `<Dinero>` lo vuelve número.
     // Por `centavosDe`, que lee la unidad del mapa; un total ausente es cero, como
@@ -208,9 +212,10 @@ function comoNotaApartada(fila: FilaDeNotaApartada): NotaApartada {
 }
 
 function comoLista(fila: FilaDeLista): ListaDeTrabajo {
+  const { folio } = fila;
   return {
     listaId: fila.id,
-    folio: fila.folio,
+    folio,
     cliente: fila.cliente ?? 'sin nombre',
     lineas: fila.renglones,
     surtidas: fila.surtidos,
@@ -439,6 +444,7 @@ function TablaDeApartados({
   readonly alEntregar: (nota: NotaApartada) => void;
 }) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   // Lo que vence primero, arriba: es lo que hay que llamar hoy.
   const porVencer = useMemo(
     () => notas.toSorted((a, b) => a.diasRestantes - b.diasRestantes),
@@ -447,10 +453,11 @@ function TablaDeApartados({
   const apartadoTotal = notas.reduce((suma, n) => suma + Number(n.totalCentavos), 0);
   const columnas: readonly ColumnaDeTabla<NotaApartada>[] = [
     {
-      clave: 'folio',
+      clave: 'nota',
       titulo: voc.titulo('orden'),
-      orden: (n) => n.folio,
-      celda: (n) => <span className="font-medium">{n.folio}</span>,
+      // Se ordena por lo guardado, no por lo que se pinta.
+      orden: ({ folio }) => folio,
+      celda: (n) => <span className="font-medium">{folioVisible(null, n.folio, config)}</span>,
     },
     {
       clave: 'cliente',
@@ -498,7 +505,7 @@ function TablaDeApartados({
       claveDe={(n) => n.notaId}
       tonoDeFila={(n) => (n.diasRestantes <= 0 ? 'peligro' : undefined)}
       pie={{
-        folio: (
+        nota: (
           <span className="text-texto-sutil">
             {recortada ? `Apartado en las ${String(notas.length)} que vencen primero` : 'Apartado'}
           </span>
@@ -532,12 +539,14 @@ function TablaDeListas({
   readonly alSurtir: (lista: ListaDeTrabajo) => void;
 }) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const columnas: readonly ColumnaDeTabla<ListaDeTrabajo>[] = [
     {
-      clave: 'folio',
+      clave: 'lista',
       titulo: 'Folio',
-      orden: (l) => l.folio,
-      celda: (l) => <span className="font-medium">{l.folio}</span>,
+      // Se ordena por lo guardado, no por lo que se pinta.
+      orden: ({ folio }) => folio,
+      celda: (l) => <span className="font-medium">{folioVisible(null, l.folio, config)}</span>,
     },
     {
       clave: 'cliente',
@@ -565,7 +574,7 @@ function TablaDeListas({
             type="button"
             size="sm"
             variant="outline"
-            aria-label={`Surtir la ${l.folio}`}
+            aria-label={`Surtir la ${folioVisible(null, l.folio, config)}`}
             onClick={() => {
               alSurtir(l);
             }}
@@ -739,6 +748,7 @@ export function TrabajosDeMostrador({
   garantiasIniciales,
 }: TrabajosProps) {
   const voc = useVocabulario();
+  const config = useFoliosDelNegocio();
   const [pestana, setPestana] = useState<Pestana>('apartados');
   const [apartados, setApartados] = useState<readonly NotaApartada[] | null>(
     apartadosIniciales ?? null,
@@ -846,12 +856,12 @@ export function TrabajosDeMostrador({
     invocarComando(RUTA_ENTREGAR, { notaId: nota.notaId })
       .then(() => {
         setApartados((apartados ?? []).filter((n) => n.notaId !== nota.notaId));
-        setAviso(`Entregada la ${nota.folio}.`);
+        setAviso(`Entregada la ${folioVisible(null, nota.folio, config)}.`);
       })
       .catch((fallo: unknown) => {
         setError({
           titulo: mensajeDe(fallo),
-          queNoPaso: `La ${nota.folio} sigue apartada: no salió material.`,
+          queNoPaso: `La ${folioVisible(null, nota.folio, config)} sigue apartada: no salió material.`,
         });
       })
       .finally(() => {
@@ -898,10 +908,11 @@ export function TrabajosDeMostrador({
       renglones: renglones.map((texto) => ({ textoPedido: texto })),
     })
       .then((creada) => {
+        const { folio } = creada;
         setListas([
           {
             listaId: creada.listaId,
-            folio: creada.folio,
+            folio,
             cliente: nombre,
             lineas: creada.renglones,
             // Recién capturada: ninguno surtido todavía. Es el dato, no un cero
@@ -927,13 +938,13 @@ export function TrabajosDeMostrador({
   }
 
   function alSurtirse(resultado: ResultadoDelSurtido): void {
-    const folio = surtiendo?.folio ?? 'lista';
+    const folio = folioVisible(null, surtiendo?.folio, config) || 'lista';
     setSurtiendo(null);
     setError(null);
     setAviso(
       resultado.notaFolio === null
         ? `La ${folio} quedó anotada: lo que no hay va al pedido del proveedor.`
-        : `La ${folio} va a caja con la ${voc.singular('orden').toLowerCase()} ${resultado.notaFolio}.`,
+        : `La ${folio} va a caja con la ${voc.singular('orden').toLowerCase()} ${folioVisible(null, resultado.notaFolio, config)}.`,
     );
     // Lo entregado lo cuenta la vista: se vuelve a leer en vez de suponerlo.
     setListas(null);

@@ -17,7 +17,7 @@ import {
  */
 const PIMIENTA = 'pimienta-de-la-prueba-del-telefono-de-cocina-01';
 const CONTENIDO: ContenidoDelToken = {
-  organizacionId: '617ec3ad-cdc5-46d4-8d71-a1ed479c496b',
+  organizacionId: '3f2b8c1e-9d4a-4e6b-8a7c-5d1e0f9b2a34',
   estacionId: 'a3f1c0de-0000-4000-8000-000000000001',
   dia: '2026-10-26',
   version: 3,

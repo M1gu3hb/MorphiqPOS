@@ -32,6 +32,7 @@
 import { negocioParaEntrar, rutaDeEmpleados } from '~/cliente/entrada';
 import { vigilarPresentacion } from '~/cliente/presentacion';
 import { idAlAzar } from '~/cliente/id-al-azar';
+import { alTerminarUnComando } from '~/venta/aviso-de-descuento-quitado';
 
 /** Las seis operaciones que su código usa, con su semántica exacta. */
 /** Un rango cerrado sobre un campo de fecha. Los dos extremos son inclusivos. */
@@ -209,6 +210,9 @@ function entidad(nombre: string): EntidadApi {
 const NOMBRES = [
   'Venta',
   'DetalleVenta',
+  // DP-14.1 · Lo que el mesero quitó de una cuenta: `DetalleVenta` ya no lo sirve. Sólo para
+  // el historial (Ventas), donde sale «Quitado» y sin importe.
+  'RenglonQuitado',
   'Mesa',
   // `Zona` no era una entidad suya: era un arreglo literal en
   // `lib/constants.js:118`. Ahora es una tabla, porque una mesa con una zona
@@ -238,6 +242,8 @@ const NOMBRES = [
   'SolicitudQR',
   'MenuQRSeccion',
   'LiquidacionPropina',
+  // DP-25 · Cada pago de una venta, por separado (corte, Registros y el detalle de la venta).
+  'PagoDeVenta',
   'IntegrationSyncLog',
 ] as const;
 
@@ -328,8 +334,13 @@ const auth = {
  * «Cobrar» cobre dos veces, o que un reintento de red duplique el inventario.
  */
 const comandos = {
-  ejecutar: <T>(ruta: string, cuerpo: Registro, clave?: string): Promise<T> =>
-    pedir<T>(ruta, cuerpo, clave ?? nuevaClave()),
+  ejecutar: async <T>(ruta: string, cuerpo: Registro, clave?: string): Promise<T> => {
+    const respuesta = await pedir<T>(ruta, cuerpo, clave ?? nuevaClave());
+    // PAR-2 · L7: el aviso de «el descuento se quitó» deja de aplicar al cobrar o rehacer la cuenta,
+    // también cuando el comando sale por aquí (la Caja cobra con este cliente, no con `invocarComando`).
+    alTerminarUnComando(ruta, cuerpo);
+    return respuesta;
+  },
 };
 
 export const api = { entidades, archivos, auth, comandos };

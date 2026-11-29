@@ -1,0 +1,2532 @@
+{
+  "funciones": [
+    {
+      "id": "carrito-del-portal-con-telefono-firmado",
+      "nombre": "Portal del comensal: teléfono firmado, aviso de vaciado y abrir y enviar en una llamada",
+      "etapa": "DP-13",
+      "prs": ["#5"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Cada teléfono del QR recibe un id firmado por el servidor (con límite por mesa e IP); si el mesero vacía el pedido el comensal lo ve avisado; abrir la mesa y mandar el pedido es una sola llamada atómica; la cuenta pedida se reabre sin pagos.",
+      "rutas": [
+        "packages/app/src/portal/telefono.ts",
+        "packages/app/src/portal/limite.ts",
+        "packages/app/src/portal/carrito.ts",
+        "packages/app/src/portal/carrito-comandos.ts",
+        "packages/app/src/portal/carrito-http.ts",
+        "packages/app/src/restaurante/reabrir-la-cuenta.ts",
+        "apps/web/src/portal/carrito-compartido/",
+        "apps/web/src/portal/sondeo-del-portal.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/portal/telefono-firmado.integracion.test.ts",
+        "packages/app/src/portal/carrito.integracion.test.ts",
+        "packages/app/src/portal/carrito-vaciado.test.ts",
+        "packages/app/src/portal/telefono.test.ts",
+        "pruebas/e2e/portal-dp13.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre encendido en el portal QR del restaurante; en el maestro el portal QR ya vive en el paquete restaurante (y el pedido anticipado de cafetería usa otro carril): entra con el paquete del restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Cambia el id de teléfono y los cuatro códigos de error nuevos de contracts/errores; el pedido anticipado de la cafetería y cualquier cliente del portal que invente su id deben reintentar con el id emitido."
+    },
+    {
+      "id": "comensales-arman-mesero-confirma",
+      "nombre": "Los comensales arman el pedido y el mesero lo confirma (modo mesero del portal)",
+      "etapa": "DP-12",
+      "prs": ["#3"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Los comensales llenan el carrito de su mesa aunque esté cerrada; el mesero lo ve, lo cambia y lo manda. El dueño elige quién manda a cocina (sólo el mesero o también los comensales) y si pueden abrir su mesa.",
+      "rutas": [
+        "packages/app/src/portal/quien-envia.ts",
+        "packages/app/src/portal/carrito-llamar.ts",
+        "packages/app/src/restaurante/carrito-del-salon.ts",
+        "packages/app/src/restaurante/carrito-del-mesero.ts",
+        "apps/web/app/api/restaurante/carrito-enviar/",
+        "apps/web/app/api/restaurante/carrito-cambiar/",
+        "apps/web/app/api/restaurante/carrito-quitar/",
+        "apps/web/app/api/restaurante/carrito-vaciar/",
+        "apps/web/app/api/restaurante/carrito-de-la-mesa/",
+        "apps/web/app/api/restaurante/qr-de-la-mesa/",
+        "apps/web/app/api/publico/qr/[token]/carrito/llamar/",
+        "apps/web/src/restaurante/portal-mesero/"
+      ],
+      "pruebas": [
+        "packages/app/src/portal/quien-envia.test.ts",
+        "packages/app/src/restaurante/carrito-del-mesero.integracion.test.ts",
+        "packages/app/src/portal/carrito-sin-cuenta.integracion.test.ts",
+        "packages/app/src/portal/carrito-doce-telefonos.integracion.test.ts",
+        "pruebas/e2e/portal-modo-mesero.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Configuración → Portal QR: «Quién manda a cocina» (portal_qr_envia_a_cocina = mesero|todos) y «Los comensales pueden abrir su mesa» (portal_qr_comensales_abren_mesa). En el maestro: interruptores del paquete del restaurante.",
+      "politica": "Don Poncho lo deja en «sólo el mesero» y «los comensales no abren mesa»; debe ser configuración por negocio con ese valor como omisión.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Depende de las migraciones 186 y 187 (ya en el maestro desde PAR-1). Las rutas /api/restaurante/carrito-* usan paquetes: PAQUETES_RESTAURANTE; la cafetería con mesas quedaría fuera."
+    },
+    {
+      "id": "unir-mesas-con-el-dedo",
+      "nombre": "Unir mesas arrastrando con el dedo",
+      "etapa": "DP-12",
+      "prs": ["#3"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "En el mapa la mesa tiembla y se arrastra pegada al dedo; el imán estira a la vecina y el grupo se ve fundido. Si la mesa tiene gente pregunta antes de unir, junta cuentas, carrito, alergias y celebración, y separar es tocar la unión.",
+      "rutas": [
+        "packages/domain/src/sala/forma-de-la-union.ts",
+        "packages/app/src/restaurante/notas-de-la-union.ts",
+        "packages/app/src/restaurante/union-de-mesas.ts",
+        "packages/app/src/restaurante/union-comun.ts",
+        "packages/app/src/restaurante/union-escrituras.ts",
+        "packages/app/src/restaurante/al-separar.ts",
+        "apps/web/src/restaurante/unir-mesas/"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/union-con-gente.integracion.test.ts",
+        "packages/app/src/restaurante/union-flujo-real.integracion.test.ts",
+        "packages/app/src/restaurante/unir-y-separar-con-carrito.integracion.test.ts",
+        "pruebas/e2e/unir-mesas-al-tacto.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre encendido en el mapa de mesas del restaurante (depende de la unión de mesas de PAR-1, migración 187).",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Mesero.jsx y MesaShape.jsx son pantallas heredadas que el maestro también modificó desde 6ade1d9: conflicto textual probable."
+    },
+    {
+      "id": "el-mesero-cancela-con-motivo",
+      "nombre": "El mesero cancela un platillo o la cuenta con motivo y queda el rastro",
+      "etapa": "DP-12",
+      "prs": ["#3"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "El mesero quita un platillo o cancela una cuenta desde su mesa con motivo obligatorio; cada cancelación guarda quién, cuándo, por qué, cuánto y en qué mesa. Luego DP-24 limitó esto a gerencia o caja con PIN (ver quien-quita-y-cancela).",
+      "rutas": [
+        "packages/app/src/restaurante/cancelacion.ts",
+        "packages/app/src/restaurante/anulacion-linea.ts",
+        "packages/app/src/restaurante/ajustar-comandas-tras-anular.ts",
+        "apps/web/src/restaurante/CancelarDelMesero.tsx",
+        "apps/web/src/restaurante/cancelar-del-mesero.ts",
+        "packages/domain/src/venta/anulacion.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/cancelacion-del-mesero.integracion.test.ts",
+        "apps/web/src/restaurante/cancelar-con-mesas-unidas.contrato.test.ts",
+        "pruebas/e2e/cancelacion-del-mesero.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre, dentro de los roles del restaurante; el rol decide quién puede (ver quien-quita-y-cancela).",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "La etiqueta del motivo vive en domain/venta/anulacion.ts, compartido con cafetería (devolución del barista)."
+    },
+    {
+      "id": "corte-cancelaciones-y-perdida",
+      "nombre": "Corte de caja: cancelaciones por caja y pérdida real",
+      "etapa": "DP-13",
+      "prs": ["#4", "#6"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "estetica"],
+      "que_hace": "El corte dice quién canceló qué, cuánto y por qué; la pérdida de una cuenta cancelada es sólo lo que la cocina ya había preparado o entregado. Cada caja trae sus cancelaciones y el cierre del día las trae todas una vez; el corte parcial lo dice.",
+      "rutas": [
+        "packages/app/src/caja/corte/alcance-del-corte.ts",
+        "packages/app/src/caja/corte/cancelaciones.ts",
+        "packages/app/src/caja/corte/lectura-de-cancelaciones.ts",
+        "apps/web/src/corte/cancelaciones.ts",
+        "apps/web/src/corte/CancelacionesRegistradas.tsx",
+        "apps/web/src/corte/motivo-de-la-cancelacion.ts",
+        "apps/web/app/api/caja/cancelaciones-del-corte/",
+        "apps/web/app/api/caja/cancelaciones-registradas/"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/cancelaciones-del-corte.integracion.test.ts",
+        "packages/app/src/restaurante/cancelaciones-por-caja.integracion.test.ts",
+        "packages/app/src/caja/corte/cancelaciones-sin-tope.integracion.test.ts",
+        "packages/app/src/caja/corte/corte.sql.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el corte. En el maestro el documento del corte es por giro (apps/web/src/corte/giros.ts): hay que enchufar la sección en el corte del restaurante y decidir si cafetería y salón la muestran.",
+      "politica": "La ventana de las cancelaciones del corte (DP-D50) es una decisión de negocio que la ficha 24 marca para el dueño.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Toca apps/web/src/corte/giros.ts y hoja.ts, que DP-2 podó a un solo giro: el maestro tiene corteDeCafeteria, corteDeTienda, etc. con otra firma."
+    },
+    {
+      "id": "estaciones-de-cocina-de-punta-a-punta",
+      "nombre": "Varias estaciones de cocina de punta a punta",
+      "etapa": "DP-12",
+      "prs": ["#3"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Crear, renombrar y desactivar estaciones desde Configuración; al desactivar una, sus categorías pasan a la general o no se apaga y se dice por qué. Un cocinero por estación y una comanda por estación en pedidos del mesero y del comensal. Al crear un platillo desde las pantallas viejas, el puente comprueba que área, estación y porción sean coherentes (DP-18 A2 y A3).",
+      "rutas": [
+        "apps/web/heredado/components/configuracion/EstacionesPreparacionSection.jsx",
+        "apps/web/heredado/components/configuracion/EstacionesDeCocina.jsx",
+        "packages/app/src/puente/coherencia-de-producto.ts",
+        "apps/web/heredado/components/recetas/RecetaFormDialog.jsx",
+        "apps/web/heredado/components/productos/ProductoSimpleDialog.jsx"
+      ],
+      "pruebas": [
+        "apps/web/src/restaurante/estaciones-heredado.contrato.test.ts",
+        "pruebas/e2e/estaciones-de-punta-a-punta.spec.ts",
+        "pruebas/e2e/ayudantes/estaciones.ts",
+        "packages/app/src/puente/coherencia-de-producto.test.ts",
+        "apps/web/src/restaurante/alta-de-platillo.contrato.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; las estaciones son datos del negocio (Configuración → Negocio).",
+      "politica": "Los nombres «Cocina» y «Cantina» o «Bebidas» son datos de cada negocio, no del código.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Las pruebas e2e asumen las estaciones del restaurante de prueba; en el maestro hay que apuntarlas a prueba-restaurante y a demo-acople-restaurante."
+    },
+    {
+      "id": "sonido-y-escaner-sin-sorpresas",
+      "nombre": "Sonido único que no se queda mudo y cámara del escáner",
+      "etapa": "DP-13",
+      "prs": ["#4", "#6"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un solo sistema de sonido con aviso cuando el navegador lo bloquea (se desbloquea con el primer toque); la cámara del escáner sólo se permite en /mesero y /pos y tiene respaldo sin cámara (elegir la mesa de una lista). Un solo ajuste silencia el aviso de solicitudes del portal al administrador.",
+      "rutas": [
+        "apps/web/src/sonidos/gestor.ts",
+        "apps/web/src/sonidos/AvisoDeSonidoBloqueado.tsx",
+        "apps/web/src/sonidos/motor/",
+        "apps/web/permisos-del-navegador.mjs",
+        "apps/web/src/cliente/escaner-del-documento.ts",
+        "apps/web/src/restaurante/portal-mesero/ElegirLaMesa.tsx"
+      ],
+      "pruebas": [
+        "pruebas/e2e/sonido-bloqueado.spec.ts",
+        "pruebas/e2e/sonido-dp14.spec.ts",
+        "pruebas/e2e/escanear-qr-con-camara.spec.ts",
+        "apps/web/src/sonidos/"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre. La política Permissions-Policy (camera=(self) sólo en /mesero y /pos) es global: en el maestro hay que añadir las rutas de escaneo de los otros giros.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Permissions-Policy: la cámara se niega fuera de /mesero y /pos; el escáner de código de barras de tienda y ferretería (/(modelos)/*/cobrar) quedaría sin cámara."
+    },
+    {
+      "id": "carrito-que-caduca-y-no-cambia-de-familia",
+      "nombre": "Carrito del salón que caduca y no se pasa a otra familia",
+      "etapa": "DP-13",
+      "prs": ["#6"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Al liberar una mesa se borra su carrito; un carrito sin tocar caduca a las 3 horas y avisa; no revive al abrir la mesa y no cruza a otro negocio o familia.",
+      "rutas": [
+        "packages/app/src/restaurante/carrito-del-salon.ts",
+        "packages/app/src/portal/avisos-caducados.ts",
+        "packages/app/src/portal/cupo-de-avisos.ts",
+        "packages/app/src/portal/carrito-disponibilidad.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/portal/carrito-fantasma.integracion.test.ts",
+        "packages/app/src/portal/carrito-caducado-del-mapa.integracion.test.ts",
+        "packages/app/src/portal/avisos-caducados.test.ts",
+        "pruebas/e2e/carrito-caducado-dp14-ronda2.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el portal del restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": null
+    },
+    {
+      "id": "descuentos-con-clave",
+      "nombre": "Descuentos con clave del supervisor, de un solo uso y con tope por puesto",
+      "etapa": "DP-14",
+      "prs": ["#8", "#10", "#11"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Todo descuento pide la clave de un gerente, administrador o dueño; la autorización firma el monto y se gasta una vez. Hay topes por puesto, un respaldo con el tope del sistema y un interruptor para apagar los descuentos. El corte los lista uno por uno.",
+      "rutas": [
+        "packages/app/src/identidad/supervisor.ts",
+        "packages/app/src/identidad/tope-del-autorizador.ts",
+        "packages/app/src/venta/autorizacion-de-un-uso.ts",
+        "packages/app/src/venta/descuento-autorizado.ts",
+        "packages/app/src/venta/descuento-de-mostrador.ts",
+        "packages/app/src/venta/descuentos-permitidos.ts",
+        "packages/app/src/venta/topes-de-los-puestos.ts",
+        "packages/app/src/venta/topes-del-sistema.ts",
+        "packages/app/src/caja/corte/descuentos-del-corte.ts",
+        "apps/web/src/venta/PinDeSupervisor.tsx",
+        "apps/web/src/venta/tope-de-quien-autoriza.ts",
+        "apps/web/src/venta/use-descuentos-permitidos.ts",
+        "apps/web/src/restaurante/DescuentoAutorizado.tsx",
+        "apps/web/src/configuracion/CajaYDescuentos.tsx",
+        "apps/web/app/api/venta/descuento-autorizado/",
+        "apps/web/app/api/venta/topes-de-los-puestos/",
+        "apps/web/app/api/configuracion/permitir-descuentos/",
+        "apps/web/app/api/identidad/supervisor/"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/descuento-con-clave.integracion.test.ts",
+        "packages/app/src/venta/descuento-autorizado.integracion.test.ts",
+        "packages/app/src/venta/topes-de-los-puestos.integracion.test.ts",
+        "packages/app/src/venta/topes-sin-configurar.integracion.test.ts",
+        "packages/app/src/identidad/supervisor.test.ts",
+        "packages/app/src/caja/corte/descuentos-del-corte.integracion.test.ts",
+        "pruebas/e2e/descuento-y-cancelar-dp14-ronda2.spec.ts",
+        "pruebas/e2e/ticket-con-descuento.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Interruptor del negocio configuracion.permitir_descuentos (sin escribir = permitido) y topes por puesto en Configuración → Caja y descuentos. Debe quedar como interruptor del núcleo de venta.",
+      "politica": "La regla «siempre PIN, de un solo uso» es de Don Poncho; el maestro (descuento-de-mostrador) usa el tope por puesto sin clave. Decidir: bandera por negocio.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Elimina venta.autorizar_descuento y su ruta (D api/venta/autorizar-descuento): verificar en el maestro quién lo usa (tienda, ferretería, salón). Una autorización vieja sin cuenta deja de servir."
+    },
+    {
+      "id": "lo-quitado-no-se-cobra",
+      "nombre": "Lo quitado de la cuenta no se cobra ni se imprime",
+      "etapa": "DP-14",
+      "prs": ["#8"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El puente ya no sirve los renglones anulados, así que el ticket, la precuenta y el cobro de la Caja no los suman; la Caja también puede descontar y cancelar partes de una cuenta dividida.",
+      "rutas": [
+        "packages/app/src/puente/consultar.ts",
+        "packages/app/src/puente/escribir.ts",
+        "packages/app/src/puente/mapa.ts",
+        "packages/app/src/puente/tipos.ts",
+        "packages/app/src/venta/ya-cobrada.ts",
+        "apps/web/heredado/pages/Caja.jsx"
+      ],
+      "pruebas": [
+        "packages/app/src/puente/renglones-quitados.integracion.test.ts",
+        "packages/app/src/puente/filtro-de-otro-tipo.integracion.test.ts",
+        "pruebas/e2e/quitado-en-la-caja.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre (corrección del puente).",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "filtroFijo con null y la entidad RenglonQuitado cambian el puente que usan todas las pantallas heredadas; el maestro tiene el mismo hueco en el ticket."
+    },
+    {
+      "id": "dos-cajas-a-la-vez",
+      "nombre": "Dos cajas abiertas a la vez con cupo y traslado",
+      "etapa": "DP-14",
+      "prs": ["#8", "#10"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La sucursal puede tener hasta N cajas abiertas; el dueño fija el cupo, cada caja cierra con su corte y una caja abierta en otro aparato se puede traer («Trasladar aquí»).",
+      "rutas": [
+        "packages/app/src/caja/cajas-a-la-vez.ts",
+        "packages/app/src/caja/sesion.ts",
+        "packages/app/src/caja/traer.ts",
+        "packages/app/src/caja/terminales.ts",
+        "apps/web/app/api/caja/cajas-simultaneas/",
+        "apps/web/app/api/caja/fijar-cajas-simultaneas/",
+        "apps/web/app/api/caja/terminales/",
+        "apps/web/heredado/components/caja/CajasEnOtrosAparatos.jsx",
+        "apps/web/src/restaurante/cajas-en-otros-aparatos.ts",
+        "apps/web/src/configuracion/TerminalesDeLaSucursal.tsx"
+      ],
+      "pruebas": [
+        "packages/app/src/caja/dos-cajas.integracion.test.ts",
+        "packages/app/src/caja/traer.integracion.test.ts",
+        "packages/app/src/caja/otras-cajas.integracion.test.ts",
+        "packages/app/src/caja/terminales.integracion.test.ts",
+        "apps/web/src/restaurante/cajas-en-otros-aparatos.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Ajuste del negocio caja.fijar_cajas_simultaneas (DP-D60); en el maestro es núcleo de caja.",
+      "politica": "MAXIMO_DE_CAJAS = 2 está fijo en cajas-a-la-vez.ts aunque la base acepta 4 (migración 179): debe leerse de configuración; el valor de Don Poncho llegó a ser 1 y 2 según el día.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Reemplaza CajaEnOtraTerminal.jsx (borrado) por CajasEnOtrosAparatos.jsx; el maestro tiene cafetería con 2 cajas el fin de semana (cajasSimultaneasDeDemo) y su propia pantalla."
+    },
+    {
+      "id": "productos-por-peso-y-barbacoa-por-kilo",
+      "nombre": "Productos por peso: barbacoa por kilo, dividir y peso en palabras",
+      "etapa": "DP-14",
+      "prs": ["#8", "#9"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "tienda", "ferreteria"],
+      "que_hace": "Un renglón vendido por peso cuenta como una pieza al dividir la cuenta; el peso se dice «½ kg» en todas las pantallas; sólo presentaciones (atajos ¼, ½, 1 kg) y el cobro por kilo con receta.",
+      "rutas": [
+        "packages/app/src/restaurante/division.ts",
+        "packages/app/src/restaurante/division-partir-linea.ts",
+        "apps/web/src/restaurante/peso.ts",
+        "apps/web/src/restaurante/DividirLaCuenta.tsx",
+        "apps/web/heredado/utils/tipoVentaUtils.js"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/barbacoa-por-kilo.integracion.test.ts",
+        "packages/app/src/restaurante/division-por-peso.test.ts",
+        "packages/app/src/restaurante/insumo-base-por-peso-y-porcion.integracion.test.ts",
+        "pruebas/e2e/barbacoa-por-kilo.spec.ts",
+        "pruebas/e2e/barbacoa-por-kilo-portal.spec.ts",
+        "apps/web/src/restaurante/peso.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; el modo «sólo presentaciones» es un ajuste por producto (solo_presets_variable, migración 192).",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Ferretería y tienda venden por peso/medida con su propio flujo de cobro; el maestro trunca igual al dividir, pero el redondeo por kilo debe revalidarse."
+    },
+    {
+      "id": "opciones-obligatorias-y-opciones-sin-red",
+      "nombre": "Opciones obligatorias validadas en el servidor y opciones sin red",
+      "etapa": "DP-14",
+      "prs": ["#9"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante", "cafeteria"],
+      "que_hace": "Una opción obligatoria se valida en el servidor (OPCION_OBLIGATORIA, OPCION_NO_VALIDA) y el mesero y /pos piden la elección; si no se pueden leer las opciones sin red se avisa y se reintenta con tiempo límite.",
+      "rutas": [
+        "packages/app/src/restaurante/opciones-de-la-linea.ts",
+        "packages/app/src/restaurante/opciones-de-los-platillos.ts",
+        "apps/web/src/restaurante/opciones-de-los-platillos.ts",
+        "apps/web/src/restaurante/use-opciones-de-los-platillos.ts",
+        "apps/web/src/venta/opciones-en-pos.ts",
+        "apps/web/src/venta/opciones-del-renglon.ts",
+        "apps/web/heredado/components/mesero/OpcionesNoLeidasDialog.jsx",
+        "apps/web/heredado/components/mesero/SeleccionModificadoresDialog.jsx",
+        "apps/web/app/api/restaurante/opciones-de-los-platillos/"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/opciones-obligatorias.integracion.test.ts",
+        "packages/app/src/restaurante/opciones-de-los-platillos.integracion.test.ts",
+        "packages/app/src/puente/tiene-opciones.integracion.test.ts",
+        "pruebas/e2e/pos-opciones-obligatorias.spec.ts",
+        "pruebas/e2e/opciones-sin-red.spec.ts",
+        "apps/web/src/restaurante/opciones-sin-red.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; las opciones son datos (modificadores) del catálogo.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "La cafetería tiene sus «opciones de la bebida» (vista opciones_de_bebida, migración 175): dos mundos de modificadores que deben seguir sin cruzarse."
+    },
+    {
+      "id": "cancelar-parte-dividida-y-cancelar-sin-cocina",
+      "nombre": "Cancelar una parte de la cuenta dividida y cancelar sin poder comprobar la cocina",
+      "etapa": "DP-14",
+      "prs": ["#9", "#11"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Se cancela una sola parte de una cuenta dividida (la mesa sigue o pasa a limpieza); si la cocina no contesta, cancelar exige supervisor; reabrir una cuenta pide PIN; lo ya preparado se registra como merma no imputable «Por cancelación».",
+      "rutas": [
+        "packages/app/src/restaurante/parte-cancelada.ts",
+        "packages/app/src/restaurante/merma-por-cancelacion.ts",
+        "packages/app/src/restaurante/reabrir-la-cuenta.ts",
+        "apps/web/src/restaurante/permiso-al-cancelar.ts",
+        "apps/web/src/restaurante/cuenta-cerrada-por-otro.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/cancelar-parte-dividida.integracion.test.ts",
+        "packages/app/src/restaurante/cancelar-sin-comprobar-la-cocina.integracion.test.ts",
+        "packages/app/src/restaurante/merma-por-cancelacion.integracion.test.ts",
+        "pruebas/e2e/cancelar-con-la-cocina-detenida.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; bandera pin_al_cancelar_cuenta_pedida activa por omisión.",
+      "politica": "Sembrar el motivo de merma por_cancelacion en motivos_merma es decisión del dueño de la base compartida (catálogo de todos los giros).",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "motivos_merma es un catálogo compartido por todos los giros: sembrar por_cancelacion afecta a los demás."
+    },
+    {
+      "id": "papel-que-suma",
+      "nombre": "El papel que suma: un solo cálculo para ticket, precuenta y cobro",
+      "etapa": "DP-14",
+      "prs": ["#10"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El ticket, la precuenta y el cobro salen del mismo cálculo (renglones − descuento + IVA si no va incluido = total; + propina = cobrado), para que el papel siempre sume.",
+      "rutas": [
+        "apps/web/src/venta/totales-del-papel.ts",
+        "apps/web/heredado/components/tickets/PreCuentaTicket.jsx",
+        "apps/web/heredado/components/tickets/TicketViewerDialog.jsx",
+        "packages/domain/src/venta/campos-del-papel.ts"
+      ],
+      "pruebas": [
+        "apps/web/src/venta/totales-del-papel.test.ts",
+        "pruebas/e2e/ticket-con-descuento.spec.ts",
+        "pruebas/impresion/ticket-identico.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "El maestro tiene el mismo hueco en el ticket de los demás giros; es candidato a corregirse para todos."
+    },
+    {
+      "id": "usuarios-con-su-puesto-real",
+      "nombre": "Usuarios con su puesto real y mesas sin mesero visibles",
+      "etapa": "DP-14",
+      "prs": ["#10"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La pantalla de usuarios muestra el puesto real de cada persona; las mesas sin mesero se ven a todos y se pueden repartir; el tope del autorizador cuenta en descuentos y cancelaciones.",
+      "rutas": [
+        "packages/app/src/puente/usuarios.ts",
+        "packages/app/src/identidad/empleados.ts",
+        "packages/app/src/restaurante/repartir-mesas.ts",
+        "apps/web/app/api/restaurante/repartir-mesas/",
+        "apps/web/heredado/components/configuracion/UsuariosPOSSection.jsx",
+        "apps/web/heredado/components/configuracion/FilaDeUsuario.jsx",
+        "apps/web/heredado/components/configuracion/puestos.js",
+        "apps/web/heredado/components/mesas/RepartirMesasDialog.jsx"
+      ],
+      "pruebas": [
+        "packages/app/src/identidad/usuarios-del-negocio.integracion.test.ts",
+        "packages/app/src/identidad/mesas-de-un-mesero.integracion.test.ts",
+        "packages/app/src/identidad/puestos-de-la-pantalla.test.ts",
+        "pruebas/e2e/usuarios-y-mesas.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "empleados.ts también guarda la copia cifrada del PIN (migración 204): se toca junto con ver-el-pin-cifrado."
+    },
+    {
+      "id": "agotado-del-dia",
+      "nombre": "Platillo agotado del día",
+      "etapa": "DP-15",
+      "prs": ["#13"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Se marca un platillo o producto como agotado hoy con un toque; mesero y comensal dejan de pedirlo y mañana vuelve solo, sin acordarse de desmarcarlo.",
+      "rutas": [
+        "packages/app/src/catalogo/agotado.ts",
+        "packages/domain/src/catalogo/agotado.ts",
+        "apps/web/src/restaurante/AgotadosDelDia.tsx",
+        "apps/web/src/restaurante/agotados-orden.ts",
+        "apps/web/src/restaurante/apartar-agotados.ts",
+        "apps/web/app/api/catalogo/marcar-agotado/",
+        "packages/data/src/migraciones/sql/189_agotado_del_dia.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/catalogo/agotado.integracion.test.ts",
+        "apps/web/src/restaurante/agotados-del-dia.test.ts",
+        "apps/web/src/restaurante/apartar-agotados.test.ts"
+      ],
+      "migraciones": [189],
+      "paquete_o_interruptor": "Siempre encendido; en el maestro es del núcleo del catálogo. Hoy el comando declara paquetes: PAQUETES_RESTAURANTE: ampliarlo a todos.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "catalogo.marcar_agotado hoy sólo existe para el paquete restaurante; la tienda con barra de existencias necesita su propio criterio (agotado por existencia)."
+    },
+    {
+      "id": "movimientos-de-caja-de-la-cajera",
+      "nombre": "Movimientos de caja: retiro, entrada de cambio, gasto y retiro con PIN",
+      "etapa": "DP-15",
+      "prs": ["#13", "#15", "#17"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La cajera sólo hace retiro y entrada de cambio; gasto, depósito y ajuste son de gerencia. Todo movimiento deja rastro con motivo; un retiro mayor al umbral configurado pide PIN.",
+      "rutas": [
+        "packages/app/src/caja/entrada-cambio.ts",
+        "packages/app/src/caja/retiro-con-pin.ts",
+        "packages/app/src/caja/corte/retiros-con-pin.ts",
+        "packages/contracts/src/comandos/movimientos-de-caja.ts",
+        "apps/web/src/venta/EntradaDeCambio.tsx",
+        "apps/web/src/venta/RetiroDeCaja.tsx",
+        "apps/web/src/venta/pin-en-retiros.ts",
+        "apps/web/src/venta/use-umbral-de-retiro.ts",
+        "apps/web/src/configuracion/UmbralDeRetiro.tsx",
+        "apps/web/src/restaurante/MovimientosDeCaja.tsx",
+        "apps/web/app/api/caja/fijar-umbral-de-retiro/"
+      ],
+      "pruebas": [
+        "packages/app/src/caja/movimientos-de-la-cajera.integracion.test.ts",
+        "packages/app/src/caja/entrada-cambio.integracion.test.ts",
+        "packages/app/src/caja/retiro-con-pin.integracion.test.ts",
+        "packages/app/src/caja/movimiento.test.ts",
+        "apps/web/src/restaurante/movimientos-en-la-caja.contrato.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; el umbral del retiro con PIN es un ajuste del negocio (Configuración → Corte de la caja).",
+      "politica": "Qué puesto puede qué movimiento (cajera: sólo retiro y entrada de cambio) está fijo en código.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Los movimientos de caja de cafetería, tienda y ferretería comparten la tabla; cambiar quién puede qué cambia el cierre de todos."
+    },
+    {
+      "id": "escrituras-en-transaccion-y-guiones-fuera-del-pooler",
+      "nombre": "Escrituras siempre en transacción de lectura-escritura y guiones fuera del pooler",
+      "etapa": "DP-15",
+      "prs": ["#15"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La conexión abre cada transacción en «read write» y las escrituras sueltas (limitador, cerrar sesión, cuota de archivos) pasan a transacción; los guiones de lectura usan la conexión directa de sesión con «read only» en vez de un SET que contaminaba el pooler (error 25006).",
+      "rutas": [
+        "packages/data/src/cliente.ts",
+        "packages/data/src/repos/limite.ts",
+        "packages/data/src/repos/archivos.ts",
+        "packages/app/src/sesion/cerrar.ts",
+        "scripts/lib/lectura-segura.mjs",
+        "scripts/huella-ajena.mjs",
+        "scripts/exportar-negocio.mjs",
+        "scripts/importar-negocio.mjs",
+        "packages/data/src/migraciones/sql/190_search_path_lealtad.sql"
+      ],
+      "pruebas": [
+        "packages/data/src/solo-lectura-heredada.integracion.test.ts",
+        "packages/data/src/escrituras-en-transaccion.contrato.test.ts",
+        "packages/data/src/cliente.contrato.test.ts",
+        "scripts/lib/lectura-segura.test.ts"
+      ],
+      "migraciones": [190],
+      "paquete_o_interruptor": "Núcleo (siempre). La 190 sólo fija search_path de lealtad_movimientos_inmutables.",
+      "politica": "Regla de operación DP-D92: ningún guion lee producción por el puerto 6543.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Cambia el cliente de base de datos de todo el sistema; en el maestro validar contra las conexiones de Vercel y las pruebas que usan SET LOCAL."
+    },
+    {
+      "id": "registros-auditoria-con-filtro",
+      "nombre": "Registros → Auditoría con filtro en el servidor",
+      "etapa": "DP-15",
+      "prs": ["#15", "#8"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La auditoría se filtra en el servidor por fecha, persona y grupo de acciones, con páginas, nombres legibles y la marca de lo negado.",
+      "rutas": [
+        "packages/app/src/reportes/auditoria-reciente.ts",
+        "packages/domain/src/auditoria/",
+        "apps/web/src/registros/AuditoriaReciente.tsx",
+        "apps/web/src/registros/filtros-de-auditoria.ts",
+        "apps/web/src/registros/describir-accion.ts",
+        "apps/web/app/api/reportes/auditoria-reciente/",
+        "packages/app/src/saneado.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/reportes/auditoria-reciente.integracion.test.ts",
+        "packages/app/src/reportes/auditoria-sanea-al-leer.integracion.test.ts",
+        "packages/app/src/reportes/grupos-de-auditoria.contrato.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre (Registros).",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "La auditoría tapa la firma y deja el nonce de un solo uso: afecta a cualquier comando que gaste autorizaciones."
+    },
+    {
+      "id": "pedido-para-llevar",
+      "nombre": "Pedido para llevar desde la Caja",
+      "etapa": "DP-16",
+      "prs": ["#17"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante", "cafeteria"],
+      "que_hace": "La cajera arma, descarta y entrega pedidos para llevar y los cobra en ese momento; lleva número del día (empieza en 1 cada día), va a cocina por canal, entra al corte por canal y a Registros. El teléfono del cliente es opcional.",
+      "rutas": [
+        "packages/app/src/venta/numero-para-llevar.ts",
+        "packages/app/src/restaurante/para-llevar.ts",
+        "packages/app/src/restaurante/para-llevar-del-dia.ts",
+        "packages/app/src/restaurante/para-llevar-entregar.ts",
+        "packages/domain/src/venta/para-llevar-en-la-cuenta.ts",
+        "packages/domain/src/venta/telefono-del-pedido.ts",
+        "apps/web/src/restaurante/para-llevar/",
+        "apps/web/src/corte/por-canal.ts",
+        "apps/web/src/corte/canales.ts",
+        "apps/web/heredado/components/caja/ParaLlevarDialog.jsx",
+        "apps/web/app/api/restaurante/armar-para-llevar/",
+        "apps/web/app/api/restaurante/descartar-para-llevar/",
+        "apps/web/app/api/restaurante/entregar-para-llevar/",
+        "apps/web/app/api/restaurante/para-llevar-del-dia/",
+        "packages/data/src/migraciones/sql/191_numero_para_llevar.sql",
+        "packages/data/src/migraciones/sql/194_telefono_del_pedido_para_llevar.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/para-llevar.integracion.test.ts",
+        "packages/app/src/restaurante/para-llevar-carreras.integracion.test.ts",
+        "packages/app/src/restaurante/para-llevar-de-ayer.integracion.test.ts",
+        "packages/app/src/restaurante/telefono-para-llevar.integracion.test.ts",
+        "packages/domain/src/venta/telefono-del-pedido.test.ts"
+      ],
+      "migraciones": [191, 194],
+      "paquete_o_interruptor": "Paquete del restaurante (y cafetería, que ya tiene recogida: unificar con su pedido anticipado). En DP siempre encendido.",
+      "politica": "La regla «lo listo ya cobrado no se entrega solo» (DP-D97) depende de si el negocio cobra antes de servir: debe ser configuración.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "ordenes.numero_pedido y dia_del_pedido (migración 191) las asigna venta.cobrar dentro del cobro de todos los giros: tocar el cobro de tienda y cafetería. La cafetería tiene su propio flujo de recogida de pedidos (recogida, llamar pedido): decidir si comparte esta numeración."
+    },
+    {
+      "id": "opciones-con-precio-y-biblioteca-de-grupos",
+      "nombre": "Opciones con precio, mínimos y máximos y biblioteca de grupos de opciones",
+      "etapa": "DP-16",
+      "prs": ["#18"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria"],
+      "que_hace": "Una opción puede sumar o restar al precio y un grupo exige un mínimo y un máximo de elecciones; el dueño arma grupos reutilizables y los asigna a platillos; al dividir la cuenta las opciones viajan; «Opciones vendidas» sale en el corte.",
+      "rutas": [
+        "packages/app/src/restaurante/precio-de-las-opciones.ts",
+        "packages/app/src/catalogo/grupos-de-opciones.ts",
+        "packages/app/src/catalogo/grupos-de-opciones-lectura.ts",
+        "packages/app/src/catalogo/opciones-sin-precio.ts",
+        "packages/domain/src/catalogo/opciones-sin-precio.ts",
+        "packages/app/src/caja/corte/opciones-vendidas.ts",
+        "packages/app/src/portal/opciones-publicas.ts",
+        "apps/web/src/catalogo/opciones/",
+        "apps/web/src/restaurante/toma-de-pedido/precio-de-las-opciones.ts",
+        "apps/web/src/corte/opciones-vendidas.ts",
+        "apps/web/app/api/catalogo/guardar-grupo-de-opciones/",
+        "apps/web/app/api/catalogo/asignar-grupos-de-opciones/",
+        "apps/web/app/api/catalogo/grupos-de-opciones/",
+        "packages/data/src/migraciones/sql/192_opciones_con_precio_y_menu.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/opciones-con-precio.integracion.test.ts",
+        "packages/app/src/catalogo/grupos-de-opciones.integracion.test.ts",
+        "packages/app/src/restaurante/opciones-al-dividir.integracion.test.ts",
+        "packages/app/src/restaurante/opciones-de-la-hoja.integracion.test.ts"
+      ],
+      "migraciones": [192],
+      "paquete_o_interruptor": "Paquete del restaurante; las líneas viejas quedan con delta 0, así que en un giro donde la opción no cobra basta dejar los precios en cero.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Convive con modificadores de cafetería (delta_precio_centavos firmado de la 084) y con la vista opciones_de_bebida: la 192 añade orden_linea_modificadores.delta_precio_centavos, mismo nombre de columna que el maestro ya tiene en otras tablas."
+    },
+    {
+      "id": "menu-digital-a-la-carta",
+      "nombre": "Menú digital del comensal («A la carta») con fondo de tarjeta",
+      "etapa": "DP-16",
+      "prs": ["#19"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante", "cafeteria"],
+      "que_hace": "El QR de la mesa abre un menú digital por secciones con tarjetas con fondo; hay un modo «a la carta» desde los productos del POS o páginas subidas, configurable en Portal QR.",
+      "rutas": [
+        "apps/web/src/portal/menu-digital/",
+        "packages/contracts/src/configuracion/fondos-de-tarjeta.ts",
+        "apps/web/src/restaurante/menu-qr/",
+        "apps/web/heredado/components/portalqr/ConfiguracionQRTab.jsx",
+        "apps/web/heredado/components/portalqr/MenuQRTab.jsx",
+        "packages/data/src/migraciones/sql/192_opciones_con_precio_y_menu.sql"
+      ],
+      "pruebas": [
+        "apps/web/src/portal/menu-digital/menu-digital.test.ts",
+        "apps/web/src/portal/menu-digital/arreglos-del-qa.test.ts",
+        "packages/app/src/puente/fondo-de-tarjeta.test.ts"
+      ],
+      "migraciones": [192],
+      "paquete_o_interruptor": "Configuración → Portal QR → modo del menú (portal_qr_modo_menu = digital|menu_subido|productos_pos). En el maestro: interruptor del portal del restaurante.",
+      "politica": "El modo del menú de Don Poncho es productos_pos / menu_subido a propósito; el nuevo predeterminado es digital.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "productos.fondo_tarjeta (192) y el payload del portal cambian para todos los negocios con portal QR."
+    },
+    {
+      "id": "cocina-con-volumen-y-telefono-de-cocina-nuevo",
+      "nombre": "Cocina con volumen y teléfono de cocina rediseñado",
+      "etapa": "DP-16",
+      "prs": ["#18", "#22"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante", "cafeteria"],
+      "que_hace": "La pantalla de cocina refresca con 62 KB en vez de 967 KB, tiene modo compacto y alertas de espera por plato, y el teléfono de cocina trae botones de 62 px, tira de mesas y carrusel de comandas con las opciones fuera de la nota.",
+      "rutas": [
+        "apps/web/src/cocina/",
+        "apps/web/src/telefono-de-cocina/",
+        "apps/web/heredado/pages/Cocina.jsx",
+        "apps/web/heredado/components/cocina/",
+        "apps/web/heredado/components/configuracion/AlertasDeEsperaDeCocina.jsx",
+        "packages/app/src/telefono-de-cocina/"
+      ],
+      "pruebas": [
+        "apps/web/src/cocina/",
+        "apps/web/src/telefono-de-cocina/",
+        "packages/app/src/telefono-de-cocina/",
+        "pruebas/e2e/mini-jornada-de-cocina.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante; en cafetería la «barra» usa otra pantalla de preparación.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Cocina.jsx es una pantalla heredada del maestro y la cafetería del maestro tiene su propia pantalla de barra (app/(modelos)/cafeteria/barra) con el mismo rol «cocina» (el barista): el diseño por estaciones y platillos no debe romper ese rol."
+    },
+    {
+      "id": "personalizar-menu-del-portal",
+      "nombre": "Personalizar menú: editor del menú del portal con vista previa",
+      "etapa": "DP-18",
+      "prs": ["#24"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Una pestaña nueva del dueño para editar el menú que ve el comensal: orden, categorías, qué platillo se ve y dónde (portal, POS o todo), con vista previa del teléfono.",
+      "rutas": [
+        "apps/web/src/restaurante/personalizar-menu/",
+        "apps/web/heredado/pages/PortalQR.jsx"
+      ],
+      "pruebas": [
+        "pruebas/e2e/personalizar-menu.spec.ts",
+        "pruebas/e2e/donde-se-ve-el-platillo.spec.ts",
+        "apps/web/src/restaurante/personalizar-menu/"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Configuración → Portal de comensales; en el maestro, paquete del restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "PortalQR.jsx es heredada y la comparten los modelos; el maestro añadió su propia pestaña de presentación en Configuración."
+    },
+    {
+      "id": "simulador-de-jornada-con-bots",
+      "nombre": "Simulador de jornada con bots (día de bots)",
+      "etapa": "DP-18",
+      "prs": ["#25", "#41"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Un día entero de restaurante corre con bots por puesto (sala, cajas, gerencia, almacén, dueño, caos y un árbitro) contra una copia de la base y el árbitro juzga el dinero al centavo. Es la prueba de comportamiento antes de entregar.",
+      "rutas": ["qa/simulador/"],
+      "pruebas": ["qa/simulador/aislado.test.ts", "qa/simulador/candado.test.ts"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Es herramienta de QA, no del producto: corre aparte (no en la CI) y apunta a la base desechable.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Los bots conocen las pantallas del restaurante de DP (mesero quita platillos aún); en el maestro hay que ajustar los guiones por giro y el nombre del negocio de prueba."
+    },
+    {
+      "id": "oraculo-del-dinero-y-matriz-de-qa",
+      "nombre": "Oráculo del dinero, matriz de flujos y pruebas de ternas",
+      "etapa": "DP-22",
+      "prs": ["#37", "#38"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un oráculo recalcula el dinero (cuenta, corte, caja) y lo compara con lo que dice el sistema; una matriz generada lista pantallas, flujos y comandos y exige una prueba por cada uno.",
+      "rutas": [
+        "packages/app/src/qa-final/",
+        "qa/qa-final/",
+        "scripts/qa-final/",
+        "docs/qa-final/MATRIZ.md"
+      ],
+      "pruebas": ["pruebas/e2e/qa-final/", "packages/app/src/qa-final/pruebas/"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Herramienta de QA (pnpm qa:matriz); el comando se agrega a package.json.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "La matriz se genera desde el árbol de DP (34 pantallas, 104 flujos, 124 comandos): en el maestro hay que regenerarla con todos los giros."
+    },
+    {
+      "id": "dejar-en-ceros-y-operacion-real",
+      "nombre": "Dejar el sistema en ceros antes de operar y pasar a operación real",
+      "etapa": "DP-18",
+      "prs": ["#27", "#37"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un guion borra lo vendido de prueba, reinicia folios y deja cajas e inventario como nuevos, con ensayo previo; operación-real marca el paso de prueba a operación real y activa el bloqueo de arranque.",
+      "rutas": [
+        "scripts/dejar-en-ceros.mjs",
+        "scripts/operacion-real.mjs",
+        "packages/app/src/mantenimiento/en-ceros.ts",
+        "packages/app/src/mantenimiento/operacion-real.ts",
+        "scripts/lib/estado-de-arranque.mjs",
+        "packages/app/src/arranque/"
+      ],
+      "pruebas": [
+        "packages/app/src/mantenimiento/en-ceros.integracion.test.ts",
+        "packages/app/src/mantenimiento/operacion-real.integracion.test.ts",
+        "packages/app/src/mantenimiento/purgas-del-dia.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Guion de operación (no se enciende: se ejecuta a mano con --org y --en-serio).",
+      "politica": "El guion sólo acepta a Don Poncho o a un restaurante de prueba (guarda por slug): debe aceptar cualquier negocio con una confirmación explícita.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Borra datos: la guarda hoy lee NEGOCIO_DON_PONCHO y NEGOCIOS_DE_PRUEBA; en el maestro con cuatro negocios reales una guarda mal traducida borraría uno."
+    },
+    {
+      "id": "impresion-directa-escpos",
+      "nombre": "Impresión directa ESC/POS desde las apps",
+      "etapa": "DP-20",
+      "prs": ["#29"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El ticket se dibuja en el navegador, se convierte a bytes ESC/POS y la app de Windows o Android lo manda a la impresora térmica sin diálogo; la misma imagen de la pantalla es la que sale en el papel. Sin la app, cae al diálogo del navegador.",
+      "rutas": [
+        "apps/web/src/impresion/termico/",
+        "apps/web/src/impresion/puente/contrato.ts",
+        "apps/web/src/impresion/imprimir-documento.ts",
+        "apps/web/src/impresion/imprimir-en-la-app.ts",
+        "apps/web/src/impresion/BarraDeImpresion.tsx",
+        "apps/web/src/impresion/trabajos.ts",
+        "apps/web/src/impresion/use-app.ts",
+        "apps/web/src/impresion/use-ancho-del-papel.ts",
+        "apps/web/src/impresion/papel.ts",
+        "apps/web/heredado/lib/print.js",
+        "packages/app/src/venta/impresion-del-ticket.ts",
+        "apps/web/app/api/venta/registrar-impresion/"
+      ],
+      "pruebas": [
+        "pruebas/impresion/",
+        "pruebas/e2e/impresion-por-la-app.spec.ts",
+        "playwright.impresion.config.ts",
+        "packages/app/src/venta/impresion-del-ticket.integracion.test.ts",
+        "apps/web/src/impresion/termico/"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Se enciende con la app instalada (puente window.MorphiqApp v1) y un perfil de impresora guardado en el aparato; sin app, diálogo del navegador. En el maestro: núcleo de impresión, siempre; el perfil lo deja listo el proveedor. Las apps viven en otro repo (morphiq-pos-apps).",
+      "politica": "Sólo 80 mm y A4 (decisión de la auditoría de DP-15); la dirección de la impresora de red se limita a la red local.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "print.js y la tabla de documentos imprimibles son heredados de todos los giros: cafetería (comanda de barra), ferretería (cotización) y salón (ticket de cita) imprimen otros documentos que el motor térmico no conoce."
+    },
+    {
+      "id": "cajon-de-dinero",
+      "nombre": "Cajón de dinero que se abre solo al cobrar en efectivo",
+      "etapa": "DP-20",
+      "prs": ["#29"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Al cobrar en efectivo el cajón se abre con la impresora; «Abrir cajón» exige motivo y queda en la auditoría; avisa si no hay papel o la impresora está desconectada. Con PIN se puede abrir a mano.",
+      "rutas": [
+        "apps/web/src/impresion/cajon.ts",
+        "apps/web/src/impresion/CajonEnLaCaja.tsx",
+        "apps/web/src/venta/cajon-para-pagar.ts",
+        "packages/app/src/caja/cajon-por-cobro.ts",
+        "packages/app/src/caja/aval-del-cajon.ts",
+        "apps/web/app/api/caja/cajon-por-cobro/"
+      ],
+      "pruebas": [
+        "packages/app/src/caja/cajon-por-cobro.integracion.test.ts",
+        "packages/app/src/caja/abrir-cajon-con-pin.integracion.test.ts",
+        "apps/web/src/impresion/pantallas/prueba-del-cajon.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Se enciende por aparato (perfil con cajón, pin 2/5 y tiempo) y por negocio «cajón al cobrar en efectivo»; en el maestro: interruptor del núcleo de caja.",
+      "politica": "Cajón al cobrar en efectivo: sí (valor de Don Poncho).",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "caja.abrir_cajon existía (F-984): no duplicar; el cobro de cada giro debe llamar al nuevo caja.cajon_por_cobro."
+    },
+    {
+      "id": "copias-de-impresion",
+      "nombre": "Copias de impresión leídas del servidor y permiso de la impresora",
+      "etapa": "DP-20",
+      "prs": ["#29", "#49"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La caja fija cuántas copias imprime cada documento; las copias se leen del servidor justo al imprimir (plazo de 4 s, con la última buena si no contesta) y el diálogo del navegador también las reproduce. Las reimpresiones dicen «REIMPRESIÓN». Si falta el permiso USB, el error ofrece «Dar permiso a la impresora», lo pide al puente y reintenta la misma impresión (DP-24, #49).",
+      "rutas": [
+        "apps/web/src/impresion/copias.ts",
+        "apps/web/src/impresion/copias-al-imprimir.ts",
+        "apps/web/src/impresion/copias-en-el-navegador.ts",
+        "apps/web/src/impresion/pantallas/CopiasDeImpresion.tsx",
+        "apps/web/src/impresion/pantallas/copias-formulario.ts",
+        "packages/app/src/caja/copias-de-impresion.ts",
+        "apps/web/app/api/caja/fijar-copias-de-impresion/",
+        "apps/web/src/impresion/permiso-de-la-impresora.ts"
+      ],
+      "pruebas": [
+        "pruebas/impresion/copias-por-la-app.spec.ts",
+        "apps/web/src/impresion/copias-al-imprimir.test.ts",
+        "apps/web/src/impresion/copias-y-permiso.contrato.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Configuración → Impresión → Copias (caja.fijar_copias_de_impresion). En el maestro: núcleo de impresión.",
+      "politica": "Número de copias por documento: configuración por negocio.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": null
+    },
+    {
+      "id": "laboratorio-de-hardware-del-proveedor",
+      "nombre": "Laboratorio de hardware detrás de la clave del proveedor",
+      "etapa": "DP-20",
+      "prs": ["#29"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un laboratorio para el proveedor prueba impresora, cajón, bytes ESC/POS, medidas del papel y perfil sin tocar ventas; se protege con una contraseña del proveedor (hash Argon2id en variable de entorno) que además vale 30 minutos y se ata a la persona.",
+      "rutas": [
+        "apps/web/src/impresion/pantallas/",
+        "packages/app/src/identidad/proveedor.ts",
+        "apps/web/app/api/proveedor/entrar/",
+        "apps/web/app/api/proveedor/estado/",
+        "apps/web/app/api/proveedor/salir/",
+        "apps/web/src/servidor/proveedor.ts",
+        "scripts/verificar-clave-del-proveedor.mjs"
+      ],
+      "pruebas": [
+        "packages/app/src/identidad/proveedor.test.ts",
+        "scripts/verificar-clave-del-proveedor.mjs",
+        "apps/web/src/impresion/pantallas/acceso-al-laboratorio.test.ts",
+        "pruebas/e2e/impresion-por-la-app.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Pantalla Configuración → Operación → Laboratorio, sólo con la variable PROVEEDOR_CLAVE_HASH; en el maestro: función de proveedor (Morphiq) con su propia clave por despliegue.",
+      "politica": "La clave del proveedor y su vigencia de 30 minutos son de Morphiq, no del negocio.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Hay un rol «proveedor» nuevo que el maestro no tiene: no mezclarlo con el dueño general que se quitó en DP-2."
+    },
+    {
+      "id": "modo-compatible-para-motores-viejos",
+      "nombre": "Modo compatible para POS con motor de navegador viejo (iMin)",
+      "etapa": "DP-20",
+      "prs": ["#31"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un plugin de PostCSS reescribe colores, transformaciones, unidades y degradados para motores sin color-mix, :has(), dvh ni @container; más rellenos de JavaScript, un aviso de aparato demasiado viejo y sondas de compatibilidad en el laboratorio.",
+      "rutas": [
+        "scripts/modo-compatible/",
+        "apps/web/postcss.config.mjs",
+        "apps/web/src/compatibilidad/",
+        "apps/web/src/sistema/apagar-el-resto.ts",
+        "scripts/verificar-modo-compatible.mjs"
+      ],
+      "pruebas": [
+        "scripts/modo-compatible/plugin.test.ts",
+        "scripts/modo-compatible/contrato.test.ts",
+        "pruebas/e2e/motor-viejo.spec.ts",
+        "pruebas/e2e/ayudantes/dos-motores.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el build (postcss); la puerta pnpm verify:modo-compatible va a la CI. En el maestro: núcleo de build, no depende del giro.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Cambia el CSS de producción de todos los giros: los ocho estilos (taller, cristal, bloque...) y los temas del maestro deben re-verificarse con el plugin."
+    },
+    {
+      "id": "papel-a-tu-gusto-y-ticket",
+      "nombre": "El ticket a tu gusto: qué renglones lleva el ticket y la precuenta",
+      "etapa": "DP-21",
+      "prs": ["#33"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El dueño elige qué campos lleva el ticket y la precuenta (nombre, dirección, teléfono, RFC, folio, mesero, propina...) con vista previa del papel; el ticket del cliente y la precuenta salen del mismo diseño.",
+      "rutas": [
+        "packages/app/src/caja/papel-a-tu-gusto.ts",
+        "packages/domain/src/venta/campos-del-papel.ts",
+        "packages/domain/src/venta/rfc.ts",
+        "apps/web/src/configuracion/PapelATuGusto.tsx",
+        "apps/web/src/configuracion/VistaPreviaDelPapel.tsx",
+        "apps/web/src/configuracion/papel-a-tu-gusto-formulario.ts",
+        "apps/web/app/api/caja/fijar-papel-a-tu-gusto/"
+      ],
+      "pruebas": [
+        "packages/app/src/caja/papel-a-tu-gusto.integracion.test.ts",
+        "packages/app/src/caja/papel-a-tu-gusto.test.ts",
+        "pruebas/impresion/ajustes-del-papel.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Configuración → Impresión; en el maestro: núcleo de impresión.",
+      "politica": "Qué datos lleva el ticket del cliente (hoy sólo nombre y dirección) es decisión del negocio.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "El ticket de cada giro (tienda con RFC y factura, ferretería con cotización) usa otros campos."
+    },
+    {
+      "id": "pdf-del-corte-en-la-carpeta",
+      "nombre": "PDF del corte guardado en la carpeta de la app",
+      "etapa": "DP-22",
+      "prs": ["#38"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Al cerrar el corte, la app de Windows guarda el PDF en Documentos\\POS Don Poncho\\Cortes y el aviso dice que la caja sí se cerró; el puente sólo abre esa carpeta.",
+      "rutas": [
+        "apps/web/src/corte/carpeta/",
+        "apps/web/src/corte/CorteEnPdf.tsx",
+        "apps/web/heredado/components/cortes/CorteAutoDownloader.jsx"
+      ],
+      "pruebas": ["apps/web/src/corte/carpeta/"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Con la app de Windows 1.0.2; la carpeta es de la marca. En el maestro: núcleo de corte; el nombre de la carpeta sale de la marca.",
+      "politica": "El nombre de la carpeta «Documentos\\POS Don Poncho\\Cortes» está fijo en use-carpeta-de-cortes.ts: debe salir de la marca del negocio.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "El PDF del corte usa el documento del corte de cada giro; en el maestro cada giro arma el suyo."
+    },
+    {
+      "id": "iva-configurable",
+      "nombre": "IVA configurable por negocio (incluido en el precio, adicional o sin IVA)",
+      "etapa": "DP-21",
+      "prs": ["#32"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El dueño elige el régimen: 16 % incluido en el precio, IVA adicional o «Sin IVA»; el ticket, el corte y la precuenta lo respetan y no mencionan el IVA cuando no hay.",
+      "rutas": [
+        "packages/app/src/configuracion/impuesto.ts",
+        "packages/app/src/configuracion/impuesto-del-negocio.ts",
+        "apps/web/src/configuracion/IvaDelNegocio.tsx",
+        "apps/web/src/configuracion/iva-formulario.ts",
+        "apps/web/src/venta/se-menciona-el-iva.ts",
+        "apps/web/app/api/configuracion/fijar-impuesto/"
+      ],
+      "pruebas": [
+        "packages/app/src/configuracion/impuesto.integracion.test.ts",
+        "packages/app/src/configuracion/impuesto-del-negocio.test.ts",
+        "pruebas/e2e/sin-iva.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Configuración → Negocio → IVA (configuracion.fijar_impuesto). En el maestro: núcleo de configuración fiscal; ya hay un campo de impuesto por negocio (IMPUESTO_DE_DEMO).",
+      "politica": "Don Poncho trabaja «Sin IVA» desde el 17-11; antes 16 % incluido.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "El maestro ya guarda el impuesto con puntosBase e incluidoEnPrecio (resetear.ts): un segundo modelo de IVA rompería ferretería y tienda con factura."
+    },
+    {
+      "id": "pin-por-clase-de-sesion",
+      "nombre": "PIN por clase de sesión: mando, caja y estación",
+      "etapa": "DP-21",
+      "prs": ["#32"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La sesión depende del puesto: el mando (dueño, administrador, gerente) dura 30 minutos y se renueva con el uso; la caja (cajero, almacén) 12 horas sin renovar; las estaciones (mesero, cocina) 12 horas con cookie recordada hasta 7 días. Pide PIN al abrir la app y recuerda la estación.",
+      "rutas": [
+        "packages/app/src/sesion/politica.ts",
+        "packages/app/src/sesion/resolver.ts",
+        "packages/app/src/sesion/token.ts",
+        "packages/data/src/repos/sesion.ts",
+        "apps/web/src/espera/CandadoDeLaSesion.tsx",
+        "apps/web/src/espera/pin-de-esta-ejecucion.ts",
+        "apps/web/src/configuracion/CandadoDeMando.tsx",
+        "packages/app/src/configuracion/candado-de-mando.ts",
+        "apps/web/app/api/configuracion/fijar-candado-de-mando/",
+        "apps/web/heredado/pages/POSLogin.jsx",
+        "apps/web/heredado/lib/POSAuthContext.jsx"
+      ],
+      "pruebas": [
+        "packages/app/src/sesion/politica.test.ts",
+        "packages/app/src/sesion/sesion-por-puesto.integracion.test.ts",
+        "pruebas/e2e/pin-al-abrir.spec.ts",
+        "packages/app/src/sesion/resolver.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; el candado del mando (candado_de_mando) se enciende en Configuración → Seguridad. En el maestro: núcleo de sesión, con las clases por rol.",
+      "politica": "Duraciones de sesión (30 min, 12 h, 7 días) y la tabla rol→clase son política de Don Poncho (decisión A18 sin confirmar): deben volverse configuración.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "resolver.ts ya no sabe de sesiones delegadas ni de presentación (DP-2): el maestro tiene dueño general (presentador) y espejo; hay que dar una clase a esas sesiones o mueren."
+    },
+    {
+      "id": "sin-app-instalable",
+      "nombre": "Sin app instalable (PWA apagada) y portal a salvo",
+      "etapa": "DP-21",
+      "prs": ["#32"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Se quita el manifiesto de app instalable del POS para que nadie lo instale como página; el portal del comensal sigue intacto. La instalación real es la de las apps de Windows y Android.",
+      "rutas": ["apps/web/app/layout.tsx"],
+      "pruebas": ["pruebas/e2e/sin-instalacion.spec.ts"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en DP. Decisión de producto (DP-D134); en el maestro es una bandera de despliegue.",
+      "politica": "Si el negocio instala el POS como PWA o como app es política del cliente.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Se borra apps/web/app/manifest.ts: el maestro puede depender de la PWA para sus demos en tableta."
+    },
+    {
+      "id": "propina-una-sola-verdad",
+      "nombre": "Propina: una sola verdad entre el comensal, el mesero y la Caja",
+      "etapa": "DP-21",
+      "prs": ["#32", "#52"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "estetica"],
+      "que_hace": "Hay un solo registro de la propina de cada cuenta y alguien la decide: los comensales desde el QR, la Caja al cobrar o el mesero al pedir la cuenta. Lo ya decidido no se vuelve a preguntar y la propina que llegó del portal se puede cambiar.",
+      "rutas": [
+        "packages/app/src/propinas/una-sola-verdad.ts",
+        "packages/app/src/propinas/quien-elige.ts",
+        "packages/app/src/propinas/fijar-propina.ts",
+        "apps/web/src/configuracion/QuienEligeLaPropina.tsx",
+        "apps/web/src/venta/propina-del-cobro.ts",
+        "apps/web/src/venta/quien-recibe-propina.ts",
+        "apps/web/src/portal/propina-ya-registrada.ts",
+        "apps/web/app/api/configuracion/quien-elige-la-propina/",
+        "apps/web/app/api/venta/fijar-propina/"
+      ],
+      "pruebas": [
+        "packages/app/src/propinas/una-sola-verdad.integracion.test.ts",
+        "packages/app/src/propinas/una-sola-verdad.test.ts",
+        "packages/app/src/venta/ticket-con-propina.integracion.test.ts",
+        "pruebas/e2e/propina-una-sola-verdad.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Configuración → Propinas «Quién elige la propina» (propina_la_elige_mesero, propina_la_elige_caja, portal_qr_permitir_propina_cliente). En el maestro: paquete del restaurante y cafetería, con la propina del salón aparte.",
+      "politica": "La omisión de Don Poncho (los comensales y la Caja, sin el mesero) está en código; debe ser el valor por omisión de un ajuste.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Los comandos propinas.* declaran paquetes: PAQUETES_RESTAURANTE: la cafetería (propina en barra) y el salón (propina por profesional) quedarían sin el comando."
+    },
+    {
+      "id": "cajas-con-lugar-y-nombre",
+      "nombre": "Cajas con lugar y nombre fijo",
+      "etapa": "DP-21",
+      "prs": ["#32"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La caja es un lugar con nombre («Caja 1», «Caja 2»), no el aparato: cada lugar tiene su nombre, el dueño nombra las cajas, las terminales nuevas nacen «Aparato N» y se puede trasladar una caja abierta de un aparato a otro.",
+      "rutas": [
+        "packages/app/src/caja/lugares.ts",
+        "packages/app/src/caja/sesion.ts",
+        "packages/app/src/caja/traer.ts",
+        "packages/app/src/caja/consulta.ts",
+        "packages/data/src/repos/caja.ts",
+        "apps/web/src/configuracion/NombresDeLasCajas.tsx",
+        "apps/web/src/configuracion/nombres-de-cajas.ts",
+        "packages/app/src/mantenimiento/renombrar-aparatos.ts",
+        "apps/web/app/api/caja/nombrar-cajas/",
+        "apps/web/app/api/caja/nombrar-terminal/",
+        "packages/data/src/migraciones/sql/193_lugar_de_caja.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/caja/lugares.integracion.test.ts",
+        "packages/app/src/caja/lugares.test.ts",
+        "pruebas/e2e/cajas-del-negocio.spec.ts",
+        "apps/web/src/restaurante/cajas-con-nombre.test.ts"
+      ],
+      "migraciones": [193],
+      "paquete_o_interruptor": "Configuración → Negocio → Nombres de las cajas; en el maestro: núcleo de caja. Depende de la 179 (cupo de cajas).",
+      "politica": "Los nombres «Caja 1» y «Caja 2» y «Aparato N» son del cliente (datos), no de código.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Cambia caja.abrir, caja.traer y caja.estado, que usan cafetería y tienda; en el maestro hay que correr mantenimiento.renombrar_aparatos por negocio si hay terminales «Caja N»."
+    },
+    {
+      "id": "folios-con-prefijo",
+      "nombre": "Folios con prefijo y primer número configurables",
+      "etapa": "DP-21",
+      "prs": ["#32"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El folio de cuentas y de cortes lleva un prefijo (2 a 4 letras) y un primer número elegidos por el dueño («DP-01001»); se ve igual en ticket, corte, Registros y exportación; sólo cambia cómo se lee, no el número interno.",
+      "rutas": [
+        "packages/app/src/configuracion/folios.ts",
+        "packages/app/src/configuracion/folios-del-negocio.ts",
+        "packages/app/src/configuracion/folios-leidos.ts",
+        "packages/data/src/repos/folios.ts",
+        "packages/domain/src/venta/folio-visible.ts",
+        "packages/app/src/caja/corte/folios-vestidos.ts",
+        "apps/web/src/configuracion/FoliosDelNegocio.tsx",
+        "apps/web/src/exportacion/columnas-con-folio.ts",
+        "apps/web/src/registros/folio-exacto.ts",
+        "apps/web/app/api/configuracion/fijar-folios/"
+      ],
+      "pruebas": [
+        "packages/app/src/configuracion/folios.integracion.test.ts",
+        "packages/app/src/configuracion/folios-del-negocio.test.ts",
+        "packages/app/src/caja/corte/folios-vestidos.test.ts",
+        "pruebas/e2e/folios-con-prefijo.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Configuración → Negocio → Folios (configuracion.fijar_folios); en el maestro: núcleo.",
+      "politica": "Prefijo «DP» y primeros números 1001 (cuentas) y 101 (cortes) son del cliente.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "repos/folios.ts lo usan todos los giros al cobrar; un prefijo mal aplicado desordena el ticket de cafetería y tienda."
+    },
+    {
+      "id": "voz-agrupada-de-comandas",
+      "nombre": "Voz de cocina agrupada («Nuevo pedido mesa 4: …»)",
+      "etapa": "DP-21",
+      "prs": ["#32"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante", "cafeteria"],
+      "que_hace": "La cocina anuncia en voz cada comanda nueva con una frase corta agrupada por mesa; el aparato elige quién anuncia y se prueba la voz desde Configuración. Sólo anuncia el puesto de cocina, no el dueño.",
+      "rutas": [
+        "apps/web/src/voz/",
+        "apps/web/src/cocina/anuncio-de-comandas.ts",
+        "apps/web/src/configuracion/AnuncioDeComandasDelAparato.tsx",
+        "apps/web/src/configuracion/PruebaDeLaVozDeComandas.tsx",
+        "apps/web/heredado/lib/voiceAlert.js",
+        "apps/web/heredado/components/cocina/CocinaVozControl.jsx"
+      ],
+      "pruebas": ["apps/web/src/voz/", "apps/web/src/cocina/"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Por aparato: Configuración → Sonidos y avisos. En el maestro: paquete del restaurante y barra de cafetería.",
+      "politica": "La frase «Nuevo pedido mesa 4:» y quién anuncia (DP-D133, DP-D151) son decisiones por omisión del cliente.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "voiceAlert.js lo usa también la barra de cafetería del maestro; la frase por mesa no aplica a pedidos de mostrador."
+    },
+    {
+      "id": "toque-seguro",
+      "nombre": "Toque seguro: el mesero no equivoca el botón con el dedo",
+      "etapa": "DP-23",
+      "prs": ["#46"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Una capa que ignora toques accidentales: sin selección de texto, sin doble disparo, desplazamiento táctil que no activa botones, pulsación larga bien definida y barra lateral que no se abre sola; se aplica a las pantallas de operación.",
+      "rutas": [
+        "apps/web/src/tacto/toque-seguro.ts",
+        "apps/web/src/tacto/toque-seguro.css",
+        "apps/web/src/tacto/use-toque-seguro.ts",
+        "apps/web/src/tacto/sin-seleccion.ts",
+        "apps/web/src/tacto/sin-seleccion.css",
+        "apps/web/src/tacto/desplazamiento-tactil.css",
+        "apps/web/src/tacto/ArmazonTactil.tsx",
+        "apps/web/src/tacto/barra-lateral.ts",
+        "apps/web/src/tacto/use-barra-lateral.ts",
+        "apps/web/src/tacto/NavegacionConAviso.tsx"
+      ],
+      "pruebas": [
+        "apps/web/src/tacto/",
+        "pruebas/e2e/tactil-scroll.spec.ts",
+        "pruebas/e2e/tactil-pulsacion-larga.spec.ts",
+        "pruebas/e2e/tactil-barra.spec.ts",
+        "pruebas/e2e/tactil-mapa.spec.ts",
+        "pruebas/e2e/tactil-corte.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en las pantallas de operación (armazón táctil); sin prueba en aparato real (panel de Windows, iMin).",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Aplica CSS global (touch-action, user-select) y cambia el armazón de las pantallas de todos los giros; el rastreador y las galerías de los ocho estilos deben repasarse."
+    },
+    {
+      "id": "teclado-en-pantalla",
+      "nombre": "Teclado en pantalla que no tapa lo que se escribe",
+      "etapa": "DP-23",
+      "prs": ["#46"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Cuando sale el teclado del aparato la pantalla sube el campo, esconde la barra flotante mientras se escribe y no deja que el teclado tape el botón principal; el PIN y los importes tienen su propio teclado numérico.",
+      "rutas": [
+        "apps/web/src/tacto/teclado-en-pantalla.css",
+        "apps/web/src/tacto/alto-visible.ts",
+        "apps/web/src/tacto/llevar-al-centro.ts",
+        "apps/web/src/venta/TecladoDeImportes.tsx",
+        "apps/web/src/venta/importe-tecleado.ts",
+        "apps/web/src/venta/CampoDePesos.tsx"
+      ],
+      "pruebas": [
+        "pruebas/e2e/tactil-teclado.spec.ts",
+        "apps/web/src/tacto/",
+        "apps/web/src/venta/importe-tecleado.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "visualViewport varía por navegador de Android viejo; revisar en el modo compatible."
+    },
+    {
+      "id": "medidas-de-dedo-y-barrido-visual",
+      "nombre": "Medidas de dedo (44 px) y barrido visual de las pantallas",
+      "etapa": "DP-21",
+      "prs": ["#33", "#35", "#40"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Los botones táctiles miden lo que mide un dedo (se quitó un piso global de 44 px que aplastaba las tarjetas de platillos y se midió por componente); un barrido visual revisa 14 pantallas en 6 tamaños y un arnés mide 29 revisiones por aparato.",
+      "rutas": [
+        "apps/web/src/tacto/blancos-tactiles.css",
+        "apps/web/src/tacto/avisos.css",
+        "packages/ui/src/estilos/ventanas.css",
+        "qa/dp21/barrido/",
+        "pruebas/e2e/ayudantes/barrido-medidas.ts"
+      ],
+      "pruebas": [
+        "pruebas/e2e/barrido-visual.spec.ts",
+        "pruebas/e2e/pantallas-sin-estorbos.spec.ts",
+        "qa/dp21/barrido/",
+        "pruebas/e2e/galeria.spec.ts-snapshots/"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre. La galería de 81 retratos se regenera en Linux por la CI (actualizar_galeria=true).",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Los 81 retratos de la galería son sólo del restaurante en estilos don-poncho/noche; el maestro tiene 5 giros × 8 estilos de retratos que cambian con el CSS táctil."
+    },
+    {
+      "id": "cambiar-de-mesa",
+      "nombre": "Cambiar de mesa (mesero en su teléfono y desde el mapa)",
+      "etapa": "DP-21",
+      "prs": ["#33", "#42"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Mueve la cuenta a otra mesa libre desde el mapa o desde la hoja del pedido del teléfono; el mesero sólo cambia sus mesas y nunca una mesa unida; la regla se calcula una vez y la comparten tableta y teléfono.",
+      "rutas": [
+        "apps/web/src/restaurante/CambiarDeMesaAqui.tsx",
+        "apps/web/src/restaurante/cambiar-de-mesa-aqui.ts",
+        "apps/web/src/restaurante/puede-mover-la-cuenta.ts",
+        "packages/app/src/restaurante/cambio-de-mesa.ts"
+      ],
+      "pruebas": [
+        "apps/web/src/restaurante/cambiar-de-mesa-aqui.test.ts",
+        "apps/web/src/restaurante/puede-mover-la-cuenta.test.ts",
+        "apps/web/src/restaurante/cambiar-de-mesa-en-el-telefono.contrato.test.ts",
+        "apps/web/src/restaurante/mover-la-cuenta.contrato.test.ts",
+        "pruebas/e2e/cambiar-de-mesa-en-el-mapa.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante.",
+      "politica": "Quién puede cambiar mesas (mesero sólo las suyas) es política.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Mesero.jsx compartida: tocar con cuidado."
+    },
+    {
+      "id": "pasar-la-mesa-a-otro-mesero",
+      "nombre": "Pasar la mesa a otro mesero",
+      "etapa": "DP-22",
+      "prs": ["#39"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Un mesero o la gerencia traspasa una mesa y su cuenta a otro mesero sin cerrarla, con aviso y rastro.",
+      "rutas": [
+        "apps/web/src/restaurante/PasarLaMesaDialog.tsx",
+        "apps/web/src/restaurante/pasar-la-mesa.ts",
+        "packages/app/src/restaurante/relevo.ts"
+      ],
+      "pruebas": [
+        "apps/web/src/restaurante/pasar-la-mesa.test.ts",
+        "apps/web/src/restaurante/pasar-la-mesa.contrato.test.ts",
+        "packages/app/src/restaurante/relevo.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": null
+    },
+    {
+      "id": "gastos-de-caja-son-compras-y-gastos",
+      "nombre": "Los gastos de la Caja son los mismos de Compras y gastos",
+      "etapa": "DP-21",
+      "prs": ["#33"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un gasto pagado desde la caja es el mismo registro de Compras y gastos y dice de qué caja salió el dinero; se elige la caja al pagar y el corte la descuenta.",
+      "rutas": [
+        "packages/app/src/compras/pago-de-la-caja.ts",
+        "packages/app/src/compras/quien-paga-del-cajon.ts",
+        "packages/domain/src/gastos/pago-de-la-caja.ts",
+        "packages/domain/src/gastos/categorias.ts",
+        "apps/web/src/venta/GastoDeCaja.tsx",
+        "apps/web/src/venta/PagoDeLaCaja.tsx",
+        "apps/web/app/api/gastos/cajon-para-pagar/",
+        "apps/web/app/api/gastos/pagos-de-la-caja/"
+      ],
+      "pruebas": [
+        "packages/app/src/compras/gastos-de-la-caja.integracion.test.ts",
+        "packages/app/src/compras/quien-paga-del-cajon.test.ts",
+        "packages/app/src/compras/elegir-la-caja.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre. Los comandos ya declaran PAQUETES_OPERATIVOS (todos los giros).",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Los gastos en efectivo salen del cajón de la caja abierta: afecta el arqueo de todos los giros."
+    },
+    {
+      "id": "tablero-del-negocio",
+      "nombre": "Tablero del negocio con serie por periodo y aviso de insumos bajos",
+      "etapa": "DP-21",
+      "prs": ["#34", "#39"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El Tablero muestra la serie de ventas por día o semana («Cómo va tu semana»), el tope de ventas visible, las propinas en el servidor y avisa de insumos bajos; el «hoy» es el día del negocio.",
+      "rutas": [
+        "apps/web/src/tablero/",
+        "packages/app/src/tablero/",
+        "packages/domain/src/tablero/",
+        "apps/web/app/api/tablero/serie/",
+        "apps/web/src/inventario/AvisoDeInsumosBajos.tsx",
+        "apps/web/src/inventario/aviso-de-insumos-bajos.ts",
+        "packages/app/src/inventario/insumos-bajos.ts",
+        "apps/web/app/api/inventario/insumos-bajos/"
+      ],
+      "pruebas": [
+        "packages/app/src/tablero/serie.integracion.test.ts",
+        "packages/app/src/tablero/armado.test.ts",
+        "packages/app/src/inventario/insumos-bajos.integracion.test.ts",
+        "apps/web/src/tablero/"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; en el maestro cada giro tiene su tablero (tableros de abarrotes, cafetería...), el nuevo se monta en el restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "DP-2b quitó los tableros de los otros giros; apps/web/app/(interno)/page.tsx quedó con un solo tablero y el maestro tiene uno por giro."
+    },
+    {
+      "id": "dia-del-negocio",
+      "nombre": "El día del negocio (después de las 18:00 «hoy» ya no es mañana)",
+      "etapa": "DP-22",
+      "prs": ["#37"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El día del negocio se calcula en la zona del negocio, no en UTC; después de las 18:00 de México «hoy» sigue siendo hoy en once pantallas y en el servidor, y las exportaciones no cortan el ISO en UTC.",
+      "rutas": [
+        "apps/web/src/cliente/dia-del-negocio.ts",
+        "apps/web/src/tablero/dia-del-negocio.ts",
+        "packages/domain/src/tiempo/",
+        "apps/web/src/tablero/use-inicio-del-dia.ts",
+        "apps/web/src/corte/del-dia.ts",
+        "packages/app/src/caja/corte/ventas-del-dia.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/tablero/serie.integracion.test.ts",
+        "packages/app/src/compras/fecha-del-negocio.integracion.test.ts",
+        "packages/app/src/reportes/hora-del-restaurante.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": "La zona America/Mexico_City está fija en varios archivos (ZONA_DEL_NEGOCIO); debe salir de organizaciones.zona_horaria.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Negocios del maestro en otra zona horaria quedarían con el día corrido."
+    },
+    {
+      "id": "configuracion-en-secciones",
+      "nombre": "Configuración en 16 secciones, con tarjetas que guardan sólo lo tocado",
+      "etapa": "DP-21",
+      "prs": ["#33", "#34", "#43"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La pantalla Configuración se reorganiza en secciones con un mapa, cada tarjeta guarda sólo lo que el usuario tocó, avisa «¿Salir sin guardar?» y se retiran ajustes sin uso; 88 de 113 puntos comprobados con prueba.",
+      "rutas": [
+        "apps/web/src/configuracion/secciones.ts",
+        "apps/web/src/configuracion/TarjetaDeAjustes.tsx",
+        "apps/web/src/configuracion/ajustes-de-tarjetas.ts",
+        "apps/web/src/configuracion/cambios-sin-guardar.ts",
+        "apps/web/src/configuracion/parche-de-la-seccion.ts",
+        "docs/CONFIGURACION-MAPA.md",
+        "apps/web/heredado/pages/Configuracion.jsx"
+      ],
+      "pruebas": [
+        "pruebas/e2e/configuracion-secciones.spec.ts",
+        "pruebas/e2e/configuracion-que-no-se-regresa.spec.ts",
+        "apps/web/src/configuracion/"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre. Las secciones se arman según el paquete del negocio (mudanza.contrato.test.ts).",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Configuracion.jsx es la pantalla más disputada: el maestro le añadió presentación, selector de modelos y el interruptor de paquetes (apps/web/app/api/configuracion/paquete); reconstruir secciones sin perderlos."
+    },
+    {
+      "id": "guias-de-uso",
+      "nombre": "Guías de uso para el personal",
+      "etapa": "DP-21",
+      "prs": ["#34"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Guías dentro del sistema, por ejemplo la de recetas e inventario con un menú de ejemplo, que explican paso a paso lo que vendes, compras y cuentas.",
+      "rutas": ["apps/web/src/guias/", "scripts/generar-guia-cliente.mjs"],
+      "pruebas": ["apps/web/src/guias/"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; el contenido es del cliente (ejemplos del menú de Don Poncho).",
+      "politica": "Los ejemplos (docs/cliente/menu-don-poncho.json) son de Don Poncho: deben volverse genéricos. NOTA PAR-2.L8: scripts/generar-guia-cliente.mjs sólo vive en POS Don Poncho (necesita docs/cliente/, que no entró al maestro); se borró del maestro.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "La guía cita platillos de Don Poncho: ajustar por giro."
+    },
+    {
+      "id": "arnes-tactil-de-14-aparatos",
+      "nombre": "Arnés táctil de 14 aparatos y accesibilidad (axe)",
+      "etapa": "DP-22",
+      "prs": ["#38", "#43"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un arnés corre las pantallas en 14 aparatos con toque real (tabletas, teléfonos, el panel de Windows al 125 %) y mide 44 px, contraste, desbordes y accesibilidad con axe; 45 de 45 en tres perfiles y tres mutantes tumban su autoprueba.",
+      "rutas": [
+        "pruebas/e2e/ayudantes/tacto.ts",
+        "pruebas/e2e/ayudantes/caja-tactil.ts",
+        "pruebas/e2e/ayudantes/barrido-medidas.ts",
+        "pruebas/e2e/ayudantes/medidas-de-dos-motores.ts",
+        "playwright.qa-final.config.ts"
+      ],
+      "pruebas": ["pruebas/e2e/qa-final/", "pruebas/e2e/qa/", "pruebas/e2e/tactil-teclado.spec.ts"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Herramienta de QA (playwright.qa-final.config.ts); no corre en la laptop sin Docker.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Los 14 aparatos se miden sobre el restaurante; no hay equivalente para los otros giros."
+    },
+    {
+      "id": "registros-lo-mas-vendido-y-resumen",
+      "nombre": "Registros: «Lo más vendido», resumen del periodo y exportación",
+      "etapa": "DP-22",
+      "prs": ["#39", "#32"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Registros trae el ranking de lo más vendido, el resumen del periodo calculado en el servidor, el periodo sin tope de 200 filas y la exportación con el folio visible y la hora en la zona del negocio.",
+      "rutas": [
+        "packages/app/src/registros/",
+        "apps/web/src/registros/LoMasVendido.tsx",
+        "apps/web/src/registros/lo-mas-vendido-del-servidor.ts",
+        "apps/web/src/registros/resumen-del-servidor.ts",
+        "apps/web/src/registros/periodo-de-registros.ts",
+        "apps/web/src/registros/propinas-del-servidor.ts",
+        "apps/web/src/exportacion/",
+        "apps/web/app/api/registros/lo-mas-vendido/",
+        "apps/web/app/api/registros/resumen/",
+        "packages/app/src/reportes/exportar.ts",
+        "apps/web/heredado/pages/Registros.jsx"
+      ],
+      "pruebas": [
+        "packages/app/src/registros/lo-mas-vendido.integracion.test.ts",
+        "packages/app/src/registros/resumen-del-periodo.integracion.test.ts",
+        "packages/app/src/reportes/exportar.test.ts",
+        "apps/web/src/registros/"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Registros.jsx y exportColumns.js son heredados compartidos con ventas de tienda y ferretería."
+    },
+    {
+      "id": "arqueo-por-billetes-y-monedas",
+      "nombre": "Arqueo por billetes y monedas",
+      "etapa": "DP-22",
+      "prs": ["#41"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El cierre de caja puede contarse por denominación (billetes y monedas) y la suma se pasa al arqueo; reduce el error de la cajera al contar.",
+      "rutas": [
+        "apps/web/src/caja/ConteoPorDenominacion.tsx",
+        "apps/web/src/caja/conteo-por-denominacion.ts"
+      ],
+      "pruebas": ["apps/web/src/caja/"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el cierre de caja.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "El arqueo del salón y la ferretería ya tiene su fondo y su propia pantalla."
+    },
+    {
+      "id": "costo-exacto-del-insumo",
+      "nombre": "Costo exacto del insumo (diezmilésimas de centavo, un solo redondeo)",
+      "etapa": "DP-22",
+      "prs": ["#40"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El costo por gramo, mililitro o pieza se guarda en diezmilésimas de centavo y se redondea una sola vez al valuar inventario, receta, merma, consumo, corte y kardex; siete compras de $12,000.00 ya no valen $11,948.50.",
+      "rutas": [
+        "packages/domain/src/inventario/costo-exacto.ts",
+        "packages/domain/src/inventario/valuacion.ts",
+        "packages/app/src/compras/costeo.ts",
+        "packages/app/src/compras/insumos.ts",
+        "packages/app/src/compras/importar-nota.ts",
+        "packages/app/src/compras/linea.ts",
+        "packages/app/src/inventario/valuacion.ts",
+        "packages/app/src/inventario/recetas.ts",
+        "packages/app/src/inventario/inventario.ts",
+        "packages/app/src/inventario/consumo-interno.ts",
+        "packages/app/src/reportes/piezas.ts",
+        "packages/data/src/repos/stock.ts",
+        "apps/web/src/inventario/costo-por-unidad.ts",
+        "apps/web/src/inventario/costo-del-platillo.ts",
+        "packages/data/src/migraciones/sql/195_costo_exacto_del_insumo.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/inventario/costo-exacto.integracion.test.ts",
+        "packages/app/src/inventario/costo-exacto-migracion.integracion.test.ts",
+        "packages/app/src/compras/costo-exacto.propiedad.test.ts",
+        "packages/app/src/inventario/costo-de-los-movimientos.integracion.test.ts"
+      ],
+      "migraciones": [195],
+      "paquete_o_interruptor": "Siempre; la 195 se aplica ANTES de desplegar el código y rellena centavos × 10 000 (probarla también desde cero: falló en una base nueva por filas de demostración de 042 y 043).",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Cambia la valuación de todo el inventario: ferretería (corte de material, retazos) y cafetería (granos, leche) valúan en gramos y mililitros; migración con relleno en el libro de movimientos grande."
+    },
+    {
+      "id": "merma-y-consumo-sin-numeros-negativos",
+      "nombre": "Inventario: merma, consumo interno y devoluciones que cuadran",
+      "etapa": "DP-22",
+      "prs": ["#37", "#40", "#41"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "La merma manual, el traspaso y la devolución copian el costo; la merma con existencia negativa se registra como merma; lo preparado no regresa al almacén al cancelar; el aviso de mínimo con existencia negativa y la compra desde Inventario tienen su regla.",
+      "rutas": [
+        "packages/app/src/inventario/merma.ts",
+        "packages/app/src/inventario/consumo-interno.ts",
+        "packages/app/src/inventario/traspaso.ts",
+        "packages/app/src/caja/corte/devoluciones.ts",
+        "packages/app/src/restaurante/merma-por-cancelacion.ts",
+        "apps/web/src/inventario/almacen-de-la-sucursal.ts",
+        "apps/web/src/inventario/FaltaElAlmacen.tsx",
+        "apps/web/src/inventario/por-debajo-del-minimo.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/inventario/merma-en-negativo.integracion.test.ts",
+        "packages/app/src/inventario/merma-desde-ajustar.integracion.test.ts",
+        "packages/app/src/restaurante/lo-preparado-no-regresa.integracion.test.ts",
+        "packages/app/src/caja/corte/devolucion-de-receta.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "El inventario es de los cinco giros; sin Don Poncho ya había mermas negativas en la base compartida: validar con datos de ferretería."
+    },
+    {
+      "id": "costo-de-lo-vendido-por-medida",
+      "nombre": "Costo de lo vendido por medida",
+      "etapa": "DP-22",
+      "prs": ["#41"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "ferreteria"],
+      "que_hace": "El costo de una venta por medida (metros, kilos, mililitros) se calcula con la medida realmente vendida en el costo de lo vendido y en el margen del corte.",
+      "rutas": [
+        "packages/app/src/venta/costo-por-medida.ts",
+        "packages/domain/src/venta/costo-de-la-venta.ts",
+        "scripts/venta/mutaciones.mjs"
+      ],
+      "pruebas": [
+        "packages/app/src/venta/costo-por-medida.integracion.test.ts",
+        "packages/app/src/venta/costo-del-consumo.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Cruza con el corte de material de ferretería (retazos) del maestro."
+    },
+    {
+      "id": "configurar-produccion-y-dia-cero",
+      "nombre": "Configurar producción y día cero (bloqueo de arranque)",
+      "etapa": "DP-22",
+      "prs": ["#37", "#38"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Dos guiones preparan un negocio para abrir: configurar-produccion pone IVA, prefijo de folio, cajas y almacén; dia-cero lo deja en ceros, fija el primer folio y activa el bloqueo de arranque (H1) con la bandera --en-serio.",
+      "rutas": [
+        "scripts/configurar-produccion.mjs",
+        "scripts/dia-cero.mjs",
+        "scripts/lib/estado-de-arranque.mjs",
+        "packages/app/src/arranque/",
+        "scripts/inventariar-configuracion.mjs"
+      ],
+      "pruebas": [
+        "packages/app/src/mantenimiento/operacion-real.integracion.test.ts",
+        "packages/app/src/mantenimiento/en-ceros.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Guiones a mano: pnpm dia-cero -- --org <slug> --en-serio.",
+      "politica": "La guarda acepta sólo NEGOCIO_DON_PONCHO o un restaurante de prueba; el slug por omisión es don-poncho. NOTA PAR-2.L8: en el maestro la guarda es otra (lib/guarda-de-negocio.mjs, por ID y con lista positiva) y scripts/inventariar-configuracion.mjs, que sólo vive en POS Don Poncho, se borró.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Guarda de negocio por slug: en el maestro con cuatro negocios reales hay que reescribirla."
+    },
+    {
+      "id": "renombrar-aparatos",
+      "nombre": "Renombrar los aparatos «Caja N» a «Aparato N»",
+      "etapa": "DP-22",
+      "prs": ["#38"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un guion renombra las terminales existentes que se llaman «Caja N» a «Aparato N» para que «Caja 1» sea el lugar de cobro y no el aparato.",
+      "rutas": [
+        "scripts/renombrar-aparatos.mjs",
+        "packages/app/src/mantenimiento/renombrar-aparatos.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/caja/terminales-nombre-repetido.test.ts",
+        "packages/app/src/caja/terminales.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Guion a mano (mantenimiento.renombrar_aparatos, sin HTTP).",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Sólo si el negocio tiene terminales llamadas «Caja N»."
+    },
+    {
+      "id": "usuario-de-plataforma",
+      "nombre": "Usuario de plataforma y «Borrar todos los datos»",
+      "etapa": "DP-12",
+      "prs": ["#3", "#44"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Limpiar ventas de prueba y borrar todo sólo lo puede hacer el usuario de plataforma (marcado por un guion); el botón se llama «Borrar todos los datos», dice qué conserva y los cinco comandos de purga exigen la marca.",
+      "rutas": [
+        "packages/app/src/mantenimiento/plataforma.ts",
+        "packages/app/src/mantenimiento/plataforma-cambios.ts",
+        "packages/app/src/mantenimiento/clave-de-plataforma.ts",
+        "packages/app/src/mantenimiento/purgas.ts",
+        "scripts/marcar-plataforma.mjs",
+        "scripts/limpiar-ventas-de-prueba.mjs",
+        "apps/web/heredado/components/configuracion/ReiniciarSistemaSection.jsx"
+      ],
+      "pruebas": [
+        "packages/app/src/mantenimiento/plataforma.integracion.test.ts",
+        "packages/app/src/mantenimiento/plataforma-cambios.integracion.test.ts",
+        "packages/app/src/mantenimiento/purgas-del-dia.integracion.test.ts",
+        "packages/app/src/mantenimiento/plataforma.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; marca por empleo en configuracion.valores.plataforma.empleos (marcar-plataforma.mjs). En el maestro: núcleo, con el dueño general como equivalente.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "El dueño general del maestro puede resetear demos: dos conceptos de «usuario con poder total»."
+    },
+    {
+      "id": "tarjeta-de-cobro",
+      "nombre": "La Caja nueva: tarjeta de cobro de una sola vista",
+      "etapa": "DP-24",
+      "prs": ["#52"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "estetica"],
+      "que_hace": "Un solo panel con los platillos, subtotal, propina, formas de pago, recibido, cambio y total; la cuenta la calcula una función pura en centavos y el teclado de importes vive dentro de la tarjeta. Un «Recibido» menor al total ya no cobra.",
+      "rutas": [
+        "apps/web/src/venta/TarjetaDeCobro.tsx",
+        "apps/web/src/venta/cuenta-del-cobro.ts",
+        "apps/web/src/venta/cobro-en-pantalla.ts",
+        "apps/web/src/venta/TecladoDeImportes.tsx",
+        "apps/web/src/restaurante/Cobro.tsx",
+        "apps/web/src/restaurante/piezas-del-cobro.tsx",
+        "apps/web/src/restaurante/Caja.tsx",
+        "apps/web/heredado/pages/Caja.jsx"
+      ],
+      "pruebas": [
+        "packages/app/src/venta/tarjeta-de-cobro.integracion.test.ts",
+        "pruebas/e2e/tarjeta-de-cobro.spec.ts",
+        "pruebas/e2e/la-caja-manda.spec.ts",
+        "apps/web/src/restaurante/cobro-sin-desborde.contrato.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en la Caja del restaurante; en el maestro la tarjeta se monta en la Caja del restaurante y se decide si cafetería y salón la adoptan (ellos cobran en sus propias pantallas /(modelos)/*/cobrar).",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Reescribe Caja.jsx y Cobro.tsx, que cafetería usa en parte; es el cambio de dinero más grande de DP-24: probar cobro por giro."
+    },
+    {
+      "id": "varias-tarjetas-y-pagos-por-separado",
+      "nombre": "Varias tarjetas o formas de pago en un cobro y cada pago por separado",
+      "etapa": "DP-24",
+      "prs": ["#52", "#55"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "estetica"],
+      "que_hace": "Un cobro se puede dividir en varias tarjetas, efectivo y transferencia; si no cuadra no cobra; el ticket, el detalle de la venta, Registros y el corte muestran cada pago por separado, no sólo el total.",
+      "rutas": [
+        "apps/web/src/venta/PagoDeLaTarjeta.tsx",
+        "apps/web/src/venta/PagosDeLaVenta.tsx",
+        "apps/web/src/venta/pagos-por-separado.ts",
+        "apps/web/src/venta/tarjetas-del-cajon.ts",
+        "apps/web/src/corte/pagos-uno-por-uno.ts",
+        "apps/web/src/venta/PagoDeLaCaja.tsx",
+        "packages/app/src/venta/cobrar.ts",
+        "packages/app/src/caja/multiples.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/caja/corte/pagos-del-corte.integracion.test.ts",
+        "apps/web/src/venta/pagos-por-separado.test.ts",
+        "apps/web/src/corte/pagos-uno-por-uno.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "venta/cobrar.ts es el cobro de los cinco giros; una validación de «suma de pagos = total» mal hecha afecta a todos."
+    },
+    {
+      "id": "cambio-como-propina",
+      "nombre": "Dejar el cambio como propina y atajos de efectivo",
+      "etapa": "DP-24",
+      "prs": ["#52"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "estetica"],
+      "que_hace": "Al cobrar en efectivo el cajero puede dejar el cambio como propina con un toque y hay atajos de billetes comunes; el ticket lo dice.",
+      "rutas": [
+        "apps/web/src/venta/propina-en-la-caja.ts",
+        "apps/web/src/venta/propina-del-cobro.ts",
+        "apps/web/src/venta/use-propina-al-dia.ts",
+        "apps/web/src/venta/TarjetaDeCobro.tsx"
+      ],
+      "pruebas": [
+        "pruebas/e2e/la-caja-manda.spec.ts",
+        "packages/app/src/venta/ticket-con-propina.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Cuadra con la propina de cafetería (propina en barra) que usa otra lógica."
+    },
+    {
+      "id": "agregar-y-quitar-desde-la-caja",
+      "nombre": "Agregar, pasar a «Para llevar» y quitar platillos desde la Caja (con PIN)",
+      "etapa": "DP-24",
+      "prs": ["#52"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "La cajera agrega platillos a una cuenta y la pasa a «Para llevar» sin salir de la tarjeta de cobro; quitar un platillo exige motivo y el PIN de un gerente, administrador o dueño. «Pasar platillos a otra cuenta» no se construyó.",
+      "rutas": [
+        "packages/app/src/restaurante/agregar-en-caja.ts",
+        "packages/app/src/restaurante/reglas-de-agregar.ts",
+        "apps/web/src/venta/QuitarDeLaCuenta.tsx",
+        "apps/web/app/api/restaurante/agregar-en-caja/"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/agregar-en-caja.integracion.test.ts",
+        "packages/app/src/restaurante/reglas-de-agregar.test.ts",
+        "pruebas/e2e/la-caja-manda.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en la Caja del restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "El comando declara paquetes: PAQUETES_RESTAURANTE."
+    },
+    {
+      "id": "liquidar-propinas-en-el-corte",
+      "nombre": "Liquidar las propinas en el corte (propinas del día por persona)",
+      "etapa": "DP-24",
+      "prs": ["#52", "#55"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "estetica"],
+      "que_hace": "El corte muestra las «Propinas del día» por persona con «Liquidar»; lo entregado sale del cajón (movimiento propina_entregada) y el conteo cuadra; en un mismo turno puede haber varias entregas de propina y cada una recuerda de qué caja salió.",
+      "rutas": [
+        "packages/app/src/propinas/liquidar.ts",
+        "packages/app/src/propinas/del-rango.ts",
+        "apps/web/heredado/components/caja/PropinasDelCorte.jsx",
+        "apps/web/heredado/components/propinas/LiquidarPropinasDialog.jsx",
+        "apps/web/app/api/propinas/del-rango/",
+        "packages/app/src/propinas/repositorio.ts",
+        "apps/web/src/venta/tarjetas-del-cajon.ts",
+        "packages/data/src/migraciones/sql/197_entrega_de_propina_desde_la_caja.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/propinas/liquidar-en-el-corte.integracion.test.ts",
+        "packages/app/src/propinas/varias-entregas-en-el-turno.integracion.test.ts",
+        "packages/app/src/propinas/propinas-del-rango.integracion.test.ts",
+        "packages/app/src/caja/corte/pagos-del-corte.integracion.test.ts"
+      ],
+      "migraciones": [197],
+      "paquete_o_interruptor": "Siempre; la 197 añade liquidaciones_propina.entregada_en_sesion_caja_id y deja intactos el índice único del reparto por turno (087). En el maestro: paquete del restaurante (y cafetería, salón).",
+      "politica": "Quién recibe propina y cómo se reparte está en Configuración → Propinas; el «sólo quienes venden, cobran o atienden» es política.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Las liquidaciones de la 087 (F-248) son del reparto del turno que usan cafetería y salón; una segunda entrega en el turno no debe chocar con su índice."
+    },
+    {
+      "id": "caja-de-origen-en-el-tablero",
+      "nombre": "El Tablero pregunta de qué caja sale el dinero",
+      "etapa": "DP-25",
+      "prs": ["#55"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Al pagar propinas o gastos desde el Tablero se elige el cajón del que sale el dinero o «Fuera de la caja»; sin cajas abiertas queda pagado fuera.",
+      "rutas": [
+        "apps/web/src/venta/tarjetas-del-cajon.ts",
+        "apps/web/src/registros/propinas-del-dashboard.ts",
+        "apps/web/src/registros/propinas-del-servidor.ts",
+        "packages/app/src/compras/pago-de-la-caja.ts",
+        "apps/web/heredado/components/propinas/PropinasDashboardSection.jsx",
+        "packages/data/src/migraciones/sql/197_entrega_de_propina_desde_la_caja.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/compras/gastos-de-la-caja.integracion.test.ts",
+        "packages/app/src/compras/elegir-la-caja.test.ts",
+        "packages/app/src/propinas/varias-entregas-en-el-turno.integracion.test.ts"
+      ],
+      "migraciones": [197],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Acopla con dos-cajas-a-la-vez y cajas-con-lugar-y-nombre: depende de la 193 y la 197."
+    },
+    {
+      "id": "pin-de-un-solo-uso",
+      "nombre": "PIN de supervisor de un solo uso para quitar y cancelar",
+      "etapa": "DP-25",
+      "prs": ["#55"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El PIN con el que un supervisor autoriza quitar o cancelar sólo sirve una vez y para esa cuenta: el segundo intento se rechaza, también si dos cajeros lo usan a la vez; gerencia y dueño no usan PIN.",
+      "rutas": [
+        "packages/app/src/venta/autorizacion-de-un-uso.ts",
+        "packages/app/src/identidad/supervisor.ts",
+        "apps/web/src/venta/PinDeSupervisor.tsx"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/pin-de-un-uso.integracion.test.ts",
+        "packages/app/src/identidad/supervisor.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Una autorización vieja sin cuenta deja de servir para descontar: portar con sus dos consumidores."
+    },
+    {
+      "id": "quien-quita-y-cancela",
+      "nombre": "Quién quita y quién cancela (mesero no; caja con PIN; gerencia sin PIN)",
+      "etapa": "DP-24",
+      "prs": ["#47"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria"],
+      "que_hace": "El mesero ya no anula lo enviado a cocina ni cancela la cuenta; el cajero necesita el PIN de un gerente, administrador o dueño; la gerencia no pide PIN; el motivo sigue siendo obligatorio y la transición a «cancelado» sólo la hace gerencia.",
+      "rutas": [
+        "packages/app/src/restaurante/cancelar-con-permiso.ts",
+        "packages/app/src/restaurante/transiciones.ts",
+        "packages/app/src/restaurante/anulacion-linea.ts",
+        "apps/web/src/restaurante/permiso-al-cancelar.ts",
+        "apps/web/src/restaurante/AnularLineaDialog.tsx"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/quien-quita-y-cancela.integracion.test.ts",
+        "packages/app/src/restaurante/cancelar-con-permiso.test.ts",
+        "packages/app/src/restaurante/cancelar-con-permiso.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Roles restaurante.anular_linea y restaurante.cancelar_orden (matriz de permisos).",
+      "politica": "Quién quita y cancela es política de Don Poncho (DP-D210): debe ser una matriz configurable por negocio.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "El simulador de bots todavía hace que el mesero quite platillos; la matriz de permisos y aislamiento se regeneran."
+    },
+    {
+      "id": "cocina-por-platillo",
+      "nombre": "Cocina por platillo: Nuevo, En preparación y Listo por platillo",
+      "etapa": "DP-24",
+      "prs": ["#50"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "La cocina mueve cada platillo (no la comanda entera) por tres columnas con bloques por mesa y un botón de bloque; el estado de la comanda y de la mesa sale de sus platillos y el mesero ve una tarjeta por estación con «Listos x de n» y «Entregados x de n».",
+      "rutas": [
+        "packages/app/src/restaurante/mover-platillos.ts",
+        "packages/app/src/restaurante/entrega-de-platillos.ts",
+        "packages/app/src/restaurante/comandas-al-cobrar.ts",
+        "packages/app/src/restaurante/candados-de-cocina.ts",
+        "packages/app/src/restaurante/roles-de-cocina.ts",
+        "packages/app/src/restaurante/preparacion.ts",
+        "apps/web/src/restaurante/estado-del-platillo.ts",
+        "apps/web/src/restaurante/platos-de-la-estacion.ts",
+        "apps/web/src/restaurante/avance-por-estacion.ts",
+        "apps/web/src/cocina/",
+        "apps/web/app/api/restaurante/mover-platillos/"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/platillos-por-estacion.integracion.test.ts",
+        "packages/app/src/restaurante/candados-de-cocina.integracion.test.ts",
+        "packages/app/src/restaurante/estados-de-la-mesa-y-comandas-al-cobrar.integracion.test.ts",
+        "pruebas/e2e/cocina-por-platillo.spec.ts",
+        "pruebas/e2e/mini-jornada-de-cocina.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante; en el maestro: paquete del restaurante (la barra de cafetería mantiene su flujo por pedido).",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Cambia la preparación de comandas que la cafetería usa por pedido; la 3 vías con packages/app/src/restaurante/preparacion.ts es la más delicada."
+    },
+    {
+      "id": "aviso-de-listo-al-mesero",
+      "nombre": "Aviso grande de «listo» sólo para el mesero de esa mesa",
+      "etapa": "DP-24",
+      "prs": ["#50"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Cuando la cocina marca algo listo, aparece un aviso grande con sonido y vibración sólo en el mesero de esa mesa; el servidor decide a quién, se apila y se quita tocando o deslizando.",
+      "rutas": [
+        "packages/app/src/restaurante/avisos-de-listo.ts",
+        "apps/web/src/restaurante/AvisosDeListo.tsx",
+        "apps/web/src/restaurante/avisos-de-listo.ts",
+        "apps/web/src/restaurante/use-avisos-de-listo.ts",
+        "apps/web/app/api/restaurante/avisos-de-listo/"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/avisos-de-listo-con-opciones.integracion.test.ts",
+        "apps/web/src/restaurante/avisos-de-listo.test.ts",
+        "pruebas/e2e/cocina-por-platillo.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante (sonido y vibración por aparato).",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Convive con PedidoListoWatcher.jsx (heredado) que ya avisa a todos."
+    },
+    {
+      "id": "nubecita-por-estacion-en-el-mapa",
+      "nombre": "Nubecita por estación junto a la mesa en el mapa del mesero",
+      "etapa": "DP-24",
+      "prs": ["#50"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "En el mapa del mesero cada mesa lleva una nubecita con el estado de cada estación (cocina, bebidas) para saber qué falta sin abrirla.",
+      "rutas": [
+        "apps/web/src/restaurante/NubesDeLaMesa.tsx",
+        "apps/web/src/restaurante/avance-por-estacion.ts",
+        "apps/web/src/restaurante/globo-sostenido.ts",
+        "apps/web/heredado/components/mesas/MesaShape.jsx"
+      ],
+      "pruebas": [
+        "apps/web/src/restaurante/avance-por-estacion.test.ts",
+        "apps/web/src/restaurante/globo-sostenido.test.ts",
+        "pruebas/e2e/cocina-por-platillo.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "MesaShape.jsx es heredada y compartida."
+    },
+    {
+      "id": "lo-que-ve-el-mesero-dentro-de-la-mesa",
+      "nombre": "Lo que ve el mesero dentro de la mesa: estado de cada platillo, leyenda y cuenta cerrada por otro",
+      "etapa": "DP-25",
+      "prs": ["#60"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Dentro de la mesa el mesero ve el estado de cada platillo, el avance por estación, «Michelado» y las preparaciones en lenguaje de comanda, una leyenda de la mesa, el tiempo de la mesa y un aviso si otra persona ya cerró la cuenta.",
+      "rutas": [
+        "apps/web/src/restaurante/LeyendaDeLaMesa.tsx",
+        "apps/web/src/restaurante/leyenda-de-la-mesa.ts",
+        "apps/web/src/restaurante/LoEnviadoDeLaMesa.tsx",
+        "apps/web/src/restaurante/TiempoDeLaMesa.tsx",
+        "apps/web/src/restaurante/tiempo-de-la-mesa.ts",
+        "apps/web/src/restaurante/cuenta-cerrada-por-otro.ts",
+        "apps/web/src/restaurante/VigilaLaCuenta.tsx",
+        "apps/web/src/restaurante/rotulo-de-la-comanda.ts",
+        "apps/web/src/restaurante/MargenDeLaVenta.tsx",
+        "apps/web/src/restaurante/MesaActiva.tsx",
+        "apps/web/src/restaurante/comanda-de-la-mesa.tsx"
+      ],
+      "pruebas": [
+        "pruebas/e2e/lo-que-ve-el-mesero.spec.ts",
+        "apps/web/src/restaurante/leyenda-de-la-mesa.test.ts",
+        "apps/web/src/restaurante/tiempo-de-la-mesa.test.ts",
+        "apps/web/src/restaurante/cuenta-cerrada-por-otro.test.ts",
+        "apps/web/src/restaurante/rotulo-de-la-comanda.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante.",
+      "politica": "La leyenda «Michelado» y otras etiquetas de preparación son vocabulario de Don Poncho.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": null
+    },
+    {
+      "id": "pedir-la-cuenta-con-pendientes",
+      "nombre": "Pedir la cuenta con platillos sin entregar",
+      "etapa": "DP-25",
+      "prs": ["#54"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Al pedir la cuenta, el sistema avisa de los platillos que aún no se entregan y deja elegir; el mesero y el administrador lo ven con el dedo desde la tableta o el mapa.",
+      "rutas": [
+        "packages/app/src/restaurante/cuenta-con-pendientes.ts",
+        "apps/web/src/restaurante/AvisoDePendientesDeLaCuenta.tsx",
+        "apps/web/src/restaurante/pendientes-de-la-cuenta.ts",
+        "apps/web/src/restaurante/PedirLaCuentaDialog.tsx",
+        "apps/web/src/restaurante/mesas-pendientes-del-cierre.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/cuenta-con-pendientes.integracion.test.ts",
+        "apps/web/src/restaurante/pendientes-de-la-cuenta.test.ts",
+        "pruebas/e2e/cuenta-con-pendientes.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante.",
+      "politica": "Si cobran antes de servir (DP-D97) cambia el aviso: sin respuesta de Miguel.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": null
+    },
+    {
+      "id": "unir-mesas-poco-a-poco",
+      "nombre": "Unir mesas poco a poco (agregar mesas a una unión viva)",
+      "etapa": "DP-24",
+      "prs": ["#51", "#57"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Se agregan mesas a un grupo ya unido, desde cualquier mesa del grupo, sin forma de equivocarse: si la que entra es principal de otro grupo entra todo ese grupo; la cuenta del grupo recuerda de qué mesa vino cada renglón.",
+      "rutas": [
+        "packages/app/src/restaurante/agregar-a-la-union.ts",
+        "packages/app/src/restaurante/agregar-a-la-union-pasos.ts",
+        "packages/app/src/restaurante/unir-con-un-grupo-vivo.ts",
+        "packages/app/src/restaurante/union-escrituras.ts",
+        "apps/web/src/restaurante/unir-mesas/AgregarMesasDialog.tsx",
+        "apps/web/src/restaurante/unir-mesas/agregar-mesas.ts",
+        "apps/web/src/restaurante/unir-mesas/avisos-de-la-union.ts",
+        "apps/web/src/restaurante/unir-mesas/AvisoDeMesasOcupadas.tsx",
+        "apps/web/app/api/restaurante/agregar-a-la-union/",
+        "packages/data/src/migraciones/sql/201_mesa_de_origen_del_renglon.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/restaurante/union-por-partes.integracion.test.ts",
+        "packages/app/src/restaurante/unir-con-grupo-existente.integracion.test.ts",
+        "pruebas/e2e/agregar-mesas-al-tacto.spec.ts",
+        "pruebas/e2e/unir-poco-a-poco-sin-error.spec.ts"
+      ],
+      "migraciones": [201],
+      "paquete_o_interruptor": "Siempre en el restaurante; la 201 añade orden_lineas.mesa_origen_numero (columna nula, check).",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Toca precuenta.ts y la unión de PAR-1: depende de las 186 y 187."
+    },
+    {
+      "id": "el-numero-de-mesa-repetido-se-dice-con-palabras",
+      "nombre": "Mapa de mesas sin cortes y un número de mesa repetido se dice con palabras",
+      "etapa": "DP-25",
+      "prs": ["#61", "#44"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "El editor del mapa reduce el lienzo al ancho disponible (1366×768 al 125 %) y una arrastrada es una sola escritura al soltar; un número de mesa repetido se dice con un mensaje claro en vez de «Algo falló».",
+      "rutas": [
+        "apps/web/src/tacto/MapaDeMesas.tsx",
+        "apps/web/src/tacto/escala-del-mapa.ts",
+        "apps/web/src/restaurante/nombre-de-la-mesa.ts",
+        "apps/web/src/cliente/numero-de-mesa.ts",
+        "apps/web/heredado/components/configuracion/MapaDeMesasDeConfiguracion.jsx",
+        "apps/web/heredado/components/mesas/MesaMapEditor.jsx"
+      ],
+      "pruebas": [
+        "pruebas/e2e/mapa-de-mesas-editor.spec.ts",
+        "packages/app/src/puente/numero-de-mesa-repetido.integracion.test.ts",
+        "apps/web/src/restaurante/nombre-de-la-mesa.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Hallazgo 45 abierto: mesas chicas en el editor del mapa en tableta (bajo)."
+    },
+    {
+      "id": "zona-activa-del-salon",
+      "nombre": "Zonas del salón desactivables y zona activa fijada por comando",
+      "etapa": "DP-15",
+      "prs": ["#15", "#39"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Las zonas del plano se pueden apagar y la mesera ve sólo la zona activa; el mapa usa las zonas del negocio y no una lista fija; la zona activa se fija por comando.",
+      "rutas": [
+        "packages/app/src/restaurante/zona-activa.ts",
+        "apps/web/src/cliente/zonas-del-salon.ts",
+        "apps/web/heredado/components/mesas/ZonasDelSalonDialog.jsx",
+        "apps/web/app/api/restaurante/fijar-zona-activa/"
+      ],
+      "pruebas": ["packages/app/src/restaurante/zona-activa.integracion.test.ts"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": "Las zonas («Salón», «Interior») son datos del negocio.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": null
+    },
+    {
+      "id": "ver-el-pin-cifrado",
+      "nombre": "El PIN cifrado que el dueño puede ver",
+      "etapa": "DP-25",
+      "prs": ["#56"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Al poner o cambiar un PIN se guarda también una copia cifrada con AES-256-GCM; el dueño la ve tecleando su propio PIN durante 10 segundos y cada vista queda en la auditoría (quién, de quién, cuándo; nunca el PIN). Sin la llave de entorno la función se apaga.",
+      "rutas": [
+        "packages/app/src/identidad/pin-cifrado.ts",
+        "packages/app/src/identidad/ver-el-pin.ts",
+        "packages/app/src/identidad/empleados.ts",
+        "packages/app/src/identidad/comandos.ts",
+        "apps/web/src/configuracion/VerElPin.tsx",
+        "apps/web/app/api/identidad/ver-pin/",
+        "apps/web/app/api/identidad/pines-visibles/",
+        "packages/data/src/migraciones/sql/204_copia_cifrada_del_pin.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/identidad/pin-cifrado.test.ts",
+        "packages/app/src/identidad/ver-el-pin.integracion.test.ts"
+      ],
+      "migraciones": [204],
+      "paquete_o_interruptor": "Interruptor por entorno: variable PIN_CIFRADO_CLAVE (sin ella se apaga). En el maestro: función del dueño, apagada hasta fijar la llave por despliegue.",
+      "politica": "Decisión sensible sin confirmar por Miguel (DP-D229): que el dueño vea el PIN de su gente. Debe ser una opción por negocio y apagada.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Cifrado reversible de credenciales: rompe el principio «el PIN sólo vive como hash»; el maestro (varios negocios, dueño general) necesita una llave por negocio y revisión de seguridad aparte."
+    },
+    {
+      "id": "orden-del-menu-y-colores-de-categoria",
+      "nombre": "Orden del menú y colores de categoría",
+      "etapa": "DP-24",
+      "prs": ["#48"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria"],
+      "que_hace": "Un solo orden para el portal, la rejilla del mesero, la de la Caja y el buscador (categoría, lugar del platillo, nombre); el dueño ordena con ↑ ↓ y oculta; cada categoría lleva uno de 16 colores con contraste medido en claro y oscuro.",
+      "rutas": [
+        "packages/domain/src/catalogo/orden-del-menu.ts",
+        "packages/domain/src/catalogo/colores-de-categoria.ts",
+        "packages/app/src/catalogo/orden-del-menu.ts",
+        "packages/app/src/catalogo/categorias-del-menu.ts",
+        "packages/ui/src/estilos/categorias.css",
+        "apps/web/src/restaurante/rejilla/",
+        "apps/web/src/restaurante/personalizar-menu/OrdenDelMenu.tsx",
+        "apps/web/src/restaurante/personalizar-menu/use-orden-del-menu.ts",
+        "apps/web/app/api/catalogo/ordenar-categorias/",
+        "apps/web/app/api/catalogo/ordenar-productos/",
+        "apps/web/app/api/catalogo/guardar-categoria/",
+        "apps/web/app/api/catalogo/unir-categorias/",
+        "apps/web/app/api/catalogo/mover-a-categoria/",
+        "apps/web/app/api/catalogo/mostrar-en-menu/",
+        "packages/data/src/migraciones/sql/196_orden_de_los_productos.sql"
+      ],
+      "pruebas": [
+        "packages/app/src/catalogo/orden-del-menu.integracion.test.ts",
+        "packages/app/src/catalogo/orden-del-menu-donde.integracion.test.ts",
+        "packages/app/src/puente/orden-en-categoria.test.ts",
+        "pruebas/e2e/orden-y-color-del-menu.spec.ts"
+      ],
+      "migraciones": [196],
+      "paquete_o_interruptor": "Configuración → Portal de comensales → El orden del menú. Los comandos de catálogo ya declaran PAQUETES_OPERATIVOS.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "categorias_color_check se amplía a claves de paleta: las categorías de la cafetería con color hexadecimal deben seguir válidas; las tres rejillas son de todos los giros."
+    },
+    {
+      "id": "ocultar-un-platillo-eligiendo-donde",
+      "nombre": "Ocultar un platillo eligiendo dónde (portal, POS o todo)",
+      "etapa": "DP-25",
+      "prs": ["#59"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Un platillo se puede ocultar del portal, del POS o de todo, con un selector «Dónde se ve».",
+      "rutas": [
+        "apps/web/src/restaurante/personalizar-menu/DondeSeVe.tsx",
+        "apps/web/src/restaurante/personalizar-menu/donde-se-ve.ts",
+        "packages/app/src/catalogo/orden-del-menu.ts"
+      ],
+      "pruebas": ["pruebas/e2e/donde-se-ve-el-platillo.spec.ts"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; el guion es del cliente.",
+      "politica": "El jugo Mixto y el guion de producción son de Don Poncho (DEL CLIENTE).",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": null
+    },
+    {
+      "id": "menu-de-la-hoja-y-guiones-de-menu",
+      "nombre": "Guiones del menú: cargar, ordenar y generar los QR a partir de la hoja de comanda",
+      "etapa": "DP-24",
+      "prs": ["#48"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Guiones idempotentes con ensayo cargan el menú transcrito de la hoja de comanda, ordenan categorías, ponen colores, cargan las opciones «Prepárala» y «Preparación» y generan las páginas del menú QR.",
+      "rutas": [
+        "scripts/ordenar-menu-produccion.mjs",
+        "scripts/cargar-menu.mjs",
+        "scripts/preparar-negocio.mjs",
+        "scripts/generar-menu-qr.mjs",
+        "scripts/lib/menu-de-la-hoja.mjs",
+        "scripts/lib/plan-del-menu.mjs",
+        "scripts/lib/leer-el-menu.mjs",
+        "scripts/acomodar-mesas.mjs"
+      ],
+      "pruebas": [
+        "scripts/lib/plan-del-menu.test.ts",
+        "packages/app/src/restaurante/opciones-de-la-hoja.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Guiones a mano por negocio (--org, --ensayo); son del cliente.",
+      "politica": "Todo el menú es de Don Poncho: sólo la mecánica del guion es reutilizable. NOTA PAR-2.L8: estas rutas (guiones y librerías del menú) sólo viven en POS Don Poncho; en el maestro se borraron (PAR-2.L8.1) y no hay que traerlas.",
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Cada guion nombra a don-poncho o a un restaurante de prueba como únicos permitidos."
+    },
+    {
+      "id": "corte-que-cuadra-y-ajustes-del-corte",
+      "nombre": "Corte de caja que cuadra, con ajustes del dueño y el visor de Registros",
+      "etapa": "DP-13",
+      "prs": ["#4", "#6", "#8", "#33"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El corte del turno cuadra al centavo (salidas sin venta por caja, devoluciones, descuentos uno por uno, retiros con PIN, opciones vendidas); el dueño decide si el cajero ve costos y utilidad en su corte y el visor de Registros arma lo mismo que el documento que sale al cerrar.",
+      "rutas": [
+        "packages/app/src/caja/corte-de-la-caja.ts",
+        "packages/app/src/caja/corte/costo-conocido.ts",
+        "packages/app/src/caja/corte/ventas-del-dia.ts",
+        "packages/app/src/caja/corte/devoluciones.ts",
+        "packages/app/src/caja/corte/documento.ts",
+        "packages/app/src/caja/corte/consultas.ts",
+        "apps/web/src/corte/hoja.ts",
+        "apps/web/src/corte/giros.ts",
+        "apps/web/src/corte/descuentos.ts",
+        "apps/web/src/corte/linea-de-venta.ts",
+        "apps/web/src/corte-heredado/",
+        "apps/web/src/configuracion/CorteDeLaCaja.tsx",
+        "apps/web/src/configuracion/corte-de-la-caja-formulario.ts",
+        "apps/web/app/api/caja/descuentos-del-corte/",
+        "apps/web/app/api/caja/fijar-ajustes-del-corte/",
+        "apps/web/app/api/caja/ventas-del-dia/"
+      ],
+      "pruebas": [
+        "packages/app/src/caja/corte-de-la-caja.integracion.test.ts",
+        "packages/app/src/caja/documento-del-turno.integracion.test.ts",
+        "packages/app/src/caja/corte/salidas-por-caja.integracion.test.ts",
+        "packages/app/src/caja/corte/ajustes-del-corte.integracion.test.ts",
+        "packages/app/src/caja/corte/descuentos-del-corte.integracion.test.ts",
+        "packages/app/src/caja/corte/desglose-del-dia.integracion.test.ts",
+        "packages/app/src/caja/corte/corte.sql.test.ts",
+        "apps/web/src/corte/"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre; los ajustes (mostrar_costos_a_caja y otros) son del negocio en Configuración → Corte de la caja.",
+      "politica": "Si el cajero ve costos y utilidad es decisión del dueño; hoy la omisión es del código.",
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Es la zona con más choque: DP-2 podó apps/web/src/corte/giros.ts (corteDeCafeteria, corteDeTienda, corteDeFerreteria, corteDeEstetica), hoja.ts y caja/corte/documento.ts a un solo giro y luego DP les añadió ~450 líneas; el maestro conserva los cinco documentos."
+    },
+    {
+      "id": "escrituras-de-configuracion-con-candado",
+      "nombre": "Escrituras de Configuración con candado (sin pisarse entre módulos)",
+      "etapa": "DP-13",
+      "prs": ["#5"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "El documento de configuración del negocio (configuracion.valores) lo escriben varios módulos enteros; ahora se toma con candado `for update` para que dos escrituras a la vez no se pisen.",
+      "rutas": [
+        "packages/app/src/configuracion/documento-con-candado.ts",
+        "packages/app/src/configuracion/configuracion.ts",
+        "packages/app/src/puente/configuracion.ts",
+        "packages/app/src/configuracion/apariencia.ts"
+      ],
+      "pruebas": [
+        "packages/app/src/configuracion/carrera-de-escrituras.integracion.test.ts",
+        "packages/app/src/configuracion/documento.contrato.test.ts",
+        "packages/app/src/puente/configuracion-limites.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Núcleo (siempre).",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Todos los módulos nuevos del maestro que escriben configuracion.valores (presentación, plantilla, paquete) deben pasar por el candado o se pierden escrituras."
+    },
+    {
+      "id": "mesero-borrador-del-pedido-y-buscador",
+      "nombre": "Pedido a medias que sobrevive, cola de diálogos y buscador sin acentos",
+      "etapa": "DP-15",
+      "prs": ["#15", "#10", "#27", "#41"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "El pedido a medias del mesero sobrevive a una recarga; dos platillos con opciones tocados casi a la vez no se pierden uno al otro; el pedido para llevar a medias no se mezcla en silencio con el siguiente; la búsqueda de productos ignora acentos y mayúsculas.",
+      "rutas": [
+        "apps/web/src/restaurante/borrador-del-pedido.ts",
+        "apps/web/src/restaurante/cola-de-uno-en-uno.ts",
+        "apps/web/src/restaurante/pedido-sin-terminar.ts",
+        "apps/web/src/restaurante/buscar-producto.ts",
+        "apps/web/src/restaurante/nombres-para-botones.ts",
+        "apps/web/heredado/components/pedido/CatalogoDelPedido.jsx",
+        "apps/web/heredado/components/pedido/useArmadoDelPedido.js"
+      ],
+      "pruebas": [
+        "apps/web/src/restaurante/borrador-del-pedido.test.ts",
+        "apps/web/src/restaurante/cola-de-uno-en-uno.test.ts",
+        "apps/web/src/restaurante/buscar-producto.test.ts",
+        "apps/web/src/restaurante/pedido-sin-terminar.contrato.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "El borrador vive en el aparato (localStorage): por mesa; no debe cruzarse entre negocios en un aparato que cambie de negocio."
+    },
+    {
+      "id": "margen-de-las-ventas-sin-receta",
+      "nombre": "Margen de una venta: se calcula o es desconocido, nunca «100 %»",
+      "etapa": "DP-12",
+      "prs": ["#3", "#11"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un platillo sin receta ya no cuesta cero ni aparece con 100 % de margen: el margen dice «—, sin receta»; los anulados se cuentan aparte y el CSV no los incluye; la tarjeta «Valor de inventario» coincide con la valuación guardada aun con existencia negativa.",
+      "rutas": [
+        "apps/web/src/restaurante/margen-de-las-ventas.ts",
+        "apps/web/src/restaurante/valor-de-inventario.ts",
+        "apps/web/src/restaurante/MargenDeLaVenta.tsx",
+        "packages/app/src/caja/corte/costo-conocido.ts",
+        "packages/app/src/reportes/piezas.ts",
+        "packages/domain/src/venta/costo-de-la-venta.ts"
+      ],
+      "pruebas": [
+        "apps/web/src/restaurante/margen-de-las-ventas.test.ts",
+        "apps/web/src/restaurante/margen-de-las-ventas.contrato.test.ts",
+        "apps/web/src/restaurante/valor-de-inventario.test.ts",
+        "packages/app/src/caja/corte/margen-sin-receta.integracion.test.ts",
+        "packages/app/src/reportes/margen-sin-lo-anulado.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Cambia cómo se ve el margen en Registros para todos los giros: mostrar «—» donde antes había 100 %."
+    },
+    {
+      "id": "cierre-con-otras-cajas-y-mesas-pendientes",
+      "nombre": "Cierre de caja que avisa de otras cajas abiertas y de mesas pendientes",
+      "etapa": "DP-15",
+      "prs": ["#13", "#26"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "Con dos cajas, el cierre del día dice si queda otra abierta y promete «cerrar esta caja»; avisa de mesas pendientes y de pedidos para llevar sin entregar antes de cerrar.",
+      "rutas": [
+        "apps/web/src/restaurante/otras-cajas-al-cerrar.ts",
+        "apps/web/src/restaurante/mesas-pendientes-del-cierre.ts",
+        "packages/app/src/caja/pedidos-sin-entregar.ts",
+        "apps/web/heredado/components/caja/CierreDiarioDialog.jsx",
+        "apps/web/heredado/components/caja/MesasPendientesCierreDialog.jsx",
+        "apps/web/src/restaurante/CierreDiario.tsx"
+      ],
+      "pruebas": [
+        "apps/web/src/restaurante/otras-cajas-al-cerrar.test.ts",
+        "apps/web/src/restaurante/mesas-pendientes-del-cierre.test.ts",
+        "packages/app/src/caja/pedidos-sin-entregar.test.ts",
+        "packages/app/src/caja/cerrar-con-fila-restaurante.integracion.test.ts",
+        "pruebas/e2e/sala-dp14c-cierre.spec.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "pedidos-sin-entregar.ts distingue paquete restaurante y los demás (mensaje distinto): el maestro tiene su propio cierre de cafetería con pedidos sin recoger."
+    },
+    {
+      "id": "portal-opciones-precio-y-atencion",
+      "nombre": "Portal: opciones al pedir, precio en el carrito y «Atención» sin respuestas contradictorias",
+      "etapa": "DP-13",
+      "prs": ["#5", "#18"],
+      "clase": "RESTAURANTE",
+      "giros": ["restaurante"],
+      "que_hace": "El comensal elige las opciones de un platillo en el portal con el precio vigente en el carrito; el botón «Atención» y «Llamar a mi mesero» responden de acuerdo, sin decir «ya avisamos» como si fuera un error; la limpieza de solicitudes corre como mucho una vez por hora.",
+      "rutas": [
+        "apps/web/src/portal/eleccion-de-opciones.ts",
+        "apps/web/src/portal/atencion-del-comensal.ts",
+        "packages/app/src/portal/precio-en-el-carrito.ts",
+        "packages/app/src/portal/carrito-disponibilidad.ts",
+        "packages/app/src/restaurante/limpieza-de-solicitudes.ts"
+      ],
+      "pruebas": [
+        "apps/web/src/portal/atencion-del-comensal.test.ts",
+        "apps/web/src/portal/eleccion-de-opciones.test.ts",
+        "packages/app/src/restaurante/limpieza-de-solicitudes.integracion.test.ts",
+        "packages/app/src/restaurante/limpieza-de-solicitudes.test.ts",
+        "packages/app/src/portal/carrito-disponibilidad.integracion.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre en el portal del restaurante.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": null
+    },
+    {
+      "id": "guardian-de-secretos-y-puertas-de-verificacion",
+      "nombre": "Guardián de secretos y puertas de verificación nuevas",
+      "etapa": "DP-20",
+      "prs": ["#29", "#37"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un buscador revisa que la clave del proveedor no esté en ningún archivo publicado (ni en base64, hex o URL) y puertas nuevas de verify revisan los nombres sin declarar de heredado, el CSS compatible, la clave del proveedor y la tabla de pantallas.",
+      "rutas": [
+        "scripts/lib/buscar-secreto.mjs",
+        "scripts/verificar-heredado.mjs",
+        "scripts/verificar-modo-compatible.mjs",
+        "scripts/verificar-clave-del-proveedor.mjs",
+        "scripts/verificar-adopcion.mjs",
+        "scripts/verificar-cabeceras.mjs",
+        "package.json"
+      ],
+      "pruebas": ["scripts/lib/buscar-secreto.test.ts", "scripts/lib/lectura-segura.test.ts"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Se enciende en package.json (verify:heredado, verify:modo-compatible, dia-cero, qa:matriz, test:impresion) y en .github/workflows/verificar.yml.",
+      "politica": null,
+      "dinero_permisos_seguridad": true,
+      "riesgo_multigiro": "Las puertas de DP (verificar-adopcion.mjs, verificar-lecturas.mjs, verificar-mutaciones-backend.mjs) quedaron reducidas al restaurante en DP-2e: el maestro debe conservar sus listas completas."
+    },
+    {
+      "id": "ventanas-que-crecen-desde-el-toque",
+      "nombre": "Ventanas que crecen desde el toque y foco al abrir",
+      "etapa": "DP-16",
+      "prs": ["#17", "#35"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Los diálogos y las hojas crecen desde el botón o la mesa que se tocó en 200 ms, enfocan lo correcto al abrirse y no corren desde la izquierda; es la única pieza que decide el origen de una ventana.",
+      "rutas": [
+        "packages/ui/src/sistema/origen-de-ventana.ts",
+        "packages/ui/src/sistema/foco-al-abrir.ts",
+        "packages/ui/src/estilos/ventanas.css",
+        "packages/ui/src/primitivas/dialog.tsx",
+        "packages/ui/src/primitivas/sheet.tsx",
+        "packages/ui/src/primitivas/alert-dialog.tsx",
+        "apps/web/heredado/components/ui/dialog.jsx"
+      ],
+      "pruebas": ["packages/ui/src/sistema/"],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre (primitivas de UI).",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "Cambia las primitivas de diálogo que usan los cinco giros y sus capturas de galería."
+    },
+    {
+      "id": "menores-de-las-auditorias",
+      "nombre": "Menores de las auditorías (404 de /api, CSV sin margen, conteos del corte)",
+      "etapa": "DP-14",
+      "prs": ["#9", "#11", "#22"],
+      "clase": "GENÉRICO",
+      "giros": ["restaurante", "cafeteria", "tienda", "ferreteria", "estetica"],
+      "que_hace": "Un grupo de arreglos pequeños de las auditorías: una ruta /api inexistente responde 404 y no 200, el CSV de Registros no lleva el margen de lo anulado, los conteos del corte cuentan por porción y la mesa libre tras cobrar la última parte.",
+      "rutas": [
+        "apps/web/app/api/[...ruta]/route.ts",
+        "apps/web/src/restaurante/unir-mesas/liberar-tras-cobrar.ts",
+        "apps/web/src/restaurante/lineas-vivas.ts",
+        "apps/web/src/restaurante/resumen-del-dia.ts"
+      ],
+      "pruebas": [
+        "pruebas/e2e/api-ruta-inexistente.spec.ts",
+        "pruebas/e2e/menores-dp13.spec.ts",
+        "packages/app/src/restaurante/dp16-menores.integracion.test.ts",
+        "apps/web/src/restaurante/dp16-menores.test.ts",
+        "apps/web/src/restaurante/csv-sin-margen.test.ts"
+      ],
+      "migraciones": [],
+      "paquete_o_interruptor": "Siempre.",
+      "politica": null,
+      "dinero_permisos_seguridad": false,
+      "riesgo_multigiro": "La ruta comodín /api/[...ruta] responde 404 a toda ruta no declarada: en el maestro hay que declarar las rutas de los otros giros antes de que lo cubra."
+    }
+  ]
+}

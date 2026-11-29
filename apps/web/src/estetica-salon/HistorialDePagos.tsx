@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 
 import { consultarPuente } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
+import { useVocabulario } from '~/cliente/vocabulario';
 
 /**
  * PIEZA · estetica-salon · lo que la clienta ha pagado
@@ -67,6 +68,7 @@ const COLUMNAS: readonly ColumnaDeTabla<PagoDeLaClienta>[] = [
 ];
 
 export function HistorialDePagos({ clienteId, pagosIniciales }: HistorialDePagosProps) {
+  const voc = useVocabulario();
   const [pagos, setPagos] = useState<readonly PagoDeLaClienta[] | null>(pagosIniciales ?? null);
   const [fallo, setFallo] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
@@ -93,7 +95,11 @@ export function HistorialDePagos({ clienteId, pagosIniciales }: HistorialDePagos
   }, [clienteId, pagosIniciales, recarga]);
 
   return (
-    <Superficie relleno={4} como="section" aria-label="Pagos anteriores de la clienta">
+    <Superficie
+      relleno={4}
+      como="section"
+      aria-label={`Pagos anteriores de ${voc.enFrase('cliente')}`}
+    >
       <h2 className="mb-(--espacio-3) text-sm font-semibold">Lo que ha pagado</h2>
       {fallo !== null ? (
         // Adorno comparado con el cobro: si falla, se dice aquí y se cobra igual.

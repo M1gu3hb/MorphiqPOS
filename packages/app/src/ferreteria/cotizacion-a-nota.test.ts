@@ -86,6 +86,14 @@ function baseDe(cotizacion: Fila = {}, lineas: readonly Fila[] = [linea()]) {
       notas_mostrador: [],
       orden_lineas: [],
       configuracion: [],
+      // H-017 · Una ferretería: lo cotizado por debajo del catálogo y el descuento de la cotización
+      // son DESCUENTO al volverse nota, y pasan por la regla de todos (el tope de quien convierte).
+      organizaciones: [{ id: ORG, giro: 'ferreteria', paquete: 'ferreteria' }],
+      autorizaciones_descuento: [],
+      topes_descuento: [
+        { organizacion_id: ORG, rol: 'cajero', tope_centavos: 5_000n, tope_bp: 1_000 },
+        { organizacion_id: ORG, rol: 'dueno', tope_centavos: 100_000_000n, tope_bp: 10_000 },
+      ],
     },
     {
       filasCrudas: [{ siguiente: 12n, serie: 'N' }],
@@ -119,7 +127,10 @@ describe('cotizacion.convertir_en_nota', () => {
 
     expect(salida.folio).toBe('N-12');
     expect(salida.totalCentavos).toBe('15000');
-    expect(base.campo('orden_lineas', 'precio_unitario_centavos')).toBe(7_500n);
+    // H-017 · La partida entra a su importe de catálogo (9 × 2) y la rebaja de lo cotizado () es
+    // un descuento que cabe en el tope de la cajera (5 %): la nota cobra lo cotizado, al centavo.
+    expect(base.campo('orden_lineas', 'precio_unitario_centavos')).toBe(7_900n);
+    expect(base.campo('orden_lineas', 'descuento_centavos')).toBe(800n);
     expect(base.campo('ordenes', 'total_centavos')).toBe(15_000n);
     // La nota, para la caja: por cobrar y a nombre de quien se cotizó.
     expect(base.campo('notas_mostrador', 'estado')).toBe('por_cobrar');
@@ -142,14 +153,16 @@ describe('cotizacion.convertir_en_nota', () => {
         total_centavos: 9_500n,
       }),
     ]);
-    const { ctx } = contextoFalso(base.tx, ambitoDe('cajero'), AHORA);
+    // H-017 · $24.50 de la cotización + $8 de lo cotizado bajo el catálogo = $32.50 sobre $253: pasa del
+    // 10 % de la cajera, así que lo convierte quien tiene el tope (el dueño).
+    const { ctx } = contextoFalso(base.tx, ambitoDe('dueno'), AHORA);
 
     const salida = await convertirCotizacionEnNota.ejecutar(ctx, { cotizacionId: COTIZACION });
 
     // $150 + $95 − $24.50 = $220.50.
     expect(salida.totalCentavos).toBe('22050');
     const descuentos = base.filas('orden_lineas').map((l) => l['descuento_centavos'] as bigint);
-    expect(descuentos.reduce((s, d) => s + d, 0n)).toBe(2_450n);
+    expect(descuentos.reduce((s, d) => s + d, 0n)).toBe(3_250n);
     // Y cada partida dice lo que se cobra por ella: la caja la enseña así y la devolución
     // devuelve eso, no el precio sin descuento.
     for (const linea of base.filas('orden_lineas')) {
@@ -157,6 +170,27 @@ describe('cotizacion.convertir_en_nota', () => {
         (linea['subtotal_centavos'] as bigint) - (linea['descuento_centavos'] as bigint),
       );
     }
+  });
+
+  it('H-017 · la cajera no convierte un descuento que pasa de su tope sin la firma de un supervisor', async () => {
+    // $24.50 de la cotización + $8 bajo el catálogo = $32.50 sobre $253: el 12,8 % > su 10 %.
+    const base = baseDe({ descuento_centavos: 2_450n }, [
+      linea(),
+      linea({
+        id: 'a0000000-0000-4000-8000-000000000002',
+        orden_visual: 1,
+        producto_id: THINNER,
+        descripcion: 'Thinner estándar 1 L',
+        cantidad: '1.0000',
+        precio_unitario_centavos: 9_500n,
+        total_centavos: 9_500n,
+      }),
+    ]);
+    const { ctx } = contextoFalso(base.tx, ambitoDe('cajero'), AHORA);
+
+    expect(
+      await codigoDe(convertirCotizacionEnNota.ejecutar(ctx, { cotizacionId: COTIZACION })),
+    ).toBe('PUESTO_NO_OTORGABLE');
   });
 
   it('una cotización vencida no se convierte, y no abre ninguna nota', async () => {

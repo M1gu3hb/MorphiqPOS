@@ -58,6 +58,8 @@ describe('D-17 · el precio lo pone el servidor, no el comensal', () => {
     permiteVentaSinStock: true,
     insumoId: null,
     unidadBaseInsumo: null,
+    insumoBaseId: null,
+    unidadBaseDelInsumoBase: null,
   };
 
   it('un pedido con un precio dentro NO se acepta: se rechaza entero', () => {
@@ -183,6 +185,7 @@ describe('los interruptores del portal', () => {
   it('los porcentajes de propina se validan en el servidor', () => {
     expect(porcentajesValidos('5,10,15,20')).toEqual([5, 10, 15, 20]);
     expect(porcentajesValidos('5, 200, abc, -3')).toEqual([5]);
+    expect(porcentajesValidos('5,10,15,20,25,30,35,40')).toEqual([5, 10, 15, 20, 25, 30]);
     expect(porcentajesValidos('basura')).toEqual([5, 10, 15, 20]);
     expect(porcentajesValidos(undefined)).toEqual([5, 10, 15, 20]);
   });

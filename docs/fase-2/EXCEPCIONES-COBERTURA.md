@@ -57,6 +57,7 @@ Formato de la primera columna:
 | `RUTA apps/web/app/api/restaurante/imprimir-comanda/route.ts` | El disparo de impresión | Es la ruta de `F-318`. Sin decidir el hardware no hay cuerpo que definir: el de una térmica de red y el de un agente local no se parecen. |
 | `RUTA apps/web/app/api/restaurante/impresion/resultado/route.ts` | El acuse del impresor | Es la otra mitad de `F-318`. Un acuse de una cola de impresión que no existe no se puede ni probar. |
 | `RUTA apps/web/app/api/factura/agrupado/route.ts` | La factura que junta varias remisiones del mes en un CFDI | Es CFDI, y por tanto **decisión pendiente P-02**: lo mismo que bloquea `F-940` a `F-945`. Sin PAC elegido no hay timbrado que agrupar, y el formato exacto de la agrupación —una factura con N conceptos o una factura con un complemento— lo fija el proveedor. Lo que sí está construido es lo de debajo: `remisiones` con su saldo por documento (115) y los datos fiscales del cliente en `162_clientes_y_por_pagar.sql`. El día que se elija PAC, sólo falta el timbrado. |
+| `RUTA apps/web/app/api/venta/autorizar-descuento/route.ts` | La ruta del comando `venta.autorizar_descuento` (restaurante y abarrotes) | **Se retiró a propósito en la PAR-2 (PAR-2.4).** El comando estaba muerto —ninguna pantalla lo llamaba— y el restaurante en producción lo quitó en su ronda 2 de DP-14. El descuento que pide firma lo hace hoy `venta.descuento_autorizado` (ruta `apps/web/app/api/venta/descuento-autorizado/route.ts`) con la política `descuento_siempre_pide_pin` (H-006). Los `05-DATOS-Y-BACKEND.md` de los dos modelos conservan la ruta como se diseñó. |
 
 ## MIGRACIONES
 
@@ -105,6 +106,7 @@ importar algo que no se usa para que una puerta se ponga verde.
 |---|---|---|
 | `PANTALLA-SIN-VOCABULARIO restaurante/acceso-por-pin` | La entrada con PIN | Dice «¿Quién está operando?» y pinta nombres de personas. Ni mesa, ni cuenta, ni platillo: nada del diccionario. |
 | `PANTALLA-SIN-VOCABULARIO cafeteria/acceso-por-pin` | La misma, en la barra | Pregunta quién opera y pinta nombres de personas: ni bebida, ni turno, ni cliente, nada del diccionario. |
+| `PANTALLA-SIN-VOCABULARIO estetica-salon/caja-y-corte` | La apertura y el corte de la caja del salón | Sus textos son «Caja y corte», «Esperado», «Contado» y los avisos del servidor (que llegan ya escritos): ninguna cita, clienta, servicio ni profesional. Se verificó leyendo cada texto visible de `CajaYCorte.tsx` (PAR-2, lote 10); ya era así en el maestro antes de la PAR-2. |
 | `PANTALLA-SIN-VOCABULARIO restaurante/inventario` | Las existencias de la cocina | Habla de INSUMOS y de almacenes, que no son entidades del diccionario: el `producto` de un restaurante es el platillo, y eso se vende, no se cuenta aquí. |
 
 **La puerta también falla al revés**: si una de estas tres acaba consumiendo el diccionario, la fila
@@ -128,6 +130,7 @@ quitó el sitio.
 | `PANTALLA-HEREDADA-SIN-MENU corte-caja` | El corte heredado | Ya estaba **deprecada en su propio sistema**: su `App.jsx` la resolvía con un `Navigate to="/caja"`, y aquí es una redirección de servidor. No se ofrece lo que redirige. |
 | `PANTALLA-HEREDADA-SIN-MENU cocina` | La cocina heredada | Su módulo `cocina` lo toma `/restaurante/cocina`, que es la que tiene las estaciones, los tiempos y el marchado. En la cafetería el equivalente es `/cafeteria/barra`, con su propio módulo. |
 | `PANTALLA-HEREDADA-SIN-MENU mesas` | El mapa de mesas heredado | Su módulo `mapa_mesas` lo toma `/restaurante/mapa-de-mesas`, que es la que trae los ocho estados y la alergia. |
+| `PANTALLA-HEREDADA-SIN-MENU presentacion` | La pantalla del dueño general para presentar el sistema | **Su casa es Configuración → Presentación → «Presentación de Morphiq»** (sección `modo-presentacion` de `apps/web/src/configuracion/secciones.ts`), que monta el MISMO componente `PresentacionDelDueno`. La ruta `/presentacion` queda sólo como enlace directo (la pide el dueño general; sin esa sesión dice que requiere acceso de dueño general) y por eso no cuelga de ningún menú: un segundo acceso en el menú lateral sería la misma pantalla dos veces. Ya estaba así en el maestro antes de la PAR-2 (0dabd47). |
 | `PANTALLA-HEREDADA-SIN-MENU productos` | El catálogo heredado | Su módulo `productos_basicos` lo toman `/abarrotes/producto`, `/cafeteria/productos`, `/restaurante/productos` y `/estetica-salon/productos`, cada uno con el vocabulario de su giro. |
 | `PANTALLA-HEREDADA-SIN-MENU pos` | El punto de venta heredado | Es la pantalla de cobro de la plataforma anterior, y **cada modelo trae la suya**: `/abarrotes/cobrar`, `/cafeteria/cobrar`, `/restaurante/cobro`, `/ferreteria/mostrador` y `/estetica-salon/cobrar`. Se conserva viva porque es la que ha cobrado hasta hoy y el acople no la apaga de golpe. |
 

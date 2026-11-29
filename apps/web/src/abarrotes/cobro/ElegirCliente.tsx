@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * A QUIÉN · F4 del cobro de la tienda (C.10 de la 2.4).
@@ -221,7 +222,7 @@ export function ElegirCliente({
           <Label htmlFor="cliente-nombre">Nombre</Label>
           <Input
             id="cliente-nombre"
-            autoFocus
+            autoFocus={puedeEnfocarAlAbrir()}
             value={nuevo.nombre}
             onChange={(evento) => {
               setNuevo({ ...nuevo, nombre: evento.target.value });
@@ -269,7 +270,7 @@ export function ElegirCliente({
           />
           <Input
             id="cliente-busqueda"
-            autoFocus
+            autoFocus={puedeEnfocarAlAbrir()}
             className="pl-(--espacio-10)"
             value={busqueda}
             onChange={(evento) => {

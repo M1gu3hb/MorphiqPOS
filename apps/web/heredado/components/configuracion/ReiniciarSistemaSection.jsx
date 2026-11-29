@@ -17,6 +17,8 @@ import {
 import { AlertTriangle, Trash2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePOSAuth } from '@/lib/POSAuthContext';
+import { esUsuarioDePlataforma } from '@/lib/permissions';
+import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
 
 /**
  * Sección administrativa de mantenimiento.
@@ -33,7 +35,7 @@ export default function ReiniciarSistemaSection() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const esAdmin = posUser?.rol === 'administrador';
+  const esAdmin = posUser?.rol === 'administrador' && esUsuarioDePlataforma(posUser);
 
   const [mode, setMode] = useState(null); // 'all' | 'tests' | null
   const [confirmText, setConfirmText] = useState('');
@@ -65,28 +67,22 @@ export default function ReiniciarSistemaSection() {
       'productos_all',
       'recetas_all',
       'ingredientes_all',
-      'ingredientes_dashboard',
       'categorias_producto',
       'categorias_ingrediente',
       'compras_all',
       'gastos_hoy',
-      'gastos_all',
       'cortes_caja_estado',
-      'cortes_caja_all',
       'cortes_historial',
       'pedidos_cocina',
       'pedidos_barra',
-      'solicitudes_qr',
-      'solicitudes_qr_panel',
+      'solicitudes_qr_admin',
+      'solicitudes_qr_mesero',
       'descuentos_hoy',
-      'movimientos_inventario',
-      'liquidaciones_propina',
+      'registros_movimientos',
+      'liquidaciones_propinas',
       'propinas_pendientes',
       'menu_qr_secciones',
-      'plantillas_compra',
-      'proveedores',
-      'clientes',
-      'integration_sync_logs',
+      'proveedores_activos',
     ];
     for (const k of keys) {
       try {
@@ -207,8 +203,10 @@ export default function ReiniciarSistemaSection() {
               </div>
               <p className="text-xs text-muted-foreground">
                 Elimina ventas, cortes, compras, gastos, inventario, productos, recetas, mesas,
-                solicitudes QR, tickets, movimientos y registros. Resetea la configuración a valores
-                base. Conserva tu usuario administrador.
+                solicitudes QR, tickets, movimientos y registros. Las zonas vuelven a las de fábrica
+                (Interior, Exterior, Terraza, Barra y Otro): las que hayas creado se pierden.
+                Conserva la configuración del negocio (estilo, impuestos y ajustes), a toda tu gente
+                con sus usuarios, y las estaciones de cocina.
               </p>
               <Button
                 variant="destructive"
@@ -273,7 +271,8 @@ export default function ReiniciarSistemaSection() {
                     ventas, cortes, compras, gastos, inventario, productos, recetas, mesas,
                     solicitudes QR, tickets, movimientos y registros
                   </strong>
-                  . También reseteará la configuración del negocio a valores base.{' '}
+                  . Las zonas vuelven a las de fábrica y las que hayas creado se pierden. La configuración
+                  del negocio, la gente con sus usuarios y las estaciones de cocina se conservan.{' '}
                   <strong>No se puede deshacer.</strong>
                 </p>
               ) : (
@@ -298,7 +297,7 @@ export default function ReiniciarSistemaSection() {
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 placeholder="Nombre del negocio"
-                autoFocus
+                autoFocus={puedeEnfocarAlAbrir()}
                 disabled={loading}
               />
             </div>

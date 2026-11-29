@@ -91,8 +91,10 @@ test.describe('el portal sin asignación de mesas', () => {
           mesero: null,
           pedidosDelComensal: true,
         });
-        expect(await configuracionDelNegocio(duena)).toMatchObject({
-          asignacion_mesas_activa: false,
+        const guardada = await configuracionDelNegocio(duena);
+        // Apagada es también «nunca se guardó» (todo lector la compara con `=== true`).
+        expect(guardada['asignacion_mesas_activa'] === true).toBe(false);
+        expect(guardada).toMatchObject({
           portal_qr_activo: true,
           portal_qr_permitir_pedidos_cliente: true,
         });
@@ -116,17 +118,18 @@ test.describe('el portal sin asignación de mesas', () => {
         telefonoDelComensal = telefono;
         fallos.push(vigilarFallos(telefono));
         const tarjeta = telefono
-          .locator('button.rounded-2xl')
+          .locator('button.menu-tarjeta')
           .filter({ has: telefono.getByText(CARTA.cerveza.nombre, { exact: true }) });
         await expect(
           tarjeta,
           'Sin asignación el menú no deja pedir: las tarjetas no se pueden tocar.',
         ).toHaveCount(1);
 
-        // Primer toque: la mesa está libre, se abre.
+        // DP-12.2: con la mesa libre el comensal arma su pedido; al enviarlo abre la mesa.
         await tarjeta.click();
-        await expect(telefono.getByText(`Abrir Mesa ${String(MESA)}`)).toBeVisible();
-        await telefono.getByRole('button', { name: 'Abrir mesa' }).click();
+        await telefono.getByRole('button', { name: /^Agregar/ }).click();
+        const enviado = enviarElPedidoDeLaMesa(telefono, token);
+        expect((await enviado).status(), 'El servidor rechazó el pedido del comensal.').toBe(200);
         await expect
           .poll(async () => (await mesaEnElServidor(duena, MESA)).ordenId, {
             message: 'La mesa no quedó abierta en el servidor.',
@@ -136,12 +139,6 @@ test.describe('el portal sin asignación de mesas', () => {
           mesa: null,
           cuenta: null,
         });
-
-        // Y ahora sí, el pedido.
-        await tarjeta.click();
-        await telefono.getByRole('button', { name: /^Agregar/ }).click();
-        const enviado = enviarElPedidoDeLaMesa(telefono, token);
-        expect((await enviado).status(), 'El servidor rechazó el pedido del comensal.').toBe(200);
         await expect(telefono.getByText('¡Pedido enviado a cocina!')).toBeVisible();
         const { ordenId } = await mesaEnElServidor(duena, MESA);
         const comandas = await comandasDeLaCuenta(duena, ordenId ?? '');

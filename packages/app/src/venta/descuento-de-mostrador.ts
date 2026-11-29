@@ -2,16 +2,18 @@ import 'server-only';
 
 import { ErrorDominio, PAQUETES_MOSTRADOR, validarEntorno } from '@morphiqpos/contracts';
 import { repoOrdenes, type Transaccion } from '@morphiqpos/data';
-import { centavos, repartirPorPesos } from '@morphiqpos/domain/dinero';
-import { evaluarDescuento, puedeAutorizar } from '@morphiqpos/domain/venta';
+import { evaluarDescuento, puedeAutorizar, type TopeDePuesto } from '@morphiqpos/domain/venta';
 import { z } from 'zod';
 
 import { definirComando, type ContextoComando } from '../definicion.ts';
 import { leerAutorizacion } from '../identidad/supervisor.ts';
 
+import { gastarLaAutorizacion } from './autorizacion-de-un-uso.ts';
 import { exigirBorrador } from './carrito.ts';
-import { cotizar } from './cotizar.ts';
 import { topeDe } from './descuento.ts';
+import { exigirDescuentosPermitidos } from './descuentos-permitidos.ts';
+import { politicaDeDescuento, descuentoSiemprePidePin } from './politica-de-descuento.ts';
+import { repartirElDescuento } from './revaluar-descuento.ts';
 
 /**
  * EL DESCUENTO DEL MOSTRADOR, con su tope y su supervisor (F-205, D-28 de la 2.4).
@@ -29,12 +31,18 @@ import { topeDe } from './descuento.ts';
  * calcula sobre lo ya descontado y el costo no baja (un descuento baja la venta, no lo
  * que costó, y el margen lo enseña). Volver a aplicar REEMPLAZA el anterior.
  *
- * ── El tope y la autorización ────────────────────────────────────────────────
- * Si cabe en el tope del puesto de quien cobra (`topes_descuento`), se aplica. Si no,
- * hace falta la autorización firmada que emite `/api/identidad/supervisor` cuando el
- * supervisor teclea SU PIN en esta terminal: vigente, de este negocio, pedida por esta
- * persona, y de alguien cuyo tope cubra el descuento ENTERO. Entonces se escribe la fila
- * de `autorizaciones_descuento` con quién la dio: ésa es la bitácora del §3.
+ * ── La clave (DP-14.2, decisión DP-D61) ──────────────────────────────────────
+ * TODO descuento pide la autorización firmada que emite `/api/identidad/supervisor` cuando
+ * un gerente, administrador o dueño teclea SU PIN en esta terminal, aunque sea de $1 y aunque
+ * quien tiene la sesión sea gerente (vuelve a teclear el suyo): el cajero y el mesero nunca
+ * descuentan solos, y una tableta olvidada con sesión no sirve para regalar. La autorización
+ * tiene que ser vigente, de este negocio, pedida por esta persona, para ESTA cuenta y por ESTE
+ * monto, y se gasta al usarla (`autorizacion-de-un-uso.ts`). El límite es el tope del puesto de
+ * quien autoriza (`topeDe`): tiene que cubrir el descuento ENTERO. Si el negocio apagó los
+ * descuentos, nada de esto llega a mirarse (`DESCUENTOS_APAGADOS`).
+ *
+ * La bitácora: la fila de `autorizaciones_descuento` cuando autoriza otro (la base prohíbe ahí
+ * que sea uno mismo), y siempre la auditoría del comando, con quién autorizó y el nonce gastado.
  */
 
 const ROLES_DE_VENTA = ['cajero', 'mesero', 'gerente', 'administrador', 'dueno'] as const;
@@ -43,14 +51,14 @@ export const entradaAplicarDescuento = z.object({
   ordenId: z.uuid(),
   descuentoCentavos: z.number().int().min(1).max(100_000_000),
   motivo: z.string().trim().min(4).max(200),
-  /** La autorización firmada del supervisor, cuando el descuento pasa del tope propio. */
+  /** La autorización firmada del supervisor: desde DP-14.2 la pide TODO descuento. */
   autorizacion: z.string().min(20).max(2_000).optional(),
 });
 
 export interface ResultadoDescuentoDeMostrador {
   readonly descuentoCentavos: string;
   readonly totalCentavos: string;
-  /** El empleo de quien autorizó, o `null` si cupo en el tope propio. */
+  /** El empleo de quien autorizó (desde DP-14.2, siempre alguien). */
   readonly autorizadoPor: string | null;
 }
 
@@ -84,6 +92,10 @@ export const aplicarDescuento = definirComando<
         baseCentavos: hecho.baseCentavos.toString(),
         motivo: entrada.motivo,
         autorizadoPor: hecho.autorizadoPor,
+        autorizadoRol: hecho.autorizadoRol,
+        // DP-14.2 · El nonce gastado: `gastarLaAutorizacion` lo busca aquí.
+        autorizacion: hecho.autorizacion,
+        pidioRol: hecho.pidioRol,
       },
     });
     return {
@@ -106,8 +118,16 @@ export interface DescuentoAplicado {
   /** Lo que valía la orden antes del descuento: la base del porcentaje del tope. */
   readonly baseCentavos: bigint;
   readonly totalCentavos: bigint;
-  /** El empleo de quien autorizó, o `null` si cupo en el tope propio. */
+  /** El empleo de quien autorizó (desde DP-14.2, siempre alguien). */
   readonly autorizadoPor: string | null;
+  readonly autorizadoRol: string | null;
+  /** DP-14.2 · El nonce de la autorización gastada: va a la auditoría del comando. */
+  readonly autorizacion: string | null;
+  /**
+   * H-018 · El puesto de quien lo pidió. Si se aplicó libre, es el que respalda el descuento cuando la
+   * cuenta cambia (`revaluar-descuento.ts`); si lo autorizó otro, respalda `autorizadoRol`.
+   */
+  readonly pidioRol: string;
 }
 
 /**
@@ -128,7 +148,7 @@ export async function descontarLaOrden(
   ordenId: string,
   pedido: PedidoDeDescuento,
 ): Promise<DescuentoAplicado> {
-  const { organizacionId, sucursalId, empleoId, rol } = ctx.ambito;
+  const { organizacionId, sucursalId, empleoId } = ctx.ambito;
   const lineas = await ctx.paso('leer_lineas', () =>
     repoOrdenes.lineasDeOrden(ctx.tx, organizacionId, ordenId),
   );
@@ -145,41 +165,74 @@ export async function descontarLaOrden(
     );
   }
 
-  const tope = await topeDe(ctx, rol);
-  const veredicto = evaluarDescuento({ baseCentavos: base, descuentoCentavos: descuento, tope });
-  let autorizadoPor: string | null = null;
-  if (veredicto.veredicto !== 'libre') {
-    autorizadoPor = await ctx.paso('autorizar', async () => {
-      const carga =
+  await ctx.paso('descuentos_permitidos', () => exigirDescuentosPermitidos(ctx.tx, organizacionId));
+  // H-006 · La política del negocio: «siempre» (Don Poncho) o «sobre el tope» (el mostrador).
+  // H-019 · Y, aparte, si la firma va atada a la cuenta (el restaurante) o puede no traerla.
+  const { siemprePidePin: siempre, firmaAtadaALaCuenta } = await ctx.paso(
+    'politica_de_descuento',
+    () => politicaDeDescuento(ctx.tx, organizacionId),
+  );
+  const carga = await ctx.paso('autorizar', async () => {
+    // Sólo «sobre el tope»: el tope REAL de quien pide, que va a la fila de la bitácora.
+    let topeDeQuienPide: TopeDePuesto | null = null;
+    if (!siempre) {
+      topeDeQuienPide = await topeDe(ctx, ctx.ambito.rol);
+      const veredicto = evaluarDescuento({
+        baseCentavos: base,
+        descuentoCentavos: descuento,
+        tope: topeDeQuienPide,
+      });
+      // Cabe en SU tope: se aplica sin autorización, y la auditoría dice que nadie la dio.
+      if (veredicto.veredicto === 'libre') return null;
+    }
+    const leida =
+      pedido.autorizacion === undefined
+        ? null
+        : leerAutorizacion(
+            pedido.autorizacion,
+            // DP-13.2 (D-5) y DP-14.2: firmada para ESTA cuenta, para un descuento y por ESTE monto.
+            // H-019 · Donde la cuenta existe antes del PIN (restaurante) la firma TRAE la cuenta, «siempre»
+            // o «sobre el tope». En el mostrador la orden nace en el mismo comando, después del PIN: la
+            // firma puede no traerla, y si la trae se comprueba abajo que sea ESTA orden. El monto, siempre.
+            {
+              organizacionId,
+              solicitaEmpleoId: empleoId,
+              ...(firmaAtadaALaCuenta ? { cuenta: ordenId } : {}),
+              para: 'descuento',
+              montoCentavos: descuento,
+            },
+            secreto(),
+            ctx.ahora,
+          );
+    const esDeEstaOrden =
+      leida !== null && (leida.cuenta === undefined || leida.cuenta === ordenId);
+    if (leida === null || !esDeEstaOrden) {
+      throw new ErrorDominio(
+        'PUESTO_NO_OTORGABLE',
         pedido.autorizacion === undefined
-          ? null
-          : leerAutorizacion(
-              pedido.autorizacion,
-              { organizacionId, solicitaEmpleoId: empleoId },
-              secreto(),
-              ctx.ahora,
-            );
-      if (carga === null) {
-        throw new ErrorDominio(
-          'PUESTO_NO_OTORGABLE',
-          pedido.autorizacion === undefined
-            ? 'Ese descuento pasa de tu tope: que lo autorice un supervisor con su PIN.'
-            : 'La autorización venció o no es de esta venta: que el supervisor teclee su PIN otra vez.',
-          {
-            porque: veredicto.porque,
-            topeCentavos: veredicto.topeCentavos.toString(),
-            topeBp: veredicto.topeBp,
-          },
-        );
-      }
-      const topeDeQuienAutoriza = await topeDe(ctx, carga.rol);
-      if (!puedeAutorizar(descuento, base, topeDeQuienAutoriza)) {
-        throw new ErrorDominio(
-          'PUESTO_NO_OTORGABLE',
-          'Ese descuento pasa también del tope de quien lo autoriza: tiene que ser alguien por encima.',
-          { topeCentavos: topeDeQuienAutoriza.topeCentavos.toString() },
-        );
-      }
+          ? siempre
+            ? 'Todo descuento lo autoriza un gerente, administrador o dueño con su PIN.'
+            : 'Ese descuento pasa de tu tope: lo autoriza un gerente, administrador o dueño con su PIN.'
+          : 'La autorización venció o es de otra cuenta u otro monto: que quien autoriza teclee su PIN otra vez.',
+        // H-017 · Cuánto hay que autorizar: la pantalla pide el PIN por ESE monto.
+        { descuentoCentavos: pedido.descuentoCentavos },
+      );
+    }
+    const topeDeQuienAutoriza = await topeDe(ctx, leida.rol);
+    if (!puedeAutorizar(descuento, base, topeDeQuienAutoriza)) {
+      throw new ErrorDominio(
+        'PUESTO_NO_OTORGABLE',
+        'Ese descuento pasa del tope de quien lo autoriza: tiene que ser alguien por encima.',
+        {
+          topeCentavos: topeDeQuienAutoriza.topeCentavos.toString(),
+          topeBp: topeDeQuienAutoriza.topeBp,
+        },
+      );
+    }
+    await gastarLaAutorizacion(ctx.tx, organizacionId, leida);
+    // La base prohíbe aquí que quien autoriza sea quien pide (078): la gerente que vuelve a
+    // teclear su propio PIN queda sólo en la auditoría del comando, que sí lo dice.
+    if (leida.supervisor !== empleoId) {
       await ctx.tx
         .insertInto('autorizaciones_descuento')
         .values({
@@ -187,54 +240,37 @@ export async function descontarLaOrden(
           sucursal_id: sucursalId,
           orden_id: ordenId,
           solicita_empleo_id: empleoId,
-          autoriza_empleo_id: carga.supervisor,
-          autoriza_rol: carga.rol,
+          autoriza_empleo_id: leida.supervisor,
+          autoriza_rol: leida.rol,
           descuento_centavos: descuento,
-          tope_centavos: tope.topeCentavos,
-          // Las dos ramas del tope (180): un descuento que pasa por PORCENTAJE y no por
-          // importe se rechazaba en la base con 23514 y no se podía autorizar nunca.
+          // «Siempre» (DP-14.2): el tope propio de quien pide es CERO, nadie descuenta solo; con las
+          // dos ramas en cero el `check` de la 180 (supera el tope) se cumple con cualquier monto.
+          // «Sobre el tope» (H-006): el tope REAL de quien pide, y el `check` se cumple porque el
+          // descuento pasó de él (`evaluarDescuento` no lo dio por libre).
+          tope_centavos: topeDeQuienPide?.topeCentavos ?? 0n,
           base_centavos: base,
-          tope_bp: tope.topeBp,
+          tope_bp: topeDeQuienPide?.topeBp ?? 0,
           motivo: pedido.motivo,
           created_at: ctx.ahora,
         })
         .execute();
-      return carga.supervisor;
-    });
-  }
-
-  // El reparto EXACTO entre líneas, en proporción a lo que cada una vale.
-  const partes = repartirPorPesos(
-    centavos(descuento),
-    lineas.map((l) => Number(l.subtotalCentavos)),
-  );
-  await ctx.paso('repartir', async () => {
-    for (const [i, linea] of lineas.entries()) {
-      const parte = BigInt(partes[i] ?? 0n);
-      await ctx.tx
-        .updateTable('orden_lineas')
-        .set({
-          descuento_centavos: parte,
-          total_centavos: linea.subtotalCentavos - parte,
-          updated_at: ctx.ahora,
-        })
-        .where('organizacion_id', '=', organizacionId)
-        .where('orden_id', '=', ordenId)
-        .where('id', '=', linea.id)
-        .execute();
     }
+    return leida;
   });
+  const autorizadoPor = carga?.supervisor ?? null;
 
-  const { totales } = await ctx.paso('recalcular', () => cotizar(ctx.tx, organizacionId, ordenId));
-  await ctx.paso('anotar_totales', () =>
-    repoOrdenes.anotarTotales(ctx.tx, organizacionId, ordenId, totales),
-  );
+  // El reparto EXACTO entre líneas, en proporción a lo que cada una vale, y los totales de `cotizar`
+  // (H-018: es el MISMO reparto con que se vuelve a valorar el descuento cuando la cuenta cambia).
+  const { totalCentavos } = await repartirElDescuento(ctx, ordenId, descuento);
 
   return {
     descuentoCentavos: descuento,
     baseCentavos: base,
-    totalCentavos: totales.totalCentavos,
+    totalCentavos,
     autorizadoPor,
+    autorizadoRol: carga?.rol ?? null,
+    autorizacion: carga?.n ?? null,
+    pidioRol: ctx.ambito.rol,
   };
 }
 
@@ -249,7 +285,16 @@ export interface QuienAutoriza {
 export interface ResultadoTopeDeDescuento {
   readonly topeCentavos: string;
   readonly topeBp: number;
-  /** Los supervisores del negocio que pueden teclear su PIN aquí. Sin la persona que pregunta. */
+  /**
+   * H-006 · La política del negocio: `true`, todo descuento pide el PIN de un supervisor (Don
+   * Poncho); `false`, cada puesto descuenta hasta su tope y sólo por encima pide el PIN. La pantalla
+   * lo lee aquí para no adivinar; el servidor decide al aplicar.
+   */
+  readonly siempreConPin: boolean;
+  /**
+   * Los supervisores del negocio que pueden teclear su PIN aquí. Desde DP-14.2 incluye a la
+   * persona que pregunta, si autoriza, y va primero: vuelve a teclear el suyo.
+   */
   readonly quienesAutorizan: readonly QuienAutoriza[];
 }
 
@@ -272,6 +317,9 @@ export const topeDeDescuento = definirComando<
   async ejecutar(ctx) {
     const { organizacionId, empleoId, rol } = ctx.ambito;
     const tope = await topeDe(ctx, rol);
+    const siempreConPin = await ctx.paso('politica_de_descuento', () =>
+      descuentoSiemprePidePin(ctx.tx, organizacionId),
+    );
     const supervisores = await ctx.paso('leer_supervisores', () =>
       ctx.tx
         .selectFrom('empleos')
@@ -280,14 +328,17 @@ export const topeDeDescuento = definirComando<
         .where('empleos.organizacion_id', '=', organizacionId)
         .where('empleos.activo', '=', true)
         .where('empleos.rol', 'in', ['gerente', 'administrador', 'dueno'])
-        .where('empleos.id', '<>', empleoId)
         .orderBy('personas.nombre')
         .execute(),
     );
+    // DP-14.2 · Quien tiene la sesión, si autoriza, va PRIMERO: vuelve a teclear su propio PIN.
+    const propio = supervisores.filter((s) => s.empleoId === empleoId);
+    const otros = supervisores.filter((s) => s.empleoId !== empleoId);
     return {
       topeCentavos: tope.topeCentavos.toString(),
       topeBp: tope.topeBp,
-      quienesAutorizan: supervisores,
+      siempreConPin,
+      quienesAutorizan: [...propio, ...otros],
     };
   },
 });

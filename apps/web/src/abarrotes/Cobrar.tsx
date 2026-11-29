@@ -74,8 +74,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { consultarPuente, invocarComando } from '~/cliente/api';
 import { AvisoSinConexion, useEnLinea } from '~/cliente/en-linea';
 import { pitar } from '~/cliente/pitido';
+import { UltimoTicket } from '~/impresion/TicketDeLaVenta';
 import { useVocabulario } from '~/cliente/vocabulario';
 import { DescuentoDeVenta, type DescuentoElegido } from '~/venta/DescuentoDeVenta';
+import { quitarElDescuentoQueYaNoCabe } from '~/venta/descuento-que-ya-no-cabe';
 
 import { AltaRapida, type ProductoDadoDeAlta } from './AltaRapida.tsx';
 import { AbonoRapido } from './cobro/AbonoRapido.tsx';
@@ -141,7 +143,10 @@ const TITULOS: Readonly<Record<Exclude<Panel['tipo'], 'alta'>, readonly [string,
   cliente: ['A quién', 'El fiado va a nombre de alguien: elígelo antes de cobrar.'],
   abono: ['Abono de fiado', 'Entra a su cuenta, no a la venta.'],
   espera: ['Apartar o retomar', 'La venta apartada se retoma con su número.'],
-  descuento: ['Descuento', 'Hasta tu tope se aplica solo; arriba, lo autoriza un supervisor.'],
+  descuento: [
+    'Descuento',
+    'Va sobre toda la venta; si hace falta el PIN de un supervisor, se pide abajo.',
+  ],
   casco: ['Casco', 'El depósito entra al cajón y no es venta: vuelve cuando traen el envase.'],
 };
 
@@ -185,6 +190,8 @@ export function Cobrar({
   const [busqueda, setBusqueda] = useState('');
   const [destacada, setDestacada] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<string | null>(null);
+  /** La venta recién cobrada: su ticket sale por el camino único de impresión. */
+  const [ultimaOrden, setUltimaOrden] = useState<string | null>(null);
   const [metodo, setMetodo] = useState<Metodo | null>(null);
   const [recibido, setRecibido] = useState<number | null>(null);
   const [cliente, setCliente] = useState<ClienteDelCobro | null>(null);
@@ -431,6 +438,12 @@ export function Cobrar({
   }, [agregar, elegirMetodo, escaneado, metodo, panel, rapidos]);
 
   const sinDescuento = totalDe(lineas);
+  // H-050 · el descuento que ya no cabe en la venta se QUITA y se avisa; no se apaga en silencio ni reaparece.
+  useEffect(() => {
+    quitarElDescuentoQueYaNoCabe(descuento, sinDescuento, lineas.length > 0, () => {
+      setDescuento(null);
+    });
+  }, [descuento, sinDescuento, lineas.length]);
   /** Lo que se cobra: el descuento ya restado. Uno que ya no cabe en la venta no se aplica. */
   const aplicado = descuento !== null && descuento.centavos < sinDescuento ? descuento : null;
   const total = sinDescuento - (aplicado?.centavos ?? 0);
@@ -490,6 +503,7 @@ export function Cobrar({
       setUltimo(null);
       // El cliente era de ESTA venta: la siguiente empieza sin nadie.
       setCliente(null);
+      setUltimaOrden(venta.ventaId);
       onCobrado?.(venta.ventaId);
     } catch (fallo) {
       // La venta NO se pierde nunca: la lista sigue ahí y sólo se dice qué pasó.
@@ -613,6 +627,7 @@ export function Cobrar({
             IVA incluido <Dinero centavos={ivaIncluido(total)} tamano="sm" />
           </span>
         </p>
+        <UltimoTicket ordenId={ultimaOrden} ventaNueva={lineas.length > 0} />
       </Superficie>
 
       {/* SECUNDARIO · la lista, con el campo de búsqueda encima. */}

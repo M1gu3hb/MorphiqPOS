@@ -77,7 +77,8 @@ export function debeEscucharAudio(posUser, config) {
  * Filtra el array de mesas según el rol y la configuración.
  *
  * - Admin: ve TODO.
- * - Mesero con asignación activa: solo sus mesas asignadas.
+ * - Mesero con asignación activa: sus mesas asignadas Y las que no tienen mesero (DP-14: una mesa
+ *   sin asignar —la de un mesero que se fue— la ven todos, nunca queda invisible).
  * - Mesero sin asignación: ve todas.
  * - Otros roles: array vacío (los demás no usan esta función).
  */
@@ -88,7 +89,7 @@ export function filtrarMesasParaUsuario(mesas, posUser, config) {
   if (posUser.rol !== ROLES.WAITER) return arr;
   if (!asignacionActiva(config)) return arr;
   const myId = posUser.id;
-  return arr.filter((m) => m?.mesero_asignado_id && m.mesero_asignado_id === myId);
+  return arr.filter((m) => !m?.mesero_asignado_id || m.mesero_asignado_id === myId);
 }
 
 /**
@@ -185,10 +186,16 @@ export function resolverMeseroResponsable(mesa, config) {
  * no el reloj de este dispositivo. Se conserva en la firma porque quien llama
  * (`SolicitudesQRWatcher`) sigue pasándolo.
  *
+ * DP-12.6: es la limpieza que la pantalla pide SOLA (`automatica: true`), y el servidor decide si
+ * le toca: a lo mucho una vez por hora y por negocio; si no, no escribe nada y contesta
+ * `borradas: 0`. El botón «Limpiar antiguas» de Portal QR no la manda y limpia siempre.
+ *
  * Devuelve { borradas: number }. Si falla, LANZA.
  */
 export async function cleanupOldSolicitudes(api, config) {
   void config;
-  const resultado = await api.comandos.ejecutar('/api/restaurante/limpiar-solicitudes', {});
+  const resultado = await api.comandos.ejecutar('/api/restaurante/limpiar-solicitudes', {
+    automatica: true,
+  });
   return { borradas: Number(resultado?.borradas) || 0 };
 }

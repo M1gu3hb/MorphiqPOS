@@ -7,12 +7,15 @@ import { Aviso, CampoDeDinero, EsqueletoDeLista, Superficie } from '@morphiqpos/
 import { useEffect, useState } from 'react';
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
+import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
+import { useVocabulario } from '~/cliente/vocabulario';
 
 import {
   BASES,
   MATERIALES,
   cuerpoDeLaVersion,
   formularioDe,
+  mananaDelNegocio,
   reglaEnPalabras,
   reglasVigentes,
   type FormularioDeRegla,
@@ -33,15 +36,12 @@ interface ProfesionalConRegla {
   readonly regla_comision_id: string | null;
 }
 
-function mananaDe(hoy: Date): string {
-  return new Date(hoy.getTime() + 86_400_000).toISOString().slice(0, 10);
-}
-
 function mensajeDe(fallo: unknown): string {
   return fallo instanceof ErrorApi ? fallo.message : 'No se pudo guardar la regla.';
 }
 
 export function ReglaDeComision({ profesionalId }: { readonly profesionalId: string }) {
+  const voc = useVocabulario();
   const [reglas, setReglas] = useState<readonly ReglaDelPuente[] | null>(null);
   const [suya, setSuya] = useState<string | null | undefined>(undefined);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -83,7 +83,7 @@ export function ReglaDeComision({ profesionalId }: { readonly profesionalId: str
   if (reglas === null || suya === undefined) return <EsqueletoDeLista filas={2} />;
 
   const regla = reglas.find((r) => r.id === suya) ?? null;
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyDelNegocio();
   const vigentes = reglasVigentes(reglas, hoy);
 
   function guardarVersion(): void {
@@ -129,7 +129,9 @@ export function ReglaDeComision({ profesionalId }: { readonly profesionalId: str
       <h3 className="text-sm font-semibold">Su regla de comisión</h3>
       <p className="text-sm">
         {regla === null ? (
-          <span className="text-texto-sutil">Sin regla propia: manda la de cada servicio.</span>
+          <span className="text-texto-sutil">
+            Sin regla propia: manda la de cada {voc.singular('linea_orden')}.
+          </span>
         ) : (
           <>
             <span className="font-medium">
@@ -164,7 +166,7 @@ export function ReglaDeComision({ profesionalId }: { readonly profesionalId: str
             variant="outline"
             disabled={ocupado}
             onClick={() => {
-              setFormulario(formularioDe(regla, mananaDe(new Date())));
+              setFormulario(formularioDe(regla, mananaDelNegocio(new Date())));
             }}
           >
             Cambiar la regla

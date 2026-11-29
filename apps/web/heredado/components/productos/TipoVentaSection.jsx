@@ -28,6 +28,7 @@
 import React, { useMemo } from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -94,6 +95,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
         cantidad_maxima_variable: undefined,
         incremento_variable: undefined,
         presets_variable_qr: [],
+        solo_presets_variable: false,
         capacidad_contenedor_ml: undefined,
         porciones_por_contenedor: undefined,
         ml_por_porcion: undefined,
@@ -128,6 +130,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
         cantidad_maxima_variable: undefined,
         incremento_variable: undefined,
         presets_variable_qr: [],
+        solo_presets_variable: false,
         // Defaults razonables
         unidad_contenedor_base: 'ml',
         nombre_porcion: v.nombre_porcion || 'shot',
@@ -213,7 +216,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
         <div className="space-y-3 pt-2 border-t">
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
-              <Label className="text-xs">Ingrediente base *</Label>
+              <Label className="text-xs">Ingrediente base (opcional)</Label>
               <Select value={v.ingrediente_base_id || ''} onValueChange={onIngredienteChange}>
                 <SelectTrigger>
                   <SelectValue
@@ -233,9 +236,8 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
                 </SelectContent>
               </Select>
               {safeIngredientes.length === 0 && (
-                <p className="text-[11px] text-advertencia mt-1">
-                  Necesitas registrar al menos un ingrediente en Inventario para usar este tipo de
-                  venta.
+                <p className="text-[11px] text-texto-sutil mt-1">
+                  Sin ingrediente base se vende por peso sin descontar inventario.
                 </p>
               )}
             </div>
@@ -261,6 +263,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
               <Label className="text-xs">Precio por {v.unidad_variable || 'g'} *</Label>
               <Input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 value={v.precio_por_unidad_variable ?? ''}
@@ -277,6 +280,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
               <Label className="text-xs">Cantidad mínima ({v.unidad_variable || 'g'})</Label>
               <Input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 value={v.cantidad_minima_variable ?? ''}
@@ -293,6 +297,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
               <Label className="text-xs">Cantidad máxima ({v.unidad_variable || 'g'})</Label>
               <Input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 value={v.cantidad_maxima_variable ?? ''}
@@ -309,6 +314,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
               <Label className="text-xs">Incremento permitido ({v.unidad_variable || 'g'})</Label>
               <Input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 value={v.incremento_variable ?? ''}
@@ -332,6 +338,29 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
               <p className="text-[10px] text-muted-foreground mt-0.5">
                 Botones rápidos visibles al comensal en el Portal QR.
               </p>
+            </div>
+            {/* DP-16 · Sólo en sus presentaciones: ¼, ½ y 1 kg, sin cantidad libre. */}
+            <div className="col-span-2 flex items-start justify-between gap-3 rounded-lg border p-3">
+              <div className="min-w-0">
+                <Label htmlFor="solo-presentaciones" className="text-sm font-semibold">
+                  Vender sólo en estas presentaciones
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {Array.isArray(v.presets_variable_qr) && v.presets_variable_qr.length > 0
+                    ? 'El mesero, la caja y el comensal eligen una de las presentaciones; no se teclea otra cantidad.'
+                    : 'Escribe primero las presentaciones (arriba).'}
+                </p>
+              </div>
+              <Switch
+                id="solo-presentaciones"
+                checked={
+                  v.solo_presets_variable === true &&
+                  Array.isArray(v.presets_variable_qr) &&
+                  v.presets_variable_qr.length > 0
+                }
+                disabled={!Array.isArray(v.presets_variable_qr) || v.presets_variable_qr.length === 0}
+                onCheckedChange={(si) => handle({ solo_presets_variable: si === true })}
+              />
             </div>
           </div>
         </div>
@@ -377,6 +406,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
               <Label className="text-xs">Capacidad del contenedor (ml) *</Label>
               <Input
                 type="number"
+                inputMode="numeric"
                 step="1"
                 min="0"
                 value={v.capacidad_contenedor_ml ?? ''}
@@ -393,6 +423,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
               <Label className="text-xs">Porciones por contenedor *</Label>
               <Input
                 type="number"
+                inputMode="numeric"
                 step="1"
                 min="0"
                 value={v.porciones_por_contenedor ?? ''}
@@ -409,6 +440,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
               <Label className="text-xs">ml por porción (opcional)</Label>
               <Input
                 type="number"
+                inputMode="decimal"
                 step="0.1"
                 min="0"
                 value={v.ml_por_porcion ?? ''}
@@ -435,6 +467,7 @@ export default function TipoVentaSection({ value = {}, onChange, ingredientes = 
               <Label className="text-xs">Precio por porción *</Label>
               <Input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 value={v.precio_por_porcion ?? ''}

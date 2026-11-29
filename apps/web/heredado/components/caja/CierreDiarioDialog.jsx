@@ -26,7 +26,17 @@ import {
 } from 'lucide-react';
 import { formatCurrency, formatPercent } from '@/utils/financialUtils';
 import { api } from '@/api/cliente';
+import { textoDelCierre } from '~/restaurante/otras-cajas-al-cerrar';
 import { aCentavos, aPesos } from '@/components/caja/dinero';
+import { ConteoPorDenominacion } from '~/caja/ConteoPorDenominacion';
+import PropinasDelCorte from '@/components/caja/PropinasDelCorte';
+import { denominacionesParaEnviar, sumaDelConteo } from '~/caja/conteo-por-denominacion';
+import {
+  SIN_RECETA,
+  rotuloDeLaUtilidadNeta,
+  seVeElMargen,
+  subtituloDelMargen,
+} from '~/restaurante/margen-de-las-ventas';
 
 /**
  * Modal de Cierre de caja diario (premium).
@@ -48,8 +58,33 @@ export default function CierreDiarioDialog({
   const tone = colorearImportes;
   const [efectivoContado, setEfectivoContado] = useState('');
   const [dineroDejado, setDineroDejado] = useState('');
+  // DP-D178 · El conteo por billetes y monedas: si se usa, ÉL es el efectivo contado.
+  const [contandoPorPiezas, setContandoPorPiezas] = useState(false);
+  const [piezas, setPiezas] = useState({});
+  const totalDelConteo = sumaDelConteo(piezas);
+  const conteoUsado = contandoPorPiezas && totalDelConteo > 0;
   const [notas, setNotas] = useState('');
   const [arqueoServidor, setArqueoServidor] = useState(null);
+  // DP-24 · Cada propina que se liquida aquí sale del cajón: el esperado se vuelve a pedir.
+  const [propinasLiquidadas, setPropinasLiquidadas] = useState(0);
+  // DP-15 · Cuántas cajas siguen abiertas: si hay otra, este cierre cierra sólo la de este aparato.
+  const [cajasAbiertas, setCajasAbiertas] = useState(1);
+  const textoDeCierre = textoDelCierre(cajasAbiertas);
+  useEffect(() => {
+    if (!open) return undefined;
+    let vigente = true;
+    api.comandos
+      .ejecutar('/api/caja/cajas-simultaneas', {})
+      .then((cupo) => {
+        if (vigente) setCajasAbiertas(Number(cupo?.abiertas) || 1);
+      })
+      .catch(() => {
+        if (vigente) setCajasAbiertas(null);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -66,12 +101,16 @@ export default function CierreDiarioDialog({
   const totalTarjeta = Number(safeResumen.totalTarjeta) || 0;
   const totalTransferencia = Number(safeResumen.totalTransferencia) || 0;
   const totalGastos = Number(safeResumen.totalGastos) || 0;
-  const utilidadBruta = Number(safeResumen.utilidadBruta) || 0;
-  const costoTotal = Number(safeResumen.costoTotal) || 0;
+  // DP-13.2 · Sólo de las ventas con costo completo; nulos si ninguna lo tiene.
+  const utilidadBruta = safeResumen.utilidadBruta ?? null;
+  const costoTotal = safeResumen.costoTotal ?? null;
   const numVentas = Number(safeResumen.numVentas) || 0;
   const ticketPromedio = Number(safeResumen.ticketPromedio) || 0;
-  const margen = totalGeneral > 0 ? (utilidadBruta / totalGeneral) * 100 : 0;
-  const utilidadNeta = utilidadBruta - totalGastos;
+  const margenDicho = safeResumen.economia ? subtituloDelMargen(safeResumen.economia) : '';
+  const utilidadNeta = utilidadBruta === null ? null : utilidadBruta - totalGastos;
+  const enPesos = (valor) => (valor === null ? SIN_RECETA : formatCurrency(valor));
+  // Quien no ve márgenes no lee «sin receta»: no se le pinta ni costo, ni utilidad, ni margen.
+  const seVe = seVeElMargen(safeResumen.economia);
 
   // === Propinas (NO suman a ventas/utilidad/margen) ===
   const totalPropinas = Number(safeResumen.totalPropinas) || 0;
@@ -85,8 +124,8 @@ export default function CierreDiarioDialog({
   const taTotal = totalTarjeta + taPropinas;
   const trTotal = totalTransferencia + trPropinas;
 
-  const efNum = Number.parseFloat(efectivoContado);
-  const efValido = efectivoContado !== '' && Number.isFinite(efNum);
+  const efNum = conteoUsado ? totalDelConteo / 100 : Number.parseFloat(efectivoContado);
+  const efValido = conteoUsado || (efectivoContado !== '' && Number.isFinite(efNum));
   const dejadoNum = Number.parseFloat(dineroDejado);
   const dejadoValido = dineroDejado === '' || Number.isFinite(dejadoNum);
 
@@ -117,7 +156,7 @@ export default function CierreDiarioDialog({
       vigente = false;
       window.clearTimeout(temporizador);
     };
-  }, [efNum, efValido, open]);
+  }, [efNum, efValido, open, propinasLiquidadas]);
 
   const efectivoEsperado = aPesos(arqueoServidor?.efectivoEsperadoCentavos);
   const diferencia = aPesos(arqueoServidor?.diferenciaCentavos);
@@ -134,6 +173,7 @@ export default function CierreDiarioDialog({
     if (!efValido || !dejadoValido) return;
     onConfirm?.({
       efectivo_contado: efValido ? efNum : 0,
+      ...(conteoUsado ? { denominaciones: denominacionesParaEnviar(piezas) } : {}),
       diferencia_efectivo: diferencia,
       dinero_dejado_en_caja: dineroDejado === '' ? 0 : Number.isFinite(dejadoNum) ? dejadoNum : 0,
       utilidad_neta_estimada: utilidadNeta,
@@ -157,6 +197,12 @@ export default function CierreDiarioDialog({
         </DialogHeader>
 
         <div className="space-y-5">
+          {textoDeCierre.aviso && (
+            <div className="p-3 rounded-xl bg-advertencia/15 border border-advertencia/40 text-sm text-texto flex items-start gap-2 font-semibold">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <p>{textoDeCierre.aviso}</p>
+            </div>
+          )}
           <div className="p-3 rounded-xl bg-gradient-to-r from-peligro/10 to-advertencia/10 border border-peligro/30 text-xs text-peligro flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <p>
@@ -177,32 +223,36 @@ export default function CierreDiarioDialog({
               />
               <KPI label="Tickets" value={String(numVentas)} icon={Receipt} />
               <KPI label="Ticket promedio" value={formatCurrency(ticketPromedio)} />
-              <KPI label="Costo de ventas" value={formatCurrency(costoTotal)} />
-              <KPI
-                label="Utilidad bruta"
-                value={formatCurrency(utilidadBruta)}
-                icon={TrendingUp}
-                color={tone ? 'text-exito' : 'text-foreground'}
-              />
-              <KPI label="Margen prom." value={formatPercent(margen)} />
+              {seVe && <KPI label="Costo de ventas" value={enPesos(costoTotal)} />}
+              {seVe && (
+                <KPI
+                  label="Utilidad bruta"
+                  value={enPesos(utilidadBruta)}
+                  icon={TrendingUp}
+                  color={tone ? 'text-exito' : 'text-foreground'}
+                />
+              )}
+              {seVe && <KPI label="Margen prom." value={margenDicho || SIN_RECETA} />}
               <KPI
                 label="Gastos op."
                 value={formatCurrency(totalGastos)}
                 icon={Scissors}
                 color={tone ? 'text-peligro' : 'text-foreground'}
               />
-              <KPI
-                label="Utilidad neta est."
-                value={formatCurrency(utilidadNeta)}
-                icon={Wallet}
-                color={
-                  tone
-                    ? utilidadNeta >= 0
-                      ? 'text-exito'
-                      : 'text-peligro'
-                    : 'text-foreground'
-                }
-              />
+              {seVe && (
+                <KPI
+                  label={rotuloDeLaUtilidadNeta(safeResumen.economia?.estado === 'parcial')}
+                  value={enPesos(utilidadNeta)}
+                  icon={Wallet}
+                  color={
+                    tone
+                      ? utilidadNeta >= 0
+                        ? 'text-exito'
+                        : 'text-peligro'
+                      : 'text-foreground'
+                  }
+                />
+              )}
             </div>
             <p className="text-[10px] text-muted-foreground mt-2">
               Utilidad y margen se calculan SOLO sobre ventas reales. Las propinas no son ingreso
@@ -224,9 +274,14 @@ export default function CierreDiarioDialog({
               <KPI label="Propina transfer." value={formatCurrency(trPropinas)} />
             </div>
             <p className="text-[10px] text-muted-foreground mt-2">
-              Las propinas se cobran junto con la venta pero NO se liquidan en el cierre. Quedan
-              registradas para entregarse a los meseros aparte.
+              Las propinas se cobran junto con la venta y no son ingreso del negocio. Puedes
+              entregarlas aquí, antes de contar, o después en el Tablero.
             </p>
+            {/* DP-24 · Por persona, con su «Liquidar» (el mismo diálogo del Tablero). */}
+            <PropinasDelCorte
+              desde={cajaAbierta?.fecha_apertura || cajaAbierta?.created_date}
+              alLiquidar={() => setPropinasLiquidadas((n) => n + 1)}
+            />
           </Section>
 
           {/* === MÉTODOS DE PAGO — Ventas / Propinas / Total === */}
@@ -303,7 +358,8 @@ export default function CierreDiarioDialog({
                   <Banknote className="w-3.5 h-3.5" /> Efectivo contado físicamente *
                 </Label>
                 <NumericInput
-                  value={efectivoContado}
+                  value={conteoUsado ? String(totalDelConteo / 100) : efectivoContado}
+                  readOnly={conteoUsado}
                   onChange={(e) => setEfectivoContado(e.target.value)}
                   placeholder="0.00"
                   className="text-2xl font-black h-14 mt-1"
@@ -311,6 +367,16 @@ export default function CierreDiarioDialog({
                 <p className="text-[10px] text-muted-foreground mt-1">
                   Captura ÚNICAMENTE el efectivo físico contado en caja. No el total cobrado.
                 </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-2 any-pointer-coarse:min-h-(--altura-tactil)"
+                  aria-expanded={contandoPorPiezas}
+                  onClick={() => setContandoPorPiezas((v) => !v)}
+                >
+                  {contandoPorPiezas ? 'Teclear el total' : 'Contar por billetes y monedas'}
+                </Button>
               </div>
               <div>
                 <Label className="text-xs font-semibold">
@@ -327,6 +393,8 @@ export default function CierreDiarioDialog({
                 </p>
               </div>
             </div>
+
+            {contandoPorPiezas && <ConteoPorDenominacion piezas={piezas} onCambiar={setPiezas} />}
 
             {efValido && arqueoServidor && (
               <div
@@ -380,7 +448,11 @@ export default function CierreDiarioDialog({
               background: 'linear-gradient(135deg, hsl(0,72%,46%) 0%, hsl(0,72%,36%) 100%)',
             }}
           >
-            {loading ? 'Cerrando…' : 'Cerrar caja del día'}
+            {loading
+              ? 'Cerrando…'
+              : textoDeCierre.aviso
+                ? 'Cerrar esta caja'
+                : 'Cerrar caja del día'}
           </Button>
         </DialogFooter>
       </DialogContent>
