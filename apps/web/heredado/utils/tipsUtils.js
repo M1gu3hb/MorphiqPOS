@@ -1,5 +1,6 @@
 'use client';
 import { aCentavos, aPesos } from '../components/caja/dinero.js';
+import { repartoDePropinasEn } from '@morphiqpos/contracts';
 import { canAccessModule, getCurrentPackage } from '../lib/packageConfig.js';
 
 /**
@@ -19,6 +20,17 @@ export function tipsEnabled(config) {
   if (!config) return true;
   if (config.propinas_activas === false) return false;
   return canAccessModule('propinas', getCurrentPackage(config));
+}
+
+/**
+ * True si se enseña lo que REPARTE las propinas («Liquidar», el esquema): sólo donde el servidor
+ * lo acepta (`repartoDePropinasEn`, la misma lista que declaran `propinas.liquidar` y
+ * `propinas.guardar_esquema`). Cafetería y estética tienen propinas pero no ese reparto. Sin
+ * configuración todavía, lo estricto: no se enseña.
+ */
+export function repartoDePropinasSeEnseña(config) {
+  if (!config) return false;
+  return tipsEnabled(config) && repartoDePropinasEn(getCurrentPackage(config));
 }
 
 const TIPOS_DE_PROPINA_PENDIENTE = ['pendiente', 'pendiente_cliente', 'decidir_en_caja'];
