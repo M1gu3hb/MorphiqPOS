@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **DIRECTOR** (semanal de Fable en 85 % a las 10:51 del 28-11; la semana reinicia el 29-11 a las 02:00; ventana de 5 h: 8 %, reinicia a las 15:50; semanal de todos los modelos: 70 %). Sólo dirige y delega; no lee diffs, no une a main, no migra. Nunca más de 50 minutos sin una llamada (la caché caduca a la hora). Al reiniciar la semana: TRABAJO, y primero la cola de la dirección.
+- Modo: **EN PAUSA desde las 18:30 del 28-11: la pidió Miguel (necesita su uso del plan para otra tarea).** Todo detenido: sin agentes, sin temporizadores, sin nada a medias. Para reanudar, leer primero docs/paridad-2/REANUDAR.md. No se reanuda hasta que Miguel lo pida. Uso al pausar: 5 h en ~30 %, 7 d en 83 %, 7 d Fable en 88 % (la semana reinicia el 29-11 a las 02:00).
 
 ## Dónde está cada cosa (laptop)
 
@@ -667,6 +667,49 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     lanzamiento a las 15:51. **Tanda 6 (20:50):** escéptico de `l8-r4`, revisor de las apps, lote 9c,
     lo que deje el lote 7b y los revisores de los lotes 6b y 7.
 
+- **28-11 18:28 · Tanda 5: seis de siete entregadas (sigue `lote-7b`, las e2e, que lleva casi 3 horas
+  corriendo suites). Lanzada la tanda 6 con dos agentes a la vez.** Uso a las 18:26: 5 h en 28 %, 7 d en
+  83 %, 7 d Fable en 88 %. Modo DIRECTOR hasta las 02:00.
+  - **`l9r2-esceptico`: APROBAR CON CAMBIOS, sin críticos ni altos** (`rev-l9r2-esceptico.md`). La regla
+    del servidor, la matriz y el dinero del cajero resisten. Pero **el interruptor del cajero no tiene
+    pantalla que lo use**: las pantallas de compras no le ofrecen «Efectivo» al cajero ni antes ni
+    ahora (sólo se alcanzaba por API). **Decisión: se queda el interruptor (la regla del servidor es
+    la correcta) y NO se le hace pantalla en esta paridad**: ninguna pantalla perdió nada. H-048 (medio,
+    anterior): un canje pagado en efectivo deja el movimiento de caja en bruto y la compra en neto (el
+    corte da un sobrante falso); sólo por API; va con H-043 al diseño del dinero de compras en caja.
+  - **`l8-r4` entregó** (`par2/lote-8-tercera`, `bcaac582`): L8D-1 a L8D-10 cerrados. Su escéptico
+    (`l8e-esceptico`) va en la tanda 6 y además escribe la SECUENCIA EXACTA para migrar el maestro.
+  - **`l4r2-esceptico`: APROBAR CON CAMBIOS, sin críticos ni altos** (`rev-l4r2-esceptico.md`). H-039
+    resiste (4 carreras × 10, permisos heredados). **La dirección se equivocó en L4-02:** «el importe
+    anulado es lo que bajó el total» sale NEGATIVO (-13001) cuando la revaluación quita un descuento
+    fijo. **Corrección: el importe anulado es el VALOR de lo anulado (subtotal de la porción, antes de
+    descuentos, nunca negativo)**; la auditoría lleva además el total antes y después. Tarea `l4-r3`.
+  - **`l10br2-revisor`: APROBAR CON CAMBIOS** (`rev-l10br2-revisor.md`): H-032 y H-046 bien; queda quitar
+    el `@ts-expect-error` nuevo y bordes bajos. Tarea `l10b-r3`.
+  - **`catalogo` entregó** (`par2/catalogo`, `7bbff4a1`, worktree `l5`): generador con `--verificar`,
+    13 pruebas y `docs/CATALOGO-DE-FUNCIONES.md` (90 funciones), sin nombrar al cliente.
+  - **`lote-6b` entregó** (`par2/lote-6b-giros`, `2f1cb241`, worktree `l6`): H-042 cerrado (la parte de
+    vocabulario de `verify:acople`, en verde) y un contrato por giro del modo compatible.
+    **H-049 (ALTO): sólo el restaurante imprime por el camino sin diálogo; cafetería, tienda/abarrotes,
+    ferretería y estética siguen con `window.print()`**, así que en las apps del maestro esos giros no
+    imprimen sin diálogo. Es lo que falta para «el maestro al nivel del restaurante de origen» en
+    impresión. Tarea `lote-6c` (grande).
+  - **Tanda 6, lanzada 18:28 con DOS a la vez** (para no pasar de tres con `lote-7b`): `l8e-esceptico`,
+    `lote-6c`, `l4-r3`, `l10b-r3`, `apps-r2-revisor`.
+  - **Para después (20:50 o el 29-11):** lote 9c (PO-01, PO-25, PO-23, generalizar
+    `PAQUETES_RESTAURANTE`), las pruebas de los mutantes vivos del cajero, y los revisores del lote 6b,
+    6c, 7 y del catálogo.
+
+- **28-11 18:30 · PAUSA: Miguel pidió parar (necesita su uso del plan para otra tarea).** Detenidos los
+  dos flujos (tanda 5: faltaba `lote-7b`; tanda 6: `l8e-esceptico` y `lote-6c` llevaban 2 minutos) y
+  todos los temporizadores. Ningún worktree quedó con cambios sin guardar y no quedó ningún proceso
+  de los agentes. `paridad-2` está empujada. Producción, intacta. **Cómo reanudar, qué rama trae qué y
+  qué le falta a cada una: `docs/paridad-2/REANUDAR.md`.**
+  - Lo que `lote-7b` alcanzó antes del corte (`par2/lote-7-e2e`, `0fe92297`): `PAR-2.L7.5` (sale
+    `jugo-mixto.spec.ts`), `.6` y `.7` (el modo presentación de punta a punta en la CI del
+    restaurante). Su informe no cubre esa parte: al relanzarlo, que empiece por contarla.
+  - Uso al pausar: 5 h en ~30 %, 7 d en 83 %, 7 d Fable en 88 %.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
@@ -707,6 +750,7 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
 | 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                                                    |
 | 28-11 08:14 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (tandas 3a y 3b: 9 ingenieros y 9 revisores en la ventana)                          |
 | 28-11 10:51 | DIRECTOR (se queda)                 | 2    | la ventana reinició (8 %), pero el semanal de Fable está en 85 %: DIRECTOR hasta el 29-11 02:00 |
+| 28-11 18:30 | DIRECTOR → PAUSA                    | 2    | Miguel pidió parar: necesita su uso del plan para otra tarea                                    |
 
 ## Para Miguel (no detiene nada)
 
