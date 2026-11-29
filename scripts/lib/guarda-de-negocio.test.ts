@@ -6,7 +6,6 @@ import {
   evaluarGuarda,
   leerBanderas,
   operaYa,
-  // @ts-expect-error el módulo es un .mjs sin tipos (como el resto de `scripts/lib`).
 } from './guarda-de-negocio.mjs';
 
 /**
