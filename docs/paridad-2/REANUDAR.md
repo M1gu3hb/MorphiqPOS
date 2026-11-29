@@ -4,12 +4,38 @@ Miguel pidió parar: necesita su uso del plan para otra tarea. **Todo quedó det
 medias.** Este archivo es lo primero que se lee al reanudar; después, `ESTADO.md` (la bitácora
 completa) y `HALLAZGOS.md`.
 
-## 0. Estado al 29-11 (léelo antes que lo demás: lo de abajo es de la pausa del 28-11)
+## 0. Estado al 29-11, 07:15 (léelo antes que lo demás: lo de abajo es de la pausa del 28-11)
 
-- Miguel reanudó el 28-11 a las 21:22; el modo DIRECTOR empieza ahora con la ventana de 5 h en 75 %.
-- Las ocho ramas de abajo YA ESTÁN UNIDAS en `paridad-2` (`PAR-2.64`) y hay un PR abierto a `main`: M1gu3hb/MorphiqPOS#23 (NO se une hasta migrar producción).
-- La CI de ese PR dejó 10 trabajos rojos (H-054); los arregla la rama `par2/ci-rojo` (worktree `l1`).
-- Fase 3: la llave propia del maestro ya existe en `_PRIVADOapps` y su huella está en la ficha (`par2/cliente-morphiq`, `79ed024`); falta compilar, unir a `main` del repo de apps y publicar.
+- **El PR 23 está UNIDO a `main` (`b00a074e`) y desplegado** (`morphiqpos-5ueuc3mk1`, 07:00). La rama
+  `paridad-2` ya cumplió; el trabajo sigue en **`par2/fase-4`** (árbol `.work\par2\m`, sale de `main`).
+- **Producción está en la migración 204** (130 filas en el registro). Respaldo de los once negocios
+  en `D:\mpos-tmp\par2\respaldo\2026-11-29\`. Para volver atrás el código: despliegue anterior
+  `morphiqpos-pypg6sabp`.
+- **Modo DIRECTOR desde el 75 %** de la ventana de 5 horas (o cualquier semanal sobre 85 %).
+- **Lo que falta, en orden:**
+  1. **Lote `par2/f4-contrato`** (árbol `l11`, flujo `wf_f77883b2-34b`): migración 900 (H-060) y
+     contrato del esquema (H-059). Al entregar: leerlo; unirlo a `par2/fase-4`; PR a `main`; CI;
+     `node ../herramientas/fase4-env.mjs cli -- pnpm --filter @morphiqpos/data ensayo` y luego
+     `… -- pnpm db:migrate` (UNA migración, sólo en modo TRABAJO);
+     `node ../herramientas/fase4-env.mjs verificar -- pnpm verify:esquema` y `… verify:rls`: las dos
+     en verde; unir.
+  2. **Una hora después del despliegue (≈08:00):** releer los errores de Vercel
+     (`vercel logs --no-branch --environment production --since 90m --level error`, desde
+     `scratchpad\vercel-maestro`, con `XDG_DATA_HOME=%APPDATA%\xdg.data`).
+  3. **Fase 5:** la pasada completa del restaurante del maestro (arnés táctil, un día de bots), el
+     humo final de los otros giros y del modo presentación, y H-058 con más muestra.
+  4. **Informe de cierre** (`docs/reports/`) y resumen corto en el chat.
+- **Cómo se entra a producción** (nada de esto imprime valores): `herramientas\fase4-env.mjs`.
+  `sesion` = leer por el pooler de sesión con la credencial de `_PRIVADO\fase-a.env`; `cli` = migrar
+  por la CLI de Supabase vinculada; `verificar` = las dos verificaciones. **`fase-a.env` es del
+  despliegue antiguo del cliente de origen: su `PIN_PEPPER` y su `SESSION_SECRET` NO son los del
+  maestro y no se usan.** Los del maestro sólo existen en Vercel (sensibles, no se leen de vuelta).
+- **Nunca desde aquí:** teclear un PIN en producción (ni de demo), `sembrar-demos` contra
+  producción (dejaría a los demos sin entrar: no hay pimienta), `verify:esquema --actualizar`.
+- **Para Miguel, hasta ahora:** el humo con sesión; resembrar los cuatro demos desde su pantalla; no
+  hay copia fuera de Vercel de `PIN_PEPPER`/`SESSION_SECRET` del maestro; respaldar
+  `_PRIVADO\maestro-pin-cifrado.clave.txt` y la llave de las apps; probar el `.exe` y la `.apk` en
+  un aparato; unir el PR 4 del repo de apps; decidir H-043/H-048.
 - Lo último, siempre, en las «Novedades» de `ESTADO.md`.
 
 ## 1. Qué se detuvo y cómo quedó

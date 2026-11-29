@@ -1,5 +1,6 @@
 import { expect, type Page, test, type TestInfo } from '@playwright/test';
 
+import { elegirLaMesaEnElLector } from './ayudantes/lector-de-mesa.ts';
 import {
   abrirElQrDeLaMesa,
   CARTA,
@@ -42,16 +43,6 @@ async function agregar(telefono: Page, nombre: string) {
   await tarjetaDe(telefono, nombre).click();
   await telefono.getByRole('button', { name: /^Agregar/ }).click();
   await expect(telefono.getByText(`${nombre} agregado al pedido de la mesa`)).toBeVisible();
-}
-
-/** «Escanear QR» sin cámara: el lector ofrece elegir la mesa de una lista. */
-async function escanear(mesero: Page, mesa: number) {
-  await mesero.getByRole('button', { name: 'Escanear QR' }).click();
-  const deLaLista = mesero.getByRole('button', { name: `Mesa ${String(mesa)}`, exact: true });
-  const elegir = mesero.getByRole('button', { name: 'Elegir la mesa' });
-  await expect(deLaLista.or(elegir)).toBeVisible();
-  if (await elegir.isVisible()) await elegir.click();
-  await deLaLista.click();
 }
 
 /** La tableta del encargo es de 1280 × 800; el proyecto `tablet` trae otra medida. */
@@ -111,7 +102,7 @@ test.describe('el portal del comensal (DP-13.3)', () => {
       await aLaMedida(mesero, info);
       fallos.push(vigilarFallos(mesero));
       await mesero.goto('/mesero');
-      await escanear(mesero, MESA);
+      await elegirLaMesaEnElLector(mesero, MESA);
       await mesero.getByRole('button', { name: 'Borrar el pedido' }).click();
       await mesero
         .getByRole('alertdialog')
@@ -263,7 +254,7 @@ test.describe('el portal del comensal (DP-13.3)', () => {
       fallos.push(vigilarFallos(mesero));
       await test.step('el mesero reabre la cuenta y envía desde «Pedido del portal»', async () => {
         await mesero.goto('/mesero');
-        await escanear(mesero, MESA);
+        await elegirLaMesaEnElLector(mesero, MESA);
         const portal = mesero.getByRole('dialog', { name: 'Portal de la mesa · modo mesero' });
         await expect(portal.getByText(/La cuenta de esta mesa ya se pidió/)).toBeVisible();
         await portal.getByRole('button', { name: 'Reabrir la cuenta y enviar' }).click();

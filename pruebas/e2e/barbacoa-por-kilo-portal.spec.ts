@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { altaDeLaBarbacoa, BARBACOA, lineasDeBarbacoa } from './ayudantes/barbacoa.ts';
+import { elegirLaMesaEnElLector } from './ayudantes/lector-de-mesa.ts';
 import {
   abrirElQrDeLaMesa,
   mesaEnElServidor,
@@ -24,15 +25,6 @@ import {
 
 const SLUG = 'demo-acople-restaurante';
 const MESA = 5;
-
-async function escanear(mesero: Page, mesa: number) {
-  await mesero.getByRole('button', { name: 'Escanear QR' }).click();
-  const deLaLista = mesero.getByRole('button', { name: `Mesa ${String(mesa)}`, exact: true });
-  const elegir = mesero.getByRole('button', { name: 'Elegir la mesa' });
-  await expect(deLaLista.or(elegir)).toBeVisible();
-  if (await elegir.isVisible()) await elegir.click();
-  await deLaLista.click();
-}
 
 async function agregarPeso(telefono: Page, atajo: string | null, kilos: number) {
   await telefono
@@ -108,7 +100,7 @@ test.describe('la barbacoa por kilo en el portal del comensal', () => {
 
       await test.step('el mesero escanea, abre la mesa, ve «¼ kg» sin ± y lo manda a cocina', async () => {
         await mesero.goto('/mesero');
-        await escanear(mesero, MESA);
+        await elegirLaMesaEnElLector(mesero, MESA);
         const portal = mesero.getByRole('dialog', { name: 'Portal de la mesa · modo mesero' });
         await portal.getByRole('button', { name: 'Abrir la mesa' }).click();
         await expect.poll(async () => (await mesaEnElServidor(duena, MESA)).ordenId).not.toBeNull();
