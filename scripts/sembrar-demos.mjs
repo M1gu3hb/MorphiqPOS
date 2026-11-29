@@ -46,21 +46,31 @@ process.env['MORPHIQPOS_DB_POOL_MAX'] ??= '3';
 // el maestro, nunca el pooler 6543 ni el proyecto de otro cliente) y se niega con un mensaje, no con
 // una traza. Sus banderas no cambian: la CI lo corre sin ellas.
 const { decirLaBase, exigirBaseQueSePuedeTocar } = await import('./lib/lectura-segura.mjs');
-/** L8E-3: contra el maestro (no local) borra y resiembra las demos: hace falta esta palabra. */
-const PALABRA_PARA_RESEMBRAR = 'resembrar-demos';
+/**
+ * L8E-3 y L8F-2: contra el maestro (no local) esto borra y resiembra una demo, y la palabra dice CUÁL:
+ * `--solo <demo>` es obligatorio y `--confirmo resembrar-<demo>` repite su slug. Nunca las cinco de golpe,
+ * ni la del restaurante que se opera con una palabra que sirva para las otras.
+ */
+const PREFIJO_DE_LA_PALABRA = 'resembrar-';
 try {
   const destino = exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']);
   decirLaBase(destino);
   const confirmos = process.argv.flatMap((a, i) =>
     a === '--confirmo' ? [process.argv[i + 1] ?? ''] : [],
   );
+  const indiceSolo = process.argv.indexOf('--solo');
+  const solo = indiceSolo === -1 ? '' : (process.argv[indiceSolo + 1] ?? '');
+  const palabra = `${PREFIJO_DE_LA_PALABRA}${solo}`;
   if (
     destino.origen !== 'local' &&
-    (confirmos.length === 0 || confirmos.some((c) => c !== PALABRA_PARA_RESEMBRAR))
+    (solo === '' ||
+      solo.startsWith('--') ||
+      confirmos.length === 0 ||
+      confirmos.some((c) => c !== palabra))
   ) {
     throw new Error(
-      'Esto BORRA y vuelve a sembrar las demos de la base del maestro: repite ' +
-        `--confirmo ${PALABRA_PARA_RESEMBRAR} para seguir.`,
+      'Esto BORRA y vuelve a sembrar una demo de la base del maestro: nombra cuál con ' +
+        `--solo <demo> y repite --confirmo ${PREFIJO_DE_LA_PALABRA}<demo> (el slug de esa misma demo).`,
     );
   }
 } catch (error) {

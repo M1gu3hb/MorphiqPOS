@@ -130,13 +130,42 @@ describe('L8E-3 · sembrar-demos contra el maestro exige --confirmo', () => {
     expect(r.estado).toBe(1);
   });
 
-  it('con la palabra fija sigue adelante (el gancho corta la red)', () => {
-    const r = correr('sembrar-demos.mjs', ['--confirmo', 'resembrar-demos'], {
-      DATABASE_URL: MAESTRO,
-    });
+  /**
+   * L8F-2 · Contra el maestro la palabra nombra QUÉ demo se borra: `--solo <slug>` es obligatorio y la
+   * palabra es `resembrar-<slug>`. La palabra fija de antes resembraba las cinco, entre ellas la del
+   * restaurante que Miguel opera.
+   */
+  it.each([
+    ['la palabra fija de antes, sin --solo', ['--confirmo', 'resembrar-demos']],
+    [
+      'la palabra fija de antes, con --solo',
+      ['--confirmo', 'resembrar-demos', '--solo', 'demo-acople-tienda'],
+    ],
+    [
+      'la palabra de OTRA demo',
+      ['--confirmo', 'resembrar-demo-acople-restaurante', '--solo', 'demo-acople-tienda'],
+    ],
+    ['la palabra vacía de una demo, sin --solo', ['--confirmo', 'resembrar-']],
+    ['la palabra de una demo sin --solo', ['--confirmo', 'resembrar-demo-acople-tienda']],
+    ['--solo sin valor', ['--confirmo', 'resembrar-demo-acople-tienda', '--solo']],
+  ])('%s se niega sin intentar la red', (_que, args) => {
+    const r = correr('sembrar-demos.mjs', args, { DATABASE_URL: MAESTRO });
     expect(r.texto).toContain(ETIQUETA);
-    expect(r.texto).toMatch(/INTENTO DE RED/);
+    expect(r.texto).toMatch(/✗ .*--solo <demo>.*--confirmo resembrar-<demo>/s);
+    expect(r.texto).not.toMatch(/INTENTO DE RED/);
+    expect(r.estado).toBe(1);
   });
+
+  it.each(['demo-acople-tienda', 'demo-acople-restaurante'])(
+    'con --solo %s y la palabra de ESA demo sigue adelante (el gancho corta la red)',
+    (slug) => {
+      const r = correr('sembrar-demos.mjs', ['--confirmo', `resembrar-${slug}`, '--solo', slug], {
+        DATABASE_URL: MAESTRO,
+      });
+      expect(r.texto).toContain(ETIQUETA);
+      expect(r.texto).toMatch(/INTENTO DE RED/);
+    },
+  );
 
   it('en local no pide nada (así lo llama la CI)', () => {
     const r = correr('sembrar-demos.mjs', [], { DATABASE_URL: LOCAL });
