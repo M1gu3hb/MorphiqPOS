@@ -23,6 +23,16 @@ export function tipsEnabled(config) {
 }
 
 /**
+ * True si el PORTAL del comensal enseña las propinas. Su configuración pública no trae la plantilla
+ * (`paquete_modo` no viaja: publicaría el plan comercial), así que no puede usar el módulo de la
+ * plantilla como `tipsEnabled`: decide con `propinas_activas`, que el servidor ya deriva para él.
+ */
+export function propinasEnElPortal(config) {
+  if (!config) return true;
+  return config.propinas_activas !== false;
+}
+
+/**
  * True si se enseña lo que REPARTE las propinas («Liquidar», el esquema): sólo donde el servidor
  * lo acepta (`repartoDePropinasEn`, la misma lista que declaran `propinas.liquidar` y
  * `propinas.guardar_esquema`). Cafetería y estética tienen propinas pero no ese reparto. Sin
