@@ -151,3 +151,53 @@ Mutantes (restaurados desde copia; integración de `plataforma.integracion.test.
 - Si adopta `verify:acople`, que traiga `DECLARACION_DE_COMANDO` y la lectura de rutas por import y uso.
 - Si adopta modo presentación o dueño general: `espejo-de.ts`, la negativa de `marcar_plataforma` en un espejo y las pruebas (e), (f) y (g).
 - Las reglas de fuga son del maestro; DP puede ver en esta sección los formatos que ya no se burlan.
+
+## 7. Tercera vuelta (PAR-2.L10B.12 a .16)
+
+Entrada: `rev-l10br2-revisor.md` (R2-1 a R2-7), sobre `c0818469`.
+
+### 7.1 · Qué se hizo, con su evidencia
+
+| Punto | Qué                                                                                                                                                                                                                       | Prueba en rojo antes                                                       | Después                                                                                                          | Mutante                                                                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| R2-1  | `scripts/lib/guarda-de-negocio.d.mts` con las 11 exportaciones; fuera los dos `@ts-expect-error` (el de `guiones-de-produccion.integracion.test.ts` y el de `guarda-de-negocio.test.ts`); fuera tres `as` que ya sobraban | no aplica (es de tipos): `tsc` es la prueba                                | `pnpm exec tsc --noEmit -p tsconfig.json` salida 0; `pnpm typecheck` salida 0; ESLint de los dos archivos limpio | `tsc` falla sin el `.d.mts` (la directiva ya no se tapa)                   |
+| R2-2  | `IMPORTACION` acota la clase a `{0,2000}`                                                                                                                                                                                 | `22,000 líneas «import x»`: 9 975 ms contra tope 1 000                     | 380 a 460 ms (medido tres veces con `node`); tope de la prueba 3 000 ms por la carga de la máquina               | volver a `*?`: la prueba se pone roja (9.5 s)                              |
+| R2-3  | `export type { x }` ya no conecta; un `const/let/var/function/class` local con el nombre importado tampoco                                                                                                                | 6 pruebas rojas (`expected [] to deeply equal ['tmpHuerfano']`)            | 42 de 42 verdes en `comandos-conectados.test.ts`                                                                 | sin `(?:type\s*)?`: 1 roja; sin `!hayLocal`: 5 rojas                       |
+| R2-4  | medición de `verify:fuga` (abajo)                                                                                                                                                                                         |                                                                            |                                                                                                                  |                                                                            |
+| R2-5  | límites de FUGA-03 declarados en el comentario del módulo y fijados con una prueba                                                                                                                                        |                                                                            | 61 de 61 verdes en `fuga-del-cliente.test.ts`                                                                    |                                                                            |
+| R2-6  | `historial.ts`, `resetear.ts`, `dueno-general.ts` y `espejo.ts` usan `espejoDe` / `CLAVE_DEL_ESPEJO`; contrato `presentacion/espejo-de.test.ts` que falla si otro archivo de producción escribe la clave a mano           | contrato rojo: `expected [...] to deeply equal []` con los cuatro archivos | 155 de 155 en `presentacion`, `demostracion` y `mantenimiento`                                                   | añadir la clave literal a `resetear.ts`: roja (`demostracion/resetear.ts`) |
+
+Los mutantes se restauraron desde una copia, sin git.
+
+### 7.2 · R2-4: ¿la lentitud de `verify:fuga` es de la puerta o de la máquina?
+
+Tres corridas seguidas de `pnpm verify:fuga` en el mismo árbol: 122 s, 10 s y 9 s. Fases, medidas con un guion aparte: `git ls-files` 207 ms, leer 4 153 archivos 860 ms, `analizar` 4.4 s (dos veces seguidas: 4 462 y 4 325 ms, sin lectura de disco de por medio). Conclusión: la puerta cuesta unos 10 s con la caché caliente; los 122 s de la primera corrida son disco frío y la máquina cargada por otros procesos, no una regresión algorítmica (en la revisión anterior ninguna entrada de 200 mil caracteres pasó de 212 ms). No se tocó la puerta por esto.
+
+### 7.3 · LÍMITES DECLARADOS (cada uno con su prueba que lo fija)
+
+- Lectura de comandos (`comandos-conectados.mjs`, comentario del módulo): nombre y `definirComando<` en líneas distintas; `m['cmd']`; `import()` dinámico (`m.cmd` y desestructurado); y un local con el mismo nombre en CUALQUIER parte del archivo (otro ámbito incluido) tapa lo importado. Todos caen del lado seguro: falso «huérfano», nunca falso «conectado».
+- FUGA-03: texto JSX partido en varias líneas, nodo con `{expr}` antes del texto y plantilla multilínea tras `return` o tras una etiqueta de plantilla. Sí son falsos negativos (la puerta no los ve); quedan declarados, no cerrados.
+- No fijado con prueba: el doble escape (`%2520`, `&amp;#111;`), que la revisión ya vio como no detectado.
+
+### 7.4 · Cierre
+
+| Comando                                                                                     | Resultado                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm exec vitest run scripts packages/app/src/mantenimiento packages/app/src/presentacion` | 33 de 34 archivos, 701 de 702; la roja era mi prueba de tiempo de R2-2 con tope 1 000 ms (1 179 ms bajo carga); subido a 3 000 y vuelta a correr el archivo: 42 de 42 |
+| integración de `mantenimiento` y `presentacion` contra `par2_l10b` (recreada y migrada)     | 7 archivos, `74 passed (74)`                                                                                                                                          |
+| `pnpm verify:fuga`                                                                          | `✓ Sin fugas del cliente: 4154 archivos, 6 reglas, 99 excepciones`                                                                                                    |
+| `pnpm verify:matriz`                                                                        | `✓ Las rutas del aislamiento están al día: 208 rutas…`                                                                                                                |
+| `pnpm typecheck` y `tsc` de la raíz                                                         | salida 0 las dos                                                                                                                                                      |
+| ESLint y Prettier de lo tocado                                                              | limpios                                                                                                                                                               |
+
+### 7.5 · Lo que NO cerré
+
+- R2-7: sin acción (constancia de la revisión).
+- Los mutantes M2 y M15 de H-032 que la revisión no ejecutó: no los repetí.
+- `verify:acople` completo (necesita producción) y `verify:cobertura`/`verify:pruebas` tras esta vuelta: no corridos.
+- Tras el último ajuste del tope de tiempo no se volvió a correr la suite completa de `scripts`, sólo el archivo tocado.
+
+### 7.6 · También le aplica a Don Poncho
+
+- Si adopta `verify:acople`: la clase acotada de `IMPORTACION`, `export type {` y el local homónimo, y los límites declarados de 7.3.
+- Si adopta modo presentación o dueño general: `CLAVE_DEL_ESPEJO` en todas partes y el contrato `espejo-de.test.ts`; sus propias lecturas de la clave deben pasar por `espejoDe`.
