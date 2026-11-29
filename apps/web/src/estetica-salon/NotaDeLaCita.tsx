@@ -6,6 +6,7 @@ import { Aviso, IndicadorDeGuardado, type EstadoDeGuardado } from '@morphiqpos/u
 import { useState } from 'react';
 
 import { ErrorApi, invocarComando } from '~/cliente/api';
+import { useVocabulario } from '~/cliente/vocabulario';
 
 /**
  * LA NOTA DE LA CITA, escrita con la clienta sentada (prioridad 4 del §4.3.3; C.10 de la
@@ -20,6 +21,7 @@ export function NotaDeLaCita({
   readonly citaId: string;
   readonly notaInicial: string | null;
 }) {
+  const voc = useVocabulario();
   const [nota, setNota] = useState(notaInicial ?? '');
   const [estado, setEstado] = useState<EstadoDeGuardado>('quieto');
   const [fallo, setFallo] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function NotaDeLaCita({
   return (
     <div className="flex flex-col gap-(--espacio-2)">
       <Textarea
-        aria-label="Nota de la cita"
+        aria-label={`Nota de ${voc.enFrase('orden')}`}
         rows={3}
         maxLength={1000}
         value={nota}

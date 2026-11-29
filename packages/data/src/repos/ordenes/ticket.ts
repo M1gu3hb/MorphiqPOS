@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 
 import type { Esquema } from '../../esquema.ts';
 
@@ -93,4 +93,55 @@ export async function pagosDeOrden(
     .where('estado', '=', 'confirmado')
     .orderBy('created_at')
     .execute();
+}
+
+/** Cómo se vendió una línea: lo que el ticket necesita para decir «500 g» y no «500». */
+export interface MedidaDeLinea {
+  readonly lineaId: string;
+  readonly tipoVenta: string;
+  readonly cantidadVariable: string | null;
+  readonly unidadVariable: string | null;
+  readonly cantidadPorciones: string | null;
+  readonly nombrePorcion: string | null;
+}
+
+/** Lo congelado de la medida de cada línea cobrada de la orden. Sólo lectura. */
+export async function medidasDeLasLineas(
+  db: Kysely<Esquema>,
+  organizacionId: string,
+  ordenId: string,
+): Promise<MedidaDeLinea[]> {
+  return db
+    .selectFrom('orden_lineas')
+    .select([
+      'id as lineaId',
+      'tipo_venta as tipoVenta',
+      'cantidad_variable as cantidadVariable',
+      'unidad_variable as unidadVariable',
+      'cantidad_porciones as cantidadPorciones',
+      'nombre_porcion as nombrePorcion',
+    ])
+    .where('organizacion_id', '=', organizacionId)
+    .where('orden_id', '=', ordenId)
+    .where('anulada_en', 'is', null)
+    .execute();
+}
+
+/**
+ * El nombre de quien COBRÓ la orden (`empleado_cobra_id`), del mismo negocio. `null` si no hay
+ * cobro. La vista no expone el PIN; el filtro por organización va en la orden y en el empleo.
+ */
+export async function cajeroDeLaOrden(
+  db: Kysely<Esquema>,
+  organizacionId: string,
+  ordenId: string,
+): Promise<string | null> {
+  const { rows } = await sql<{ nombre: string }>`
+    select ev.nombre
+      from ordenes o
+      join empleados_visibles ev
+        on ev.id = o.empleado_cobra_id and ev.organizacion_id = o.organizacion_id
+     where o.organizacion_id = ${organizacionId} and o.id = ${ordenId}
+  `.execute(db);
+  return rows[0]?.nombre ?? null;
 }

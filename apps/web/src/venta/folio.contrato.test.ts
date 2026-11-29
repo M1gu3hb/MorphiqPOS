@@ -269,8 +269,14 @@ const NO_PINTA: readonly { archivo: string; contiene: string; razon: string }[] 
     razon: 'clave de orden de la tabla: ordena por lo guardado; la celda viste con folioVisible',
   },
   {
+    archivo: 'src/impresion/ticket-del-servidor.ts',
+    contiene: 'folio: numeroVestido,',
+    razon:
+      'arma la venta del papel con el número que quien llama ya vistió con folioVisible (era del POS)',
+  },
+  {
     archivo: 'src/estetica-salon/Cobrar.tsx',
-    contiene: 'const { folio } = salida;',
+    contiene: 'const { folio, ordenId } = salida;',
     razon: 'guarda el folio del cobro; el aviso lo viste con folioVisible',
   },
   {

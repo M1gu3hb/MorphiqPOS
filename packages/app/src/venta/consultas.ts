@@ -193,6 +193,13 @@ export const buscarCatalogo = definirComando<
   },
 });
 
+/** La propina como porcentaje del total, a dos decimales (en puntos base enteros, sin flotantes). */
+function porcentajeDeLaPropina(propinaCentavos: bigint, totalCentavos: bigint): number {
+  if (propinaCentavos <= 0n || totalCentavos <= 0n) return 0;
+  const puntosBase = (propinaCentavos * 10_000n + totalCentavos / 2n) / totalCentavos;
+  return Number(puntosBase) / 100;
+}
+
 export interface TicketImpreso {
   readonly serie: string;
   readonly folio: string | null;
@@ -212,7 +219,22 @@ export interface TicketImpreso {
     readonly importeCentavos: string;
     /** DP-14.6-3 · Lo elegido de las opciones («Salsa: Verde»), o vacío. */
     readonly opciones: string;
+    /** PAR-2.L6D · Cómo se vendió (sólo lectura): `precio_fijo`, `variable_medida`, `porcion_contenedor`… */
+    readonly tipoVenta: string;
+    /** PAR-2.L6D · A granel: la cantidad y la unidad vendidas («500» «g»). `null` si no aplica. */
+    readonly cantidadVariable: string | null;
+    readonly unidadVariable: string | null;
+    /** PAR-2.L6D · Por porción: cuántas y cómo se llama la porción. `null` si no aplica. */
+    readonly cantidadPorciones: string | null;
+    readonly nombrePorcion: string | null;
   }[];
+  /** PAR-2.L6D · Quién cobró (sólo lectura), del mismo negocio. `null` si no consta. */
+  readonly cajeroNombre: string | null;
+  /**
+   * PAR-2.L6D · La propina como porcentaje del total, con hasta dos decimales (sólo lectura): lo
+   * que se cobró de propina entre el total de la venta. 0 sin propina.
+   */
+  readonly propinaPorcentaje: number;
   readonly subtotalCentavos: string;
   readonly descuentoCentavos: string;
   readonly impuestosCentavos: string;
@@ -251,10 +273,14 @@ export const ticketDeOrden = definirComando<Transaccion, typeof entradaTicket, T
     );
     if (orden === null) throw new ErrorDominio('ORDEN_NO_ENCONTRADA', 'Esa venta no existe.');
 
-    const [lineas, pagos] = await Promise.all([
+    const [lineas, pagos, medidas, cajeroNombre] = await Promise.all([
       repoOrdenes.lineasDeOrden(ctx.tx, organizacionId, entrada.ordenId),
       repoOrdenes.pagosDeOrden(ctx.tx, organizacionId, entrada.ordenId),
+      repoOrdenes.medidasDeLasLineas(ctx.tx, organizacionId, entrada.ordenId),
+      repoOrdenes.cajeroDeLaOrden(ctx.tx, organizacionId, entrada.ordenId),
     ]);
+    const medidaDe = new Map(medidas.map((m) => [m.lineaId, m]));
+    const propinaTotal = pagos.reduce((suma, p) => suma + p.propinaCentavos, 0n);
 
     const opciones = await opcionesDeLasLineas(
       ctx.tx,
@@ -278,12 +304,19 @@ export const ticketDeOrden = definirComando<Transaccion, typeof entradaTicket, T
         precioUnitarioCentavos: l.precioUnitarioCentavos.toString(),
         importeCentavos: l.subtotalCentavos.toString(),
         opciones: opciones[l.id] ?? '',
+        tipoVenta: l.tipoVenta,
+        cantidadVariable: medidaDe.get(l.id)?.cantidadVariable ?? null,
+        unidadVariable: medidaDe.get(l.id)?.unidadVariable ?? null,
+        cantidadPorciones: medidaDe.get(l.id)?.cantidadPorciones ?? null,
+        nombrePorcion: medidaDe.get(l.id)?.nombrePorcion ?? null,
       })),
+      cajeroNombre,
+      propinaPorcentaje: porcentajeDeLaPropina(propinaTotal, orden.totalCentavos),
       subtotalCentavos: orden.subtotalCentavos.toString(),
       descuentoCentavos: orden.descuentoCentavos.toString(),
       impuestosCentavos: orden.impuestosCentavos.toString(),
       totalCentavos: orden.totalCentavos.toString(),
-      propinaCentavos: pagos.reduce((suma, p) => suma + p.propinaCentavos, 0n).toString(),
+      propinaCentavos: propinaTotal.toString(),
       pagos: pagos.map((p) => ({
         metodo: p.metodo,
         montoCentavos: p.montoCentavos.toString(),

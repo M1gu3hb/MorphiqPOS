@@ -1081,7 +1081,10 @@ export function Mostrador({
             </p>
           )}
           {enEspera.length > 0 && (
-            <section aria-label="Notas en espera" className="flex flex-col gap-(--espacio-1)">
+            <section
+              aria-label={`${voc.titulo('orden', true)} en espera`}
+              className="flex flex-col gap-(--espacio-1)"
+            >
               <h3 className="text-xs font-semibold text-texto-sutil uppercase">En espera</h3>
               {enEspera.map((nota) => (
                 <Button

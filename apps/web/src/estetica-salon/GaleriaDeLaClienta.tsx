@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { ErrorApi, invocarComando } from '~/cliente/api';
 import { esFotoDelSistema } from '~/cliente/foto-del-sistema';
+import { useVocabulario } from '~/cliente/vocabulario';
 
 /**
  * LA GALERÍA DE LA CLIENTA: sus fotos de antes y después, con su servicio (F-434; C.10 de
@@ -38,6 +39,7 @@ export function GaleriaDeLaClienta({
   /** Sube cuando se agrega una foto: se vuelve a leer. */
   readonly lectura?: number;
 }) {
+  const voc = useVocabulario();
   const [fotos, setFotos] = useState<readonly FotoDeLaClienta[] | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
 
@@ -86,7 +88,10 @@ export function GaleriaDeLaClienta({
     );
   }
   return (
-    <ul aria-label="Fotos de la clienta" className="grid grid-cols-3 gap-(--espacio-2)">
+    <ul
+      aria-label={`Fotos de ${voc.enFrase('cliente')}`}
+      className="grid grid-cols-3 gap-(--espacio-2)"
+    >
       {fotos.map((foto) => {
         const pie = `${foto.momento === 'antes' ? 'Antes' : 'Después'} · ${foto.servicioNombre ?? 'sin servicio'} · ${fecha(foto.tomadaEn)}`;
         // Una fila vieja con una URL que no es del sistema no se pinta ni se enlaza.

@@ -274,7 +274,7 @@ export function CancelarLaCuenta({
               id="cancelar-cuenta-motivo"
               maxLength={300}
               value={motivo}
-              placeholder="se fueron sin pagar · se capturó en la mesa equivocada"
+              placeholder={`se fueron sin pagar · se capturó en ${voc.enFrase('unidad_servicio')} equivocad${voc.terminacion('unidad_servicio')}`}
               onChange={(evento) => {
                 setMotivo(evento.target.value);
               }}
