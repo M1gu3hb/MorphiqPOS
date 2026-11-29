@@ -78,14 +78,12 @@ describe('el diálogo de compra', () => {
   const dialogo = leer('apps/web/heredado/components/compras/RegistrarCompraDialog.jsx');
 
   it('quien no paga del cajón no ve «Efectivo» y su forma de pago sale del puesto', () => {
+    expect(dialogo).toMatch(/const pagaDelCajon = puedePagarComprasDelCajon\(puesto, politica\)/);
     expect(dialogo).toMatch(
-      /const pagaDelCajon = puedePagarComprasDelCajon\(puesto, almacenPaga\)/,
+      /const metodoPago = metodoDeCompraPermitido\(metodoElegido, puesto, politica\)/,
     );
-    expect(dialogo).toMatch(
-      /const metodoPago = metodoDeCompraPermitido\(metodoElegido, puesto, almacenPaga\)/,
-    );
-    // A-64 · Si el almacén paga del cajón lo dice el servidor (la política del negocio), no una lista fija.
-    expect(dialogo).toMatch(/const almacenPaga = useAlmacenPagaDelCajon\(\)/);
+    // A-64 · Si el almacén o el cajero pagan del cajón lo dice el servidor (la política del negocio), no una lista fija.
+    expect(dialogo).toMatch(/const politica = usePoliticaDelCajon\(\)/);
     expect(dialogo).toMatch(
       /\{pagaDelCajon && <SelectItem value="efectivo">Efectivo<\/SelectItem>\}/,
     );
@@ -115,10 +113,19 @@ describe('la forma de pago de una compra, según el puesto', () => {
   });
 
   it('A-64 · si el negocio deja al almacén pagar del cajón, arranca en efectivo y el efectivo vale', () => {
-    expect(metodoDeCompraPermitido(null, 'almacen', true)).toBe('efectivo');
-    expect(metodoDeCompraPermitido('efectivo', 'almacen', true)).toBe('efectivo');
-    expect(puedePagarComprasDelCajon('almacen', true)).toBe(true);
-    expect(puedePagarComprasDelCajon('cajero', true)).toBe(false);
+    expect(metodoDeCompraPermitido(null, 'almacen', { almacenPaga: true })).toBe('efectivo');
+    expect(metodoDeCompraPermitido('efectivo', 'almacen', { almacenPaga: true })).toBe('efectivo');
+    expect(puedePagarComprasDelCajon('almacen', { almacenPaga: true })).toBe(true);
+    // El interruptor del almacén no es el del cajero, ni al revés (enmienda de A-64).
+    expect(puedePagarComprasDelCajon('cajero', { almacenPaga: true })).toBe(false);
+    expect(puedePagarComprasDelCajon('almacen', { cajeroPaga: true })).toBe(false);
+    expect(puedePagarComprasDelCajon('cajero', { cajeroPaga: true })).toBe(true);
+    expect(puedePagarComprasDelCajon('mesero', { almacenPaga: true, cajeroPaga: true })).toBe(
+      false,
+    );
+    expect(puedePagarComprasDelCajon('cocina', { almacenPaga: true, cajeroPaga: true })).toBe(
+      false,
+    );
     expect(puedePagarComprasDelCajon('almacen')).toBe(false);
   });
 });

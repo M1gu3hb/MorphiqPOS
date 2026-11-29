@@ -376,11 +376,11 @@ export const TARJETAS: readonly Tarjeta[] = [
     // A-64 · Qué puestos pagan una compra con el efectivo del cajón: política del negocio.
     id: 'almacen-paga-del-cajon',
     seccion: 'caja',
-    titulo: 'El almacén paga del cajón',
-    componente: 'AlmacenPagaDelCajon',
+    titulo: 'Quién paga del cajón',
+    componente: 'QuienPagaDelCajon',
     visiblePara: 'mando',
-    guarda: ['almacen_paga_del_cajon'],
-    con: 'configuracion.almacen_paga_del_cajon',
+    guarda: ['almacen_paga_del_cajon', 'cajero_paga_del_cajon'],
+    con: 'configuracion.almacen_paga_del_cajon y configuracion.cajero_paga_del_cajon',
   },
   {
     id: 'pin-en-retiros',

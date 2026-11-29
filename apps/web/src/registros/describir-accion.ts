@@ -257,6 +257,10 @@ const DESCRIPCIONES: Readonly<
     (p['paga'] ?? p['despues']) === false
       ? 'El almacén deja de pagar las compras con el efectivo del cajón'
       : 'El almacén paga las compras con el efectivo del cajón',
+  'configuracion.cajero_paga_del_cajon': (p) =>
+    (p['paga'] ?? p['despues']) === false
+      ? 'El cajero deja de pagar las compras con el efectivo del cajón'
+      : 'El cajero paga las compras con el efectivo del cajón',
   'configuracion.descuento_siempre_pide_pin': (p) =>
     (p['siempre'] ?? p['despues']) === false
       ? 'Los descuentos pasan a pedir el PIN sólo arriba del tope de cada puesto'
