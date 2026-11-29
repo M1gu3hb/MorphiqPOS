@@ -175,3 +175,51 @@ describe('etiquetaDeBase', () => {
     expect(etiquetaDeBase(cadena)).not.toContain('pa');
   });
 });
+
+/**
+ * PAR-2.L8C · L8E-1 · El pooler de SESIÓN del maestro entra con cualquier ROL del maestro (`<rol>.<ref>`),
+ * como lo documentan `.env.example` y `credencial-db.mjs`; el inquilino lo decide el sufijo.
+ */
+describe('el pooler de sesión del maestro y sus roles', () => {
+  const REF = PROYECTO_DEL_MAESTRO;
+  const POOLER = 'aws-0-us-east-2.pooler.supabase.com';
+
+  it.each(['postgres', 'morphiqpos_app', 'rol_2'])('el rol %s del maestro pasa', (rol) => {
+    expect(
+      exigirQueEsLaBaseDelMaestro(`postgres://${rol}.${REF}:p@${POOLER}:5432/postgres`).origen,
+    ).toBe('maestro');
+  });
+
+  it('un rol con otro ref, sin ref o con caracteres raros se niega', () => {
+    for (const usuario of ['morphiqpos_app.abcdefghijklmnopqrst', 'morphiqpos_app', `a-b.${REF}`]) {
+      expect(() =>
+        exigirBaseQueSePuedeTocar(`postgres://${usuario}:p@${POOLER}:5432/postgres`),
+      ).toThrow(/no está en la lista/);
+    }
+  });
+
+  it('el rol del maestro por el puerto 6543 sigue negado', () => {
+    expect(() =>
+      exigirBaseQueSePuedeTocar(`postgres://morphiqpos_app.${REF}:p@${POOLER}:6543/postgres`),
+    ).toThrow(/6543/);
+  });
+});
+
+/** PAR-2.L8C · L8E-5 · `sslmode` hacia el maestro se niega (el TLS lo pone el código). */
+describe('sslmode hacia el maestro', () => {
+  const REF = PROYECTO_DEL_MAESTRO;
+
+  it.each(['disable', 'require'])('sslmode=%s hacia el maestro se niega', (modo) => {
+    expect(() =>
+      exigirBaseQueSePuedeTocar(
+        `postgres://postgres:p@db.${REF}.supabase.co:5432/postgres?sslmode=${modo}`,
+      ),
+    ).toThrow(/sslmode no se admite hacia el maestro/);
+  });
+
+  it('en la base local sslmode sigue admitido', () => {
+    expect(() =>
+      exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1:55433/db?sslmode=disable'),
+    ).not.toThrow();
+  });
+});

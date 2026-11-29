@@ -63,10 +63,14 @@ const ANFITRIONES_LOCALES: ReadonlySet<string> = new Set([
 /** El pooler de sesión de Supabase: `aws-<n>-<región>.pooler.supabase.com`. */
 const POOLER_DE_SUPABASE = /^aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/;
 
+/** PAR-2.L8C · L8E-1 · `<rol>.<ref del maestro>`: el inquilino lo decide el sufijo, el rol es de letras, dígitos y `_`. */
+const ROL_DEL_MAESTRO = new RegExp(String.raw`^[a-z_][a-z0-9_]*\.${PROYECTO_DEL_MAESTRO}$`);
+const esRolDelMaestro = (usuario: string): boolean => ROL_DEL_MAESTRO.test(usuario);
+
 export const QUE_SE_PERMITE =
   'sólo se toca la base local (127.0.0.1, localhost o ::1, en cualquier puerto menos el 6543 del ' +
   `pooler de la app) o el proyecto del maestro (${PROYECTO_DEL_MAESTRO}) por la conexión directa ` +
-  `(db.<proyecto>.supabase.co:${PUERTO_DE_SESION}) o la de sesión (usuario postgres.<proyecto>, ` +
+  `(db.<proyecto>.supabase.co:${PUERTO_DE_SESION}) o la de sesión (usuario <rol>.<proyecto>, ` +
   `puerto ${PUERTO_DE_SESION}).`;
 
 export type EntornoDeConexion = Readonly<Record<string, string | undefined>>;
@@ -355,7 +359,7 @@ export function exigirBaseQueSePuedeTocar(
   const delMaestro =
     destino.port === PUERTO_DE_SESION &&
     (destino.host === `db.${PROYECTO_DEL_MAESTRO}.supabase.co` ||
-      (POOLER_DE_SUPABASE.test(destino.host) && usuario === `postgres.${PROYECTO_DEL_MAESTRO}`));
+      (POOLER_DE_SUPABASE.test(destino.host) && esRolDelMaestro(usuario)));
   if (ANFITRIONES_LOCALES.has(destino.host)) return conOrigen(destino, 'local');
   if (delMaestro) {
     // 5. El TLS hacia el maestro lo fija el código: `sslmode=disable` mandaría la clave en claro.
