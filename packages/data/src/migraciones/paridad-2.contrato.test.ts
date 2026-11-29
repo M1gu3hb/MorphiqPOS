@@ -36,7 +36,7 @@ const CARPETA = fileURLToPath(new URL('./sql/', import.meta.url));
  * una migración sin anotar (una 901 que nadie declaró) pone esta prueba en rojo.
  */
 const PROPIAS_DEL_MAESTRO: readonly (readonly [version: number, nombre: string, hash: string])[] = [
-  [900, 'cerrar_funciones_de_paridad', '08be68714f8480a4'],
+  [900, 'cerrar_funciones_de_paridad', '9f21728dfc5e5e1c'],
 ];
 
 /** Desde aquí empiezan las propias del maestro. */

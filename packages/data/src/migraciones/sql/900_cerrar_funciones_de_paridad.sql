@@ -85,5 +85,16 @@ begin
     ) then
       raise exception '900: % conserva EXECUTE para PUBLIC', funcion;
     end if;
+
+    -- `anon` y `authenticated` (si existen) tampoco pueden quedarse con EXECUTE: ni heredado ni concedido. Un
+    -- `revoke` del dueño no quita lo que otro rol con GRANT OPTION les haya dado; eso se ve aquí y no se calla.
+    if exists (
+      select 1
+        from pg_catalog.pg_roles r
+       where r.rolname in ('anon', 'authenticated')
+         and has_function_privilege(r.oid, funcion::regprocedure, 'EXECUTE')
+    ) then
+      raise exception '900: % conserva EXECUTE para anon o authenticated', funcion;
+    end if;
   end loop;
 end $$;
