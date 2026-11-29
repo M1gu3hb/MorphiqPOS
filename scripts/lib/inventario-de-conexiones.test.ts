@@ -190,6 +190,41 @@ describe('analizarConexiones · peticiones a la API de Supabase', () => {
     expect(r).toMatchObject({ abre: true, ok: true });
   });
 
+  /** L8F-6 · TODA petición usa lo que la guarda devolvió, no sólo una. */
+  it('niega una segunda petición con la URL cruda del entorno', () => {
+    const r = veredicto(`
+      const destino = exigirUrlRestPermitida(base);
+      async function pedir(url, camino) {
+        return fetch(url + '/rest/v1/' + camino);
+      }
+      await pedir(destino.base, 'a');
+      await pedir(base, 'b');
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+    expect(r.razon).toMatch(/guarda devolvió/);
+  });
+
+  it('aprueba una función de petición cuyas llamadas pasan todas por lo que devolvió la guarda', () => {
+    const r = veredicto(`
+      const destino = exigirUrlRestPermitida(base);
+      async function pedir(url, camino) {
+        return fetch(url + '/rest/v1/' + camino);
+      }
+      await pedir(destino.base, 'a');
+      await pedir(destino.base, 'b');
+    `);
+    expect(r).toMatchObject({ abre: true, ok: true });
+  });
+
+  it('niega dos fetch sueltos si uno usa la URL cruda', () => {
+    const r = veredicto(`
+      const destino = exigirUrlRestPermitida(base);
+      const uno = await fetch(\`\${destino.base}/rest/v1/\`);
+      const dos = await fetch(\`\${base}/rest/v1/x\`);
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+  });
+
   it('un fetch a la web de la aplicación (sin Supabase) no entra', () => {
     expect(veredicto('const r = await fetch(`${BASE}/api/archivos/subir`);')).toMatchObject({
       abre: false,

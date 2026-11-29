@@ -170,6 +170,76 @@ const HABLA_CON_SUPABASE =
   /SUPABASE_URL|SERVICE_ROLE|\/rest\/v1|\/auth\/v1|\/storage\/v1|supabase\.co|api\.supabase\.com/;
 const GUARDA_REST = /\bexigirUrlRestPermitida\s*\(/g;
 
+const FUNCION_NOMBRADA = /(?:async\s+)?function\s+(\w+)\s*\(/g;
+
+/**
+ * Los nombres con los que el guion guarda el resultado de la guarda llamada en `posicion`: el suyo y, si
+ * la guarda vive dentro de una función con nombre (`guardarLaUrlRest`), el de quien guarda lo que ella
+ * devuelve (`const destinoRest = guardarLaUrlRest(…)`).
+ */
+function nombresDelResultado(codigo, posicion) {
+  const propio = cadenaDeLaGuarda(codigo, posicion).resultado;
+  const envolvente = funcionQueContiene(codigo, posicion);
+  const delEnvoltorio =
+    envolvente === undefined
+      ? []
+      : [
+          ...codigo.matchAll(
+            new RegExp(String.raw`(\w+)\s*=\s*(?:await\s+)?${envolvente}\s*\(`, 'g'),
+          ),
+        ].map((m) => m[1]);
+  return [propio, ...delEnvoltorio].filter((nombre) => nombre !== '');
+}
+
+/** El nombre de la función con nombre que precede a `posicion` (la más cercana), o `undefined`. */
+function funcionQueContiene(codigo, posicion) {
+  return [...codigo.slice(0, posicion).matchAll(FUNCION_NOMBRADA)].at(-1)?.[1];
+}
+
+/**
+ * PAR-2.L8C · L8F-6 · CADA petición usa lo que la guarda devolvió (`<resultado>.base`), no sólo una.
+ * Un `fetch` suelto lo lleva en su propia llamada. Un `fetch` dentro de una función con nombre recibe la
+ * URL como primer argumento: TODAS las llamadas a esa función pasan `<resultado>.base`, o pasan su propio
+ * primer parámetro y entonces lo mismo se exige de TODAS las llamadas de la función que las contiene.
+ */
+function todasLasPeticionesUsanLaGuardada(codigo, resultados) {
+  const usos = resultados.map((nombre) => `${nombre}.base`);
+  const argumentoValido = (texto) => usos.some((uso) => texto.includes(uso));
+  const primerParametro = (nombre) => {
+    const m = new RegExp(String.raw`function\s+${nombre}\s*\(\s*(\w+)`).exec(codigo);
+    return m?.[1] ?? '';
+  };
+  const llamadasA = (nombre) =>
+    [...codigo.matchAll(new RegExp(String.raw`(?<![\w.])(?<!function\s)${nombre}\s*\(`, 'g'))].map(
+      (m) => codigo.indexOf('(', m.index),
+    );
+
+  const funcionValida = (nombre, visitadas) => {
+    if (visitadas.has(nombre)) return false;
+    const parametro = primerParametro(nombre);
+    return llamadasA(nombre).every((parentesis) => {
+      const argumento = primerArgumento(codigo, parentesis).texto;
+      if (argumentoValido(argumento)) return true;
+      const contenedora = funcionQueContiene(codigo, parentesis);
+      if (contenedora === undefined || parametro === '' || argumento !== parametro) return false;
+      // El argumento es el primer parámetro de la función que contiene la llamada: se sube un nivel.
+      return primerParametro(contenedora) === argumento
+        ? funcionValida(contenedora, new Set([...visitadas, nombre]))
+        : false;
+    });
+  };
+
+  const peticiones = [...codigo.matchAll(new RegExp(PETICION.source, 'g'))].map((m) => m.index);
+  return peticiones.every((posicion) => {
+    const envolvente = funcionQueContiene(codigo, posicion);
+    if (envolvente === undefined) {
+      const parentesis = codigo.indexOf('(', posicion);
+      return argumentoValido(codigo.slice(parentesis, cierreDe(codigo, parentesis, parentesis)));
+    }
+    return funcionValida(envolvente, new Set());
+  });
+}
+
 /**
  * PAR-2.L8C · L8E-2 · Las peticiones HTTP a la API REST o de administración de Supabase: si el archivo
  * hace `fetch` y habla de Supabase, `exigirUrlRestPermitida` se llama ANTES de la primera petición y la
@@ -196,11 +266,8 @@ function analizarPeticionesRest(fuente) {
       razon: 'la guarda de la URL de la API de Supabase se llama DESPUÉS de la primera petición',
     };
   }
-  const usada = antes.some((posicion) => {
-    const { resultado, fin } = cadenaDeLaGuarda(codigo, posicion);
-    return resultado !== '' && codigo.slice(fin).includes(`${resultado}.base`);
-  });
-  if (!usada) {
+  const resultados = antes.flatMap((posicion) => nombresDelResultado(codigo, posicion));
+  if (!todasLasPeticionesUsanLaGuardada(codigo, resultados)) {
     return {
       abre: true,
       ok: false,
