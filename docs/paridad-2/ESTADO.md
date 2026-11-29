@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **DIRECTOR** (semanal de Fable en 85 % a las 10:51 del 28-11; la semana reinicia el 29-11 a las 02:00; ventana de 5 h: 8 %, reinicia a las 15:50; semanal de todos los modelos: 70 %). Sólo dirige y delega; no lee diffs, no une a main, no migra. Nunca más de 50 minutos sin una llamada (la caché caduca a la hora). Al reiniciar la semana: TRABAJO, y primero la cola de la dirección.
+- Modo: **EN PAUSA desde las 18:30 del 28-11: la pidió Miguel (necesita su uso del plan para otra tarea).** Todo detenido: sin agentes, sin temporizadores, sin nada a medias. Para reanudar, leer primero docs/paridad-2/REANUDAR.md. No se reanuda hasta que Miguel lo pida. Uso al pausar: 5 h en ~30 %, 7 d en 83 %, 7 d Fable en 88 % (la semana reinicia el 29-11 a las 02:00).
 
 ## Dónde está cada cosa (laptop)
 
@@ -700,6 +700,16 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     `PAQUETES_RESTAURANTE`), las pruebas de los mutantes vivos del cajero, y los revisores del lote 6b,
     6c, 7 y del catálogo.
 
+- **28-11 18:30 · PAUSA: Miguel pidió parar (necesita su uso del plan para otra tarea).** Detenidos los
+  dos flujos (tanda 5: faltaba `lote-7b`; tanda 6: `l8e-esceptico` y `lote-6c` llevaban 2 minutos) y
+  todos los temporizadores. Ningún worktree quedó con cambios sin guardar y no quedó ningún proceso
+  de los agentes. `paridad-2` está empujada. Producción, intacta. **Cómo reanudar, qué rama trae qué y
+  qué le falta a cada una: `docs/paridad-2/REANUDAR.md`.**
+  - Lo que `lote-7b` alcanzó antes del corte (`par2/lote-7-e2e`, `0fe92297`): `PAR-2.L7.5` (sale
+    `jugo-mixto.spec.ts`), `.6` y `.7` (el modo presentación de punta a punta en la CI del
+    restaurante). Su informe no cubre esa parte: al relanzarlo, que empiece por contarla.
+  - Uso al pausar: 5 h en ~30 %, 7 d en 83 %, 7 d Fable en 88 %.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
@@ -740,6 +750,7 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
 | 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                                                    |
 | 28-11 08:14 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (tandas 3a y 3b: 9 ingenieros y 9 revisores en la ventana)                          |
 | 28-11 10:51 | DIRECTOR (se queda)                 | 2    | la ventana reinició (8 %), pero el semanal de Fable está en 85 %: DIRECTOR hasta el 29-11 02:00 |
+| 28-11 18:30 | DIRECTOR → PAUSA                    | 2    | Miguel pidió parar: necesita su uso del plan para otra tarea                                    |
 
 ## Para Miguel (no detiene nada)
 
