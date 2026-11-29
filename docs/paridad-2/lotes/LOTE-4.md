@@ -74,13 +74,13 @@ Base propia `par2_l4`. Respuesta a R2-01 a R2-04 de la revisión escéptica.
 
 ### Mutantes (restaurados desde copia; mueren en las dos pruebas nuevas)
 
-| id | cambio | resultado |
-|----|--------|-----------|
-| M9 | quitar `parteCancelada: true` de la respuesta | muere (1 prueba) |
-| M10 | motivo de la parte en blanco | muere (1 prueba) |
-| MA | el importe vuelve a ser la caída del total | muere (la del -13001) |
-| MB | el reporte vuelve a contar la fila de la parte cerrada | muere (3 pruebas) |
-| MC | el reporte vuelve a leer el total de la línea | muere (2 pruebas) |
+| id  | cambio                                                 | resultado             |
+| --- | ------------------------------------------------------ | --------------------- |
+| M9  | quitar `parteCancelada: true` de la respuesta          | muere (1 prueba)      |
+| M10 | motivo de la parte en blanco                           | muere (1 prueba)      |
+| MA  | el importe vuelve a ser la caída del total             | muere (la del -13001) |
+| MB  | el reporte vuelve a contar la fila de la parte cerrada | muere (3 pruebas)     |
+| MC  | el reporte vuelve a leer el total de la línea          | muere (2 pruebas)     |
 
 ### Lo que NO se cerró
 
