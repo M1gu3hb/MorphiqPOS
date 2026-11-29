@@ -306,6 +306,7 @@ test.describe('el día completo de la cafetería', () => {
           await dialogo.locator('#descuento-motivo').fill('cliente frecuente');
           if (autoriza) {
             await expect(dialogo.getByRole('group', { name: 'Quién autoriza' })).toBeVisible();
+            await expect(dialogo.getByText('Cabe en tu tope: se aplica sin PIN.')).toHaveCount(0);
             await dialogo
               .getByRole('group', { name: 'Quién autoriza' })
               .getByRole('button', { name: 'Fernanda' })
@@ -313,6 +314,8 @@ test.describe('el día completo de la cafetería', () => {
             await dialogo.locator('#descuento-pin').fill('2345');
             await dialogo.getByRole('button', { name: 'Autorizar' }).click();
             await expect(dialogo.getByText('Autorizó Fernanda.')).toBeVisible();
+          } else {
+            await expect(dialogo.getByText('Cabe en tu tope: se aplica sin PIN.')).toBeVisible();
           }
           await dialogo.getByRole('button', { name: 'Aplicar el descuento' }).click();
           await expect(dialogo).toBeHidden();

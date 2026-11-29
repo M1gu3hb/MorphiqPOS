@@ -442,9 +442,11 @@ async function descontarEnLaNota(
   await dialogo.locator('#descuento-importe').fill(pesos(descuento.centavos));
   await dialogo.locator('#descuento-motivo').fill(descuento.motivo);
   if (descuento.autoriza === undefined) {
+    await expect(dialogo.getByText('Cabe en tu tope: se aplica sin PIN.')).toBeVisible();
     await expect(dialogo.getByRole('group', { name: 'Quién autoriza' })).toHaveCount(0);
   } else {
     await expect(dialogo.getByRole('group', { name: 'Quién autoriza' })).toBeVisible();
+    await expect(dialogo.getByText('Cabe en tu tope: se aplica sin PIN.')).toHaveCount(0);
     await expect(dialogo.getByRole('button', { name: 'Aplicar el descuento' })).toBeDisabled();
     await dialogo
       .getByRole('group', { name: 'Quién autoriza' })
