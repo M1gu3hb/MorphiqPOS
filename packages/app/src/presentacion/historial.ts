@@ -14,6 +14,7 @@ import {
   instanteLocal,
   ventanaDeDias,
 } from './historial-fechas.ts';
+import { espejoDe } from './espejo-de.ts';
 import { planearDia } from './historial-plan.ts';
 import type { ContextoDeHistorial } from './historial-tipos.ts';
 
@@ -44,7 +45,6 @@ import type { ContextoDeHistorial } from './historial-tipos.ts';
  *   `historial-plan.ts`). Nada se cuadra después: se escribe ya cuadrado.
  */
 
-const LLAVE_DEL_ESPEJO = 'presentacion_espejo_de';
 const LLAVE_DEL_HISTORIAL = 'presentacion_historial';
 const MAXIMO_DE_DIAS = 120;
 const SEMILLA_POR_OMISION = 2026;
@@ -122,15 +122,8 @@ async function exigirEspejo(organizacionId: string): Promise<string[]> {
     .where('organizacion_id', '=', organizacionId)
     .executeTakeFirst();
   const valores = fila?.valores;
-  const real =
-    typeof valores === 'object' && valores !== null
-      ? (valores as Record<string, unknown>)[LLAVE_DEL_ESPEJO]
-      : undefined;
-  if (
-    typeof real !== 'string' ||
-    !FORMA_DE_UUID.test(real) ||
-    real.toLowerCase() === organizacionId
-  ) {
+  const real = espejoDe(valores);
+  if (real === null || !FORMA_DE_UUID.test(real) || real.toLowerCase() === organizacionId) {
     throw rechazo(
       'no_es_espejo',
       'Esta organización no es un espejo de presentación: el historial solo se siembra en uno.',

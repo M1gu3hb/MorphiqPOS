@@ -11,6 +11,7 @@ import {
   type DocumentoDeConfiguracion,
 } from '../configuracion/documento-con-candado.ts';
 import { Rechazo } from '../fallos.ts';
+import { espejoDe } from '../presentacion/espejo-de.ts';
 
 /**
  * EL USUARIO DE PLATAFORMA (DP-12.1, decisión de Miguel del 1-11-2026).
@@ -49,14 +50,38 @@ export function empleosDePlataforma(valores: unknown): readonly string[] {
   return leido.success ? leido.data.empleos : [];
 }
 
-/** La clave de la configuración que dice que este negocio es el ESPEJO de una presentación. */
-const CLAVE_DEL_ESPEJO = 'presentacion_espejo_de';
-
-/** ¿Este documento de configuración es el de un espejo de presentación? (lo que lee la sesión) */
+/**
+ * ¿Este documento de configuración es el de un espejo de presentación? Es LA MISMA lectura que usa
+ * la presentación (`espejoDe`): lo que es espejo para una lo es para la otra.
+ */
 function esDeUnEspejo(valores: unknown): boolean {
-  if (typeof valores !== 'object' || valores === null || Array.isArray(valores)) return false;
-  const de = (valores as Record<string, unknown>)[CLAVE_DEL_ESPEJO];
-  return typeof de === 'string' && de !== '';
+  return espejoDe(valores) !== null;
+}
+
+/** Lo que se sabe de un empleo en una sola lectura: si está activo y la configuración de su negocio. */
+interface EstadoDelEmpleo {
+  readonly activo: boolean;
+  readonly valores: unknown;
+}
+
+async function leerEstadoDelEmpleo(
+  db: Transaccion | ReturnType<typeof obtenerDb>,
+  organizacionId: string,
+  empleoId: string,
+): Promise<EstadoDelEmpleo | null> {
+  const fila = await db
+    .selectFrom('empleos as e')
+    .leftJoin('configuracion as c', 'c.organizacion_id', 'e.organizacion_id')
+    .select(['e.activo as activo', 'c.valores as valores'])
+    .where('e.id', '=', empleoId)
+    .where('e.organizacion_id', '=', organizacionId)
+    .executeTakeFirst();
+  return fila === undefined ? null : { activo: fila.activo, valores: fila.valores };
+}
+
+/** ¿El empleo está marcado en el documento Y activo? (sin mirar si el negocio es un espejo) */
+function estaMarcadoYActivo(estado: EstadoDelEmpleo | null, empleoId: string): boolean {
+  return estado !== null && estado.activo && empleosDePlataforma(estado.valores).includes(empleoId);
 }
 
 /**
@@ -70,18 +95,8 @@ async function esDePlataformaVigente(
   organizacionId: string,
   empleoId: string,
 ): Promise<boolean> {
-  const fila = await db
-    .selectFrom('empleos as e')
-    .leftJoin('configuracion as c', 'c.organizacion_id', 'e.organizacion_id')
-    .select(['e.activo as activo', 'c.valores as valores'])
-    .where('e.id', '=', empleoId)
-    .where('e.organizacion_id', '=', organizacionId)
-    .executeTakeFirst();
-  return (
-    fila?.activo === true &&
-    !esDeUnEspejo(fila.valores) &&
-    empleosDePlataforma(fila.valores).includes(empleoId)
-  );
+  const estado = await leerEstadoDelEmpleo(db, organizacionId, empleoId);
+  return estaMarcadoYActivo(estado, empleoId) && !esDeUnEspejo(estado?.valores);
 }
 
 /** ¿Este empleo es de plataforma en este negocio? Para la sesión (fuera de transacción). */
@@ -94,14 +109,29 @@ const SOLO_DE_PLATAFORMA = {
   mensaje: 'Esto sólo lo hace el usuario de plataforma de Morphiq.',
 } as const;
 
+/** El rechazo de una sesión delegada o de un espejo: dice el motivo, no el genérico. */
+const SESION_AJENA_A_LA_PLATAFORMA = {
+  codigo: 'SIN_PERMISO',
+  mensaje:
+    'El mantenimiento de plataforma no se hace desde una sesión delegada ni desde el espejo de la presentación.',
+} as const;
+
 /**
  * PAR-2 H-032 (R11) · La plataforma sólo actúa en su sesión directa: una sesión DELEGADA (el dueño
  * general trabajando en un negocio, `ambito.presentador`) no es de plataforma aunque el empleo en
  * que trabaja tenga la marca. Sale de la sesión que armó el servidor, nunca de la entrada.
  */
 function exigirSesionDirecta(ambito: Ambito): void {
-  if (ambito.presentador !== undefined)
-    throw new Rechazo('SIN_PERMISO', 'denegado', SOLO_DE_PLATAFORMA);
+  if (ambito.presentador !== undefined) {
+    throw new Rechazo('SIN_PERMISO', 'denegado', SESION_AJENA_A_LA_PLATAFORMA);
+  }
+}
+
+/** Un espejo de presentación nunca es de plataforma, ni para marcarse ni para operar. */
+function exigirQueNoSeaEspejo(valores: unknown): void {
+  if (esDeUnEspejo(valores)) {
+    throw new Rechazo('SIN_PERMISO', 'denegado', SESION_AJENA_A_LA_PLATAFORMA);
+  }
 }
 
 /**
@@ -112,9 +142,11 @@ function exigirSesionDirecta(ambito: Ambito): void {
  */
 export async function exigirPlataforma(tx: Transaccion, ambito: Ambito): Promise<void> {
   exigirSesionDirecta(ambito);
-  if (!(await esDePlataformaVigente(tx, ambito.organizacionId, ambito.empleoId))) {
+  const estado = await leerEstadoDelEmpleo(tx, ambito.organizacionId, ambito.empleoId);
+  if (!estaMarcadoYActivo(estado, ambito.empleoId)) {
     throw new Rechazo('SIN_PERMISO', 'denegado', SOLO_DE_PLATAFORMA);
   }
+  exigirQueNoSeaEspejo(estado?.valores);
 }
 
 /**
@@ -183,6 +215,7 @@ export const marcarPlataforma = definirComando<
     exigirSesionDirecta(ctx.ambito);
     const { organizacionId, empleoId } = ctx.ambito;
     const actual = await leerDocumentoConCandado(ctx.tx, organizacionId);
+    exigirQueNoSeaEspejo(actual?.valores);
     const empleos = empleosDePlataforma(actual?.valores ?? null);
     const yaLoEra = empleos.includes(empleoId);
     if (!yaLoEra) {

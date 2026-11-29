@@ -30,7 +30,7 @@ export default function EstacionesAyuda() {
           </p>
           <p>Pasos:</p>
           <ol className="list-decimal pl-4 space-y-0.5">
-            <li>Crea tus estaciones (Barra, Postres, Barbacoa, etc.).</li>
+            <li>Crea tus estaciones (Barra, Postres, Parrilla, etc.).</li>
             <li>Asigna cada categoría de producto a una estación.</li>
             <li>
               Las categorías sin estación van a <strong>Cocina general</strong>.

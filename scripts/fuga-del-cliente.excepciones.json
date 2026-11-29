@@ -6,12 +6,6 @@
   ],
   "excepciones": [
     {
-      "archivo": "apps/web/heredado/components/configuracion/EstacionesPreparacionSection.jsx",
-      "regla": "FUGA-03",
-      "maximo": 1,
-      "porque": "Texto de ayuda de un campo vacío que ya traía el maestro antes de la PAR-2 (0dabd47); es un ejemplo, no un valor, y cambiarlo mueve la puerta de aspecto."
-    },
-    {
       "archivo": "apps/web/heredado/components/configuracion/MapaDeMesasDeConfiguracion.jsx",
       "regla": "FUGA-01",
       "maximo": 1,

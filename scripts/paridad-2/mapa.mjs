@@ -6,7 +6,7 @@
  *   node scripts/paridad-2/mapa.mjs --verificar  falla si lo escrito ya no coincide con lo calculado
  *
  * Necesita el remoto de sólo lectura con Don Poncho traído:
- *   git remote add donponcho https://github.com/M1gu3hb/POS-Don-Poncho.git && git fetch donponcho
+ *   git remote add donponcho <la URL del repositorio del cliente> && git fetch donponcho
  *
  * Compara cuatro árboles (`PUNTOS` en reglas.mjs): el origen (O), el punto de la PAR-1 (P), el
  * maestro (M) y Don Poncho (D). Por archivo:
@@ -103,8 +103,8 @@ const commits = Object.fromEntries(Object.keys(PUNTOS).map((n) => [n, exigirPunt
 const O = arbol(commits.origen);
 const P = arbol(commits.par1);
 const M = arbol(commits.maestro);
-const D = arbol(commits.dp);
-const { choques } = fusionar(commits.par1, commits.maestro, commits.dp);
+const D = arbol(commits.cliente);
+const { choques } = fusionar(commits.par1, commits.maestro, commits.cliente);
 
 const filas = [];
 for (const ruta of new Set([...M.keys(), ...D.keys()])) {
@@ -181,7 +181,7 @@ const secciones = [
         'hasta donde la PAR-1 ya trajo Don Poncho; **la base de la fusión**',
       ],
       ['Maestro', `\`${corto(commits.maestro)}\``, '`main` de MorphiqPOS al empezar'],
-      ['Don Poncho', `\`${corto(commits.dp)}\``, '`main` de POS-Don-Poncho (DP-25)'],
+      ['Don Poncho', `\`${corto(commits.cliente)}\``, '`main` del repositorio del cliente (DP-25)'],
     ],
   ),
   '',
