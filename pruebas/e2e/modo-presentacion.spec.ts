@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { exigirBaseDesechable } from '../../packages/testing/src/postgres.ts';
+
 import { Equipo } from './ayudantes/roles.ts';
 import { cabecerasDeEscrituraDePrueba, exigirDemostracion } from './ayudantes/sesion.ts';
 
@@ -49,6 +51,8 @@ function baseDeLaGuarda(url: string, declarada: string): string | null {
 
 function sql(orden: string): string {
   const url = process.env['DATABASE_URL'] ?? '';
+  // La guarda común (local; se niegan `?host=`, el 6543 y producción) y, además, la de nombre de arriba.
+  exigirBaseDesechable(url);
   if (baseDeLaGuarda(url, process.env['MORPHIQPOS_BASE_DE_PRUEBAS'] ?? '') === null) {
     throw new Error('Esta prueba sólo concede la presentación en una base local desechable.');
   }
