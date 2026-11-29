@@ -969,6 +969,37 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     con su impresora (nada de eso lo puede hacer un agente); unir el PR 4 del repo de apps cuando el
     DP-24 esté probado.
 
+- **29-11 04:51 · Entregó `ci-rojo` (100 minutos). Unido a `paridad-2` (`PAR-2.70`, `5caaec05`) y empujado:
+  la CI del PR 23 corre de nuevo. Lanzada en GitHub la regeneración de la galería.**
+  - **Seis de los diez rojos, arreglados por causa** (`par2/ci-rojo`, `PAR-2.CI.1` a `.5`; informe
+    `docs/paridad-2/lotes/CI-ROJO.md`):
+    - «Tokens» y «Adopción del sistema de diseño»: dos literales sin tokenizar y 4 pantallas (el paso
+      de tokens encadena tres guiones y un rojo escondía otro). `verify:adopcion`: 295 de 295.
+    - El ticket impreso: el arnés de impresión no cargaba la firma de Morphiq (defecto de la prueba);
+      `pnpm test:impresion` 38 de 38, tres corridas.
+    - **Defecto de producto (pantalla): el comensal de un restaurante NO veía la propina en el portal
+      QR**, porque la compuerta por plantilla de la propina pedía un dato que la configuración pública
+      del portal no trae. Arreglado en la pantalla (`propinasEnElPortal`), sin tocar servidor ni dinero.
+    - «Las mesas y la cocina»: el ayudante de estaciones leía un texto de ejemplo del cliente de origen.
+    - Trae además H-053 (el portal QR tras el reseteo), ya leído por la dirección.
+  - En local, sobre su árbol: TODAS las puertas del trabajo principal de la CI en verde (estructura,
+    historico, fuga, tsconfig, entorno, residuos, primitivas, estilos, rastro, unidades, pendientes,
+    matriz, limpieza, catalogo-funciones, heredado, adopcion), `format:check`, `lint`, `typecheck` y
+    `build` en 0, `verify:modo-compatible` y `verify:cabeceras`; unitarias 10,143; integración 1,556.
+    **Pendiente de la dirección: `verificar-arbol.sh` tiene que correr esa lista entera, no nueve.**
+  - **La galería (4 rojos):** los 240 retratos cambian frente a `main`; la causa común es la barra
+    lateral del aparato (en 27 de 30 pantallas de los giros sólo cambian los 74 px de la izquierda) más
+    los cambios puntuales de la paridad (paleta, alerta, ticket). Se regeneran en Linux: lanzado el
+    `workflow_dispatch` con `actualizar_galeria` sobre `paridad-2`
+    (corrida `46254306653`, 40 trabajos). Al terminar: bajar los cinco artefactos `galeria-<modelo>`,
+    copiar sólo los `*-linux.png` de cada modelo a `pruebas/e2e/galeria.spec.ts-snapshots/`, confirmar
+    y empujar (procedimiento en `CI-ROJO.md`, sección 5).
+  - **Sin cerrar (H-055):** `restaurante-operaciones` 1c falló una vez con la máquina saturada y sola
+    pasa (intermitente); `modo-presentacion.spec.ts` en local no desbloqueó con el PIN de la semilla
+    (sin investigar); el rastreo del restaurante no se volvió a correr. Lo dirá la CI.
+  - Dos textos del cliente de origen que `verify:fuga` no vio porque no vigila `pruebas/`: corregidos;
+    ampliar la puerta a `pruebas/` queda anotado.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
