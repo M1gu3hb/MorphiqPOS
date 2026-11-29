@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@morphiqpos/ui/primitivas/dialog';
-import { Aviso } from '@morphiqpos/ui/sistema';
+import { Aviso, Esqueleto } from '@morphiqpos/ui/sistema';
 import { folioVisible } from '@morphiqpos/domain/venta';
 import { Printer } from 'lucide-react';
 import { useEffect, useState, type ReactElement } from 'react';
@@ -115,9 +115,16 @@ export function TicketDeLaVenta({ ordenId, alCerrar }: TicketDeLaVentaProps): Re
           </DialogDescription>
         </DialogHeader>
         {estado.fase === 'leyendo' ? (
-          <p role="status" className="py-8 text-center text-sm text-texto-sutil">
-            Leyendo el ticket…
-          </p>
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label="Leyendo el ticket"
+            className="flex flex-col gap-(--espacio-2) py-(--espacio-8)"
+          >
+            <Esqueleto className="h-4 w-3/4" />
+            <Esqueleto className="h-4 w-1/2" />
+            <Esqueleto className="h-4 w-2/3" />
+          </div>
         ) : null}
         {estado.fase === 'fallo' ? (
           <Aviso tono="peligro" titulo="No se pudo leer el ticket">

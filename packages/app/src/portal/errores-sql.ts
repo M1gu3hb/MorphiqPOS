@@ -47,3 +47,30 @@ export function violaIndice(error: unknown, indice: string): boolean {
   // tranquilizadora.
   return restriccionDe(error) === indice;
 }
+
+const VIOLACION_DE_LLAVE_FORANEA = '23503';
+
+/**
+ * Las llaves que apuntan a `mesas` desde lo que el portal escribe. Se comparan por NOMBRE, jamás por
+ * texto: una violación de cualquier otra llave foránea no es «la mesa ya no está» y no se traduce.
+ */
+const LLAVES_HACIA_LA_MESA: ReadonlySet<string> = new Set([
+  'dispositivos_mesa_mesa_id_fkey',
+  'carrito_mesa_lineas_mesa_id_fkey',
+  'carritos_mesa_mesa_id_fkey',
+  'solicitudes_qr_mesa_id_fkey',
+  'solicitudes_qr_mesa_misma_org',
+  'ordenes_mesa_misma_org',
+  'comandas_mesa_id_fkey',
+  'comandas_mesa_misma_org',
+]);
+
+/**
+ * H-053 · `true` si el error es que la MESA desapareció entre que se resolvió el código y que se
+ * escribió (el reseteo del demo la borró a medias). Es la carrera de un teléfono que sigue abierto.
+ */
+export function laMesaYaNoExiste(error: unknown): boolean {
+  if (sqlstate(error) !== VIOLACION_DE_LLAVE_FORANEA) return false;
+  const nombre = restriccionDe(error);
+  return nombre !== null && LLAVES_HACIA_LA_MESA.has(nombre);
+}

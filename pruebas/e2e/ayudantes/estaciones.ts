@@ -43,7 +43,7 @@ function filaDe(duena: Page, nombre: string) {
 export async function crearEstacion(duena: Page, nombre: string): Promise<void> {
   await duena.getByRole('button', { name: 'Nueva estación' }).click();
   const dialogo = duena.getByRole('dialog', { name: 'Nueva estación' });
-  await dialogo.getByPlaceholder('Ej. Barra, Postres, Barbacoa').fill(nombre);
+  await dialogo.getByPlaceholder('Ej. Barra, Postres, Parrilla').fill(nombre);
   await dialogo.getByRole('button', { name: 'Crear', exact: true }).click();
   await expect(dialogo).toBeHidden();
   await expect(filaDe(duena, nombre)).toBeVisible();
@@ -52,7 +52,7 @@ export async function crearEstacion(duena: Page, nombre: string): Promise<void> 
 export async function renombrarEstacion(duena: Page, de: string, a: string): Promise<void> {
   await filaDe(duena, de).getByTitle('Editar estación').click();
   const dialogo = duena.getByRole('dialog', { name: 'Editar estación' });
-  await dialogo.getByPlaceholder('Ej. Barra, Postres, Barbacoa').fill(a);
+  await dialogo.getByPlaceholder('Ej. Barra, Postres, Parrilla').fill(a);
   await dialogo.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(dialogo).toBeHidden();
   await expect(filaDe(duena, a)).toBeVisible();

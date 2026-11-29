@@ -2225,24 +2225,18 @@
     },
     {
       "id": "ocultar-un-platillo-eligiendo-donde",
-      "nombre": "Ocultar un platillo eligiendo dónde (portal, POS o todo) y el jugo «Mixto»",
+      "nombre": "Ocultar un platillo eligiendo dónde (portal, POS o todo)",
       "etapa": "DP-25",
       "prs": ["#59"],
       "clase": "RESTAURANTE",
       "giros": ["restaurante"],
-      "que_hace": "Un platillo se puede ocultar del portal, del POS o de todo, con un selector «Dónde se ve»; el guion del jugo Mixto lo agrega al menú de producción con sus opciones.",
+      "que_hace": "Un platillo se puede ocultar del portal, del POS o de todo, con un selector «Dónde se ve».",
       "rutas": [
         "apps/web/src/restaurante/personalizar-menu/DondeSeVe.tsx",
         "apps/web/src/restaurante/personalizar-menu/donde-se-ve.ts",
-        "scripts/lib/jugo-mixto.mjs",
-        "scripts/agregar-jugo-mixto-produccion.mjs",
         "packages/app/src/catalogo/orden-del-menu.ts"
       ],
-      "pruebas": [
-        "pruebas/e2e/donde-se-ve-el-platillo.spec.ts",
-        "pruebas/e2e/jugo-mixto.spec.ts",
-        "scripts/lib/jugo-mixto.test.ts"
-      ],
+      "pruebas": ["pruebas/e2e/donde-se-ve-el-platillo.spec.ts"],
       "migraciones": [],
       "paquete_o_interruptor": "Siempre; el guion es del cliente.",
       "politica": "El jugo Mixto y el guion de producción son de Don Poncho (DEL CLIENTE).",

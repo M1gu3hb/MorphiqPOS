@@ -1,5 +1,6 @@
 'use client';
 
+import { Aviso } from '@morphiqpos/ui/sistema';
 import { TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
@@ -46,20 +47,24 @@ export function AvisoDeDescuentoQuitado() {
       className="pointer-events-none fixed inset-x-0 top-0 z-[100] flex justify-end p-(--espacio-3)"
     >
       {aviso === null ? null : (
-        <div
-          data-aviso-de-descuento-quitado
-          className="pointer-events-auto flex w-full max-w-sm items-start gap-(--espacio-2) rounded-lg border border-advertencia bg-fondo p-(--espacio-3) text-sm text-texto shadow-3"
-        >
-          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-advertencia" />
-          <p className="min-w-0 flex-1 font-medium">{aviso.texto}</p>
-          <button
-            type="button"
-            aria-label={ETIQUETA_DE_CERRAR_EL_AVISO}
-            onClick={soltarAviso}
-            className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs outline-none hover:bg-acento-suave focus-visible:ring-2 focus-visible:ring-anillo any-pointer-coarse:size-(--altura-tactil)"
-          >
-            <X aria-hidden className="size-4" />
-          </button>
+        <div data-aviso-de-descuento-quitado className="pointer-events-auto w-full max-w-sm">
+          {/* La región de arriba ya es la alerta: el aviso no se anuncia dos veces. */}
+          <Aviso
+            tono="atencion"
+            anuncio="ninguno"
+            icono={<TriangleAlert />}
+            titulo={aviso.texto}
+            accion={
+              <button
+                type="button"
+                aria-label={ETIQUETA_DE_CERRAR_EL_AVISO}
+                onClick={soltarAviso}
+                className="relative inline-flex size-[1.5rem] shrink-0 items-center justify-center rounded-xs outline-none hover:bg-acento-suave focus-visible:ring-2 focus-visible:ring-anillo any-pointer-coarse:size-(--altura-tactil)"
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            }
+          />
         </div>
       )}
     </div>

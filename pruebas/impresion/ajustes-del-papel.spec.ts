@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { RUTA_DEL_LOGO_OFICIAL } from '../../apps/web/src/marca/logo.ts';
+import { MARCA_DE_PLATAFORMA } from '../../apps/web/src/marca/nombre-visible.ts';
 import { leerArnes } from './empaquetar.ts';
+import { abrirLaPaginaDelArnes } from './pagina.ts';
 
 /**
  * DP-22 · EL EFECTO DE CADA AJUSTE DE PAPEL, UNO POR UNO.
@@ -46,9 +49,15 @@ const LOGO_B =
 
 const guion = leerArnes();
 
+/**
+ * La firma de Morphiq (`MarcaMorphiq`) es un `<img>` del papel desde que hay logo oficial
+ * (`RUTA_DEL_LOGO_OFICIAL`): entra en la lista de imágenes junto al logo del negocio.
+ */
+const FIRMA = RUTA_DEL_LOGO_OFICIAL;
+
 async function abrir(page: Page): Promise<void> {
   await page.setViewportSize({ width: 900, height: 700 });
-  await page.setContent('<!doctype html><html lang="es"><body style="margin:0"></body></html>');
+  await abrirLaPaginaDelArnes(page);
   await page.addScriptTag({ content: guion });
 }
 
@@ -119,8 +128,10 @@ test.describe('el ticket y la precuenta', () => {
     const con = await ticket(page, { nombre_negocio: 'Barbacoa La Güera' });
     expect(con.texto).toContain('Barbacoa La Güera');
     expect(con.texto).not.toContain('Negocio de prueba');
+    // Sin nombre escrito, el encabezado dice la marca de la plataforma: ya no hay «casa» de nadie.
     const sin = await ticket(page, { nombre_negocio: '' });
-    expect(sin.texto).toContain('Negocio de prueba');
+    expect(sin.texto.startsWith(MARCA_DE_PLATAFORMA)).toBe(true);
+    expect(sin.texto).not.toContain('Negocio de prueba');
   });
 
   test('direccion y telefono: salen en el encabezado si están escritos y no salen si están vacíos', async ({
@@ -145,7 +156,7 @@ test.describe('el ticket y la precuenta', () => {
       logo_ticket_url: LOGO_A,
       logo_url: LOGO_B,
     });
-    expect(propio.logos).toEqual([LOGO_A]);
+    expect(propio.logos).toEqual([LOGO_A, FIRMA]);
 
     // Sin logo del ticket, el logo del negocio ocupa su lugar.
     const delNegocio = await ticket(page, {
@@ -153,7 +164,7 @@ test.describe('el ticket y la precuenta', () => {
       logo_ticket_url: '',
       logo_url: LOGO_B,
     });
-    expect(delNegocio.logos).toEqual([LOGO_B]);
+    expect(delNegocio.logos).toEqual([LOGO_B, FIRMA]);
 
     // «No llevar logo» gana sobre los dos.
     const apagado = await ticket(page, {
@@ -161,7 +172,7 @@ test.describe('el ticket y la precuenta', () => {
       logo_ticket_url: LOGO_A,
       logo_url: LOGO_B,
     });
-    expect(apagado.logos).toEqual([]);
+    expect(apagado.logos).toEqual([FIRMA]);
 
     // Sin ninguno, ni hueco ni imagen rota.
     const ninguno = await ticket(page, {
@@ -169,7 +180,7 @@ test.describe('el ticket y la precuenta', () => {
       logo_ticket_url: '',
       logo_url: '',
     });
-    expect(ninguno.logos).toEqual([]);
+    expect(ninguno.logos).toEqual([FIRMA]);
   });
 });
 
@@ -193,7 +204,8 @@ test.describe('el corte en hoja y los PDF', () => {
     expect(con.texto).toContain('hola@laguera.example');
 
     const sin = await corte(page, { nombre_negocio: '', direccion: '', telefono: '', correo: '' });
-    expect(sin.texto).toContain('Negocio de prueba');
+    expect(sin.texto.startsWith(MARCA_DE_PLATAFORMA)).toBe(true);
+    expect(sin.texto).not.toContain('Negocio de prueba');
     expect(sin.texto).not.toContain('Calle Rosal');
     expect(sin.texto).not.toContain('Tel:');
     expect(sin.texto).not.toContain('@');
@@ -202,9 +214,15 @@ test.describe('el corte en hoja y los PDF', () => {
   test('logo_pdf_url y logo_url: el corte lleva el logo de los PDF y, sin él, el del negocio', async ({
     page,
   }) => {
-    expect((await corte(page, { logo_pdf_url: LOGO_A, logo_url: LOGO_B })).logos).toEqual([LOGO_A]);
-    expect((await corte(page, { logo_pdf_url: '', logo_url: LOGO_B })).logos).toEqual([LOGO_B]);
-    expect((await corte(page, { logo_pdf_url: '', logo_url: '' })).logos).toEqual([]);
+    expect((await corte(page, { logo_pdf_url: LOGO_A, logo_url: LOGO_B })).logos).toEqual([
+      LOGO_A,
+      FIRMA,
+    ]);
+    expect((await corte(page, { logo_pdf_url: '', logo_url: LOGO_B })).logos).toEqual([
+      LOGO_B,
+      FIRMA,
+    ]);
+    expect((await corte(page, { logo_pdf_url: '', logo_url: '' })).logos).toEqual([FIRMA]);
   });
 
   test('platform_brand: la firma de plataforma sale bajo el folio; la marca anterior se lee como el producto', async ({
@@ -216,8 +234,11 @@ test.describe('el corte en hoja y los PDF', () => {
       nombre_sistema: 'Sistema de la casa',
     });
     expect(propia.texto).toContain('Cocina de Doña Lupe');
+    // Con firma propia sale su texto y NO el logo oficial de Morphiq.
+    expect(propia.logos).toEqual([]);
     const vacia = await corte(page, { platform_brand: '', nombre_sistema: 'Sistema de la casa' });
-    expect(vacia.texto).toContain('Morphiq POS');
+    // Sin firma propia, la de la plataforma: el logo oficial, y ninguna palabra ajena.
+    expect(vacia.logos).toEqual([FIRMA]);
     expect(vacia.texto).not.toContain('Cocina de Doña Lupe');
   });
 

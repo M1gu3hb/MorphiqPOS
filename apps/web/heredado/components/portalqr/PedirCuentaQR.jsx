@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Receipt, X, Heart, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '@/utils/financialUtils';
-import { tipsEnabled, getPorcentajesSugeridos, propinaPorPorcentaje } from '@/utils/tipsUtils';
+import { propinasEnElPortal, getPorcentajesSugeridos, propinaPorPorcentaje } from '@/utils/tipsUtils';
 import { formatearCantidadVariable } from '@/utils/tipoVentaUtils';
 import { pedirCuentaQR } from '@/utils/qrPedidoFlow';
 import { toast } from 'sonner';
@@ -58,7 +58,7 @@ export default function PedirCuentaQR({
 }) {
   const queryClient = useQueryClient();
   const verPrecuenta = config?.portal_qr_mostrar_precuenta !== false;
-  const propinasGlobales = tipsEnabled(config);
+  const propinasGlobales = propinasEnElPortal(config);
   const propinaQRPermitida = config?.portal_qr_permitir_propina_cliente !== false;
   const propinaActiva = propinasGlobales && propinaQRPermitida;
   const porcentajes = getPorcentajesSugeridos(config);

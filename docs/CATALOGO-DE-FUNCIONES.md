@@ -240,7 +240,7 @@
 - Modo compatible para POS con motor de navegador viejo (iMin) (`modo-compatible-para-motores-viejos`)
 - Movimientos de caja: retiro, entrada de cambio, gasto y retiro con PIN (`movimientos-de-caja-de-la-cajera`)
 - Nubecita por estación junto a la mesa en el mapa del mesero (`nubecita-por-estacion-en-el-mapa`)
-- Ocultar un platillo eligiendo dónde (portal, POS o todo) y el jugo «Mixto» (`ocultar-un-platillo-eligiendo-donde`)
+- Ocultar un platillo eligiendo dónde (portal, POS o todo) (`ocultar-un-platillo-eligiendo-donde`)
 - Opciones con precio, mínimos y máximos y biblioteca de grupos de opciones (`opciones-con-precio-y-biblioteca-de-grupos`)
 - Opciones obligatorias validadas en el servidor y opciones sin red (`opciones-obligatorias-y-opciones-sin-red`)
 - Oráculo del dinero, matriz de flujos y pruebas de ternas (`oraculo-del-dinero-y-matriz-de-qa`)
@@ -416,7 +416,7 @@
 - Menú digital del comensal («A la carta») con fondo de tarjeta (`menu-digital-a-la-carta`)
 - Pedido a medias que sobrevive, cola de diálogos y buscador sin acentos (`mesero-borrador-del-pedido-y-buscador`)
 - Nubecita por estación junto a la mesa en el mapa del mesero (`nubecita-por-estacion-en-el-mapa`)
-- Ocultar un platillo eligiendo dónde (portal, POS o todo) y el jugo «Mixto» (`ocultar-un-platillo-eligiendo-donde`)
+- Ocultar un platillo eligiendo dónde (portal, POS o todo) (`ocultar-un-platillo-eligiendo-donde`)
 - Opciones obligatorias validadas en el servidor y opciones sin red (`opciones-obligatorias-y-opciones-sin-red`)
 - Pasar la mesa a otro mesero (`pasar-la-mesa-a-otro-mesero`)
 - Pedido para llevar desde la Caja (`pedido-para-llevar`)
@@ -827,13 +827,13 @@
 - **Cómo se enciende:** Siempre en el restaurante.
 - **Dónde vive:** rutas `apps/web/src/restaurante/NubesDeLaMesa.tsx`, `apps/web/src/restaurante/avance-por-estacion.ts`, `apps/web/src/restaurante/globo-sostenido.ts`, `apps/web/heredado/components/mesas/MesaShape.jsx` · pruebas `apps/web/src/restaurante/avance-por-estacion.test.ts`, `apps/web/src/restaurante/globo-sostenido.test.ts`, `pruebas/e2e/cocina-por-platillo.spec.ts`
 
-### Ocultar un platillo eligiendo dónde (portal, POS o todo) y el jugo «Mixto»
+### Ocultar un platillo eligiendo dónde (portal, POS o todo)
 
 - **Id:** `ocultar-un-platillo-eligiendo-donde` · **Clase:** RESTAURANTE · **Giros:** restaurante
-- **Qué hace:** Un platillo se puede ocultar del portal, del POS o de todo, con un selector «Dónde se ve»; el guion del jugo Mixto lo agrega al menú de producción con sus opciones.
+- **Qué hace:** Un platillo se puede ocultar del portal, del POS o de todo, con un selector «Dónde se ve».
 - **Cómo se enciende:** Siempre; el guion es del cliente.
 - **Política:** El jugo Mixto y el guion de producción son de «el restaurante de origen» (DEL CLIENTE).
-- **Dónde vive:** rutas `apps/web/src/restaurante/personalizar-menu/DondeSeVe.tsx`, `apps/web/src/restaurante/personalizar-menu/donde-se-ve.ts`, `scripts/lib/jugo-mixto.mjs`, `scripts/agregar-jugo-mixto-produccion.mjs`, `packages/app/src/catalogo/orden-del-menu.ts` · pruebas `pruebas/e2e/donde-se-ve-el-platillo.spec.ts`, `pruebas/e2e/jugo-mixto.spec.ts`, `scripts/lib/jugo-mixto.test.ts`
+- **Dónde vive:** rutas `apps/web/src/restaurante/personalizar-menu/DondeSeVe.tsx`, `apps/web/src/restaurante/personalizar-menu/donde-se-ve.ts`, `packages/app/src/catalogo/orden-del-menu.ts` · pruebas `pruebas/e2e/donde-se-ve-el-platillo.spec.ts`
 
 ### Opciones con precio, mínimos y máximos y biblioteca de grupos de opciones
 

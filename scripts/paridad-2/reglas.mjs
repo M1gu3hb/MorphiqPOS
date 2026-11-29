@@ -31,6 +31,10 @@ export const NO_ENTRA = [
       /^scripts\/(agregar-jugo-mixto-produccion|ordenar-menu-produccion|cargar-menu|preparar-negocio|generar-menu-qr|acomodar-mesas)\b/,
     por: 'guion atado a su organización',
   },
+  {
+    patron: /^(scripts\/lib\/jugo-mixto|pruebas\/e2e\/jugo-mixto)/,
+    por: 'depende de un guion de datos de la producción del cliente de origen; salió en PAR-2.L7.5',
+  },
   { patron: /^\.claude\//, por: 'configuración local de quien desarrolla' },
   {
     patron: /^(DECISIONES|CONTEXTO|CONTEXTO_MAESTRO|ORIGEN|README|REGLAS|TEAM)\.md$/,
