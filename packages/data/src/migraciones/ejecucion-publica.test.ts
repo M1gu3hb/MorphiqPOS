@@ -184,7 +184,8 @@ describe('H-060 · el recorrido estático de las migraciones', () => {
 });
 
 describe('H-060 · el orden de producción', () => {
-  const abre = 'create function f() returns trigger language plpgsql as $$ begin return new; end $$;';
+  const abre =
+    'create function f() returns trigger language plpgsql as $$ begin return new; end $$;';
   const cierra = 'revoke execute on function f() from public;';
 
   it('una 205 que borra y recrea una función cerrada por la 900 la reabre: sólo se ve en orden de producción', () => {
@@ -201,7 +202,9 @@ describe('H-060 · el orden de producción', () => {
     const base = [{ archivo: '900_c.sql', sql: cierra.replace('f()', 'otra()') }];
     const nueva = abre.replace('f()', 'g()');
     expect(
-      funcionesAbiertasAPublic(enOrdenDeProduccion([...base, { archivo: '205_b.sql', sql: nueva }])),
+      funcionesAbiertasAPublic(
+        enOrdenDeProduccion([...base, { archivo: '205_b.sql', sql: nueva }]),
+      ),
     ).toEqual(['g']);
     expect(
       funcionesAbiertasAPublic(
