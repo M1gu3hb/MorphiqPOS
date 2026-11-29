@@ -524,7 +524,7 @@ export default function POS() {
 
       // Mostrar ticket final (snapshot defensivo)
       setTicketFinal({
-        venta: ventaDelTicket(ticket, cobro, folio, propina, posUser),
+        venta: ventaDelTicket(ticket, cobro, folio, propina, posUser, cobro.ordenId),
         detalles: detallesDelTicket(ticket, carritoCobrado),
       });
       setShowTicket(true);

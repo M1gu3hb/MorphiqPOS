@@ -92,6 +92,7 @@ export function ventaDelTicket(
   numeroVestido: string,
   propina: PropinaDelTicket | null | undefined,
   cajero: { readonly nombre?: string } | null | undefined,
+  ordenId?: string,
 ): Record<string, unknown> {
   const pagos = ticket?.pagos ?? [];
   const metodo = pagos[0]?.metodo ?? '';
@@ -105,6 +106,9 @@ export function ventaDelTicket(
     );
 
   return {
+    // El id de la orden: el papel lo lleva en `data-orden-id` y con él se registra su salida y la
+    // reimpresión sale marcada (sin él, cada clic salía como original).
+    ...(ordenId === undefined ? {} : { id: ordenId }),
     folio: numeroVestido,
     fecha_cierre: ticket?.emitidoEn,
     estado: 'pagada',

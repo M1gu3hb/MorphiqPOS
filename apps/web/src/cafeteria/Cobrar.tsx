@@ -586,7 +586,7 @@ export function Cobrar({ productosIniciales, turnoInicial, onCobrado }: CobrarPr
         >
           Cambio <Dinero centavos={cambio} tamano="sm" /> · {aviso.palabra}
         </p>
-        <UltimoTicket ordenId={ultimaOrden} />
+        <UltimoTicket ordenId={ultimaOrden} ventaNueva={lineas.length > 0} />
       </header>
       {/* C.14 · Los apartados del menú público: se preparan, se cobran al recoger y se
           entregan desde aquí, donde está quien cobra. */}

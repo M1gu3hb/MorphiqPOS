@@ -39,13 +39,20 @@ class FalsoElemento {
 
 const IMPRESORA = { conexion: 'spooler', nombre: 'POS' } as const;
 
-function ticketEnPantalla(rollo: 58 | 80): unknown {
+function ticketEnPantalla(rollo: 58 | 80, ordenId: string | null = null): unknown {
   const lienzo = new FalsoElemento();
   return {
     className: `ticket-printable thermal-${String(rollo)}`,
     parentElement: null,
     closest: () => null,
-    getAttribute: () => null,
+    getAttribute: (atributo: string) =>
+      ordenId === null
+        ? null
+        : atributo === 'data-orden-id'
+          ? ordenId
+          : atributo === 'data-documento'
+            ? 'ticket'
+            : null,
     setAttribute: () => undefined,
     removeAttribute: () => undefined,
     querySelector: (selector: string) => (selector === '[data-lienzo-termico]' ? lienzo : null),
@@ -57,10 +64,10 @@ interface Entorno {
   readonly hojas: () => number;
 }
 
-function montarElEntorno(app: unknown, rollo: 58 | 80): Entorno {
+function montarElEntorno(app: unknown, rollo: 58 | 80, ordenId: string | null = null): Entorno {
   let impresiones = 0;
   let hojas = 0;
-  const ticket = ticketEnPantalla(rollo);
+  const ticket = ticketEnPantalla(rollo, ordenId);
   const ventana = {
     ...(app === null ? {} : { MorphiqApp: app }),
     addEventListener: () => undefined,
@@ -150,5 +157,42 @@ describe.each(GIROS)('el ticket de $giro', ({ rollo, copias }) => {
     expect(imprimirEnLaApp).not.toHaveBeenCalled();
     expect(entorno.impresiones()).toBe(1);
     expect(entorno.hojas()).toBe(1);
+  });
+});
+
+/**
+ * PAR-2.L6D · R4 · El papel lleva el id de su orden: la salida se REGISTRA y la reimpresión sale
+ * con UNA sola copia (la original lleva las que configuró el negocio).
+ */
+describe('el ticket con el id de su orden', () => {
+  afterEach(() => {
+    MESA_DE_TRABAJOS.soltar('ticket:orden-77');
+  });
+
+  it.each([
+    { reimpresion: false, copias: 3, salen: 3 },
+    { reimpresion: true, copias: 3, salen: 1 },
+  ])('registra la salida (reimpresión: $reimpresion) y saca $salen copia(s)', async (caso) => {
+    vi.mocked(copiasAlImprimir).mockResolvedValue({
+      copias: { ticket: caso.copias, precuenta: 1, corte: 1 },
+      aviso: null,
+    });
+    vi.mocked(invocarComando).mockResolvedValue({
+      numero: caso.reimpresion ? 2 : 1,
+      reimpresion: caso.reimpresion,
+      impresoEn: '2026-11-28T16:00:00.000Z',
+    });
+    montarElEntorno(appConPerfil(80), 80, 'orden-77');
+
+    imprimirElTicket('N-1');
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(invocarComando).toHaveBeenCalledWith(
+      '/api/venta/registrar-impresion',
+      { ordenId: 'orden-77' },
+      expect.anything(),
+    );
+    const [, , documento] = vi.mocked(imprimirEnLaApp).mock.calls[0] ?? [];
+    expect(documento?.copias).toHaveLength(caso.salen);
   });
 });

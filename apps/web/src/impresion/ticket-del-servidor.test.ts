@@ -383,3 +383,15 @@ describe('detallesDelTicket · la medida de una línea a granel', () => {
     expect(formatearCantidadVariable(d)).toBe('250 g');
   });
 });
+
+describe('ventaDelTicket · el id de la orden (R4)', () => {
+  it('lleva el id de la orden para que el papel diga data-orden-id', () => {
+    const venta = ventaDelTicket(TICKET, null, 'A-17', null, null, 'orden-1');
+    expect(venta).toMatchObject({ id: 'orden-1' });
+  });
+
+  it('sin id no inventa uno', () => {
+    const venta = ventaDelTicket(TICKET, null, 'A-17', null, null);
+    expect('id' in venta).toBe(false);
+  });
+});

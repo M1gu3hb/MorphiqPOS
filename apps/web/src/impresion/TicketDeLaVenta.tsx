@@ -80,6 +80,7 @@ export function TicketDeLaVenta({ ordenId, alCerrar }: TicketDeLaVentaProps): Re
             folioVisible(ticket.serie, ticket.folio, config),
             null,
             null,
+            ordenId,
           ),
           detalles: detallesDelTicket(ticket, null),
           numero,
@@ -106,7 +107,9 @@ export function TicketDeLaVenta({ ordenId, alCerrar }: TicketDeLaVentaProps): Re
     >
       <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Ticket</DialogTitle>
+          <DialogTitle>
+            {estado.fase === 'listo' ? `Ticket ${estado.numero}` : 'Ticket'}
+          </DialogTitle>
           <DialogDescription>
             Sale por la impresora de este aparato; sin ella, por el navegador.
           </DialogDescription>
@@ -158,16 +161,49 @@ export function TicketDeLaVenta({ ordenId, alCerrar }: TicketDeLaVentaProps): Re
 }
 
 /**
+ * El folio de la venta para rotular el botón, vestido por el formateador. `null` mientras se lee o
+ * si no se pudo (el botón dice entonces sólo «Imprimir ticket»: el diálogo lo dice completo).
+ */
+function useRotuloDelTicket(ordenId: string | null): string | null {
+  const { config } = useConfig() as unknown as ConfiguracionDelNegocio;
+  const [leido, setLeido] = useState<{ readonly ordenId: string; readonly rotulo: string } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (ordenId === null) return;
+    const aviso = new AbortController();
+    invocarComando<TicketDelServidor>('/api/venta/ticket', { ordenId }, { signal: aviso.signal })
+      .then((ticket) => {
+        setLeido({ ordenId, rotulo: folioVisible(ticket.serie, ticket.folio, config) });
+      })
+      .catch((fallo: unknown) => {
+        if (aviso.signal.aborted) return;
+        console.error('[ticket] no se pudo leer el folio del ticket:', fallo);
+      });
+    return () => {
+      aviso.abort();
+    };
+  }, [ordenId, config]);
+  return leido?.ordenId === ordenId && leido.rotulo !== '' ? leido.rotulo : null;
+}
+
+/**
  * EL BOTÓN DEL ÚLTIMO TICKET: lo que cada pantalla de cobro monta con la orden que acaba de
  * cobrar (`null` mientras no haya cobrado nada: no pinta nada). Abre `TicketDeLaVenta`.
+ *
+ * Dice de qué venta es («Imprimir ticket N-12») y desaparece en cuanto empieza otra venta
+ * (`ventaNueva`): no se puede reimprimir la anterior creyendo que es la actual.
  */
 export function UltimoTicket({
   ordenId,
+  ventaNueva = false,
 }: {
   readonly ordenId: string | null;
+  readonly ventaNueva?: boolean;
 }): ReactElement | null {
   const [abierto, setAbierto] = useState<string | null>(null);
-  if (ordenId === null) return null;
+  const rotulo = useRotuloDelTicket(ordenId);
+  if (ordenId === null || ventaNueva) return null;
   return (
     <>
       <Button
@@ -178,7 +214,7 @@ export function UltimoTicket({
         }}
       >
         <Printer aria-hidden="true" />
-        Imprimir ticket
+        Imprimir ticket{rotulo === null ? '' : ` ${rotulo}`}
       </Button>
       <TicketDeLaVenta
         ordenId={abierto}

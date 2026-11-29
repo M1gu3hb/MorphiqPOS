@@ -620,7 +620,7 @@ export function Cobrar({
             IVA incluido <Dinero centavos={ivaIncluido(total)} tamano="sm" />
           </span>
         </p>
-        <UltimoTicket ordenId={ultimaOrden} />
+        <UltimoTicket ordenId={ultimaOrden} ventaNueva={lineas.length > 0} />
       </Superficie>
 
       {/* SECUNDARIO · la lista, con el campo de búsqueda encima. */}
