@@ -72,7 +72,7 @@ const HOJA_CARTA_DECLARADA: Readonly<Record<string, string>> = {
     'el corte en hoja carta (el PDF del corte lo guarda `CorteEnPdf`); no es el rollo',
   'heredado/pages/Productos.jsx': 'el desglose de un producto, en hoja carta',
   'heredado/pages/Registros.jsx': 'el reporte del periodo, en hoja carta',
-  'heredado/pages/Recetas.jsx': 'la hoja de la receta, en hoja carta',
+  'heredado/pages/Recetas.jsx': 'la ficha de la receta (ProductoDesglose), en hoja carta',
 };
 
 describe('la hoja carta declarada', () => {
@@ -87,6 +87,72 @@ describe('la hoja carta declarada', () => {
 
   it('ninguna declaración sobra', () => {
     expect(Object.keys(HOJA_CARTA_DECLARADA).filter((r) => !enCarta.includes(r))).toEqual([]);
+  });
+});
+
+/**
+ * R3 · La hoja carta sólo sale si HAY hoja: `printDocument` en carta imprime el nodo
+ * `.ticket-printable.letter-doc` (o `.cash-cut-pdf`) que esté montado, y el CSS de impresión
+ * esconde todo lo demás. Una pantalla que llama a carta sin montar ninguno de los dos imprime una
+ * hoja EN BLANCO. Cada pantalla declarada monta la hoja ella misma o por un componente que importa.
+ */
+describe('la hoja carta tiene qué imprimir', () => {
+  const HOJA = /letter-doc|cash-cut-pdf/;
+  const IMPORTA = /import\s+([\w$\s{},]+?)\s+from\s+'((?:@|~)\/[^']+)'/g;
+
+  /** El código de un módulo local por su especificador (`@/` = heredado, `~/` = src). */
+  function moduloLocal(especificador: string): string | null {
+    const base = especificador.startsWith('@/') ? 'heredado' : 'src';
+    const ruta = `${base}/${especificador.slice(2)}`;
+    const fuente = FUENTES.find((f) =>
+      ['', '.js', '.jsx', '.ts', '.tsx', '/index.jsx', '/index.tsx', '/index.ts'].some(
+        (sufijo) => f.ruta === `${ruta}${sufijo}`,
+      ),
+    );
+    // `print.js` nombra la clase en su selector: no es una hoja, es quien la busca.
+    if (fuente === undefined || fuente.ruta === CAMINO_UNICO) return null;
+    return sinComentarios(fuente.codigo);
+  }
+
+  /** Los nombres que trae un `import … from`: `Hoja`, `{ A, B as C }`. */
+  const nombresImportados = (clausula: string): string[] =>
+    clausula
+      .replace(/[{}]/g, ' ')
+      .split(',')
+      .map(
+        (parte) =>
+          parte
+            .trim()
+            .split(/\s+as\s+/)
+            .pop() ?? '',
+      )
+      .filter((nombre) => nombre !== '');
+
+  /** Monta la hoja ella misma, o RENDERIZA (`<Nombre`) un componente importado que la trae. */
+  function montaLaHoja(ruta: string): boolean {
+    const codigo = leer(ruta);
+    if (HOJA.test(codigo)) return true;
+    return [...codigo.matchAll(IMPORTA)].some(([, clausula, especificador]) => {
+      const modulo = moduloLocal(especificador ?? '');
+      if (modulo === null || !HOJA.test(modulo)) return false;
+      return nombresImportados(clausula ?? '').some((nombre) =>
+        new RegExp(`<${nombre}[\\s/>]`).test(codigo),
+      );
+    });
+  }
+
+  it.each(Object.keys(HOJA_CARTA_DECLARADA))('%s monta la hoja que imprime', (ruta) => {
+    expect(montaLaHoja(ruta)).toBe(true);
+  });
+
+  it('«Imprimir ficha» de Recetas abre la ficha de ESA receta; no imprime a ciegas', () => {
+    const recetas = leer('heredado/pages/Recetas.jsx');
+    expect(recetas).toMatch(/const handlePrint = \(producto\) => setFichaImprimible\(producto\);/);
+    expect(recetas).toMatch(/<ProductoDesglose\s+producto=\{fichaImprimible\}/);
+  });
+
+  it('una pantalla que llama a carta SIN hoja se nota (la vigilancia vigila algo)', () => {
+    expect(HOJA.test('printDocument({ mode: "letter" })')).toBe(false);
   });
 });
 
