@@ -18,6 +18,7 @@ import { fechaDelNegocio } from '~/tablero/dia-del-negocio';
 import { describirAccion } from './describir-accion.ts';
 import { entradaDeLaAuditoria, paginaAnterior, paginaSiguiente } from './filtros-de-auditoria.ts';
 
+import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 /**
  * DP-15 · «Auditoría» en Registros: lo que se cambió, quién y cuándo (`reportes.auditoria_reciente`).
  * DP-15.1: el filtro (grupo de acción y día del negocio) y las páginas los resuelve el SERVIDOR: un
@@ -42,7 +43,7 @@ interface Renglon {
 }
 
 const FECHA = new Intl.DateTimeFormat('es-MX', {
-  timeZone: 'America/Mexico_City',
+  timeZone: ZONA_HORARIA_POR_OMISION,
   day: '2-digit',
   month: 'short',
   hour: '2-digit',

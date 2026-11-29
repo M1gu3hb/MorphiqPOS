@@ -20,6 +20,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatCurrency } from '@/utils/financialUtils';
 import LiquidarPropinasDialog from '@/components/propinas/LiquidarPropinasDialog';
+import { repartoDePropinasSeEnseña } from '@/utils/tipsUtils';
 import { claves } from '~/cliente/claves-de-consulta';
 import { invocarComando } from '~/cliente/api';
 import {
@@ -48,6 +49,7 @@ const ESTADOS = [
 
 export default function PropinasRegistros() {
   const { config } = useConfig();
+  const puedeRepartir = repartoDePropinasSeEnseña(config);
   const [rango, setRango] = useState('week');
   const [desde, setDesde] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [hasta, setHasta] = useState(format(new Date(), 'yyyy-MM-dd'));
@@ -121,17 +123,19 @@ export default function PropinasRegistros() {
               <History className="w-3.5 h-3.5 mr-1" /> {verHistorial ? 'Ocultar' : 'Ver'}{' '}
               liquidaciones
             </Button>
-            <Button
-              size="sm"
-              onClick={() => setShowLiquidar(true)}
-              disabled={totalPendientes <= 0}
-              className="h-8 text-xs text-exito-texto"
-              style={{
-                background: 'linear-gradient(135deg, hsl(152,60%,40%) 0%, hsl(152,60%,32%) 100%)',
-              }}
-            >
-              <Wallet className="w-3.5 h-3.5 mr-1" /> Liquidar propinas
-            </Button>
+            {puedeRepartir ? (
+              <Button
+                size="sm"
+                onClick={() => setShowLiquidar(true)}
+                disabled={totalPendientes <= 0}
+                className="h-8 text-xs text-exito-texto"
+                style={{
+                  background: 'linear-gradient(135deg, hsl(152,60%,40%) 0%, hsl(152,60%,32%) 100%)',
+                }}
+              >
+                <Wallet className="w-3.5 h-3.5 mr-1" /> Liquidar propinas
+              </Button>
+            ) : null}
           </div>
         </div>
 
@@ -359,13 +363,15 @@ export default function PropinasRegistros() {
         )}
       </Card>
 
-      <LiquidarPropinasDialog
-        open={showLiquidar}
-        onClose={() => setShowLiquidar(false)}
-        meseros={meseros}
-        rangoInicial={rango === 'custom' ? 'today' : rango}
-        meseroInicialId={meseroId === '__all__' ? '' : meseroId}
-      />
+      {puedeRepartir ? (
+        <LiquidarPropinasDialog
+          open={showLiquidar}
+          onClose={() => setShowLiquidar(false)}
+          meseros={meseros}
+          rangoInicial={rango === 'custom' ? 'today' : rango}
+          meseroInicialId={meseroId === '__all__' ? '' : meseroId}
+        />
+      ) : null}
     </div>
   );
 }

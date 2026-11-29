@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { ErrorDominio, PAQUETES_TODOS } from '@morphiqpos/contracts';
+import { ErrorDominio, PAQUETES_TODOS, ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -44,9 +44,9 @@ async function cuentasPosteriores(
     select (select count(*) from ordenes
              where organizacion_id = ${organizacionId} and created_at > ${desde})::int n,
            coalesce((select zona_horaria from organizaciones where id = ${organizacionId}),
-                    'America/Mexico_City') zona
+                    ${ZONA_HORARIA_POR_OMISION}::text) zona
   `.execute(tx);
-  return { cuentas: r.rows[0]?.n ?? 0, zona: r.rows[0]?.zona ?? 'America/Mexico_City' };
+  return { cuentas: r.rows[0]?.n ?? 0, zona: r.rows[0]?.zona ?? ZONA_HORARIA_POR_OMISION };
 }
 
 function fechaParaLeer(fecha: Date, zona: string): string {

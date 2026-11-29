@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { ErrorDominio, PAQUETES_RESTAURANTE, type ErrorComando } from '@morphiqpos/contracts';
+import { ErrorDominio, PAQUETES_CON_PROPINAS, type ErrorComando } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
@@ -95,7 +95,7 @@ export const fijarPropina = definirComando<Transaccion, typeof entradaFijarPropi
   entidad: 'orden',
   escribe: true,
   roles: ['cajero', 'gerente', 'administrador', 'dueno'],
-  paquetes: PAQUETES_RESTAURANTE,
+  paquetes: PAQUETES_CON_PROPINAS,
   sucursal: { ordenId: 'ordenes' },
   entrada: entradaFijarPropina,
   async ejecutar(ctx, entrada) {

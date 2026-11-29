@@ -1,3 +1,4 @@
+import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 /**
  * DP-18 · Cómo se dice una caja abierta en otro aparato (la pantalla, sin React, para probarlo).
  *
@@ -23,7 +24,7 @@ export interface LugarLibre {
   readonly nombre: string;
 }
 
-const ZONA = 'America/Mexico_City';
+const ZONA = ZONA_HORARIA_POR_OMISION;
 
 /** El aparato: ««iMin mostrador»» u «otro aparato» si nadie le puso nombre. */
 export function dondeEsta(caja: Pick<CajaEnOtroAparato, 'terminalNombre'>): string {

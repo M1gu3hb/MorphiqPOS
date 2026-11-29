@@ -1,3 +1,4 @@
+import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 /**
  * LA HORA DEL RESTAURANTE EN UN ARCHIVO (DP-15 · F2).
  *
@@ -6,7 +7,7 @@
  * una venta de las 12:06. Puro: sin reloj, sin red.
  */
 
-export const ZONA_DEL_NEGOCIO = 'America/Mexico_City';
+export const ZONA_DEL_NEGOCIO = ZONA_HORARIA_POR_OMISION;
 
 const SOLO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const INSTANTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/;

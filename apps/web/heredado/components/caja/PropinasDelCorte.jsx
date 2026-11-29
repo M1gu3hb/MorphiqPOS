@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import LiquidarPropinasDialog from '@/components/propinas/LiquidarPropinasDialog';
 import { aPesos } from '@/components/caja/dinero';
 import { formatCurrency } from '@/utils/financialUtils';
+import { useConfig } from '@/lib/ConfigContext';
+import { repartoDePropinasSeEnseña } from '@/utils/tipsUtils';
 import { claves } from '~/cliente/claves-de-consulta';
 
 /**
@@ -24,6 +26,8 @@ import { claves } from '~/cliente/claves-de-consulta';
  */
 export default function PropinasDelCorte({ desde, deLaCaja = true, alLiquidar }) {
   const queryClient = useQueryClient();
+  const { config } = useConfig();
+  const puedeRepartir = repartoDePropinasSeEnseña(config);
   const [persona, setPersona] = useState(null);
 
   const inicio = desde ? new Date(desde) : null;
@@ -70,10 +74,12 @@ export default function PropinasDelCorte({ desde, deLaCaja = true, alLiquidar })
 
   return (
     <div className="mt-3" data-propinas-del-corte>
-      <p className="text-[11px] text-muted-foreground mb-2">
-        Liquidar es opcional. Lo que entregues aquí sale del cajón de esta caja y el efectivo
-        esperado baja lo mismo.
-      </p>
+      {puedeRepartir ? (
+        <p className="text-[11px] text-muted-foreground mb-2">
+          Liquidar es opcional. Lo que entregues aquí sale del cajón de esta caja y el efectivo
+          esperado baja lo mismo.
+        </p>
+      ) : null}
       <ul className="divide-y rounded-lg border">
         {personas.map((m) => (
           <li
@@ -90,7 +96,7 @@ export default function PropinasDelCorte({ desde, deLaCaja = true, alLiquidar })
             <p className="font-heading font-black text-base text-peligro shrink-0">
               {formatCurrency(aPesos(m.propinaCentavos))}
             </p>
-            {m.meseroId ? (
+            {!puedeRepartir ? null : m.meseroId ? (
               <Button
                 type="button"
                 variant="outline"
@@ -109,19 +115,21 @@ export default function PropinasDelCorte({ desde, deLaCaja = true, alLiquidar })
         ))}
       </ul>
 
-      <LiquidarPropinasDialog
-        open={persona !== null}
-        onClose={() => setPersona(null)}
-        meseros={usuarios}
-        rangoInicial="caja"
-        desdeLaApertura={desdeIso}
-        meseroInicialId={persona?.meseroId ?? ''}
-        deLaCaja={deLaCaja}
-        onLiquidada={() => {
-          queryClient.invalidateQueries({ queryKey: ['propinas_pendientes'] });
-          alLiquidar?.();
-        }}
-      />
+      {puedeRepartir ? (
+        <LiquidarPropinasDialog
+          open={persona !== null}
+          onClose={() => setPersona(null)}
+          meseros={usuarios}
+          rangoInicial="caja"
+          desdeLaApertura={desdeIso}
+          meseroInicialId={persona?.meseroId ?? ''}
+          deLaCaja={deLaCaja}
+          onLiquidada={() => {
+            queryClient.invalidateQueries({ queryKey: ['propinas_pendientes'] });
+            alLiquidar?.();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

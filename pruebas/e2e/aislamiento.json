@@ -612,7 +612,7 @@
       "comando": "catalogo.marcar_agotado",
       "escribe": true,
       "roles": ["administrador", "cocina", "dueno", "gerente"],
-      "paquetes": ["restaurante"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"],
       "idRequerido": true,
       "cuerpo": { "productoId": "⟨productos⟩", "agotado": false },
       "ids": [{ "camino": "productoId", "tabla": "productos" }]
@@ -1929,7 +1929,7 @@
       "comando": "propinas.del_rango",
       "escribe": false,
       "roles": ["administrador", "dueno", "gerente"],
-      "paquetes": ["restaurante"],
+      "paquetes": ["cafeteria", "estetica", "restaurante"],
       "idRequerido": false,
       "cuerpo": {
         "desde": "prueba de aislamiento",
@@ -1996,7 +1996,7 @@
       "comando": "propinas.pendientes",
       "escribe": false,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
-      "paquetes": ["restaurante"],
+      "paquetes": ["cafeteria", "estetica", "restaurante"],
       "idRequerido": false,
       "cuerpo": {
         "desde": "prueba de aislamiento",
@@ -2686,7 +2686,7 @@
       "comando": "cuenta.fijar_propina",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
-      "paquetes": ["restaurante"],
+      "paquetes": ["cafeteria", "estetica", "restaurante"],
       "idRequerido": true,
       "cuerpo": {
         "ordenId": "⟨ordenes⟩",

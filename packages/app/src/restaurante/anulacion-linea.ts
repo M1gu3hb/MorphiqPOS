@@ -21,6 +21,7 @@ import { ajustarLaMadreASusPartes } from './division-escrituras.ts';
 import { mermaDelPlatilloAnulado } from './merma-por-cancelacion.ts';
 import { cerrarOrdenCancelada } from './mesas-escrituras.ts';
 import { cerrarLaParteCancelada } from './parte-cancelada.ts';
+import { leerCajeroCancelaConPin } from './politica-del-pin-al-cancelar.ts';
 
 /**
  * `restaurante.anular_linea` — F-324.
@@ -159,8 +160,13 @@ export const anularLineaComando = definirComando<
 
     // DP-24 · El cajero, siempre con el PIN de un gerente; la gerencia, sin él; el mesero, no.
     // DP-25 · Y esa firma es de UN uso: quita este platillo y se gasta.
+    const cajeroPidePin = await ctx.paso('politica_del_pin', () =>
+      leerCajeroCancelaConPin(ctx.tx, organizacionId),
+    );
     const permiso = await ctx.paso('permiso', () =>
-      Promise.resolve(exigirPermisoParaCancelar(ctx, orden.id, entrada.autorizacion)),
+      Promise.resolve(
+        exigirPermisoParaCancelar(ctx, orden.id, entrada.autorizacion, false, cajeroPidePin),
+      ),
     );
     await ctx.paso('gastar_autorizacion', () =>
       gastarElPermisoParaCancelar(ctx.tx, organizacionId, permiso),

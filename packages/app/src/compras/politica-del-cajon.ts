@@ -42,7 +42,7 @@ import {
 export const CLAVE_ALMACEN_PAGA_DEL_CAJON = 'almacen_paga_del_cajon';
 export const CLAVE_CAJERO_PAGA_DEL_CAJON = 'cajero_paga_del_cajon';
 
-function plantillaReconocida(giro: unknown, paquete: unknown): boolean {
+export function plantillaReconocida(giro: unknown, paquete: unknown): boolean {
   if (!esGiro(giro)) return false;
   if (paquete === undefined || paquete === null || paquete === '') return true;
   return esPlantilla(paquete) || (PAQUETES_HEREDADOS as readonly unknown[]).includes(paquete);

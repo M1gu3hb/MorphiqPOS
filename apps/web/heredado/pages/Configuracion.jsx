@@ -41,6 +41,7 @@ import {
   PermitirDescuentos,
 } from '~/configuracion/CajaYDescuentos';
 import { QuienPagaDelCajon } from '~/configuracion/QuienPagaDelCajon';
+import { CajaCancelaConPin, MeseroMueveSoloSusCuentas } from '~/configuracion/PoliticasDeLaSala';
 import { AparatosDeLaSucursal } from '~/configuracion/TerminalesDeLaSucursal';
 import { UmbralDeRetiro } from '~/configuracion/UmbralDeRetiro';
 import { IvaDelNegocio } from '~/configuracion/IvaDelNegocio';
@@ -189,6 +190,8 @@ export default function Configuracion() {
     copias: () => <CopiasDeImpresion puedeCambiar={esDeMando(miPuesto)} />,
     'las-cajas': () => <CajasALaVez />,
     'almacen-paga-del-cajon': () => <QuienPagaDelCajon />,
+    'cajero-cancela-con-pin': () => <CajaCancelaConPin />,
+    'mesero-mueve-solo-sus-cuentas': () => <MeseroMueveSoloSusCuentas />,
     'pin-en-retiros': () => <UmbralDeRetiro />,
     'corte-de-la-caja': () => <CorteDeLaCaja puedeCambiar={esDeMando(miPuesto)} />,
     'pdf-al-cerrar': () => <TarjetaDeAjustes id="pdf-al-cerrar" configuracion={cfg} />,
