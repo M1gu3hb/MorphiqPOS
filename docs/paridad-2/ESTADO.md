@@ -952,6 +952,23 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
   - Falta de la Fase 3: la página de descargas de Morphiq (proyecto de Vercel propio, `CLIENTE=morphiq`),
     desplegada desde la rama; y probar las apps en un aparato real y con la impresora (Miguel).
 
+- **29-11 03:21 · FASE 3 CERRADA en lo que toca a la dirección: la página de descargas de Morphiq está
+  arriba: <https://morphiq-apps.vercel.app>.**
+  - Proyecto NUEVO de Vercel `morphiq-apps` (equipo `mh-astral-systems`), con `CLIENTE=morphiq` en
+    producción. Desplegada por la CLI con la salida ya construida en local desde la rama
+    (`vercel deploy --prebuilt --prod`); responde 200, título «Descargar Morphiq POS», enlaza
+    `Morphiq-POS-Setup-1.0.2.exe` y `Morphiq-POS-1.0.2.apk`, cero menciones al cliente de origen.
+    El proyecto de descargas del cliente de origen (`don-poncho-apps`) no se tocó y sigue respondiendo.
+  - El proyecto NO está conectado al repositorio: no se vuelve a desplegar solo. Cuando Miguel una el
+    PR 4 del repo de apps, se conecta (`main`, directorio raíz `descargas`, incluir archivos fuera del
+    directorio raíz) o se sigue desplegando a mano con los dos comandos de la guía.
+  - La CLI dejó un `.env.local` con una ficha temporal y tocó `descargas/.gitignore`: el archivo se
+    borró y el `.gitignore` se restauró; el árbol de la rama quedó limpio. Nada de eso se confirmó ni
+    se empujó (el repo es público).
+  - **Para Miguel (Fase 3):** respaldar la llave; instalar y probar el `.exe` y la `.apk` en un aparato
+    con su impresora (nada de eso lo puede hacer un agente); unir el PR 4 del repo de apps cuando el
+    DP-24 esté probado.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
