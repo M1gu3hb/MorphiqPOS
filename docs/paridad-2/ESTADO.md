@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **TRABAJO** desde las 02:02 del 29-11 (reinició la semana: ventana de 5 h, semanal y semanal de Fable en 0 %). Umbrales (Miguel, 28-11): DIRECTOR con la ventana de 5 h en 75 % o cualquier semanal sobre 85 %; cierre seguro al 90 %. Miguel necesita su uso para otras tareas: llamadas agrupadas, sin sondeos. Primero: leer dinero, permisos y seguridad; revisar la unión del integrador (rama par2/integracion-2); PR a main; Fase 4.
+- Modo: TRABAJO (29-11 07:13: PR 23 unido, producción migrada a la 204 y desplegada; falta la migración 900 y la Fase 5)
 
 ## Dónde está cada cosa (laptop)
 
@@ -1032,6 +1032,127 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     en 0. Es la primera vez que la integración corre en la CI de esta rama (la primera corrida se
     cortó antes, en los tokens).
   - Uso al empezar el turno: 35 % de las 5 horas, 5 % semanal, 7 % semanal de Fable. Modo TRABAJO.
+
+- **29-11 06:31 · FASE 4, pasos 1 y 2 hechos (sin cambiar nada en producción): el respaldo y el
+  ensayo de la migración. Modo TRABAJO (46 % de las 5 horas, 7 % semanal, 10 % semanal de Fable).**
+  - **Con qué se entra.** La base del maestro (`wyqmzhliurwyxuyxznpb`) sólo tiene en `_PRIVADO` la
+    cadena de la aplicación (`fase-a.env`, pooler 6543, rol `morphiqpos_app`). Para LEER se usa esa
+    misma credencial por el pooler de SESIÓN (5432), que la guarda admite; para MIGRAR, la CLI de
+    Supabase vinculada (`D:\herramientas\supabase-cli\…\supabase.exe`, 2.115.0, con sesión de la
+    máquina). El vínculo es local a cada árbol: se hizo `supabase link` en `.work\par2\m`
+    (`supabase/.temp/`, ignorado por git). `fase-b.env` es la producción del cliente de origen: no
+    se usa para nada.
+  - **Herramientas de la dirección** (`.work\par2\herramientas\`): `fase4-env.mjs <sesion|cli|verificar>
+-- <comando>` pone el entorno del maestro sin imprimir valores, quita las variables que la
+    secuencia prohíbe y se niega si el archivo no es del maestro; `fase4-negocios.mjs` lista los
+    negocios y el registro de migraciones en una transacción de sólo lectura.
+  - **Producción, leída (06:20):** registro en la 187 (119 filas); faltan 11 (189 a 197, 201 y 204).
+    Once negocios: `demo-acople-restaurante` (el restaurante real, `33dad5ff…`), su espejo de
+    presentación (`a0523523…`), `mh-restaurante`, los cuatro demos del acople, tres demos viejos
+    (`demo-cafe-jacaranda`, `demo-ferreteria-la-broca`, `demo-abarrotes-don-chuy`) y **la
+    organización vieja «Don Poncho»: `don-poncho`, id `617ec3ad-cdc5-46d4-8d71-a1ed479c496b`,
+    creada el 26-10. No se toca ni se borra.**
+  - **Paso 1 · Respaldo:** `scripts/exportar-negocio.mjs` por cada uno de los ONCE negocios (no
+    cuatro: es barato y los protege a todos), a `D:\mpos-tmp\par2\respaldo\2026-11-29\<slug>\`:
+    11 de 11 con salida 0, 135 tablas cada uno (de 51 a 16,540 filas), manifiesto con md5 por
+    tabla. El almacén se exportó una vez: 0 archivos. Sin `--exigir-cerrado` (es para el día de
+    una mudanza; la instantánea es una sola transacción `repeatable read` y las migraciones son
+    aditivas). **La carpeta trae los hashes de los PIN: no sale de la máquina.**
+  - **Paso 2 · Ensayo** (`pnpm --filter @morphiqpos/data ensayo`, por la CLI, `begin … rollback`):
+    `✓ Ensayo correcto: 11 migración(es) válidas, revertidas`, en 9 segundos. Es la primera vez que
+    la CLI REAL corre con `--linked --project-ref` (los revisores sólo tenían una simulada): la
+    acepta. Releído el registro después: sigue en la 187, 119 filas. La 195 no falló.
+  - Comprobado además: el código de `main` que hoy sirve producción no lee `_migraciones` al
+    atender, y su integración pasa con la base en la 204 (lote 2): migrar antes de desplegar no
+    lo rompe.
+  - **Sigue:** con la tercera corrida de la CI en verde, paso 3 (migración real), paso 4
+    (`verify:esquema` y `verify:rls` contra producción, y los costos de la 195 contra el respaldo),
+    la variable `PIN_CIFRADO_CLAVE` en Vercel (producción tiene 12 variables y esa falta), unir el
+    PR 23, desplegar, humo sin cobrar y resembrar los demos uno por uno.
+
+- **29-11 06:42 · Tercera corrida de la CI del PR 23 (`46261562586`, sobre `c17ea67c`): 21 verdes
+  y 1 rojo.** Los dos arreglos funcionan: el trabajo principal (con la integración entera) y los
+  cinco rastreos con la galería nueva pasan. H-057: la agenda de la estética se retrató igual.
+  - **El rojo (H-058): «Paridad del restaurante · mesas-y-cocina»,** una prueba
+    (`lo-que-ve-el-mesero.spec.ts:373`, en tableta) colgada los 8 minutos de su tope. Leída su
+    traza (`D:\mpos-tmp\par2\ci3\art3\traza`, con `scratchpad\leer-traza.cjs`): la mesera toca su
+    tarjeta en la pantalla de acceso; el audio enciende; la página pide los cuatro trozos de las
+    recetas de sonido; 30 ms después el renderizador deja de pintar y de contestar (las cuatro
+    peticiones sin respuesta, el toque del primer dígito del PIN sin volver, captura en blanco).
+    El navegador de la CI no tiene tarjeta de sonido. La pantalla de acceso no cambió en esta
+    paridad (una etiqueta y dos contrastes); el motor de sonidos (`apps/web/src/sonidos/`) llegó
+    con ella y su código no tiene nada que gire sin fin al encender. El mismo flujo pasó en la
+    corrida anterior, en teléfono en esta misma y en cientos de entradas más.
+  - **Decisión:** se repite SÓLO ese trabajo (06:41) y la causa no se da por sabida: queda H-058
+    abierto y DP-P15 en `PARA-DON-PONCHO.md`. En la Fase 5 se prueba con audio real (entrar y tocar
+    cientos de veces) si una tableta se puede congelar al primer toque; si resulta ser del
+    navegador sin audio de la CI, se lanza Chromium con salida de audio nula.
+  - `verificar-arbol.sh` ya corre TODAS las puertas de la CI fuera del navegador (32 puertas, más
+    `build`, `modo-compatible`, `cabeceras` y `test:impresion`): cerrado H-055 (d).
+
+- **29-11 07:13 · FASE 4: PRODUCCIÓN MIGRADA Y DESPLEGADA. El PR 23 está unido a `main`
+  (`b00a074e`). Modo TRABAJO (54 % de las 5 horas a las 06:49, 8 % semanal, 12 % semanal de Fable).**
+  - **La CI:** la repetición del trabajo colgado (H-058) pasó: 22 de 22 sobre `c17ea67c`.
+  - **Paso 3 · Migración real (06:49:58 a 06:50:07):** `pnpm db:migrate` por la CLI vinculada:
+    `✓ Aplicadas 11` (189 a 197, 201 y 204). Registro: 130 filas, última 204. Registro del comando
+    en `D:\mpos-tmp\par2\fase4\migracion.log`.
+  - **Los costos de la 195, contra el respaldo** (`herramientas\fase4-costos.mjs`, sólo lectura):
+    en `insumos` y `movimientos_stock`, por negocio, las mismas filas y la misma suma de centavos que
+    antes de migrar, y cero filas con `costo_exacto_dmc <> costo_unitario_centavos * 10000`
+    (20 grupos, 20 iguales). `valuacion_lineas` no tiene filas.
+  - **Paso 4 · Las dos verificaciones contra producción, EN ROJO (hallazgos reales):**
+    - **H-059** · `verify:esquema`: 7 diferencias «aplicada y no declarada» (lo que crean la 197, la
+      201 y la 204). El contrato `scripts/esquema-esperado.json` vino idéntico al del cliente de
+      origen y allá quedó viejo. La base está bien.
+    - **H-060** · `verify:rls`: dos funciones de disparador (de la 195 y la 196) conservan EXECUTE
+      para PUBLIC. Leído del catálogo (`herramientas\fase4-funciones.mjs`): son de `postgres`, no
+      son `security definer`, y son 2 de las 18 funciones de `public`. No se pueden llamar sueltas
+      y la aplicación no usa esos roles: sin exposición práctica, pero la puerta tiene que cerrar.
+    - **Decisión A-66:** se arregla con una migración PROPIA del maestro, y las propias se numeran
+      desde el 900 (la 205 es de Don Poncho; ninguna de sus 72 ramas usa números vacíos ni
+      posteriores al 204). **Lanzado el lote `par2/f4-contrato`** (árbol `l11`, flujo
+      `wf_f77883b2-34b`: un ingeniero, un revisor y un escéptico, Sonnet): la migración 900, una
+      prueba que lo habría visto en la CI, y el contrato del esquema completado desde una base local
+      (nunca con `--actualizar` contra producción). Al entregar: leerlo, PR, CI, `db:migrate` (una
+      migración) y las dos verificaciones otra vez.
+  - **Variable de Vercel:** `PIN_CIFRADO_CLAVE` puesta en Production como sensible (13 variables).
+    Es PROPIA del maestro, generada aquí (32 bytes) y nunca mostrada; su copia está en
+    `_PRIVADO\maestro-pin-cifrado.clave.txt`. Es la única variable nueva que pide la paridad.
+  - **Unión y despliegue:** PR 23 unido a las 06:58:32 con commit de unión; Vercel desplegó `main`
+    solo: `morphiqpos-5ueuc3mk1`, listo a las 07:00:42. **Para volver atrás:** el despliegue anterior
+    es `morphiqpos-pypg6sabp` (de hace 28 días; ese código convive con la base en la 204).
+  - **Humo SIN sesión y sin cobrar** (ningún PIN tecleado: producción no es un entorno de pruebas):
+    - los cinco negocios que sirve el despliegue: pantalla de acceso 200 y lista de personas 200,
+      sin ningún campo sensible (`empleoId, nombre, rol, negocio, negocioSlug`); los que no sirve
+      (`mh-restaurante`, `don-poncho`, los demos viejos) dan 404;
+    - cabeceras de seguridad presentes (CSP con nonce, HSTS, X-Frame-Options, nosniff);
+    - **el portal del comensal** del restaurante y de su espejo de presentación, sólo con lecturas
+      (el código de una mesa se leyó de la base sin mostrarlo): página 200, API 200, 27 productos;
+    - **Vercel, 30 minutos:** 0 errores y 0 respuestas 5xx (46 peticiones: 32 de 200, 12 de 404, 1 de
+      401).
+  - **H-058, probado con audio real contra producción** (`scratchpad\humo-acceso-sonido.cjs`): tocar
+    la tarjeta de una persona en la pantalla de acceso y luego «Borrar un dígito» (sin teclear
+    ningún PIN), en tableta táctil y en escritorio: 36 de 36 sin congelarse, con el audio en
+    `running` y las cuatro recetas de sonido recibidas tras el toque (el mismo camino que la CI).
+    Corre una muestra de 200.
+  - **Lo que NO se pudo hacer desde aquí: volver a sembrar los demos.** `sembrar-demos.mjs` guarda
+    los PIN de los demos con la `PIN_PEPPER` del entorno donde corre, y la del maestro sólo existe en
+    Vercel, como variable sensible (no se puede leer de vuelta: `vercel env pull` la entrega
+    vacía). **`_PRIVADO\fase-a.env` NO es del maestro:** es del despliegue antiguo del cliente de
+    origen (`ORGANIZACION=don-poncho`); comprobado en local con los hashes del respaldo y los PIN
+    publicados de los demos (`herramientas\fase4-pimienta.mjs`): con su pimienta no verifica
+    ninguno. De ese archivo sólo se usaron la cadena de la base y el almacén, que sí son del
+    proyecto del maestro (el envoltorio lo comprueba). Resembrar desde aquí habría dejado a los
+    cuatro demos sin poder entrar. **Queda para Miguel:** en cada demo, entrar como el dueño «Demo»
+    y usar «Restablecer demostración» (lo hace el servidor, con su propia pimienta).
+  - **Para Miguel (Fase 4):** (1) el humo CON sesión, que pide un PIN; (2) resembrar los cuatro
+    demos desde su pantalla; (3) **no hay copia fuera de Vercel de `PIN_PEPPER` ni de
+    `SESSION_SECRET` del maestro**: si esa variable se pierde o se pisa, ningún PIN de producción
+    vuelve a servir; (4) respaldar `maestro-pin-cifrado.clave.txt`; (5) `fase-a.env` y `fase-b.env`
+    son del cliente de origen.
+  - Don Poncho siguió: su `main` va en `b9a524fa` (DP-26, del 28-11: la caja que no se cerró el
+    domingo y el candado de «corte pendiente»), un commit después de la línea base de esta paridad
+    (`a6c2649`). No trae migraciones. Se evalúa traerlo como último lote.
 
 ## Qué sigue (en orden)
 

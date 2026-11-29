@@ -375,3 +375,28 @@ el carrito compartido de una mesa, «Enviar» fallaba para TODOS (`PRODUCTO_NO_E
   los comandos de compra que su puesto ya podía ejecutar; mesero, cocina y los demás, nunca.
 - **Lo que no se toca aquí (H-043):** el pago a proveedor en efectivo que no deja movimiento de caja y
   el retiro con motivo libre son anteriores a la paridad y piden su propio diseño (de qué cajón sale).
+
+## A-66 · 29-nov-2026 · PAR-2 · las migraciones propias del maestro se numeran desde el 900
+
+- **Contexto:** al aplicar en producción las once migraciones de Don Poncho (189 a 204), `verify:rls`
+  encontró que dos funciones de disparador (`costo_exacto_coherente()`, de la 195, y
+  `productos_orden_al_cambiar_de_categoria()`, de la 196) conservan `EXECUTE` para `PUBLIC`: esas
+  migraciones las crean sin revocar, y un `alter default privileges in schema public` no quita el
+  `EXECUTE` que Postgres da de fábrica a `PUBLIC`. La 195 y la 196 están fijadas por hash y ya
+  aplicadas: no se editan (A-61). Hace falta una migración nueva que sólo existe en el maestro.
+- **Elección:** las migraciones propias del maestro se numeran **del 900 en adelante**. La primera,
+  la 900, revoca ese `EXECUTE`. Don Poncho sigue numerando desde el 205.
+- **Por qué no la 205:** es el siguiente número de Don Poncho. Si allá nace otra 205, las dos bases
+  dirían cosas distintas de la misma versión, que es justo lo que A-61 llama peor que un hueco.
+- **Por qué no un número vacío (198 a 200, 202, 203):** ninguna rama de Don Poncho los usa hoy
+  (comprobado en sus 72 ramas remotas), pero son cinco y se acaban; y un número menor que el último
+  aplicado se lee como una migración vieja.
+- **Por qué funciona:** el ejecutor aplica lo que está en disco y no en el registro
+  (`ejecutor.ts`), así que acepta huecos y números altos; con tres dígitos el orden numérico y el
+  alfabético coinciden; en una base nueva la 900 corre después de todas las de la paridad, que es
+  donde tiene que correr una corrección.
+- **Consecuencia:** el registro del maestro tendrá filas que el de Don Poncho no tiene. Si Don
+  Poncho quiere la misma corrección puede traer la 900 tal cual (el número también está libre allá)
+  o escribir la suya; revocar dos veces no hace daño. Va anotado en
+  `docs/paridad-2/PARA-DON-PONCHO.md` (DP-P16). El contrato de migraciones
+  (`paridad-2.contrato.test.ts`) anota cada 9xx como propia del maestro.
