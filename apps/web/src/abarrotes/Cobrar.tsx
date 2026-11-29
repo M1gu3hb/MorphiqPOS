@@ -76,6 +76,7 @@ import { AvisoSinConexion, useEnLinea } from '~/cliente/en-linea';
 import { pitar } from '~/cliente/pitido';
 import { useVocabulario } from '~/cliente/vocabulario';
 import { DescuentoDeVenta, type DescuentoElegido } from '~/venta/DescuentoDeVenta';
+import { quitarElDescuentoQueYaNoCabe } from '~/venta/descuento-que-ya-no-cabe';
 
 import { AltaRapida, type ProductoDadoDeAlta } from './AltaRapida.tsx';
 import { AbonoRapido } from './cobro/AbonoRapido.tsx';
@@ -434,6 +435,12 @@ export function Cobrar({
   }, [agregar, elegirMetodo, escaneado, metodo, panel, rapidos]);
 
   const sinDescuento = totalDe(lineas);
+  // H-050 · el descuento que ya no cabe en la venta se QUITA y se avisa; no se apaga en silencio ni reaparece.
+  useEffect(() => {
+    quitarElDescuentoQueYaNoCabe(descuento, sinDescuento, lineas.length > 0, () => {
+      setDescuento(null);
+    });
+  }, [descuento, sinDescuento, lineas.length]);
   /** Lo que se cobra: el descuento ya restado. Uno que ya no cabe en la venta no se aplica. */
   const aplicado = descuento !== null && descuento.centavos < sinDescuento ? descuento : null;
   const total = sinDescuento - (aplicado?.centavos ?? 0);
