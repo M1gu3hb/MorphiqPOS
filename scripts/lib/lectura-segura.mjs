@@ -23,15 +23,48 @@
  * `exigirBaseQueSePuedeTocar`.
  */
 import {
+  exigirAlmacenPermitido,
   exigirBaseQueSePuedeTocar,
   exigirConexionDirecta,
+  exigirMismoProyectoQueLaBase,
   nombraAlProyecto,
   PUERTO_DEL_POOLER_DE_TRANSACCION,
 } from '../../packages/data/src/verificacion/base-permitida.ts';
 
+/**
+ * PAR-2.L8C · L8E-3 · Lo que un guion DICE de la base antes de tocarla: `host:puerto/base`, sin
+ * usuario ni contraseña (la etiqueta del destino que la guarda ya interpretó).
+ *
+ * @param {{ etiqueta: string }} destino
+ */
+export function decirLaBase(destino) {
+  console.log(`Base: ${destino.etiqueta}`);
+}
+
+/**
+ * Lo mismo cuando la base es el proyecto vinculado del maestro (la CLI de Supabase), no una cadena.
+ *
+ * @param {string} ref
+ */
+export function decirElProyectoVinculado(ref) {
+  console.log(`Base: proyecto vinculado del maestro (${ref})`);
+}
+
+/**
+ * PAR-2.L8C · L8F-1 · Lo que un guion DICE del almacén de archivos antes de leerlo o escribirlo:
+ * `Archivos: <ref>.supabase.co` o `Archivos: host:puerto` (sin credenciales ni ruta).
+ *
+ * @param {{ etiqueta: string }} almacen
+ */
+export function decirElAlmacen(almacen) {
+  console.log(`Archivos: ${almacen.etiqueta}`);
+}
+
 export {
+  exigirAlmacenPermitido,
   exigirBaseQueSePuedeTocar,
   exigirConexionDirecta,
+  exigirMismoProyectoQueLaBase,
   nombraAlProyecto,
   PUERTO_DEL_POOLER_DE_TRANSACCION,
 };

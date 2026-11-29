@@ -13,7 +13,9 @@ import { PROYECTOS_INTOCABLES } from '../../packages/contracts/src/negocios/inde
 import {
   exigirBaseQueSePuedeTocar,
   interpretarDestino,
+  errorDeCadenaIlegible,
   nombraAlProyecto,
+  sePuedeDecodificar,
 } from '../../packages/data/src/verificacion/base-permitida.ts';
 
 /** Lo que el entorno agrega a una lista del candado: valores separados por comas, en minúsculas. */
@@ -140,6 +142,9 @@ export function exigirCopiaLocal(destino: DestinoDelSimulador): void {
     }
   }
   if (destino.databaseUrl !== undefined) {
+    if (!sePuedeDecodificar(destino.databaseUrl)) {
+      throw new Error(`Candado del simulador: ${errorDeCadenaIlegible().message}`);
+    }
     const real = nombraUnProyectoReal(destino.databaseUrl);
     if (real !== undefined) {
       throw new Error(

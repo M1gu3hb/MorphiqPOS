@@ -6,6 +6,23 @@ import { join } from 'node:path';
 import { obtenerDb } from '../../packages/data/src/index.ts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+/**
+ * PAR-2.L8C · L8C-11 · El origen de la base se inyecta POR MÓDULO, aquí: el arnés de producción ya no
+ * tiene una costura para reemplazar la guarda. Con `origenSimulado` sin poner, pasa la guarda real.
+ */
+const simulado = vi.hoisted(() => ({ origen: undefined as 'local' | 'maestro' | undefined }));
+vi.mock('./lectura-segura.mjs', async (importarOriginal) => {
+  const real = await importarOriginal<typeof import('./lectura-segura.mjs')>();
+  return {
+    ...real,
+    exigirBaseQueSePuedeTocar: (cadena: string | undefined) => {
+      const destino = real.exigirBaseQueSePuedeTocar(cadena);
+      return simulado.origen === undefined ? destino : { ...destino, origen: simulado.origen };
+    },
+  };
+});
+
+// @ts-expect-error el módulo es un .mjs sin tipos (como el resto de `scripts/lib`).
 import { correrGuion } from './guarda-de-negocio.mjs';
 import { sembrarCompanero } from '../../packages/app/src/pruebas/negocio-real.ts';
 import {
@@ -867,13 +884,14 @@ describe('H-8 y H-9 · lo que se dice una vez y lo que se cuenta exacto', () => 
 const correr = correrGuion as (
   guion: { nombre: string; clases: string[]; uso: string },
   trabajo: (contexto: { clase: string }) => Promise<void>,
-  opciones: { argv: string[]; guardaDeBase: () => unknown },
+  opciones: { argv: string[] },
 ) => Promise<void>;
 
 describe('G01 y G02 · el arnés pasa el origen de la base a la clasificación', () => {
   const correrConOrigen = async (origen: 'local' | 'maestro', negocioId: string, slug: string) => {
     const clasesVistas: string[] = [];
     const previo = process.exitCode;
+    simulado.origen = origen;
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
@@ -885,19 +903,12 @@ describe('G01 y G02 · el arnés pasa el origen de la base a la clasificación',
         },
         {
           argv: ['--org', slug, '--negocio-en-arranque', negocioId],
-          guardaDeBase: () => ({
-            host: '127.0.0.1',
-            port: '5432',
-            usuario: 'u',
-            baseDeDatos: 'x',
-            etiqueta: '127.0.0.1:5432/x',
-            origen,
-          }),
         },
       );
       return { clasesVistas, codigo: process.exitCode };
     } finally {
       process.exitCode = previo;
+      simulado.origen = undefined;
       log.mockRestore();
       error.mockRestore();
     }

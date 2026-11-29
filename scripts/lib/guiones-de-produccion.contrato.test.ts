@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { analizarConexiones } from './inventario-de-conexiones.mjs';
 
 /**
  * PAR-2.L8 · H-024 · CONTRATO ESTÁTICO de los guiones de producción.
@@ -64,7 +66,8 @@ const CON_GUARDA_DE_BASE = [
 const BASE_PROPIA: Readonly<Record<string, string>> = {
   'base-desechable.mjs':
     'levanta su propio contenedor y arma una URL localhost; no lee DATABASE_URL',
-  'paridad-laptop.mjs': 'lee la base por huella-de-negocios (tomar), que usa la guarda de la base',
+  'paridad-laptop.mjs':
+    'lee la base por huella-de-negocios (tomar) y por emitirTanda; la base la decide ANTES exigirQueEsLaBaseDelMaestro (o exigirQueEsLaBaseLocal), el destino resultante de la guarda',
   'verificar-mutaciones-backend.mjs': 'trabaja sobre un Postgres que él mismo levanta en 127.0.0.1',
 };
 
@@ -228,6 +231,11 @@ describe('PAR-2.L8 · lo que se cerró en la revisión, atado al código', () =>
     expect(quita).toBeLessThan(conecta);
   });
 
+  it('L8C-11 · la guarda de la base no se puede reemplazar por una opción de producción', () => {
+    expect(arnes).not.toMatch(/guardaDeBase/);
+    expect(arnes).toMatch(/exigirBaseQueSePuedeTocar\(process\.env\['DATABASE_URL'\]\)/);
+  });
+
   it('el arnés busca el negocio por igualdad de slug, no por prefijo', () => {
     expect(arnes).toMatch(/\.where\('slug', '=', banderas\.org\)/);
     expect(arnes).not.toMatch(/'like'|ilike/i);
@@ -267,47 +275,80 @@ describe('PAR-2.L8 · lo que se cerró en la revisión, atado al código', () =>
 });
 
 /**
- * PAR-2.L8 · H-038 · EL INVENTARIO DE LO QUE ABRE UNA CONEXIÓN, en `scripts/`, `qa/` y
- * `packages/data/bin`. Cada archivo que abre una conexión pasa por la guarda (la lista positiva de
- * `base-permitida.ts`, directa o por `exigirCopiaLocal`/`consultarEn`) o queda declarado aquí con su
- * razón: sólo los que arman su propia URL local sin entrada del usuario.
+ * PAR-2.L8 · H-038 y PAR-2.L8C · L8C-10 · EL INVENTARIO DE LO QUE ABRE UNA CONEXIÓN, en `scripts/`, `qa/`, `pruebas/`, `packages/<paquete>/bin` y `apps/web/scripts` (los que existan).
+ * Cada archivo que abre una conexión —un cliente, el cliente de la aplicación, o `psql`/`pg_dump`/`supabase`
+ * lanzados con `spawn`/`execFile`— llama a la guarda de la base ANTES de la primera conexión y con la MISMA
+ * cadena (`inventario-de-conexiones.mjs`, con su prueba de juguete), o queda declarado aquí con su razón.
  */
 const RAIZ = process.cwd();
-const ABRE_CUALQUIER_CONEXION =
-  /new Client\(|new Pool\(|new pg\.Client\(|new pg\.Pool\(|obtenerDb\(|\bpostgres\(|new Kysely\(|obtenerPool\(/;
-const LA_GUARDA = /exigirBaseQueSePuedeTocar\(|exigirCopiaLocal\(|consultarViva\(|consultarEn\(/;
 
 function archivosDe(carpeta: string, salida: string[] = []): string[] {
+  if (!existsSync(join(RAIZ, carpeta))) return salida;
   for (const entrada of readdirSync(join(RAIZ, carpeta), { withFileTypes: true })) {
     const ruta = `${carpeta}/${entrada.name}`;
     if (entrada.isDirectory()) {
-      if (entrada.name !== 'node_modules') archivosDe(ruta, salida);
-    } else if (/\.(mjs|ts)$/.test(entrada.name) && !entrada.name.endsWith('.test.ts')) {
+      if (!['node_modules', 'dist', '.next', 'test-results'].includes(entrada.name)) {
+        archivosDe(ruta, salida);
+      }
+    } else if (/\.(mjs|cjs|ts)$/.test(entrada.name) && !entrada.name.endsWith('.test.ts')) {
       salida.push(ruta);
     }
   }
   return salida;
 }
 
-/** Los que abren una conexión y NO llaman a la guarda, con su razón. Una entrada nueva se explica. */
+/** Las carpetas del inventario: las fijas y cada `packages/<paquete>/bin` que exista. */
+const CARPETAS = [
+  'scripts',
+  'qa',
+  'pruebas',
+  'apps/web/scripts',
+  ...readdirSync(join(RAIZ, 'packages'))
+    .map((paquete) => `packages/${paquete}/bin`)
+    .filter((carpeta) => existsSync(join(RAIZ, carpeta))),
+];
+
+/** Los que abren una conexión y NO llaman a la guarda de la base, con su razón. Una entrada nueva se explica. */
 const CONEXION_PROPIA: Readonly<Record<string, string>> = {
   'scripts/base-desechable.mjs':
     'levanta su propio contenedor y arma una URL localhost; no lee DATABASE_URL',
   'scripts/venta/mutaciones.mjs':
     'sólo contiene TEXTO de una mutación (obtenerDb dentro de una cadena): no abre nada',
+  'scripts/paridad-laptop.mjs':
+    'lee la base por huella-de-negocios y por emitirTanda, ambas tras exigirQueEsLaBaseDelMaestro (o exigirQueEsLaBaseLocal) sobre DATABASE_URL; el CLI de Supabase sólo se lanza con --version',
+  'scripts/verificar-mutaciones-backend.mjs':
+    'lanza node/vitest sobre copias mutadas del código; nombra psql y supabase sólo dentro de textos de mutación',
+  'scripts/verificar-rls.mjs':
+    'la lectura directa va por consultarViva (guarda); el respaldo por CLI sólo LEE, con la CLI resuelta por resolverCli y con el ref de proyectoVerificado(), que niega los proyectos de otro cliente y todo lo que no sea el del maestro',
+  'scripts/verificar-esquema-aplicado.mjs':
+    'igual que verificar-rls: lectura directa por consultarViva; CLI (resolverCli) sólo de lectura con el ref de proyectoVerificado()',
+  'qa/simulador/copia.ts':
+    'la guarda (exigirCopiaLocal) se llama en main() antes de crear nada; los ayudantes de arriba sólo se invocan desde ahí con la misma base',
+  'pruebas/e2e/carrito-caducado-dp14-ronda2.spec.ts':
+    'arma su propia URL de psql: 127.0.0.1 con el puerto de la base desechable de la corrida; sin entrada del usuario',
 };
 
 describe('PAR-2.L8 · H-038 · todo lo que abre una conexión pasa por la guarda o dice por qué no', () => {
-  const quienes = ['scripts', 'qa', 'packages/data/bin']
-    .flatMap((c) => archivosDe(c))
-    .filter((f) => ABRE_CUALQUIER_CONEXION.test(codigo(readFileSync(join(RAIZ, f), 'utf8'))));
+  const analisis = CARPETAS.flatMap((c) => archivosDe(c)).map((f) => ({
+    f,
+    ...analizarConexiones(readFileSync(join(RAIZ, f), 'utf8')),
+  }));
+  const quienes = analisis.filter((a) => a.abre).map((a) => a.f);
 
-  it('no queda ninguno sin guarda y sin razón', () => {
-    const sinGuarda = quienes.filter(
-      (f) =>
-        !LA_GUARDA.test(codigo(readFileSync(join(RAIZ, f), 'utf8'))) && !(f in CONEXION_PROPIA),
+  it('el alcance incluye packages/app/bin, packages/data/bin, pruebas y la restauración', () => {
+    expect(CARPETAS).toEqual(expect.arrayContaining(['packages/app/bin', 'packages/data/bin']));
+    expect(quienes).toEqual(
+      expect.arrayContaining([
+        'packages/app/bin/alta-negocio.mjs',
+        'packages/app/bin/bootstrap.mjs',
+        'scripts/ensayar-restauracion.mjs',
+      ]),
     );
-    expect(sinGuarda).toEqual([]);
+  });
+
+  it('no queda ninguno sin guarda previa con la misma cadena y sin razón', () => {
+    const mal = analisis.filter((a) => a.abre && !a.ok && !(a.f in CONEXION_PROPIA));
+    expect(mal.map((a) => `${a.f}: ${a.razon}`).join(' | ')).toBe('');
   });
 
   it('las razones declaradas son de archivos que existen y que de verdad abren una conexión', () => {

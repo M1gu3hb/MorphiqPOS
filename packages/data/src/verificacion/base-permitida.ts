@@ -63,10 +63,14 @@ const ANFITRIONES_LOCALES: ReadonlySet<string> = new Set([
 /** El pooler de sesión de Supabase: `aws-<n>-<región>.pooler.supabase.com`. */
 const POOLER_DE_SUPABASE = /^aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/;
 
+/** PAR-2.L8C · L8E-1 · `<rol>.<ref del maestro>`: el inquilino lo decide el sufijo, el rol es de letras, dígitos y `_`. */
+const ROL_DEL_MAESTRO = new RegExp(String.raw`^[a-z_][a-z0-9_]*\.${PROYECTO_DEL_MAESTRO}$`);
+const esRolDelMaestro = (usuario: string): boolean => ROL_DEL_MAESTRO.test(usuario);
+
 export const QUE_SE_PERMITE =
   'sólo se toca la base local (127.0.0.1, localhost o ::1, en cualquier puerto menos el 6543 del ' +
   `pooler de la app) o el proyecto del maestro (${PROYECTO_DEL_MAESTRO}) por la conexión directa ` +
-  `(db.<proyecto>.supabase.co:${PUERTO_DE_SESION}) o la de sesión (usuario postgres.<proyecto>, ` +
+  `(db.<proyecto>.supabase.co:${PUERTO_DE_SESION}) o la de sesión (usuario <rol>.<proyecto>, ` +
   `puerto ${PUERTO_DE_SESION}).`;
 
 export type EntornoDeConexion = Readonly<Record<string, string | undefined>>;
@@ -91,6 +95,7 @@ interface ConfiguracionLeida {
   readonly port?: string | number | null;
   readonly user?: string | null;
   readonly database?: string | null;
+  readonly password?: string | null;
 }
 
 /**
@@ -126,6 +131,23 @@ function decodificar(texto: string): string | null {
     actual = siguiente;
   }
   return null;
+}
+
+/**
+ * PAR-2.L8C · L8C-7 · Una cadena que no se puede leer casi siempre es una contraseña con `%`, `#`,
+ * `?` o `/` sin codificar. El mensaje lo dice así y NO repite nada de la cadena (puede llevar la
+ * contraseña), ni habla de «otro cliente».
+ */
+export function errorDeCadenaIlegible(): Error {
+  return new Error(
+    'La cadena no se pudo leer: codifica la contraseña (los % # ? / de la contraseña van como ' +
+      '%25 %23 %3F %2F).',
+  );
+}
+
+/** ¿La cadena se puede decodificar (sus `%xx` están bien formados)? */
+export function sePuedeDecodificar(cadena: string): boolean {
+  return decodificar(cadena) !== null;
 }
 
 /**
@@ -181,6 +203,21 @@ export function interpretarDestino(
   if (!/^postgres(?:ql)?:\/\//i.test(texto)) {
     throw new Error(`La cadena de conexión falta o no es una URL postgres://…: ${QUE_SE_PERMITE}`);
   }
+  // Una `@` DESPUÉS del primer `?` o `#`: la contraseña traía un `?` o un `#` sin codificar.
+  const trasElCorte = /[?#]/.exec(texto);
+  if (
+    !sePuedeDecodificar(texto) ||
+    (trasElCorte !== null && texto.slice(trasElCorte.index).includes('@'))
+  ) {
+    throw errorDeCadenaIlegible();
+  }
+  // L8D-3: el driver y libpq leen distinto una autoridad con más de un `@`: se niega, no se adivina.
+  const autoridad = /^[^:]+:\/\/([^/?#]*)/.exec(texto)?.[1] ?? '';
+  if (autoridad.split('@').length > 2) {
+    throw new Error(
+      'La cadena trae más de un @ antes del host: el @ de la contraseña va codificado como %40.',
+    );
+  }
   const sobrantes = parametrosDeLaConsulta(texto).filter((p) => !PARAMETROS_ADMITIDOS.has(p));
   if (sobrantes.length > 0) {
     const dichos = [...new Set(sobrantes.map(nombreParaDecir))];
@@ -200,7 +237,7 @@ export function interpretarDestino(
   try {
     config = leerCadenaComoElDriver(texto);
   } catch {
-    throw new Error('La cadena de conexión no se pudo leer (ilegible).');
+    throw errorDeCadenaIlegible();
   }
   const host = conValor(config.host, entorno['PGHOST']).toLocaleLowerCase('en-US');
   const puertoTexto = conValor(config.port, entorno['PGPORT']) || PUERTO_DE_SESION;
@@ -216,6 +253,39 @@ export function interpretarDestino(
   const destino = { host, port, usuario, baseDeDatos, etiqueta: `${host}:${port}/${baseDeDatos}` };
   // La cadena trae la contraseña: no sale en `JSON.stringify` ni en `console.log` del destino.
   return conCadenaOculta(destino, texto);
+}
+
+/**
+ * PAR-2.L8C · L8D-7 · Lo que un registro puede decir de una base: `host:puerto/base`, sin usuario ni
+ * contraseña. No enmascara nada a mano; si la cadena no se puede leer, no dice nada de ella.
+ */
+export function etiquetaDeBase(cadena: string | undefined): string {
+  try {
+    return interpretarDestino(cadena).etiqueta;
+  } catch {
+    // Una cadena que no se puede interpretar no se repite: puede llevar la contraseña.
+    return '(cadena ilegible)';
+  }
+}
+
+/**
+ * PAR-2.L8C · L8D-3 · Las variables que `psql` (libpq) necesita, armadas desde el destino YA
+ * interpretado por la guarda (el del driver), no desde la cadena: así libpq no la vuelve a leer a su
+ * manera. La contraseña sale decodificada, como la usa el driver.
+ */
+export function entornoDeLibpq(
+  cadena: string | undefined,
+  entorno: EntornoDeConexion = process.env,
+): Readonly<Record<string, string>> {
+  const destino = interpretarDestino(cadena, entorno);
+  const contrasena = conValor(leerCadenaComoElDriver(destino.cadena).password);
+  return {
+    PGHOST: destino.host,
+    PGPORT: destino.port,
+    PGUSER: destino.usuario,
+    PGDATABASE: destino.baseDeDatos,
+    ...(contrasena === '' ? {} : { PGPASSWORD: contrasena }),
+  };
 }
 
 function exigirQueNoEsElPooler(destino: DestinoDeBase): void {
@@ -257,8 +327,7 @@ function proyectoAjenoEn(texto: string): string | undefined {
 
 function negarProyectoAjeno(): Error {
   return new Error(
-    'La cadena apunta a un proyecto de otro cliente (o no se puede leer): ese proyecto no se toca ni ' +
-      'para leer.',
+    'La cadena apunta a un proyecto de otro cliente: ese proyecto no se toca ni para leer.',
   );
 }
 
@@ -275,6 +344,7 @@ export function exigirBaseQueSePuedeTocar(
   entorno: EntornoDeConexion = process.env,
 ): DestinoPermitido {
   const texto = cadena ?? '';
+  if (!sePuedeDecodificar(texto)) throw errorDeCadenaIlegible();
   // 1. Por nombre, sobre lo que se escribió: da el mensaje claro y no deja pasar ni una cadena ilegible.
   if (proyectoAjenoEn(texto) !== undefined) throw negarProyectoAjeno();
   // 2. Lo que el driver va a usar de verdad.
@@ -289,7 +359,7 @@ export function exigirBaseQueSePuedeTocar(
   const delMaestro =
     destino.port === PUERTO_DE_SESION &&
     (destino.host === `db.${PROYECTO_DEL_MAESTRO}.supabase.co` ||
-      (POOLER_DE_SUPABASE.test(destino.host) && usuario === `postgres.${PROYECTO_DEL_MAESTRO}`));
+      (POOLER_DE_SUPABASE.test(destino.host) && esRolDelMaestro(usuario)));
   if (ANFITRIONES_LOCALES.has(destino.host)) return conOrigen(destino, 'local');
   if (delMaestro) {
     // 5. El TLS hacia el maestro lo fija el código: `sslmode=disable` mandaría la clave en claro.
@@ -306,9 +376,195 @@ export function exigirBaseQueSePuedeTocar(
   );
 }
 
+/**
+ * PAR-2.L8C · L8D-1 · «Es la base del maestro» se decide por el DESTINO RESULTANTE de la guarda, no
+ * por el sufijo del usuario (`x.<ref>` con host local entra a una base local). Para todo guion que
+ * escribe o migra por la CLI vinculada: lo que lee tiene que ser de la misma base que se migrará.
+ */
+export function exigirQueEsLaBaseDelMaestro(
+  cadena: string | undefined,
+  entorno: EntornoDeConexion = process.env,
+): DestinoPermitido {
+  const destino = exigirBaseQueSePuedeTocar(cadena, entorno);
+  if (destino.origen !== 'maestro') {
+    throw new Error(
+      `La cadena no entra al proyecto del maestro (entra a ${destino.etiqueta}): lo que se lee tiene ` +
+        'que ser de la MISMA base que se va a migrar.',
+    );
+  }
+  return destino;
+}
+
+/** El destino resultante tiene que ser una base LOCAL (un ensayo en una base desechable). */
+export function exigirQueEsLaBaseLocal(
+  cadena: string | undefined,
+  entorno: EntornoDeConexion = process.env,
+): DestinoPermitido {
+  const destino = exigirBaseQueSePuedeTocar(cadena, entorno);
+  if (destino.origen !== 'local') {
+    throw new Error(`La cadena no es una base local (entra a ${destino.etiqueta}).`);
+  }
+  return destino;
+}
+
 /** El mismo destino con su origen; `cadena` sigue sin enumerarse. */
 function conOrigen(destino: DestinoDeBase, origen: 'local' | 'maestro'): DestinoPermitido {
   return conCadenaOculta({ ...destino, origen }, destino.cadena);
+}
+
+/** PAR-2.L8C · L8E-2 · Una URL REST local: `http(s)://127.0.0.1|localhost|[::1]` con puerto opcional. */
+const URL_REST_LOCAL = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/;
+
+export interface DestinoRestPermitido {
+  readonly origen: 'local' | 'maestro';
+  /** El ref del proyecto del maestro; `undefined` si la URL es un Supabase local. */
+  readonly proyecto: string | undefined;
+  /** El origen exacto (`https://<ref>.supabase.co`), sin ruta ni credenciales. */
+  readonly base: string;
+  /** Lo que un guion imprime antes de leer: `<ref>.supabase.co` o `host:puerto` local. */
+  readonly etiqueta: string;
+}
+
+/**
+ * PAR-2.L8C · L8E-2 · LA URL DE LA API REST / DE ADMINISTRACIÓN DE SUPABASE QUE UN GUION PUEDE USAR,
+ * la gemela de `exigirBaseQueSePuedeTocar` para todo lo que habla con `service_role` por HTTP: sólo
+ * `https://<ref del maestro>.supabase.co` (host exacto, sin puerto, sin credenciales, sin ruta) o un
+ * Supabase local. Los `PROYECTOS_AJENOS` se niegan por nombre, escritos como se escriban. Se niega ANTES
+ * de cualquier petición y ningún mensaje repite texto de la URL.
+ */
+export function exigirUrlRestPermitida(url: string | undefined): DestinoRestPermitido {
+  const texto = (url ?? '').trim();
+  if (texto === '') throw new Error('La URL de Supabase falta.');
+  const partes = /^(https?):\/\/([^/?#]*)(.*)$/is.exec(texto);
+  if (partes === null) throw new Error('La URL de Supabase no es una URL http(s)://…');
+  if (proyectoAjenoEn(texto) !== undefined) throw negarProyectoAjeno();
+  const esquema = (partes[1] ?? '').toLocaleLowerCase('en-US');
+  const autoridad = (partes[2] ?? '').toLocaleLowerCase('en-US');
+  const resto = partes[3] ?? '';
+  if (resto !== '' && resto !== '/') {
+    throw new Error('La URL de Supabase va sin ruta ni consulta: sólo el origen del proyecto.');
+  }
+  if (URL_REST_LOCAL.test(autoridad)) {
+    return {
+      origen: 'local',
+      proyecto: undefined,
+      base: `${esquema}://${autoridad}`,
+      etiqueta: autoridad,
+    };
+  }
+  if (/[:@\\]/.test(autoridad)) {
+    throw new Error(
+      'La URL de Supabase no admite puerto ni credenciales: el host tiene que ser exacto.',
+    );
+  }
+  if (autoridad !== `${PROYECTO_DEL_MAESTRO}.supabase.co`) {
+    throw new Error(
+      `La URL de Supabase no está en la lista de las que un guion toca: ${QUE_SE_PERMITE}`,
+    );
+  }
+  if (esquema !== 'https') throw new Error('La URL del maestro va por https.');
+  return {
+    origen: 'maestro',
+    proyecto: PROYECTO_DEL_MAESTRO,
+    base: `https://${autoridad}`,
+    etiqueta: autoridad,
+  };
+}
+
+/**
+ * PAR-2.L8C · L8F-1 y L8F-5 · Lo que se lee o escribe por otra puerta (el almacén de archivos, la API
+ * REST) tiene que ser del MISMO proyecto que la base ya aprobada: maestro con maestro, local con local.
+ * Si no, se niega diciendo los dos (sin credenciales).
+ */
+export function exigirMismoProyectoQueLaBase(
+  nombre: string,
+  otro: Pick<DestinoRestPermitido, 'origen' | 'etiqueta'>,
+  base: Pick<DestinoPermitido, 'origen' | 'etiqueta'>,
+): void {
+  if (otro.origen === base.origen) return;
+  const quien = (origen: 'local' | 'maestro'): string =>
+    origen === 'maestro' ? 'del maestro' : 'local';
+  throw new Error(
+    `${nombre} es ${quien(otro.origen)} (${otro.etiqueta}) y la base es ${quien(base.origen)} ` +
+      `(${base.etiqueta}): tienen que ser del mismo proyecto.`,
+  );
+}
+
+export interface DestinoDeAlmacenPermitido {
+  readonly origen: 'local' | 'maestro';
+  /** El ref del proyecto del maestro; `undefined` si el almacén es local. */
+  readonly proyecto: string | undefined;
+  /** El endpoint exacto que se usa para conectar (origen y ruta normalizados, sin barra final). */
+  readonly endpoint: string;
+  /** Lo que un guion imprime antes de leer o escribir: `<ref>.supabase.co` o `host:puerto` local. */
+  readonly etiqueta: string;
+}
+
+/** La ruta de un almacén del maestro: la API de Almacenamiento o su endpoint S3. */
+const RUTA_DE_ALMACEN_DEL_MAESTRO = /^(?:\/storage\/v1(?:\/s3)?)?\/?$/;
+
+/** PAR-2.L8C · L8F-1 · El host de un almacén del maestro: `<ref>.supabase.co` o `<ref>.storage.supabase.co`. */
+const ANFITRIONES_DE_ALMACEN_DEL_MAESTRO: ReadonlySet<string> = new Set([
+  `${PROYECTO_DEL_MAESTRO}.supabase.co`,
+  `${PROYECTO_DEL_MAESTRO}.storage.supabase.co`,
+]);
+
+/**
+ * PAR-2.L8C · L8F-1 · EL ALMACÉN DE ARCHIVOS (`STORAGE_ENDPOINT`) QUE UN GUION PUEDE LEER O ESCRIBIR,
+ * la gemela de `exigirUrlRestPermitida` para el bucket: sólo `https://<ref del maestro>.supabase.co` (o
+ * `.storage.supabase.co`, con su ruta de almacenamiento) o un almacén local; los `PROYECTOS_AJENOS` se
+ * niegan por nombre. Además tiene que ser del MISMO proyecto que la base ya aprobada (`base`): maestro
+ * con maestro, local con local; si no, se niega diciendo los dos. Se llama ANTES de cualquier petición y
+ * ningún mensaje repite texto del endpoint.
+ */
+export function exigirAlmacenPermitido(
+  endpoint: string | undefined,
+  base: Pick<DestinoPermitido, 'origen' | 'etiqueta'>,
+): DestinoDeAlmacenPermitido {
+  const texto = (endpoint ?? '').trim();
+  if (texto === '') throw new Error('El endpoint del almacén de archivos falta.');
+  const partes = /^(https?):\/\/([^/?#]*)(.*)$/is.exec(texto);
+  if (partes === null) throw new Error('El endpoint del almacén no es una URL http(s)://…');
+  if (proyectoAjenoEn(texto) !== undefined) throw negarProyectoAjeno();
+  const esquema = (partes[1] ?? '').toLocaleLowerCase('en-US');
+  const autoridad = (partes[2] ?? '').toLocaleLowerCase('en-US');
+  const resto = partes[3] ?? '';
+  if (/[?#]/.test(resto)) {
+    throw new Error('El endpoint del almacén va sin consulta ni fragmento: sólo origen y ruta.');
+  }
+  const ruta = resto.replace(/\/+$/, '');
+  let destino: DestinoDeAlmacenPermitido;
+  if (URL_REST_LOCAL.test(autoridad)) {
+    destino = {
+      origen: 'local',
+      proyecto: undefined,
+      endpoint: `${esquema}://${autoridad}${ruta}`,
+      etiqueta: autoridad,
+    };
+  } else {
+    if (/[:@\\]/.test(autoridad)) {
+      throw new Error(
+        'El endpoint del almacén no admite puerto ni credenciales: el host tiene que ser exacto.',
+      );
+    }
+    if (!ANFITRIONES_DE_ALMACEN_DEL_MAESTRO.has(autoridad)) {
+      throw new Error(
+        `El endpoint del almacén no está en la lista de los que un guion toca: ${QUE_SE_PERMITE}`,
+      );
+    }
+    if (esquema !== 'https') throw new Error('El almacén del maestro va por https.');
+    if (!RUTA_DE_ALMACEN_DEL_MAESTRO.test(resto)) {
+      throw new Error('El almacén del maestro tiene otra ruta que /storage/v1: no se toca.');
+    }
+    destino = {
+      origen: 'maestro',
+      proyecto: PROYECTO_DEL_MAESTRO,
+      endpoint: `https://${autoridad}${ruta}`,
+      etiqueta: autoridad,
+    };
+  }
+  exigirMismoProyectoQueLaBase('El almacén de archivos', destino, base);
+  return destino;
 }
 
 /**
