@@ -723,6 +723,39 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     `par2/lote-4-dinero`; unir lo demás que ya esté revisado; verificar el árbol; seguir con el PR a
     `main` y la Fase 4.
 
+- **28-11 22:25 · Entregó la tanda relanzada (cinco tareas, 58 minutos). Lanzada la siguiente.** Uso a
+  las 22:21: 5 h en 27 %, 7 d en 88 %, 7 d Fable en 92 %. Modo DIRECTOR hasta las 02:00.
+  - **`l8e-esceptico` sobre `par2/lote-8-tercera` (`bcaac582`): APROBAR CON CAMBIOS, 0 críticos y 2 altos**
+    (`rev-l8e-esceptico.md`). **El camino de migración de la Fase 4 resistió** (proyecto vinculado y
+    conexión directa: dice la base antes de aplicar y la CLI sólo recibe el ref del maestro). Los dos
+    altos están fuera de ese camino: L8E-2 `scripts/respaldo-logico.mjs` lee todo por la API REST con la
+    `service_role` y la URL del `.env`, sin guarda (**no usarlo hasta cerrarlo; el respaldo de la Fase 4
+    es `exportar-negocio.mjs`**); L8E-1 el pooler de sesión sólo acepta al usuario `postgres.<ref>` y
+    niega el rol de la app (falla cerrado). Medios: varios guiones no dicen la base antes de tocarla;
+    `MORPHIQPOS_SUPABASE_PROJECT_REF` gana en silencio sobre `DATABASE_URL`. → quinta vuelta, `l8-r5`.
+  - **`lote-7b` entregó** (`par2/lote-7-e2e`, `65f65940`): corrió las tandas de la CI y los otros giros;
+    el modo presentación, de punta a punta; arregló la tasa de terminal de la cafetería. **Queda rojo el
+    rastreo de cafetería, ferretería y estética por un 403: Registros › Propinas llama a un comando que
+    sólo tiene el paquete restaurante** (va al lote 9c). **H-047 explicado y cerrado:** `next build`
+    sólo falla cuando Next detecta un agente de IA por variables de entorno (consulta avisos de npm y
+    detiene la construcción); en la CI de GitHub no pasa. No se toca Next ni su configuración.
+    **H-050 (medio, dinero de pantalla):** en el mostrador de tienda el descuento se apaga en silencio
+    cuando el carrito baja hasta igualarlo y reaparece al subir (`abarrotes/Cobrar.tsx`). La galería
+    sólo se compara en la CI (retratos de Linux).
+  - **`lote-6c` entregó** (`par2/lote-6b-giros`, `334836ed`): los otros cuatro giros NO tenían ticket
+    de venta en papel; ahora lo tienen por el camino único (con el puente de la app, directo; sin él, el
+    navegador); fuera `window.print()` del cobro del restaurante, de Recetas y de Registros. **Lo que
+    falta de H-049:** el ticket de esos giros no lleva cajero, porcentaje de propina ni tipo de venta
+    (hay que servirlos), y su corte sigue en PDF, sin corte térmico por la app.
+  - **`l4-r3` entregó** (`par2/lote-4-dinero`, `4faa8947`): el importe anulado es el valor de lo anulado
+    (el caso de -13001 da 8999); una sola cancelación en el reporte; la parte cerrada deja su entrada
+    de auditoría. Queda vivo el mutante M13. `cola-fable`.
+  - **`l10b-r3` entregó** (`par2/lote-10-arreglos`, `783950a6`): fuera el `@ts-expect-error`, la
+    importación ya no es cuadrática, una sola lectura de «es espejo».
+  - **Lanzados ahora** (tres a la vez): `l8-r5`, `lote-9c` (worktree `l5`, rama nueva `par2/lote-9c`:
+    los comandos del restaurante que otros giros usan, PO-25, PO-01, PO-23 y H-050),
+    `apps-r2-revisor`, `l6bc-revisor`, `l7-revisor`.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
