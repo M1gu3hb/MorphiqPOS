@@ -1195,6 +1195,39 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     menor: en la Fase 5 se prueba lanzar el Chromium de las pruebas con salida de audio nula, y a
     Miguel se le pide mirarlo en una tableta real.
 
+- **29-11 11:18 · El lote F4-CONTRATO, recibido, revisado y unido en `par2/fase-4`. Sigue en modo TRABAJO.**
+  - **Entregó** (11 commits, `par2/f4-contrato`): la **migración 900** (cierra a PUBLIC
+    `costo_exacto_coherente()` y `productos_orden_al_cambiar_de_categoria()`; idempotente, con
+    poscondición que también exige que `anon` y `authenticated` no conserven `EXECUTE`), el
+    **contrato del esquema al día** (+3 columnas, +3 restricciones, +1 índice, sacadas de una base
+    migrada desde cero, nunca con `--actualizar`) y **tres puertas que la CI no tenía**: el
+    recorrido estático de las migraciones (también en orden de producción: la 900 ya aplicada y
+    una 205 que llega después), el catálogo de una base recién migrada (todos los esquemas y los
+    agregados) y el contrato del esquema contra la base que migra la CI. Con eso H-059 y H-060 los
+    habría visto la CI antes de producción. Informe: `lotes/F4-CONTRATO.md`.
+  - **Escrutinio:** revisor y escéptico encontraron dos medios (la puerta era ciega a lo que una
+    205 reabriera después de la 900; `ensayo-con-datos.mjs` partía por el máximo del registro) y
+    tres bajos; arreglados con rojo, verde y mutante. El segundo escéptico: **aprobado con
+    observaciones** (tres bajas). La primera la cerró la dirección (F4.11: un `grant … to public`,
+    `anon` o `authenticated` posterior cuenta como reapertura; rojo 2 de 15, verde 15 de 15, tres
+    mutantes muertos); las otras dos quedan declaradas en el informe.
+  - **Árbol unido, verificado contra una base desde cero** (`7bbf24df`, 10:21 a 11:17, registros en
+    `D:\mpos-tmp\par2\f4c-union\`): 131 migraciones (última la 900), tipos, integración 1,559 de
+    1,559, las 30 puertas, lint, formato, build, modo compatible, cabeceras e impresión, todo en 0.
+    Unitarias: 10,172 verdes y **1 roja por tiempo** (`zona-horaria.contrato.test.ts`, 5 s de tope
+    con la máquina cargada por los agentes del lote 11); sola da 2 de 2 en 3 s.
+  - **Vercel, 3 h 20 min desde el despliegue de la mañana:** 0 errores, 0 respuestas 5xx.
+  - **A quién le toca el candado de DP-26 al desplegarlo** (leído de producción en sólo lectura,
+    `herramientas\fase4-cajas.mjs`; sin ventas ni importes): el restaurante real
+    (`demo-acople-restaurante`) tiene una caja abierta desde el 20-10 y el espejo otra desde el
+    21-10 (el espejo nunca se bloquea). Los otros nueve negocios no tienen cajas abiertas.
+    `demo-cafe-jacaranda` es cafetería con paquete restaurante: nace con el candado encendido.
+  - **Cambio de orden (regla «un PR por lote»):** F4-CONTRATO va en su propio PR ya, sin esperar al
+    lote 11, para dejar `verify:esquema` y `verify:rls` en verde cuanto antes. Orden: verificación
+    del árbol → PR → CI → respaldo → ensayo → `db:migrate` (la 900) → las dos verificaciones → unir
+    y desplegar. El lote 11 (DP-26) sigue con sus agentes (revisor: aprobado con observaciones;
+    escéptico en curso) e irá en el PR siguiente, con el aviso a Miguel por el candado.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
