@@ -5,6 +5,7 @@ import { perfilPorOmision } from '../../apps/web/src/impresion/termico/perfil.ts
 import { deBase64 } from '../../apps/web/src/impresion/termico/trabajo.ts';
 import { instalarAppFalsa, type EstadoDeLaAppFalsa } from '../e2e/ayudantes/app-falsa.ts';
 import { leerArnes } from './empaquetar.ts';
+import { servirLaMarca } from './pagina.ts';
 
 /**
  * DP-22 · `copias_de_impresion`: CUÁNTAS COPIAS SALEN DE LA PRECUENTA, por el camino de producción.
@@ -67,6 +68,7 @@ async function abrir(page: Page): Promise<void> {
       body: '<!doctype html><html lang="es"><body style="margin:0"></body></html>',
     }),
   );
+  await servirLaMarca(page);
   await page.goto('http://arnes.prueba/');
   await page.addScriptTag({ content: guion });
 }

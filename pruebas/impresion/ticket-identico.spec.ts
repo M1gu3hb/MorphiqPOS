@@ -11,6 +11,7 @@ import {
 import { UMBRAL_POR_OMISION } from '../../apps/web/src/impresion/termico/monocromo.ts';
 import { deBase64 } from '../../apps/web/src/impresion/termico/trabajo.ts';
 import { leerArnes } from './empaquetar.ts';
+import { abrirLaPaginaDelArnes } from './pagina.ts';
 
 /**
  * DP-20 · refuerzo §1.5 · EL TICKET QUE SALE ES EL QUE ENSEÑA EL POS, PUNTO POR PUNTO.
@@ -102,7 +103,7 @@ const guion = leerArnes();
 
 async function abrir(page: Page): Promise<void> {
   await page.setViewportSize({ width: 900, height: 700 });
-  await page.setContent('<!doctype html><html lang="es"><body style="margin:0"></body></html>');
+  await abrirLaPaginaDelArnes(page);
   await page.addScriptTag({ content: guion });
 }
 
@@ -255,7 +256,7 @@ test('a tu gusto: lo apagado no sale ni en pantalla ni en el papel, y lo que nun
     conLogo: false,
     ocultos: ['direccion', 'telefono', 'folio', 'mesero', 'cajero', 'fecha', 'descuento', 'cambio'],
   });
-  for (const rotulo of ['Carr. a Sta. Cecilia', 'Tel:', 'Folio:', 'Mesero:', 'Cajero:', 'Fecha:']) {
+  for (const rotulo of ['Calle Rosal 12', 'Tel:', 'Folio:', 'Mesero:', 'Cajero:', 'Fecha:']) {
     expect(completo.texto, rotulo).toContain(rotulo);
     expect(apagado.texto, rotulo).not.toContain(rotulo);
   }
