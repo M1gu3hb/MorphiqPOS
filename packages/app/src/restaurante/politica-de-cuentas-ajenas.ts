@@ -8,6 +8,7 @@ import { plantillaReconocida } from '../compras/politica-del-cajon.ts';
 import { definirComando } from '../definicion.ts';
 import { Rechazo } from '../fallos.ts';
 import { guardarConfiguracionParcial } from '../puente/configuracion.ts';
+import { comoDocumento, leerDocumentoDelNegocio } from './politica-del-negocio.ts';
 
 /**
  * PO-25 · EL MESERO MUEVE SÓLO SUS CUENTAS, y lo decide el servidor (R11).
@@ -26,14 +27,7 @@ import { guardarConfiguracionParcial } from '../puente/configuracion.ts';
 export const CLAVE_MESERO_MUEVE_SOLO_SUS_CUENTAS = 'mesero_mueve_solo_sus_cuentas';
 const CLAVE_ASIGNACION_DE_MESAS = 'asignacion_mesas_activa';
 
-
 export const MENSAJE_CUENTA_AJENA = 'Esa cuenta la atiende otra persona: no puedes moverla.';
-
-function documento(valores: unknown): Record<string, unknown> {
-  return typeof valores === 'object' && valores !== null && !Array.isArray(valores)
-    ? (valores as Record<string, unknown>)
-    : {};
-}
 
 /** ¿Está en vigor la regla en ESTE negocio? Lo escrito (un sí/no) manda; si no, la plantilla. */
 export function meseroMueveSoloSusCuentasEn(
@@ -41,7 +35,7 @@ export function meseroMueveSoloSusCuentasEn(
   giro: unknown,
   paquete: unknown,
 ): boolean {
-  const escrito = documento(valores)[CLAVE_MESERO_MUEVE_SOLO_SUS_CUENTAS];
+  const escrito = comoDocumento(valores)[CLAVE_MESERO_MUEVE_SOLO_SUS_CUENTAS];
   if (typeof escrito === 'boolean') return escrito;
   if (!plantillaReconocida(giro, paquete)) return true;
   return plantillaDeOrganizacion(giro, paquete) === 'restaurante';
@@ -53,23 +47,11 @@ interface Negocio {
 }
 
 async function leerNegocio(tx: Transaccion, organizacionId: string): Promise<Negocio> {
-  const organizacion = await tx
-    .selectFrom('organizaciones')
-    .select(['giro', 'paquete'])
-    .where('id', '=', organizacionId)
-    .executeTakeFirst();
-  const fila = await tx
-    .selectFrom('configuracion')
-    .select('valores')
-    .where('organizacion_id', '=', organizacionId)
-    .executeTakeFirst();
-  const valores = fila?.valores;
+  const negocio = await leerDocumentoDelNegocio(tx, organizacionId);
+  if (negocio === null) return { solo: true, asignaMesas: false };
   return {
-    solo:
-      organizacion === undefined
-        ? true
-        : meseroMueveSoloSusCuentasEn(valores, organizacion.giro, organizacion.paquete),
-    asignaMesas: documento(valores)[CLAVE_ASIGNACION_DE_MESAS] === true,
+    solo: meseroMueveSoloSusCuentasEn(negocio.valores, negocio.giro, negocio.paquete),
+    asignaMesas: negocio.valores[CLAVE_ASIGNACION_DE_MESAS] === true,
   };
 }
 

@@ -645,6 +645,13 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/configuracion/cajero-cancela-con-pin",
+      "comando": "configuracion.cajero_cancela_con_pin",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/configuracion/descuento-siempre-pide-pin",
       "comando": "configuracion.descuento_siempre_pide_pin",
       "escribe": true,

@@ -234,3 +234,7 @@ export {
   entradaFijarMeseroMueveSoloSusCuentas,
   fijarMeseroMueveSoloSusCuentas,
 } from './politica-de-cuentas-ajenas.ts';
+export {
+  entradaFijarCajeroCancelaConPin,
+  fijarCajeroCancelaConPin,
+} from './politica-del-pin-al-cancelar.ts';

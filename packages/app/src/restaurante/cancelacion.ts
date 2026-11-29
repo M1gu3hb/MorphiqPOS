@@ -12,6 +12,7 @@ import {
 } from './cancelar-con-permiso.ts';
 import { mermaDeLaCuentaCancelada } from './merma-por-cancelacion.ts';
 import { mesaOperable, ordenParaCancelar } from './datos.ts';
+import { leerCajeroCancelaConPin } from './politica-del-pin-al-cancelar.ts';
 import { cancelarLoDeLaParte, cerrarLaParteCancelada } from './parte-cancelada.ts';
 import { entradaCancelarOrden } from './esquemas.ts';
 import {
@@ -142,9 +143,18 @@ export const cancelarOrden = definirComando<
     exigirQueSeCancele(orden.estado);
     // DP-14.6-7 · Sin poder comprobar la cocina, todo cuenta como ya hecho (pérdida firmada).
     const todoComoHecho = entrada.sinComprobarLaCocina === true;
+    const cajeroPidePin = await ctx.paso('politica_del_pin', () =>
+      leerCajeroCancelaConPin(ctx.tx, organizacionId),
+    );
     const permiso = await ctx.paso('permiso', () =>
       Promise.resolve(
-        exigirPermisoParaCancelar(ctx, orden.id, entrada.autorizacion, todoComoHecho),
+        exigirPermisoParaCancelar(
+          ctx,
+          orden.id,
+          entrada.autorizacion,
+          todoComoHecho,
+          cajeroPidePin,
+        ),
       ),
     );
     // DP-25 · La firma de la caja es de UN uso: cancela esta cuenta y se gasta.
