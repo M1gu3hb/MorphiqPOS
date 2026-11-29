@@ -1180,6 +1180,21 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
   - Orden que sigue: unir `f4-contrato` y el lote 11 en `par2/fase-4` → PR → CI → `db:migrate` (la 900) → las dos verificaciones en verde → unir y desplegar (con el aviso a Miguel por el
     candado) → Fase 5 sobre ese código → arreglos → informe de cierre.
 
+- **29-11 07:27 · H-058, la muestra grande contra producción: 0 congelamientos en 230 toques.**
+  - 200 entradas a la pantalla de acceso (100 en tableta táctil, 100 en escritorio; 07:09 a 07:26),
+    tocando la tarjeta de una persona y «Borrar un dígito», sin teclear ningún PIN: 194 llegaron al
+    toque y ninguna se congeló (audio en `running`, las cuatro recetas recibidas). Con las 36 de
+    antes, 230 de 230.
+  - Las 6 que «fallaron» no llegaron a tocar: la lista de personas no cargó. En Vercel son
+    exactamente **6 respuestas 429 de `/api/auth/empleados`**: el limitador de la propia aplicación
+    frenando 200 cargas seguidas desde una misma IP. Es la defensa funcionando, no un defecto, y no
+    tiene que ver con el sonido.
+  - Vercel, media hora desde el despliegue: 0 errores, 0 avisos, 0 respuestas 5xx.
+  - **Lectura:** con una tarjeta de sonido de verdad no se reproduce; lo más probable es que el
+    cuelgue sea del Chromium sin audio de la CI. No queda demostrado. H-058 sigue abierto como
+    menor: en la Fase 5 se prueba lanzar el Chromium de las pruebas con salida de audio nula, y a
+    Miguel se le pide mirarlo en una tableta real.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
