@@ -38,8 +38,7 @@ export interface DefinicionDeGuion {
 }
 
 export type VeredictoDeGuarda =
-  | { ok: true; aplicar: boolean }
-  | { ok: false; codigo: string; mensaje: string };
+  { ok: true; aplicar: boolean } | { ok: false; codigo: string; mensaje: string };
 
 export declare function leerBanderas(argv: readonly string[]): BanderasDeGuion;
 export declare function clasificarNegocio(
