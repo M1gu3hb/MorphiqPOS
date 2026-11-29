@@ -350,7 +350,8 @@ test.describe('el día completo de la tienda', () => {
         const dialogo = jesica.getByRole('dialog', { name: 'Descuento' });
         await dialogo.locator('#descuento-importe').fill('5.00');
         await dialogo.locator('#descuento-motivo').fill('cliente frecuente');
-        await expect(dialogo.getByText(/Pasa de tu tope/)).toHaveCount(0);
+        await expect(dialogo.getByText('Cabe en tu tope: se aplica sin PIN.')).toBeVisible();
+        await expect(dialogo.getByRole('group', { name: 'Quién autoriza' })).toHaveCount(0);
         await dialogo.getByRole('button', { name: 'Aplicar el descuento' }).click();
         await expect(dialogo).toBeHidden();
         const total = sinDescuento - 500;
@@ -375,7 +376,8 @@ test.describe('el día completo de la tienda', () => {
         const dialogo = jesica.getByRole('dialog', { name: 'Descuento' });
         await dialogo.locator('#descuento-importe').fill('20.00');
         await dialogo.locator('#descuento-motivo').fill('yogur por caducar');
-        await expect(dialogo.getByText(/Pasa de tu tope/)).toBeVisible();
+        await expect(dialogo.getByRole('group', { name: 'Quién autoriza' })).toBeVisible();
+        await expect(dialogo.getByText('Cabe en tu tope: se aplica sin PIN.')).toHaveCount(0);
         await expect(dialogo.getByRole('button', { name: 'Aplicar el descuento' })).toBeDisabled();
         await dialogo
           .getByRole('group', { name: 'Quién autoriza' })

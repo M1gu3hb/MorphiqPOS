@@ -424,7 +424,9 @@ test.describe('ferretería · su vocabulario, sus pantallas y su dashboard', () 
     // MANDAR A CAJA · el mostradorista suelta la nota y le canta el folio al
     // cliente, que es lo único que se lleva del pasillo.
     await laVenta.getByRole('button', { name: /Mandar a caja/ }).click();
-    const aviso = page.getByRole('status');
+    // Hay OTRA región `status` en la página (la de los avisos, vacía y siempre montada): se
+    // elige la que trae el aviso de la nota, o el localizador resuelve a dos y rompe.
+    const aviso = page.getByRole('status').filter({ hasText: /está en la caja/ });
     await expect(
       aviso,
       'La nota no llegó a la caja. `ferreteria.crear_nota_mostrador` crea la orden, sus ' +
@@ -590,7 +592,7 @@ test.describe('ferretería · su vocabulario, sus pantallas y su dashboard', () 
     await page.getByLabel(/Medida entregada/).fill(String(MEDIDA_DEL_CORTE));
     await page.getByRole('button', { name: 'Cortar y agregar' }).click();
 
-    const corte = page.getByRole('status');
+    const corte = page.getByRole('status').filter({ hasText: /está en la caja/ });
     await expect(
       corte,
       'El corte no contestó. `/api/ferreteria/cortar` abre la nota, le cuelga la partida y corta ' +

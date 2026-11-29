@@ -205,13 +205,13 @@ test.describe('el menú personalizado del portal QR', () => {
           personalizar,
           'La mesera agregó la cerveza sin que le pidieran su opción obligatoria.',
         ).toBeVisible();
-        await personalizar.getByRole('button', { name: 'Agregar al pedido' }).click();
+        await personalizar.getByRole('button', { name: /^Agregar ·/ }).click();
         await expect(
           personalizar.getByText(`Selecciona una opción en: ${OPCION.grupo}`),
           'Sin la opción obligatoria, el diálogo dejó agregar la cerveza.',
         ).toBeVisible();
         await personalizar.getByRole('button', { name: OPCION.nombre }).click();
-        await personalizar.getByRole('button', { name: 'Agregar al pedido' }).click();
+        await personalizar.getByRole('button', { name: /^Agregar ·/ }).click();
         await expect(personalizar).toHaveCount(0);
 
         const enviar = await botonDeLaMesa(mesera, MESA, 'Enviar a Cocina');
