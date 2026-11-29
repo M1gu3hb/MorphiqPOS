@@ -39,6 +39,7 @@ import { consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { AvisoSinConexion, useEnLinea } from '~/cliente/en-linea';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { UltimoTicket } from '~/impresion/TicketDeLaVenta';
 import { useFoliosDelNegocio } from '~/venta/usar-folios';
 import { folioVisible } from '@morphiqpos/domain/venta';
 
@@ -853,6 +854,8 @@ export function Caja({
     readonly codigo: string;
     readonly cambio: number;
     readonly ticket: string | null;
+    /** La orden cobrada: con ella el ticket sale por el camino único de impresión. */
+    readonly ordenId: string;
   } | null>(null);
   /** La última nota cancelada, dicha: desaparece de la cola y hay que saber por qué. */
   const [ultimaCancelada, setUltimaCancelada] = useState<string | null>(null);
@@ -1033,6 +1036,7 @@ export function Caja({
         codigo: nota.codigo_caja ?? '—',
         cambio: Number(salida.cambioCentavos ?? '0'),
         ticket: ticket === null ? null : folioVisible(ticket.serie, ticket.folio, config),
+        ordenId: nota.id,
       });
       onCobrada?.(nota.id, metodo);
     } catch (fallo) {
@@ -1301,6 +1305,7 @@ export function Caja({
               Ticket {ultimoCobro.ticket}: es el folio que se pide para devolver.
             </span>
           )}
+          <UltimoTicket ordenId={ultimoCobro.ordenId} />
         </Aviso>
       )}
       {ultimaCancelada === null ? null : (

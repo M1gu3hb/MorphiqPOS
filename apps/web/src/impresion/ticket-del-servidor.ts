@@ -1,0 +1,146 @@
+/**
+ * EL TICKET DEL SERVIDOR, CON LA FORMA QUE `PreCuentaTicket` YA PINTA (PAR-2.L6C).
+ *
+ * Es el armado que hacía el POS del restaurante, movido aquí SIN cambiar un renglón para que
+ * todos los giros impriman el mismo papel con los mismos importes: los CONGELADOS de la orden
+ * (`venta.ticket`), no un recálculo. Reimprimir con el precio de hoy no reproduce el documento
+ * que se le dio al cliente. El folio lo asigna el servidor.
+ *
+ * `impuestos` y `descuentos` no se pasan a propósito: el ticket de mostrador nunca los ha
+ * enseñado —el precio de anaquel ya lleva el IVA— y añadir un renglón cambiaría el documento.
+ */
+
+/** Lo que contesta `venta.ticket` (los importes llegan como cadena de centavos). */
+export interface TicketDelServidor {
+  readonly serie?: string | null;
+  readonly folio?: string | null;
+  readonly emitidoEn?: string;
+  readonly totalCentavos?: string;
+  readonly propinaCentavos?: string;
+  readonly lineas?: readonly {
+    readonly nombre?: string;
+    readonly cantidad?: string;
+    readonly unidad?: string;
+    readonly precioUnitarioCentavos?: string;
+    readonly importeCentavos?: string;
+    readonly opciones?: string;
+  }[];
+  readonly pagos?: readonly {
+    readonly metodo?: string;
+    readonly montoCentavos?: string;
+    readonly propinaCentavos?: string;
+    readonly recibidoCentavos?: string | null;
+    readonly cambioCentavos?: string;
+  }[];
+}
+
+/** Lo que se cobró, en centavos enteros: la propina y el cambio que se dio. */
+export interface CobroDelTicket {
+  readonly propinaCentavos: number;
+  readonly cambioCentavos: number;
+}
+
+/** Una línea del carrito cobrado, para completar los rótulos de una línea variable. */
+export interface LineaDelCarrito {
+  readonly tipo_venta?: string;
+  readonly cantidad_variable?: unknown;
+  readonly unidad_variable?: unknown;
+  readonly cantidad_porciones?: unknown;
+  readonly nombre_porcion?: unknown;
+}
+
+export interface PropinaDelTicket {
+  readonly propina_porcentaje?: number;
+  readonly propina_tipo?: string;
+}
+
+/** Centavos del servidor (llegan como cadena) a los pesos que la interfaz pinta. */
+const centavosAPesos = (valor: unknown): number => (Number(valor) || 0) / 100;
+
+/**
+ * El cobro de un ticket que se lee DESPUÉS (otro giro, otra pantalla): la propina y el cambio
+ * salen del propio ticket del servidor.
+ */
+export function cobroDelTicket(ticket: TicketDelServidor): CobroDelTicket {
+  const pagos = ticket.pagos ?? [];
+  return {
+    propinaCentavos: Number(ticket.propinaCentavos) || 0,
+    cambioCentavos: pagos.reduce((suma, p) => suma + (Number(p.cambioCentavos) || 0), 0),
+  };
+}
+
+export function ventaDelTicket(
+  ticket: TicketDelServidor | null | undefined,
+  cobro: CobroDelTicket | null | undefined,
+  numeroVestido: string,
+  propina: PropinaDelTicket | null | undefined,
+  cajero: { readonly nombre?: string } | null | undefined,
+): Record<string, unknown> {
+  const pagos = ticket?.pagos ?? [];
+  const metodo = pagos[0]?.metodo ?? '';
+  const propinaCentavos = Number(cobro?.propinaCentavos) || 0;
+  // La propina se cobró con el mismo método que la venta, y este ticket siempre
+  // ha enseñado en «Efectivo» lo que el cliente entregó, propina incluida.
+  const cobradoPor = (m: string): number =>
+    centavosAPesos(
+      pagos.filter((p) => p.metodo === m).reduce((s, p) => s + (Number(p.montoCentavos) || 0), 0) +
+        (m === metodo ? propinaCentavos : 0),
+    );
+
+  return {
+    folio: numeroVestido,
+    fecha_cierre: ticket?.emitidoEn,
+    estado: 'pagada',
+    subtotal: centavosAPesos(ticket?.totalCentavos),
+    total: centavosAPesos(ticket?.totalCentavos),
+    metodo_pago: metodo,
+    monto_efectivo: cobradoPor('efectivo'),
+    monto_tarjeta: cobradoPor('tarjeta'),
+    monto_transferencia: cobradoPor('transferencia'),
+    cambio: centavosAPesos(cobro?.cambioCentavos),
+    propina_monto: centavosAPesos(cobro?.propinaCentavos),
+    propina_porcentaje: Number(propina?.propina_porcentaje) || 0,
+    propina_tipo: textoOPor(propina?.propina_tipo, 'sin_propina'),
+    usuario_cajero_nombre: cajero?.nombre,
+  };
+}
+
+/**
+ * Las líneas del ticket, con los rótulos de una línea variable.
+ *
+ * `venta.ticket` devuelve los importes congelados pero no `tipo_venta`, y sin él
+ * `formatearCantidadVariable` imprimiría «500×» donde hoy dice «500 g ×». Se completan desde el
+ * carrito que se acaba de cobrar: las dos listas salen de `orden_lineas` ordenadas por
+ * `orden_visual`, así que el índice casa. Sin carrito (otro giro) las líneas van sin completar.
+ */
+export function detallesDelTicket(
+  ticket: TicketDelServidor | null | undefined,
+  carrito: readonly LineaDelCarrito[] | null | undefined,
+): Record<string, unknown>[] {
+  const lineas = ticket?.lineas ?? [];
+  return lineas.map((l, i) => {
+    const item = carrito?.[i];
+    return {
+      producto_nombre: l.nombre,
+      cantidad: Number(l.cantidad) || 0,
+      precio_unitario_snapshot: centavosAPesos(l.precioUnitarioCentavos),
+      subtotal: centavosAPesos(l.importeCentavos),
+      // DP-16 · Las opciones, ya con su precio («Extras: Queso (+$15.00)»), como las dice el servidor.
+      opciones_texto: textoOPor(l.opciones, ''),
+      ...(item?.tipo_venta
+        ? {
+            tipo_venta_snapshot: item.tipo_venta,
+            cantidad_variable_snapshot: item.cantidad_variable,
+            unidad_variable_snapshot: item.unidad_variable,
+            cantidad_porciones_snapshot: item.cantidad_porciones,
+            nombre_porcion_snapshot: item.nombre_porcion,
+          }
+        : {}),
+    };
+  });
+}
+
+/** El texto, o lo de siempre si viene vacío (`''` cuenta como vacío, igual que antes). */
+function textoOPor(texto: string | undefined, porOmision: string): string {
+  return texto === undefined || texto === '' ? porOmision : texto;
+}

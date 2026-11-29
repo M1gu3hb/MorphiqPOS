@@ -726,7 +726,7 @@ export default function Registros() {
           <div className="no-print sticky top-0 bg-superficie border-b shadow-sm flex justify-between items-center px-4 py-2">
             <p className="text-sm font-medium">Vista previa del reporte</p>
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => window.print()}>
+              <Button size="sm" onClick={() => printDocument({ mode: 'letter', title: `Reporte-${pdfData.periodo}` })}>
                 <Printer className="w-4 h-4 mr-1" />
                 Imprimir
               </Button>

@@ -16,6 +16,7 @@ import RecetaFormDialog from '@/components/recetas/RecetaFormDialog';
 import { EncabezadoDeColumnas, EsqueletoDeRecetas } from '@/components/recetas/RejillaDeRecetas';
 import { usePOSAuth } from '@/lib/POSAuthContext';
 import { hasPermission } from '@/lib/permissions';
+import { printDocument } from '@/lib/print';
 import { Navigate, Link } from '@/enrutado';
 import { Card } from '@/components/ui/card';
 
@@ -157,7 +158,7 @@ export default function Recetas() {
     setShowForm(true);
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => printDocument({ mode: 'letter', title: 'Receta' });
 
   /**
    * Eliminar una receta y retirar su producto, en UNA transacción.

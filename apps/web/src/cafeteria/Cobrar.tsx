@@ -31,6 +31,7 @@ import { consultarPuente, invocarComando } from '~/cliente/api';
 import { cajaDeEstaTerminal } from '~/cliente/caja-de-la-terminal';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { UltimoTicket } from '~/impresion/TicketDeLaVenta';
 import { DescuentoDeVenta, type DescuentoElegido } from '~/venta/DescuentoDeVenta';
 
 import { ApartadosDeHoy } from './ApartadosDeHoy';
@@ -219,6 +220,8 @@ export function Cobrar({ productosIniciales, turnoInicial, onCobrado }: CobrarPr
       : { productos: productosIniciales, turno: turnoInicial ?? null, opciones: new Map() },
   );
   const [falloDeCarga, setFalloDeCarga] = useState<string | null>(null);
+  /** La orden recién cobrada: su ticket sale por el camino único de impresión. */
+  const [ultimaOrden, setUltimaOrden] = useState<string | null>(null);
   const [lineas, setLineas] = useState<readonly LineaDelPedido[]>([]);
   const [nombre, setNombre] = useState('');
   const [canal, setCanal] = useState<Canal | null>(null);
@@ -393,6 +396,7 @@ export function Cobrar({ productosIniciales, turnoInicial, onCobrado }: CobrarPr
       setNombre('');
       setCanal(null);
       setDescuento(null);
+      setUltimaOrden(cobrada.ventaId);
       onCobrado?.(cobrada.ventaId);
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : 'No se pudo cobrar. No se cobró nada.');
@@ -582,6 +586,7 @@ export function Cobrar({ productosIniciales, turnoInicial, onCobrado }: CobrarPr
         >
           Cambio <Dinero centavos={cambio} tamano="sm" /> · {aviso.palabra}
         </p>
+        <UltimoTicket ordenId={ultimaOrden} />
       </header>
       {/* C.14 · Los apartados del menú público: se preparan, se cobran al recoger y se
           entregan desde aquí, donde está quien cobra. */}

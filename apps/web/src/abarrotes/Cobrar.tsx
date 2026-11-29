@@ -74,6 +74,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { consultarPuente, invocarComando } from '~/cliente/api';
 import { AvisoSinConexion, useEnLinea } from '~/cliente/en-linea';
 import { pitar } from '~/cliente/pitido';
+import { UltimoTicket } from '~/impresion/TicketDeLaVenta';
 import { useVocabulario } from '~/cliente/vocabulario';
 import { DescuentoDeVenta, type DescuentoElegido } from '~/venta/DescuentoDeVenta';
 
@@ -188,6 +189,8 @@ export function Cobrar({
   const [busqueda, setBusqueda] = useState('');
   const [destacada, setDestacada] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<string | null>(null);
+  /** La venta recién cobrada: su ticket sale por el camino único de impresión. */
+  const [ultimaOrden, setUltimaOrden] = useState<string | null>(null);
   const [metodo, setMetodo] = useState<Metodo | null>(null);
   const [recibido, setRecibido] = useState<number | null>(null);
   const [cliente, setCliente] = useState<ClienteDelCobro | null>(null);
@@ -493,6 +496,7 @@ export function Cobrar({
       setUltimo(null);
       // El cliente era de ESTA venta: la siguiente empieza sin nadie.
       setCliente(null);
+      setUltimaOrden(venta.ventaId);
       onCobrado?.(venta.ventaId);
     } catch (fallo) {
       // La venta NO se pierde nunca: la lista sigue ahí y sólo se dice qué pasó.
@@ -616,6 +620,7 @@ export function Cobrar({
             IVA incluido <Dinero centavos={ivaIncluido(total)} tamano="sm" />
           </span>
         </p>
+        <UltimoTicket ordenId={ultimaOrden} />
       </Superficie>
 
       {/* SECUNDARIO · la lista, con el campo de búsqueda encima. */}

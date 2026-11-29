@@ -20,6 +20,7 @@ import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { AvisoSinConexion, useEnLinea } from '~/cliente/en-linea';
 import { useVocabulario } from '~/cliente/vocabulario';
+import { UltimoTicket } from '~/impresion/TicketDeLaVenta';
 import { useFoliosDelNegocio } from '~/venta/usar-folios';
 import { folioVisible } from '@morphiqpos/domain/venta';
 import type { Vocabulario } from '@morphiqpos/domain/vocabulario';
@@ -174,11 +175,14 @@ interface CobroHecho {
   readonly cobrado: number;
   readonly propinas: readonly { readonly nombre: string; readonly centavos: number }[];
   readonly folio: string;
+  /** La orden cobrada: con ella el ticket sale por el camino único de impresión. */
+  readonly ordenId: string;
 }
 
-/** Lo que responde `venta.cobrar-cita`: el folio de la cuenta, como lo sirve el servidor. */
+/** Lo que responde `venta.cobrar-cita`: la orden y el folio de la cuenta, como los sirve el servidor. */
 interface SalidaDelCobro {
   readonly folio: string;
+  readonly ordenId: string;
 }
 
 /** Las líneas vivas de una cita. Lo cancelado no se cobra ni se enseña. */
@@ -501,8 +505,9 @@ export function Cobrar({
       });
       setCitas((previas) => (previas ?? []).filter((fila) => fila.id !== citaActual.id));
       // El folio se guarda tal como lo sirve el servidor; se viste al pintarlo.
-      const { folio } = salida;
+      const { folio, ordenId } = salida;
       setCobrado({
+        ordenId,
         cobrado: porCobrar + propinaQueCobraElSalon(propinas),
         propinas: propinas.map((p) => ({
           nombre: nombreDe(p.profesionalId),
@@ -629,6 +634,7 @@ export function Cobrar({
                 {p.nombre}.
               </span>
             ))}
+            <UltimoTicket ordenId={cobrado.ordenId} />
           </Aviso>
         )}
         {banda}
