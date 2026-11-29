@@ -1000,6 +1000,39 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
   - Dos textos del cliente de origen que `verify:fuga` no vio porque no vigila `pruebas/`: corregidos;
     ampliar la puerta a `pruebas/` queda anotado.
 
+- **29-11 06:16 · Segunda corrida de la CI del PR 23 (`46254310978`): 16 verdes y 6 rojos, los seis
+  por DOS causas. Las dos, arregladas y empujadas (`PAR-2.72` a `PAR-2.74`); corre la tercera.**
+  - **Los cinco «Rastreo · <modelo> · reducido»: la galería**, como se esperaba (los retratos de la
+    rama aún eran los de `main`). La regeneración en Linux (`46254306653`, 55 trabajos, 0 fallidos)
+    terminó: bajados los cinco artefactos `galeria-<modelo>` y copiados por prefijo los 240
+    `*-linux.png` (tienda 48, cafetería 40, ferretería 40, estética 40, restaurante 72).
+    **Comparados píxel a píxel con los anteriores, en Linux contra Linux** (lo que el ingeniero no
+    pudo hacer en Windows; guion y resultado en `D:\mpos-tmp\par2\ci3\galeria-comparativo.txt`):
+    139 de 240 sólo cambian en la barra lateral (x < 80); los 101 restantes son exactamente los de
+    la lista de `CI-ROJO.md` (sección 4): los cinco «inicio» (barra abierta, hasta x = 239), las
+    vistas heredadas y el inicio del restaurante, los cortes de la tienda, el rótulo «Morphiq POS»
+    (166 × 18 px) y la agenda de la estética. Nada fuera de la lista.
+  - **H-057 (abierto, menor):** en la agenda de la estética lo que cambia fuera de la barra es
+    cuál flecha queda resaltada (antes «Día siguiente», ahora «Día anterior», en 5 de 8 estilos).
+    `AgendaDelDia.tsx` y el botón de contorno no cambiaron en esta paridad: es el puntero, que la
+    galería deja donde cayó tras el último clic de `agendarUnMiercolesDeMuestra`. Causa exacta sin
+    determinar. Si la tercera corrida lo retrata distinto, el arreglo es aparcar el puntero antes
+    de cada retrato (obliga a regenerar los 8 de la agenda).
+  - **El trabajo principal: UNA prueba de integración de 1,556** (`importe-anulado`, el caso del
+    descuento fijo): `expected [] to deeply equal ['8999']` en el corte. **Defecto de la prueba, no
+    del producto (H-056):** tomaba `desde = new Date()` y enseguida anulaba; el comando fecha con
+    el reloj de la aplicación (milisegundos) y el corte cuenta `> desde` (exclusivo, para que dos
+    cortes seguidos no cuenten dos veces lo mismo). En la CI, más rápida que esta máquina, los dos
+    cayeron en el mismo milisegundo. **Reproducido en rojo** con el reloj congelado (misma firma:
+    Registros lo ve, el corte no). Arreglo: `pruebas/instante.ts` (`instanteQueSepara`: observa el
+    reloj hasta que avanza, antes y después; no es un `sleep`), usado en las dos pruebas que tenían
+    el patrón (`importe-anulado` y `parte-cerrada-por-anulacion`). Evidencia: unitarias del
+    ayudante 3 de 3 y sus dos mutantes muertos; las dos de integración 9 de 9 en tres vueltas;
+    `format`, `lint`, `typecheck`, `verify:pruebas`, `estructura`, `fuga`, `residuos` y `cobertura`
+    en 0. Es la primera vez que la integración corre en la CI de esta rama (la primera corrida se
+    cortó antes, en los tokens).
+  - Uso al empezar el turno: 35 % de las 5 horas, 5 % semanal, 7 % semanal de Fable. Modo TRABAJO.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.

@@ -61,3 +61,10 @@ El flujo `verificar.yml` (`workflow_dispatch`, entrada `actualizar_galeria`, boo
 - `restaurante-operaciones` 1c: intermitente bajo carga, sin causa hallada. `modo-presentacion`: no verificado en local (ver sección 3). Rastreo y suite del restaurante: no corridos.
 - `pnpm test:unit` completo se corrió antes de CI.3 y CI.4; después sólo corrí los archivos que toqué (`propinas-segun-el-negocio`, `aviso-de-descuento-quitado`, `pruebas/impresion` por Playwright).
 - A Don Poncho: ninguno de estos arreglos le aplica. El del portal nace de la puerta por plantilla que sólo existe en el maestro (en DP `tipsEnabled` no la tiene); la firma de Morphiq en el papel y la limpieza de la fuga son del maestro. Si algún día DP recibe la compuerta por plantilla, llevaría el mismo defecto en su portal.
+
+## 7. Segunda corrida (29-11, la dirección)
+
+- La corrida `46254310978` dejó 16 verdes y 6 rojos: los cinco rastreos reducidos (la galería, sección 5) y el trabajo principal por una prueba de integración.
+- **La galería, ya en Linux contra Linux.** Se bajaron los cinco artefactos de la regeneración (`46254306653`) y se copiaron por prefijo los 240 `*-linux.png`. Comparados píxel a píxel con los anteriores (diferencia por canal mayor de 8): 0 iguales, 139 con cambios sólo en la barra lateral (x < 80) y 101 con algo más, todos dentro de la lista de la sección 4: los cinco «inicio» (caja hasta x = 239), `restaurante-inicio`, las cuatro vistas heredadas del restaurante, `tienda-cortes`, `tienda-sistema` (sólo el rótulo, 166 × 18 px) y `estetica-agenda`. `ferreteria-cuentas` y `restaurante-lista` (bloque) tienen de 1 a 30 píxeles sueltos fuera de la barra, muy por debajo del umbral (150).
+- **Lo que la sección 4 dejó sin mirar, mirado:** en `estetica-agenda` lo que cambia fuera de la barra es cuál flecha del encabezado queda resaltada (H-057); la agenda en sí, sus citas y sus huecos son idénticos.
+- **La prueba de integración** (`importe-anulado`): defecto de la prueba, la ventana del reporte empezaba en el mismo milisegundo que la anulación (H-056). Arreglada con `pruebas/instante.ts`.
