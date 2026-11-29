@@ -400,3 +400,30 @@ el carrito compartido de una mesa, «Enviar» fallaba para TODOS (`PRODUCTO_NO_E
   o escribir la suya; revocar dos veces no hace daño. Va anotado en
   `docs/paridad-2/PARA-DON-PONCHO.md` (DP-P16). El contrato de migraciones
   (`paridad-2.contrato.test.ts`) anota cada 9xx como propia del maestro.
+
+## A-67 · 29-nov-2026 · PAR-2 · DP-26 entra como último lote; que una caja de otro día no cobre es política del negocio, por plantilla
+
+- **Contexto:** Don Poncho unió el 28-11 un commit más (`b9a524fa`, DP-26, sin migración) después de
+  la línea base de esta paridad (`a6c2649`): una caja abierta en un día de trabajo anterior no cobra
+  hasta su corte, el corte «sin conteo» con el PIN de un supervisor y un guion de soporte para
+  repartir una caja olvidada. Trae su ficha para el maestro
+  (`docs/para-el-maestro/43-caja-pendiente-de-corte.md`), que lo declara genérico.
+- **Elección:** se trae en esta misma paridad (lote 11, `par2/lote-11-dp26`), para cerrar al nivel de
+  Don Poncho de hoy y no al de antier. El candado sigue el patrón de A-62 y A-64: una clave en
+  `configuracion.valores`, leída dentro de la transacción del comando, que sólo fijan el dueño o el
+  administrador por su propio comando, con auditoría. Valor por omisión según la plantilla:
+  **restaurante, encendida** (como en Don Poncho); **cafetería, tienda/abarrotes, ferretería y
+  estética, apagada** (como estaban: nadie cambia de comportamiento sin pedirlo). Con la política
+  apagada el negocio se comporta exactamente como antes.
+- **El espejo del modo presentación nunca queda bloqueado**, tenga la plantilla que tenga: su caja
+  es escenografía y lleva días abierta. Un bloqueo ahí rompería una presentación de venta.
+- **Lo que es dinero se trae tal cual:** mismo cálculo, mismo orden de candados, mismas
+  autorizaciones de un solo uso. «Corte sin conteo» y la hora de cambio de día existen para todos
+  los giros (son herramientas); el aviso grande y el bloqueo, sólo con la política encendida.
+- **Alternativas descartadas:** dejarlo para una PAR-3 (el maestro cerraría un commit por detrás de
+  Don Poncho, y es justo una regla de dinero); encenderlo para todos los giros (una tienda con una
+  caja de días atrás dejaría de cobrar al desplegar, sin haberlo pedido).
+- **Consecuencia en producción:** el restaurante real del maestro tiene cajas abiertas de días
+  atrás; al desplegar este lote no cobrará en ellas hasta hacer su corte (con conteo, o sin conteo
+  con el PIN de un supervisor) y abrir la de hoy. Es lo que la regla busca, pero hay que avisarle a
+  Miguel antes de desplegar.

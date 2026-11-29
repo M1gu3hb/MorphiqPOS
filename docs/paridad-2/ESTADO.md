@@ -1154,6 +1154,32 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     domingo y el candado de «corte pendiente»), un commit después de la línea base de esta paridad
     (`a6c2649`). No trae migraciones. Se evalúa traerlo como último lote.
 
+- **29-11 07:20 · Dos lotes en curso y la Fase 5 preparada. Sigue en modo TRABAJO.**
+  - **Después de migrar, el restaurante real y su espejo, exportados otra vez** (sólo lectura, a
+    `D:\mpos-tmp\par2\respaldo\2026-11-29-despues\`) y comparados tabla por tabla con el respaldo de
+    antes: 135 tablas y las mismas filas (2,142 y 16,540); 128 tablas idénticas por md5 y 7 que sólo
+    ganaron columnas (`credenciales_pin`, `insumos`, `movimientos_stock`, `orden_lineas`, `ordenes`,
+    `productos`, `sesiones_caja`). El manifiesto pasa de 119 a 130 migraciones.
+  - **Don Poncho siguió un commit: DP-26** (`b9a524fa`, 28-11, 57 archivos, +3,461 líneas, sin
+    migración; ficha 43 de `docs/para-el-maestro`). **Decisión A-67: entra en esta paridad como
+    lote 11**, con el candado como política por plantilla (restaurante encendida; los demás giros
+    apagada) y sin bloquear nunca el espejo de presentación. **Lanzado** (`par2/lote-11-dp26`, árbol
+    `l12`, flujo `wf_01a88dfc-324`: ingeniero, revisor y escéptico, Sonnet).
+    **Antes de desplegarlo hay que avisarle a Miguel:** el restaurante real tiene cajas abiertas de
+    días atrás y no cobrará en ellas hasta hacer su corte.
+  - **En curso además:** `par2/f4-contrato` (árbol `l11`, flujo `wf_f77883b2-34b`), la migración 900
+    y el contrato del esquema.
+  - **La Fase 5, lista para lanzarse cuando los dos lotes estén unidos** (se corre sobre el código
+    final): el arnés fiel de la pasada completa está en `pruebas/e2e/qa-final/` (39 archivos de
+    prueba, un proyecto por aparato; `playwright.qa-final.config.ts`; no corre en la CI) y sus
+    navegadores especiales ya están en esta máquina (`D:\mpos-tmp\chromium-electron\156`,
+    `D:\mpos-tmp\chromium-viejo\99` y `\103`). El día de bots es `qa/simulador/` (copia local con
+    PIN al azar desde una exportación, reloj falso, árbitro al centavo): pide la máquina sola y un
+    Postgres con 200 conexiones (el desechable 55433 tiene 300). La copia saldrá de la exportación
+    de hoy después de migrar.
+  - Orden que sigue: unir `f4-contrato` y el lote 11 en `par2/fase-4` → PR → CI → `db:migrate` (la 900) → las dos verificaciones en verde → unir y desplegar (con el aviso a Miguel por el
+    candado) → Fase 5 sobre ese código → arreglos → informe de cierre.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
