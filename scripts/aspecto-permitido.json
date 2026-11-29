@@ -1160,13 +1160,15 @@
     },
     {
       "archivo": "apps/web/heredado/components/configuracion/EstacionesPreparacionSection.jsx",
-      "porque": "DP-10.1 (DP-D31): «Hacer general» nombra general una estación que ya existe (restaurante.marcar_estacion_general), mientras el negocio no tenga ninguna; el aviso lo ofrece junto a «Crear Cocina general».",
+      "porque": "DP-10.1 (DP-D31): «Hacer general» nombra general una estación que ya existe (restaurante.marcar_estacion_general), mientras el negocio no tenga ninguna; el aviso lo ofrece junto a «Crear Cocina general». PAR-2.I2: y el ejemplo del campo nombra «Parrilla» en lugar de un platillo del cliente de origen (lote 10, puerta de fuga).",
       "testigos": [
         "- texto:. Es la estación por defecto donde caen las categorías sin asignar. Crea Cocina general para evitar inconsistencias futuras.",
         "+ texto:. Es la estación por defecto donde caen las categorías sin asignar. Crea Cocina general o toca «Hacer general» en una de las tuyas.",
         "+ texto:Hacer general",
         "+ aviso:«${estacion.nombre}» es ahora la estación general",
-        "+ aviso:No se pudo:"
+        "+ aviso:No se pudo:",
+        "- placeholder:Ej. Barra, Postres, Barbacoa",
+        "+ placeholder:Ej. Barra, Postres, Parrilla"
       ]
     },
     {
@@ -4199,6 +4201,14 @@
         "+ texto:Cerrar",
         "+ aviso:No se pudo imprimir la ficha.",
         "+ icono:Printer"
+      ]
+    },
+    {
+      "archivo": "apps/web/heredado/components/configuracion/EstacionesAyuda.jsx",
+      "porque": "PAR-2.L10B.9 (puerta de fuga): el ejemplo de estaciones dice «Parrilla» en lugar de un platillo del cliente de origen; es un texto de ejemplo, sin efecto en la operación.",
+      "testigos": [
+        "- texto:Crea tus estaciones (Barra, Postres, Barbacoa, etc.).",
+        "+ texto:Crea tus estaciones (Barra, Postres, Parrilla, etc.)."
       ]
     }
   ]
