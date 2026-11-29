@@ -18,6 +18,18 @@ import { leerMigraciones } from './lectura.ts';
  * están cerradas a PUBLIC. No sustituye a la prueba de integración de al lado (que mira el catálogo de una base
  * recién migrada, que es la verdad); existe porque corre sin base, en segundos, en el mismo trabajo que las demás
  * unitarias. La razón por la que `verify:rls` no las vio está en la prueba de integración.
+ *
+ * ── El orden: el de una base nueva y el de PRODUCCIÓN ───────────────────────────────────────────────────
+ * En una base nueva las migraciones corren por número, y la 900 (la propia del maestro) corre la última: tapa
+ * lo que una 205 del cliente de origen reabriría. En producción no: la 900 ya está aplicada cuando llega la 205,
+ * y lo que la 205 reabra se queda abierto. Por eso la prueba del repositorio se corre también en ORDEN DE
+ * PRODUCCIÓN (`enOrdenDeProduccion`: las del cliente de origen hasta la 204, luego las propias del maestro, y
+ * por último las del cliente de origen que lleguen después). Consecuencia práctica: toda migración nueva que
+ * cree o recree una función tiene que cerrarla ELLA MISMA a PUBLIC; la 900 no cubre a las que vengan.
+ *
+ * ── Lo que esta parte estática NO ve (lo ve la de integración, que lee el catálogo) ────────────────────────
+ * Funciones de otro esquema (`otro.f()`) o con nombre entre comillas (`"Mayuscula"()`). Hoy el repositorio no
+ * crea ninguna de las dos.
  */
 
 const CARPETA = fileURLToPath(new URL('./sql/', import.meta.url));
@@ -28,6 +40,30 @@ const EXCEPCIONES: Readonly<Record<string, string>> = {};
 interface Fuente {
   readonly archivo: string;
   readonly sql: string;
+}
+
+/** La última migración del cliente de origen que producción tenía aplicada cuando entró la 900 (A-66). */
+const ULTIMA_DE_ORIGEN_APLICADA = 204;
+/** Las migraciones propias del maestro se numeran desde aquí (A-66). */
+const PRIMERA_PROPIA_DEL_MAESTRO = 900;
+
+function versionDe(fuente: Fuente): number {
+  return Number.parseInt(fuente.archivo.slice(0, 3), 10);
+}
+
+/**
+ * Las migraciones en el orden en que las vería PRODUCCIÓN cuando el cliente de origen siga numerando: las suyas
+ * hasta la 204, después las propias del maestro (900 en adelante, ya aplicadas) y al final las del cliente de
+ * origen que lleguen después (205 a 899). Una base nueva las corre por número; producción, por llegada.
+ */
+export function enOrdenDeProduccion(fuentes: readonly Fuente[]): Fuente[] {
+  const porVersion = [...fuentes].sort((a, b) => versionDe(a) - versionDe(b));
+  const hastaLaFrontera = porVersion.filter((f) => versionDe(f) <= ULTIMA_DE_ORIGEN_APLICADA);
+  const propias = porVersion.filter((f) => versionDe(f) >= PRIMERA_PROPIA_DEL_MAESTRO);
+  const posteriores = porVersion.filter(
+    (f) => versionDe(f) > ULTIMA_DE_ORIGEN_APLICADA && versionDe(f) < PRIMERA_PROPIA_DEL_MAESTRO,
+  );
+  return [...hastaLaFrontera, ...propias, ...posteriores];
 }
 
 /** Quita los comentarios de línea y de bloque: un `revoke` escrito en un comentario no revoca nada. */
@@ -147,6 +183,62 @@ describe('H-060 · el recorrido estático de las migraciones', () => {
   });
 });
 
+describe('H-060 · el orden de producción', () => {
+  const abre = 'create function f() returns trigger language plpgsql as $$ begin return new; end $$;';
+  const cierra = 'revoke execute on function f() from public;';
+
+  it('una 205 que borra y recrea una función cerrada por la 900 la reabre: sólo se ve en orden de producción', () => {
+    const fuentes = [
+      { archivo: '195_a.sql', sql: abre },
+      { archivo: '205_b.sql', sql: `drop function f() cascade;\n${abre}` },
+      { archivo: '900_c.sql', sql: cierra },
+    ];
+    expect(funcionesAbiertasAPublic(fuentes)).toEqual([]);
+    expect(funcionesAbiertasAPublic(enOrdenDeProduccion(fuentes))).toEqual(['f']);
+  });
+
+  it('una 205 que crea una función nueva sin cerrarla la deja abierta; si la cierra ella misma, no', () => {
+    const base = [{ archivo: '900_c.sql', sql: cierra.replace('f()', 'otra()') }];
+    const nueva = abre.replace('f()', 'g()');
+    expect(
+      funcionesAbiertasAPublic(enOrdenDeProduccion([...base, { archivo: '205_b.sql', sql: nueva }])),
+    ).toEqual(['g']);
+    expect(
+      funcionesAbiertasAPublic(
+        enOrdenDeProduccion([
+          ...base,
+          { archivo: '205_b.sql', sql: `${nueva}\nrevoke all on function g() from public;` },
+        ]),
+      ),
+    ).toEqual([]);
+  });
+
+  it('un create or replace de la 205 sobre una función cerrada por la 900 no la reabre', () => {
+    const fuentes = [
+      { archivo: '195_a.sql', sql: abre },
+      { archivo: '205_b.sql', sql: abre.replace('create function', 'create or replace function') },
+      { archivo: '900_c.sql', sql: cierra },
+    ];
+    expect(funcionesAbiertasAPublic(enOrdenDeProduccion(fuentes))).toEqual([]);
+  });
+
+  it('el orden: hasta la 204, las propias del maestro y después las que lleguen del cliente de origen', () => {
+    const nombres = enOrdenDeProduccion(
+      ['900_a.sql', '205_b.sql', '204_c.sql', '001_d.sql', '901_e.sql', '899_f.sql'].map(
+        (archivo) => ({ archivo, sql: '' }),
+      ),
+    ).map((f) => f.archivo);
+    expect(nombres).toEqual([
+      '001_d.sql',
+      '204_c.sql',
+      '900_a.sql',
+      '901_e.sql',
+      '205_b.sql',
+      '899_f.sql',
+    ]);
+  });
+});
+
 describe('H-060 · las migraciones del repositorio', () => {
   const fuentes = leerMigraciones(CARPETA).map(({ archivo, sql }) => ({ archivo, sql }));
 
@@ -157,6 +249,13 @@ describe('H-060 · las migraciones del repositorio', () => {
 
   it('al terminar todas, ninguna función de public deja EXECUTE a PUBLIC (salvo las justificadas)', () => {
     const abiertas = funcionesAbiertasAPublic(fuentes).filter((f) => !(f in EXCEPCIONES));
+    expect(abiertas).toEqual([]);
+  });
+
+  it('y tampoco en orden de producción (la 900 ya aplicada y una migración del cliente de origen después)', () => {
+    const abiertas = funcionesAbiertasAPublic(enOrdenDeProduccion(fuentes)).filter(
+      (f) => !(f in EXCEPCIONES),
+    );
     expect(abiertas).toEqual([]);
   });
 
