@@ -22,8 +22,9 @@ const ARGUMENTOS_MIGRACION = ['db:migrate'];
 const { exigirProyectoVinculadoDelMaestro } =
   await import('../packages/data/src/verificacion/base-permitida.ts');
 const { resolverCli } = await import('../packages/data/src/verificacion/cli-supabase.ts');
+const { decirElProyectoVinculado } = await import('./lib/lectura-segura.mjs');
 try {
-  exigirProyectoVinculadoDelMaestro(proyecto);
+  decirElProyectoVinculado(exigirProyectoVinculadoDelMaestro(proyecto));
 } catch (error) {
   throw new Error(`Ensayo cancelado: ${error instanceof Error ? error.message : String(error)}`, {
     cause: error,

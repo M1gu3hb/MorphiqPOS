@@ -41,3 +41,9 @@ export declare function exigirBaseQueSePuedeTocar(
   cadena: string | undefined,
   entorno?: Entorno,
 ): DestinoPermitido;
+
+/** Imprime `Base: host:puerto/base` (sin credenciales) antes de tocar la base. */
+export declare function decirLaBase(destino: { readonly etiqueta: string }): void;
+
+/** Imprime `Base: proyecto vinculado del maestro (<ref>)` antes de lanzar la CLI. */
+export declare function decirElProyectoVinculado(ref: string): void;

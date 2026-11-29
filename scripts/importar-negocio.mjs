@@ -28,7 +28,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 
 import { argumento, cargarEntorno } from './lib/guion.mjs';
-import { exigirBaseQueSePuedeTocar } from './lib/lectura-segura.mjs';
+import { decirLaBase, exigirBaseQueSePuedeTocar } from './lib/lectura-segura.mjs';
 import {
   diferenciasConElManifiesto,
   fijarTexto,
@@ -93,7 +93,7 @@ const { Client } = createRequire(join(RAIZ, 'packages', 'data', 'package.json'))
 // La importación escribe a granel y verifica: por la conexión directa o la de sesión, nunca por el
 // pooler de transacción de la app (DP-D92).
 try {
-  exigirBaseQueSePuedeTocar(base);
+  decirLaBase(exigirBaseQueSePuedeTocar(base));
 } catch (error) {
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
   process.exit(2);

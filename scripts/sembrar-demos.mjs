@@ -45,9 +45,24 @@ process.env['MORPHIQPOS_DB_POOL_MAX'] ??= '3';
 // demos, así que pasa por la misma guarda que todo guion que abre una conexión (sólo la base local o
 // el maestro, nunca el pooler 6543 ni el proyecto de otro cliente) y se niega con un mensaje, no con
 // una traza. Sus banderas no cambian: la CI lo corre sin ellas.
-const { exigirBaseQueSePuedeTocar } = await import('./lib/lectura-segura.mjs');
+const { decirLaBase, exigirBaseQueSePuedeTocar } = await import('./lib/lectura-segura.mjs');
+/** L8E-3: contra el maestro (no local) borra y resiembra las demos: hace falta esta palabra. */
+const PALABRA_PARA_RESEMBRAR = 'resembrar-demos';
 try {
-  exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']);
+  const destino = exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']);
+  decirLaBase(destino);
+  const confirmos = process.argv.flatMap((a, i) =>
+    a === '--confirmo' ? [process.argv[i + 1] ?? ''] : [],
+  );
+  if (
+    destino.origen !== 'local' &&
+    (confirmos.length === 0 || confirmos.some((c) => c !== PALABRA_PARA_RESEMBRAR))
+  ) {
+    throw new Error(
+      'Esto BORRA y vuelve a sembrar las demos de la base del maestro: repite ' +
+        `--confirmo ${PALABRA_PARA_RESEMBRAR} para seguir.`,
+    );
+  }
 } catch (error) {
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);

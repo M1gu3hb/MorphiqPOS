@@ -12,6 +12,11 @@ import {
   proyectoVerificado,
 } from '../packages/data/src/verificacion/consulta-directa.ts';
 import { resolverCli } from '../packages/data/src/verificacion/cli-supabase.ts';
+import {
+  decirElProyectoVinculado,
+  decirLaBase,
+  exigirBaseQueSePuedeTocar,
+} from './lib/lectura-segura.mjs';
 import { diferenciasDeContrato } from '../packages/data/src/verificacion/contrato-esquema.ts';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -19,7 +24,14 @@ const CONTRATO = join(RAIZ, 'scripts', 'esquema-esperado.json');
 const PROYECTO_VINCULADO = join(RAIZ, 'supabase', '.temp', 'linked-project.json');
 // El proyecto contra el que se verifica: el de la Fase A, o el que diga
 // `MORPHIQPOS_PROYECTO_VERIFICADO` (DP-10.5, la mudanza).
-const PROYECTO_MORPHIQPOS = proyectoVerificado();
+// L8E-8: un ref que no es el del maestro se dice con un mensaje, no con una traza.
+let PROYECTO_MORPHIQPOS;
+try {
+  PROYECTO_MORPHIQPOS = proyectoVerificado();
+} catch (error) {
+  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 
 const CONSULTA = String.raw`
 with tablas as (
@@ -126,6 +138,7 @@ function validarProyecto() {
   if (referencia !== PROYECTO_MORPHIQPOS) {
     throw new Error(`Verificación cancelada: la referencia debe ser ${PROYECTO_MORPHIQPOS}.`);
   }
+  decirElProyectoVinculado(referencia);
   return referencia;
 }
 
@@ -156,6 +169,7 @@ function exigirContrato(contrato, origen) {
  * que no se puede ejecutar no protege nada.
  */
 async function leerContratoDirecto() {
+  decirLaBase(exigirBaseQueSePuedeTocar(cadenaDeVerificacion()));
   const respuesta = await consultarViva(CONSULTA, { proyectoEsperado: PROYECTO_MORPHIQPOS });
   return exigirContrato(respuesta.rows?.[0]?.contrato, 'La conexión directa');
 }

@@ -32,7 +32,11 @@ import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import { argumento, cargarEntorno } from './lib/guion.mjs';
-import { exigirBaseQueSePuedeTocar, leerEnSoloLectura } from './lib/lectura-segura.mjs';
+import {
+  decirLaBase,
+  exigirBaseQueSePuedeTocar,
+  leerEnSoloLectura,
+} from './lib/lectura-segura.mjs';
 import {
   fijarTexto,
   huellaDeTabla,
@@ -80,6 +84,7 @@ try {
   console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
   process.exit(2);
 }
+decirLaBase(destino);
 // El TLS de la aplicación (raíz de Supabase fijada): por aquí viaja la contraseña (PAR-1).
 const { tlsPara } = await import('../packages/data/src/tls.ts');
 const cliente = new Client({ connectionString: destino.cadena, ssl: tlsPara(destino.cadena) });
