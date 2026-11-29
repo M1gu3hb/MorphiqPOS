@@ -154,6 +154,10 @@ export type VisiblePara =
   | 'todos'
   /** Dueño y administrador (las pestañas Caja, Descuentos, Datos e Integraciones de antes). */
   | 'mando'
+  /** Dueño y administrador, en un negocio con el módulo de mesas (PO-25). */
+  | 'mando-con-mesas'
+  /** Dueño y administrador, en un restaurante (PO-01: cancelar es un comando del restaurante). */
+  | 'mando-en-restaurante'
   /** Negocios con el módulo de mesas (la pestaña Mesas de antes). */
   | 'mesas'
   /** La pantalla Portal QR de antes sólo la abre el administrador. */
@@ -383,6 +387,16 @@ export const TARJETAS: readonly Tarjeta[] = [
     con: 'configuracion.almacen_paga_del_cajon',
   },
   {
+    // PO-01 · Si la caja cancela con el PIN de un gerente: política del negocio.
+    id: 'cajero-cancela-con-pin',
+    seccion: 'caja',
+    titulo: 'La caja cancela con el PIN de un gerente',
+    componente: 'CajaCancelaConPin',
+    visiblePara: 'mando-en-restaurante',
+    guarda: ['cajero_cancela_con_pin_de_gerente'],
+    con: 'configuracion.cajero_cancela_con_pin',
+  },
+  {
     id: 'pin-en-retiros',
     seccion: 'caja',
     titulo: 'PIN en retiros',
@@ -419,6 +433,16 @@ export const TARJETAS: readonly Tarjeta[] = [
     visiblePara: 'mesas',
     guarda: [],
     con: 'entidades Mesa y Zona; comandos del salón',
+  },
+  {
+    // PO-25 · Si el mesero mueve sólo las cuentas que atiende: política del negocio.
+    id: 'mesero-mueve-solo-sus-cuentas',
+    seccion: 'salon',
+    titulo: 'El mesero mueve sólo sus cuentas',
+    componente: 'MeseroMueveSoloSusCuentas',
+    visiblePara: 'mando-con-mesas',
+    guarda: ['mesero_mueve_solo_sus_cuentas'],
+    con: 'configuracion.mesero_mueve_solo_sus_cuentas',
   },
   {
     id: 'asignacion-de-mesas',
@@ -764,6 +788,10 @@ export function laVe(tarjeta: Pick<Tarjeta, 'visiblePara'>, quien: QuienMira): b
       return true;
     case 'mando':
       return quien.puesto !== null && PUESTOS_DE_MANDO.includes(quien.puesto);
+    case 'mando-con-mesas':
+      return laVe({ visiblePara: 'mando' }, quien) && quien.tieneMesas;
+    case 'mando-en-restaurante':
+      return laVe({ visiblePara: 'mando' }, quien) && quien.paquete === 'restaurante';
     case 'mesas':
       return quien.tieneMesas;
     case 'fuera-del-restaurante':

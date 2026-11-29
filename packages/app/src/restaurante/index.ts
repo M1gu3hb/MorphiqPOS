@@ -238,3 +238,8 @@ export {
   entradaFijarCajeroCancelaConPin,
   fijarCajeroCancelaConPin,
 } from './politica-del-pin-al-cancelar.ts';
+export {
+  entradaPoliticasDeLaSala,
+  leerPoliticasDeLaSala,
+  type PoliticasDeLaSala,
+} from './politicas-de-la-sala.ts';

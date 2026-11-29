@@ -708,6 +708,13 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/configuracion/politicas-de-la-sala",
+      "comando": "configuracion.politicas_de_la_sala",
+      "escribe": false,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/configuracion/quien-elige-la-propina",
       "comando": "configuracion.fijar_quien_elige_la_propina",
       "escribe": true,

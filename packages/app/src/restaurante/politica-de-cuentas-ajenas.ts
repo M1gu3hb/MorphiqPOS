@@ -55,6 +55,14 @@ async function leerNegocio(tx: Transaccion, organizacionId: string): Promise<Neg
   };
 }
 
+/** La política vigente, leída en la transacción del comando. Negocio que no se encuentra: lo estricto. */
+export async function leerMeseroMueveSoloSusCuentas(
+  tx: Transaccion,
+  organizacionId: string,
+): Promise<boolean> {
+  return (await leerNegocio(tx, organizacionId)).solo;
+}
+
 export interface PeticionDeMover {
   readonly organizacionId: string;
   readonly rol: Rol;
