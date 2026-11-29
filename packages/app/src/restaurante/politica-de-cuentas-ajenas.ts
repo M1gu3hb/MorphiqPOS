@@ -81,17 +81,21 @@ export async function exigirQueSeaSuCuenta(
   if (!negocio.solo) return;
   const mesas = await tx
     .selectFrom('mesas')
-    .select(['id', 'empleado_atiende_id', 'empleado_asignado_id'])
+    .select(['id', 'empleado_atiende_id', 'empleado_asignado_id', 'orden_activa_id'])
     .where('organizacion_id', '=', peticion.organizacionId)
     .where('id', 'in', [...peticion.mesaIds])
     .execute();
   const todasSuyas =
     mesas.length === new Set(peticion.mesaIds).size &&
     mesas.every((mesa) => {
+      // Con asignación de mesas manda quien está asignado; si nadie lo está, es de quien la atiende.
       const responsable = negocio.asignaMesas
-        ? mesa.empleado_asignado_id
+        ? (mesa.empleado_asignado_id ?? mesa.empleado_atiende_id)
         : mesa.empleado_atiende_id;
-      if (responsable === null) return peticion.mesasLibresSePermiten === true;
+      if (responsable === null) {
+        // Libre de verdad: sin responsable Y sin cuenta viva (la del portal QR no es de nadie aún).
+        return peticion.mesasLibresSePermiten === true && mesa.orden_activa_id === null;
+      }
       return responsable === peticion.empleoId;
     });
   if (!todasSuyas) {
