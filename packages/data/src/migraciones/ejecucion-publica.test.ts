@@ -28,8 +28,8 @@ import { leerMigraciones } from './lectura.ts';
  * cree o recree una función tiene que cerrarla ELLA MISMA a PUBLIC; la 900 no cubre a las que vengan.
  *
  * ── Lo que esta parte estática NO ve (lo ve la de integración, que lee el catálogo) ────────────────────────
- * Funciones de otro esquema (`otro.f()`) o con nombre entre comillas (`"Mayuscula"()`). Hoy el repositorio no
- * crea ninguna de las dos.
+ * Funciones de otro esquema (`otro.f()`) o con nombre entre comillas (`"Mayuscula"()`), y el SQL escrito con
+ * espacios dentro del nombre calificado (`public . f ()`). Hoy el repositorio no crea ninguna de las tres cosas.
  */
 
 const CARPETA = fileURLToPath(new URL('./sql/', import.meta.url));
@@ -46,6 +46,8 @@ interface Fuente {
 const ULTIMA_DE_ORIGEN_APLICADA = 204;
 /** Las migraciones propias del maestro se numeran desde aquí (A-66). */
 const PRIMERA_PROPIA_DEL_MAESTRO = 900;
+/** Concederle `EXECUTE` a cualquiera de estos es abrir la función al público: PUBLIC y los dos roles de Supabase. */
+const ROLES_PUBLICOS: readonly string[] = ['public', 'anon', 'authenticated'];
 
 function versionDe(fuente: Fuente): number {
   return Number.parseInt(fuente.archivo.slice(0, 3), 10);
@@ -74,33 +76,55 @@ function sinComentarios(sql: string): string {
 /**
  * Las funciones de `public` que, después de aplicar `fuentes` en orden, siguen con `EXECUTE` para PUBLIC.
  *
- * Reconoce tres sentencias, también dentro de un `execute '…'` de un bloque `do`:
+ * Reconoce estas sentencias, también dentro de un `execute '…'` de un bloque `do`:
  *   · `create [or replace] function [public.]nombre(` · la función nace abierta (si ya existía, conserva lo que tenía);
  *   · `revoke (all|execute) on all functions in schema public from public` · cierra las que existen hasta ahora;
  *   · `drop function nombre(` · la olvida: si se vuelve a crear, nace abierta otra vez;
- *   · `revoke (all|execute) on function [public.]nombre(…) from … public …` · cierra una.
+ *   · `revoke (all|execute) on function [public.]nombre(…) from … public …` · cierra una;
+ *   · `grant (all|execute) on function [public.]nombre(…) to …` y `… on all functions in schema public to …`,
+ *     cuando entre los destinatarios está PUBLIC, `anon` o `authenticated` · la(s) vuelve a abrir. Un `grant` al
+ *     rol privado de la aplicación no abre nada.
  */
 export function funcionesAbiertasAPublic(fuentes: readonly Fuente[]): string[] {
   const abiertas = new Set<string>();
   const conocidas = new Set<string>();
+  const privilegio = String.raw`(?:all|execute)(?:\s+privileges)?`;
+  const una = String.raw`on\s+function\s+(?:public\.)?([a-z0-9_]+)\s*\([^)]*\)`;
+  const todas = String.raw`on\s+all\s+functions\s+in\s+schema\s+public`;
   const sentencias = new RegExp(
     [
       String.raw`create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z0-9_]+)\s*\(`,
-      String.raw`revoke\s+(?:all|execute)(?:\s+privileges)?\s+on\s+all\s+functions\s+in\s+schema\s+public\s+from\s+([^;']+)`,
-      String.raw`revoke\s+(?:all|execute)(?:\s+privileges)?\s+on\s+function\s+(?:public\.)?([a-z0-9_]+)\s*\([^)]*\)\s+from\s+([^;']+)`,
+      String.raw`revoke\s+${privilegio}\s+${todas}\s+from\s+([^;']+)`,
+      String.raw`revoke\s+${privilegio}\s+${una}\s+from\s+([^;']+)`,
       String.raw`drop\s+function\s+(?:if\s+exists\s+)?(?:public\.)?([a-z0-9_]+)\s*\(`,
+      String.raw`grant\s+${privilegio}\s+${todas}\s+to\s+([^;']+)`,
+      String.raw`grant\s+${privilegio}\s+${una}\s+to\s+([^;']+)`,
     ].join('|'),
     'gi',
   );
-  const cierraAPublic = (destinatarios: string | undefined): boolean =>
+  const nombra = (destinatarios: string | undefined, roles: readonly string[]): boolean =>
     (destinatarios ?? '')
       .split(',')
       .map((d) => d.trim().toLowerCase())
-      .includes('public');
+      .some((d) => roles.includes(d));
+  const cierraAPublic = (destinatarios: string | undefined): boolean =>
+    nombra(destinatarios, ['public']);
+  const abreAlPublico = (destinatarios: string | undefined): boolean =>
+    nombra(destinatarios, ROLES_PUBLICOS);
 
   for (const { sql } of fuentes) {
     for (const m of sinComentarios(sql).matchAll(sentencias)) {
-      const [, creada, destinatariosDeTodas, cerrada, destinatariosDeUna, borrada] = m;
+      const [
+        ,
+        creada,
+        destinatariosDeTodas,
+        cerrada,
+        destinatariosDeUna,
+        borrada,
+        concedidaATodas,
+        concedida,
+        destinatariosDeLaConcedida,
+      ] = m;
       if (creada !== undefined) {
         // `create or replace` conserva la ACL de la función que ya existía: sólo la primera creación nace abierta.
         if (!conocidas.has(creada.toLowerCase())) abiertas.add(creada.toLowerCase());
@@ -110,6 +134,10 @@ export function funcionesAbiertasAPublic(fuentes: readonly Fuente[]): string[] {
         abiertas.delete(borrada.toLowerCase());
       } else if (cerrada !== undefined) {
         if (cierraAPublic(destinatariosDeUna)) abiertas.delete(cerrada.toLowerCase());
+      } else if (concedida !== undefined) {
+        if (abreAlPublico(destinatariosDeLaConcedida)) abiertas.add(concedida.toLowerCase());
+      } else if (concedidaATodas !== undefined) {
+        if (abreAlPublico(concedidaATodas)) for (const nombre of conocidas) abiertas.add(nombre);
       } else if (cierraAPublic(destinatariosDeTodas)) abiertas.clear();
     }
   }
@@ -171,6 +199,34 @@ describe('H-060 · el recorrido estático de las migraciones', () => {
     ).toEqual([]);
   });
 
+  it('un grant posterior a PUBLIC, a anon o a authenticated la vuelve a abrir; a otro rol, no', () => {
+    const cerrada = {
+      archivo: '1',
+      sql: 'create function g() returns int language sql as $$ select 1 $$;\nrevoke execute on function g() from public;',
+    };
+    for (const rol of ['public', 'anon', 'authenticated', 'morphiqpos_app, anon']) {
+      expect(
+        funcionesAbiertasAPublic([
+          cerrada,
+          { archivo: '2', sql: `grant execute on function public.g() to ${rol};` },
+        ]),
+        rol,
+      ).toEqual(['g']);
+    }
+    expect(
+      funcionesAbiertasAPublic([
+        cerrada,
+        { archivo: '2', sql: 'grant execute on function g() to morphiqpos_app;' },
+      ]),
+    ).toEqual([]);
+    expect(
+      funcionesAbiertasAPublic([
+        cerrada,
+        { archivo: '2', sql: 'grant all on all functions in schema public to public;' },
+      ]),
+    ).toEqual(['g']);
+  });
+
   it('un revoke escrito en un comentario no cierra nada', () => {
     expect(
       funcionesAbiertasAPublic([
@@ -214,6 +270,16 @@ describe('H-060 · el orden de producción', () => {
         ]),
       ),
     ).toEqual([]);
+  });
+
+  it('una 205 que le concede EXECUTE a PUBLIC a una función cerrada por la 900 la reabre: sólo se ve en orden de producción', () => {
+    const fuentes = [
+      { archivo: '195_a.sql', sql: abre },
+      { archivo: '205_b.sql', sql: 'grant execute on function public.f() to public;' },
+      { archivo: '900_c.sql', sql: cierra },
+    ];
+    expect(funcionesAbiertasAPublic(fuentes)).toEqual([]);
+    expect(funcionesAbiertasAPublic(enOrdenDeProduccion(fuentes))).toEqual(['f']);
   });
 
   it('un create or replace de la 205 sobre una función cerrada por la 900 no la reabre', () => {
