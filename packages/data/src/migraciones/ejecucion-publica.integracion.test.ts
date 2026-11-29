@@ -14,7 +14,8 @@ import { cerrarDb, obtenerDb } from '../cliente.ts';
  * —que es la causa— nadie lo mira. Esta prueba mira la causa: la ACL de la función (`proacl`), con o sin esos
  * roles. Una función con `proacl` nulo es una función con los privilegios de fábrica, es decir, abierta a PUBLIC.
  *
- * Las funciones de las extensiones quedan fuera (no son nuestras), como en la regla 0011 del linter.
+ * Se miran las funciones de TODOS los esquemas (no sólo `public`) y también los agregados y las de ventana;
+ * las de las extensiones quedan fuera (no son nuestras), como en la regla 0011 del linter.
  */
 
 /** Las que se dejan abiertas a PUBLIC a propósito: nombre → motivo. Hoy ninguna. */
@@ -24,14 +25,15 @@ afterAll(async () => {
   await cerrarDb();
 });
 
-describe('las funciones de public', () => {
+describe('las funciones de la base', () => {
   it('ninguna deja EXECUTE a PUBLIC, ni a anon o authenticated si existen', async () => {
     const filas = await sql<{ funcion: string; quien: string }>`
       select p.oid::regprocedure::text as funcion, 'PUBLIC' as quien
         from pg_proc p
         join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'public'
-         and p.prokind in ('f', 'p')
+       where n.nspname not in ('pg_catalog', 'information_schema')
+         and n.nspname not like 'pg\_toast%'
+         and p.prokind in ('f', 'p', 'a', 'w')
          and not exists (
            select 1 from pg_depend d
             where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e'
@@ -48,8 +50,13 @@ describe('las funciones de public', () => {
         from pg_proc p
         join pg_namespace n on n.oid = p.pronamespace
         join pg_roles r on r.rolname in ('anon', 'authenticated')
-       where n.nspname = 'public'
-         and p.prokind in ('f', 'p')
+       where n.nspname not in ('pg_catalog', 'information_schema')
+         and n.nspname not like 'pg\_toast%'
+         and p.prokind in ('f', 'p', 'a', 'w')
+         and not exists (
+           select 1 from pg_depend d
+            where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e'
+         )
          and has_function_privilege(r.oid, p.oid, 'EXECUTE')
        order by 1, 2
     `.execute(obtenerDb());
