@@ -3377,9 +3377,9 @@ scripts/lib/guion.mjs	scripts/lib	MULTIGIRO DEL MAESTRO	se queda	la variante del
 scripts/lib/huella.d.mts	scripts/lib	MULTIGIRO DEL MAESTRO	se queda	nuevo del maestro después del origen
 scripts/lib/huella.mjs	scripts/lib	MULTIGIRO DEL MAESTRO	se queda	nuevo del maestro después del origen
 scripts/lib/huella.test.ts	scripts/lib	MULTIGIRO DEL MAESTRO	se queda	nuevo del maestro después del origen
-scripts/lib/jugo-mixto.d.mts	scripts/lib	GENÉRICO	entra	nuevo en Don Poncho
-scripts/lib/jugo-mixto.mjs	scripts/lib	GENÉRICO	entra	nuevo en Don Poncho
-scripts/lib/jugo-mixto.test.ts	scripts/lib	GENÉRICO	entra	nuevo en Don Poncho
+scripts/lib/jugo-mixto.d.mts	scripts/lib	DEL CLIENTE	no entra	depende de un guion de datos de la producción del cliente de origen; salió en PAR-2.L7.5
+scripts/lib/jugo-mixto.mjs	scripts/lib	DEL CLIENTE	no entra	depende de un guion de datos de la producción del cliente de origen; salió en PAR-2.L7.5
+scripts/lib/jugo-mixto.test.ts	scripts/lib	DEL CLIENTE	no entra	depende de un guion de datos de la producción del cliente de origen; salió en PAR-2.L7.5
 scripts/lib/lectura-segura.d.mts	scripts/lib	GENÉRICO	entra	nuevo en Don Poncho
 scripts/lib/lectura-segura.mjs	scripts/lib	GENÉRICO	entra	nuevo en Don Poncho
 scripts/lib/lectura-segura.test.ts	scripts/lib	GENÉRICO	entra	nuevo en Don Poncho

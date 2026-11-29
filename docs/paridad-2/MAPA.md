@@ -9,7 +9,7 @@
 | Origen     | `5f4534c` | donde POS Don Poncho nació del maestro                             |
 | PAR-1      | `6ade1d9` | hasta donde la PAR-1 ya trajo Don Poncho; **la base de la fusión** |
 | Maestro    | `0dabd47` | `main` de MorphiqPOS al empezar                                    |
-| Don Poncho | `a6c2649` | `main` de POS-Don-Poncho (DP-25)                                   |
+| Don Poncho | `a6c2649` | `main` del repositorio del cliente (DP-25)                         |
 
 Archivos distintos entre el maestro y Don Poncho: **3458**.
 
@@ -17,10 +17,10 @@ Archivos distintos entre el maestro y Don Poncho: **3458**.
 
 | Clase                 | Qué se hace                                         | Archivos |
 | --------------------- | --------------------------------------------------- | -------- |
-| GENÉRICO              | entra                                               | 1259     |
+| GENÉRICO              | entra                                               | 1255     |
 | MULTIGIRO DEL MAESTRO | se queda                                            | 1231     |
 | RESTAURANTE           | entra                                               | 587      |
-| DEL CLIENTE           | no entra                                            | 203      |
+| DEL CLIENTE           | no entra                                            | 207      |
 | RESTAURANTE           | se regenera                                         | 74       |
 | CHOQUE                | fusión limpia: revisar                              | 46       |
 | CHOQUE                | resolver                                            | 46       |
@@ -38,7 +38,7 @@ Archivos distintos entre el maestro y Don Poncho: **3458**.
 | Zona                                    | Genérico | Restaurante | Total |
 | --------------------------------------- | -------- | ----------- | ----- |
 | `apps/web/src/restaurante`              | 0        | 209         | 209   |
-| `pruebas/e2e`                           | 133      | 33          | 166   |
+| `pruebas/e2e`                           | 132      | 33          | 165   |
 | `packages/app/src/restaurante`          | 0        | 128         | 128   |
 | `qa/simulador`                          | 116      | 11          | 127   |
 | `apps/web/heredado`                     | 82       | 39          | 121   |
@@ -67,7 +67,6 @@ Archivos distintos entre el maestro y Don Poncho: **3458**.
 | `packages/app/src/propinas`             | 15       | 0           | 15    |
 | `packages/domain/src/venta`             | 13       | 2           | 15    |
 | `packages/app/src/configuracion`        | 14       | 0           | 14    |
-| `scripts/lib`                           | 14       | 0           | 14    |
 | `apps/web/src/corte-heredado`           | 11       | 2           | 13    |
 | `packages/app/src/catalogo`             | 13       | 0           | 13    |
 | `apps/web/src/compatibilidad`           | 12       | 0           | 12    |
@@ -75,6 +74,7 @@ Archivos distintos entre el maestro y Don Poncho: **3458**.
 | `scripts/qa-final`                      | 12       | 0           | 12    |
 | `(raíz)`                                | 11       | 0           | 11    |
 | `packages/app/src/qa-final`             | 10       | 1           | 11    |
+| `scripts/lib`                           | 11       | 0           | 11    |
 | `apps/web/src/sonidos`                  | 10       | 0           | 10    |
 | `apps/web/src/telefono-de-cocina`       | 0        | 10          | 10    |
 | `apps/web/src/voz`                      | 5        | 5           | 10    |
@@ -311,18 +311,19 @@ puede estar mal: es la lista del revisor.
 - `apps/web/src/restaurante/unir-mesas/MesasQueSeFunden.tsx` — decidir: Don Poncho lo borró
 - `packages/app/src/venta/descuento.test.ts` — decidir: Don Poncho lo borró
 
-## 7 · Del cliente: no entra (203)
+## 7 · Del cliente: no entra (207)
 
-| Por qué                                           | Archivos |
-| ------------------------------------------------- | -------- |
-| documento de Don Poncho: se cita, no se copia     | 132      |
-| anterior a la PAR-1, que ya decidió no portarlo   | 30       |
-| lleva el nombre del cliente                       | 16       |
-| su menú en imágenes                               | 8        |
-| guion atado a su organización                     | 6        |
-| configuración local de quien desarrolla           | 4        |
-| sus datos y su carta                              | 4        |
-| documento de raíz: cada repositorio lleva el suyo | 3        |
+| Por qué                                                                                  | Archivos |
+| ---------------------------------------------------------------------------------------- | -------- |
+| documento de Don Poncho: se cita, no se copia                                            | 132      |
+| anterior a la PAR-1, que ya decidió no portarlo                                          | 30       |
+| lleva el nombre del cliente                                                              | 16       |
+| su menú en imágenes                                                                      | 8        |
+| guion atado a su organización                                                            | 6        |
+| configuración local de quien desarrolla                                                  | 4        |
+| depende de un guion de datos de la producción del cliente de origen; salió en PAR-2.L7.5 | 4        |
+| sus datos y su carta                                                                     | 4        |
+| documento de raíz: cada repositorio lleva el suyo                                        | 3        |
 
 ## 8 · Multigiro del maestro: se queda (1242)
 
@@ -443,7 +444,7 @@ puede estar mal: es la lista del revisor.
 | **Zonas del salón desactivables y zona activa fijada por comando**<br>`packages/app/src/restaurante/zona-activa.ts` `apps/web/src/cliente/zonas-del-salon.ts` `apps/web/heredado/components/mesas/ZonasDelSalonDialog.jsx` `apps/web/app/api/restaurante/fijar-zona-activa/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | DP-15 | RESTAURANTE | restaurante                                          | 4                      | 0             | 4         | 0       | 0       |             |
 | **El PIN cifrado que el dueño puede ver**<br>`packages/app/src/identidad/pin-cifrado.ts` `packages/app/src/identidad/ver-el-pin.ts` `packages/app/src/identidad/empleados.ts` `packages/app/src/identidad/comandos.ts` `apps/web/src/configuracion/VerElPin.tsx` `apps/web/app/api/identidad/ver-pin/` `apps/web/app/api/identidad/pines-visibles/` `packages/data/src/migraciones/sql/204_copia_cifrada_del_pin.sql`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | DP-25 | GENÉRICO    | restaurante, cafeteria, tienda, ferreteria, estetica | 8                      | 2             | 8         | 2       | 0       | 204         |
 | **Orden del menú y colores de categoría**<br>`packages/domain/src/catalogo/orden-del-menu.ts` `packages/domain/src/catalogo/colores-de-categoria.ts` `packages/app/src/catalogo/orden-del-menu.ts` `packages/app/src/catalogo/categorias-del-menu.ts` `packages/ui/src/estilos/categorias.css` `apps/web/src/restaurante/rejilla/` `apps/web/src/restaurante/personalizar-menu/OrdenDelMenu.tsx` `apps/web/src/restaurante/personalizar-menu/use-orden-del-menu.ts` `apps/web/app/api/catalogo/ordenar-categorias/` `apps/web/app/api/catalogo/ordenar-productos/` `apps/web/app/api/catalogo/guardar-categoria/` `apps/web/app/api/catalogo/unir-categorias/` `apps/web/app/api/catalogo/mover-a-categoria/` `apps/web/app/api/catalogo/mostrar-en-menu/` `packages/data/src/migraciones/sql/196_orden_de_los_productos.sql`                                                                                                                                                             | DP-24 | GENÉRICO    | restaurante, cafeteria                               | 18                     | 0             | 18        | 0       | 1       | 196         |
-| **Ocultar un platillo eligiendo dónde (portal, POS o todo) y el jugo «Mixto»**<br>`apps/web/src/restaurante/personalizar-menu/DondeSeVe.tsx` `apps/web/src/restaurante/personalizar-menu/donde-se-ve.ts` `scripts/lib/jugo-mixto.mjs` `scripts/agregar-jugo-mixto-produccion.mjs` `packages/app/src/catalogo/orden-del-menu.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | DP-25 | RESTAURANTE | restaurante                                          | 5                      | 0             | 5         | 0       | 0       |             |
+| **Ocultar un platillo eligiendo dónde (portal, POS o todo)**<br>`apps/web/src/restaurante/personalizar-menu/DondeSeVe.tsx` `apps/web/src/restaurante/personalizar-menu/donde-se-ve.ts` `packages/app/src/catalogo/orden-del-menu.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | DP-25 | RESTAURANTE | restaurante                                          | 3                      | 0             | 3         | 0       | 0       |             |
 | **Guiones del menú: cargar, ordenar y generar los QR a partir de la hoja de comanda**<br>`scripts/ordenar-menu-produccion.mjs` `scripts/cargar-menu.mjs` `scripts/preparar-negocio.mjs` `scripts/generar-menu-qr.mjs` `scripts/lib/menu-de-la-hoja.mjs` `scripts/lib/plan-del-menu.mjs` `scripts/lib/leer-el-menu.mjs` `scripts/acomodar-mesas.mjs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | DP-24 | RESTAURANTE | restaurante                                          | 8                      | 0             | 8         | 0       | 0       |             |
 | **Corte de caja que cuadra, con ajustes del dueño y el visor de Registros**<br>`packages/app/src/caja/corte-de-la-caja.ts` `packages/app/src/caja/corte/costo-conocido.ts` `packages/app/src/caja/corte/ventas-del-dia.ts` `packages/app/src/caja/corte/devoluciones.ts` `packages/app/src/caja/corte/documento.ts` `packages/app/src/caja/corte/consultas.ts` `apps/web/src/corte/hoja.ts` `apps/web/src/corte/giros.ts` `apps/web/src/corte/descuentos.ts` `apps/web/src/corte/linea-de-venta.ts` `apps/web/src/corte-heredado/` `apps/web/src/configuracion/CorteDeLaCaja.tsx` `apps/web/src/configuracion/corte-de-la-caja-formulario.ts` `apps/web/app/api/caja/descuentos-del-corte/` `apps/web/app/api/caja/fijar-ajustes-del-corte/` `apps/web/app/api/caja/ventas-del-dia/`                                                                                                                                                                                                      | DP-13 | GENÉRICO    | restaurante, cafeteria, tienda, ferreteria, estetica | 28                     | 5             | 28        | 3       | 7       |             |
 | **Escrituras de Configuración con candado (sin pisarse entre módulos)**<br>`packages/app/src/configuracion/documento-con-candado.ts` `packages/app/src/configuracion/configuracion.ts` `packages/app/src/puente/configuracion.ts` `packages/app/src/configuracion/apariencia.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | DP-13 | GENÉRICO    | restaurante, cafeteria, tienda, ferreteria, estetica | 4                      | 3             | 4         | 3       | 0       |             |

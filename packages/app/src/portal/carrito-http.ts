@@ -6,7 +6,7 @@ import { conTransaccion } from '@morphiqpos/data';
 import { cuerpoDentroDelLimite } from '../http/limite-cuerpo.ts';
 import { origenDe } from '../http/limite.ts';
 import { correlationIdDe } from '../observabilidad.ts';
-import { buscadorDeProduccion, resolverAmbitoPortal } from './ambito.ts';
+import { buscadorDeProduccion, resolverAmbitoPortal, tokenInvalido } from './ambito.ts';
 import { banderasDe } from './banderas.ts';
 import {
   aperturaDeLaCuenta,
@@ -16,6 +16,7 @@ import {
   ultimoLatido,
   type EstadoDelCarrito,
 } from './carrito.ts';
+import { laMesaYaNoExiste } from './errores-sql.ts';
 import {
   errorHttp,
   peticionPropia,
@@ -62,7 +63,7 @@ export async function leerElCarrito(peticion: {
     const delPortal: readonly string[] = PAQUETES_PORTAL;
     if (!delPortal.includes(paquete) || !puedeOrdenarDesdeQR(paquete, banderas)) return null;
     const latidoAnterior = await ultimoLatido(tx, ambito, huella);
-    await latir(tx, ambito, huella, ahora);
+    await latirSiLaMesaSigue(tx, ambito, huella, ahora);
     const desde = await aperturaDeLaCuenta(tx, ambito);
     const estado = await estadoDelCarrito(tx, ambito, huella, {
       desde,
@@ -75,6 +76,22 @@ export async function leerElCarrito(peticion: {
     }
     return estado;
   });
+}
+
+/** H-053 · El latido de un teléfono cuya mesa el reseteo del demo borró: «código no válido», no un 500. */
+async function latirSiLaMesaSigue(
+  tx: Parameters<typeof latir>[0],
+  ambito: Parameters<typeof latir>[1],
+  huella: string,
+  ahora: Date,
+): Promise<void> {
+  try {
+    await latir(tx, ambito, huella, ahora);
+  } catch (error: unknown) {
+    // Se traduce y se relanza de inmediato: la transacción ya está abortada (errores-sql.ts).
+    if (laMesaYaNoExiste(error)) throw tokenInvalido();
+    throw error;
+  }
 }
 
 export type ResultadoDelTelefono =
