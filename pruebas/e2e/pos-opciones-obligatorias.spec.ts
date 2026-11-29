@@ -143,7 +143,7 @@ test.describe('/pos pide las opciones obligatorias (DP-14.6-3)', () => {
       await expect(dialogo).toBeVisible();
       await expect(dialogo.getByText(GRUPO)).toBeVisible();
 
-      await dialogo.getByRole('button', { name: 'Agregar al pedido' }).click();
+      await dialogo.getByRole('button', { name: /^Agregar ·/ }).click();
       await expect(dialogo.getByText(`Selecciona una opción en: ${GRUPO}`)).toBeVisible();
       await expect(dialogo, 'El diálogo se cerró sin elección.').toBeVisible();
       expect(
@@ -160,7 +160,7 @@ test.describe('/pos pide las opciones obligatorias (DP-14.6-3)', () => {
           new URL(r.url()).pathname === '/api/venta/agregar-linea' &&
           r.request().method() === 'POST',
       );
-      await dialogo.getByRole('button', { name: 'Agregar al pedido' }).click();
+      await dialogo.getByRole('button', { name: /^Agregar ·/ }).click();
       expect((await agregada).status(), 'El servidor rechazó la línea con su opción.').toBe(200);
       await expect(dialogo).toHaveCount(0);
 

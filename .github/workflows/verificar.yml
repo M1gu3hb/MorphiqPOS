@@ -902,6 +902,7 @@ jobs:
           pnpm test:e2e pruebas/e2e/qr-de-mesa-unida.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/pedido-compartido.spec.ts --project=escritorio --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/unir-mesas-en-el-mapa.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/menores-dp13.spec.ts pruebas/e2e/portal-dp13.spec.ts --project=escritorio --workers=1 --retries=0
 
       - name: La experiencia (DP-11.1 a 11.3)
         if: matrix.tanda == 'experiencia'
@@ -930,6 +931,9 @@ jobs:
           pnpm test:e2e pruebas/e2e/mapa-de-mesas-editor.spec.ts --project=escritorio --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/cocina-por-platillo.spec.ts --project=tablet --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/mini-jornada-de-cocina.spec.ts --project=tablet --workers=1 --retries=0
+          # PAR-2.L7 · Dejan personas y mesas de prueba: van al final.
+          pnpm test:e2e pruebas/e2e/usuarios-y-mesas.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/configuracion-secciones.spec.ts --project=escritorio --workers=1 --retries=0
 
       # LA CAJA MANDA: lo que la cajera hace con la cuenta sin salir de la tarjeta de cobro
       # —agregar, para llevar, quitar con el PIN de un gerente— y las propinas en el corte, con lo
@@ -953,6 +957,17 @@ jobs:
           pnpm test:e2e pruebas/e2e/sala-dp14c-cierre.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
           pnpm test:e2e pruebas/e2e/folios-con-prefijo.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
           pnpm test:e2e pruebas/e2e/barbacoa-por-kilo.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          # PAR-2.L7 · Dinero, permisos y cobro que sólo corrían a mano: el descuento (su política y
+          # el aviso de que se quitó), cancelar con PIN y con la cocina detenida, la cancelación del
+          # mesero, el PIN al abrir y las opciones obligatorias. Suman unos 6 minutos.
+          pnpm test:e2e pruebas/e2e/descuento-aviso-y-politica.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/descuento-y-cancelar-dp14-ronda2.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/cancelacion-del-mesero.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/cancelar-con-la-cocina-detenida.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/pin-al-abrir.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          pnpm test:e2e pruebas/e2e/pos-opciones-obligatorias.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
+          # Envejece el carrito con `psql` en la base del servicio de Postgres de este trabajo.
+          MORPHIQPOS_BASE_DESECHABLE_PUERTO=5433 MORPHIQPOS_BASE_DESECHABLE_NOMBRE=morphiqpos_e2e             MORPHIQPOS_BASE_DESECHABLE_USUARIO=morphiqpos PGPASSWORD=morphiqpos_ci MORPHIQPOS_PSQL=psql             pnpm test:e2e pruebas/e2e/carrito-caducado-dp14-ronda2.spec.ts --project=escritorio --workers=1 --retries=0 || fallo=1
           exit $fallo
 
       - name: Las trazas

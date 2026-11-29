@@ -24,7 +24,11 @@ import { exigirDemostracion, vigilarFallos } from './ayudantes/sesion.ts';
 
 const SLUG = 'demo-acople-restaurante';
 const AQUI = dirname(fileURLToPath(import.meta.url));
-const CAPTURAS = join(AQUI, '..', '..', 'qa', 'dp21', 'configuracion');
+/** Con `MORPHIQPOS_CAPTURAS` (la CI), las capturas caen ahí y no ensucian el repositorio. */
+const CAPTURAS =
+  process.env['MORPHIQPOS_CAPTURAS'] === undefined
+    ? join(AQUI, '..', '..', 'qa', 'dp21', 'configuracion')
+    : join(process.env['MORPHIQPOS_CAPTURAS'], 'configuracion');
 /** Las que sólo ve el usuario de plataforma: a la dueña de prueba no se le exigen. */
 const SECCIONES_DEL_PROVEEDOR: ReadonlySet<string> = new Set(['laboratorio', 'mantenimiento']);
 
@@ -60,7 +64,10 @@ test.describe('la Configuración, ordenada (DP-21 · Bloque 21)', () => {
           return;
         }
         vistas.push(seccion.id);
-        await expect(pagina.getByRole('heading', { level: 2, name: seccion.nombre })).toBeVisible();
+        // Exacto: con la presentación concedida, «Presentación» es también el principio de otros títulos.
+        await expect(
+          pagina.getByRole('heading', { level: 2, name: seccion.nombre, exact: true }),
+        ).toBeVisible();
         // Una sección sin nada que tocar sería una mudanza a medias.
         await expect
           .poll(async () => pagina.locator('button, input, select, textarea, a[href]').count())
