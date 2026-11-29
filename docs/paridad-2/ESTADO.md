@@ -839,6 +839,34 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     `D:\mpos-tmp\par2\int2\`). **La dirección lee mientras tanto los diffs de dinero, permisos y
     seguridad; `paridad-2` sólo avanza cuando la dirección revise la unión.**
 
+- **29-11 02:05 · LEÍDO POR LA DIRECCIÓN, EN TRABAJO, lo que es dinero, permisos y seguridad de las
+  ocho ramas (código de servidor, sin pruebas). Todo APROBADO para unirse; nada que cambiar.**
+  - `par2/lote-4-dinero` (`anulacion-linea.ts`): el importe anulado es el subtotal de la porción
+    anulada (nunca negativo) y la auditoría lleva el total antes y después; la parte que se queda sin
+    líneas se cancela por el mismo camino que «cancelar una parte» (si la transición no afecta
+    exactamente una fila, el comando entero se revierte) y deja su entrada de cancelación marcada
+    `cerradaPorAnulacion` para que el reporte no cuente dos.
+  - `par2/lote-9-politicas` (el cajero): un segundo interruptor idéntico al del almacén; cada puesto
+    mira sólo el suyo; lo demás, nunca.
+  - `par2/lote-9c`: `exigirQueSeaSuCuenta` sólo aplica al mesero y con la política encendida (por
+    omisión, sí en restaurante y en lo no reconocido); el responsable es el asignado o, si no hay,
+    quien atiende; una mesa «libre» exige no tener cuenta viva. La excepción del PIN del cajero quedó
+    DESPUÉS de las comprobaciones de puesto (gerencia pasa, quien no es cajero se niega, y sólo
+    entonces se mira la política): no le abre nada al mesero. Propinas por `PAQUETES_CON_PROPINAS`;
+    liquidar y el esquema siguen sólo en restaurante; `marcar_agotado`, en todos.
+  - `par2/lote-8-tercera` (`base-permitida.ts` y `bin/migrar.mjs`, lo nuevo desde la segunda vuelta):
+    el rol del pooler anclado a `<rol>.<ref del maestro>`; cadenas ilegibles y con dos `@`, negadas;
+    la URL REST y el almacén, por host EXACTO del maestro (o local), sin puerto ni credenciales, por
+    `https`, y del mismo proyecto que la base; el ejecutor ya no ignora argumentos, niega dos
+    destinos y pasa a la CLI el ref ya normalizado.
+  - `par2/lote-6b-giros` (`impresion/ticket-del-servidor.ts`): el papel no calcula: copia subtotal,
+    descuento, impuestos, total, propina y cambio de lo que manda el servidor y suma por método lo de
+    cada pago con su propina.
+  - No leído línea por línea (lo cubren sus revisores y la verificación del árbol): las puertas del
+    lote 10, las pruebas de navegador, el catálogo y las pantallas.
+  - Sigue el `integrador` (lanzado 02:03, hasta 100 minutos). Al entregar: revisar su unión, mover
+    `paridad-2`, empujar y abrir el PR a `main` para que corra la CI.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
