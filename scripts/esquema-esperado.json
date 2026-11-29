@@ -4907,6 +4907,17 @@
       "generada": null
     },
     {
+      "clave": "public.credenciales_pin.pin_cifrado",
+      "esquema": "public",
+      "tabla": "credenciales_pin",
+      "columna": "pin_cifrado",
+      "tipo": "text",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
       "clave": "public.credenciales_pin.pin_hash",
       "esquema": "public",
       "tabla": "credenciales_pin",
@@ -8350,6 +8361,17 @@
       "generada": null
     },
     {
+      "clave": "public.liquidaciones_propina.entregada_en_sesion_caja_id",
+      "esquema": "public",
+      "tabla": "liquidaciones_propina",
+      "columna": "entregada_en_sesion_caja_id",
+      "tipo": "uuid",
+      "noNula": false,
+      "defaultSql": null,
+      "identidad": null,
+      "generada": null
+    },
+    {
       "clave": "public.liquidaciones_propina.esquema_id",
       "esquema": "public",
       "tabla": "liquidaciones_propina",
@@ -11470,6 +11492,17 @@
       "tipo": "bigint",
       "noNula": true,
       "defaultSql": "0",
+      "identidad": null,
+      "generada": null
+    },
+    {
+      "clave": "public.orden_lineas.mesa_origen_numero",
+      "esquema": "public",
+      "tabla": "orden_lineas",
+      "columna": "mesa_origen_numero",
+      "tipo": "integer",
+      "noNula": false,
+      "defaultSql": null,
       "identidad": null,
       "generada": null
     },
@@ -23081,6 +23114,17 @@
       "diferidaInicialmente": false
     },
     {
+      "clave": "public.credenciales_pin.credenciales_pin_copia_cifrada",
+      "esquema": "public",
+      "tabla": "credenciales_pin",
+      "nombre": "credenciales_pin_copia_cifrada",
+      "tipo": "check",
+      "definicion": "CHECK (pin_cifrado IS NULL OR pin_cifrado ~ '^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$'::text)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
       "clave": "public.credenciales_pin.credenciales_pin_identidad_id_fkey",
       "esquema": "public",
       "tabla": "credenciales_pin",
@@ -26073,6 +26117,17 @@
       "diferidaInicialmente": false
     },
     {
+      "clave": "public.liquidaciones_propina.liquidaciones_propina_entregada_en_sesion_caja_id_fkey",
+      "esquema": "public",
+      "tabla": "liquidaciones_propina",
+      "nombre": "liquidaciones_propina_entregada_en_sesion_caja_id_fkey",
+      "tipo": "foreign_key",
+      "definicion": "FOREIGN KEY (entregada_en_sesion_caja_id) REFERENCES sesiones_caja(id)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
       "clave": "public.liquidaciones_propina.liquidaciones_propina_esquema_id_fkey",
       "esquema": "public",
       "tabla": "liquidaciones_propina",
@@ -28488,6 +28543,17 @@
       "nombre": "orden_lineas_insumo_base_misma_org",
       "tipo": "foreign_key",
       "definicion": "FOREIGN KEY (insumo_base_id, organizacion_id) REFERENCES insumos(id, organizacion_id) ON DELETE SET NULL (insumo_base_id)",
+      "validada": true,
+      "diferible": false,
+      "diferidaInicialmente": false
+    },
+    {
+      "clave": "public.orden_lineas.orden_lineas_mesa_origen_valida",
+      "esquema": "public",
+      "tabla": "orden_lineas",
+      "nombre": "orden_lineas_mesa_origen_valida",
+      "tipo": "check",
+      "definicion": "CHECK (mesa_origen_numero IS NULL OR mesa_origen_numero > 0)",
       "validada": true,
       "diferible": false,
       "diferidaInicialmente": false
@@ -36753,6 +36819,16 @@
       "primario": false,
       "valido": true,
       "definicion": "CREATE UNIQUE INDEX liquidaciones_idempotencia ON public.liquidaciones_propina USING btree (organizacion_id, idempotency_key) WHERE (idempotency_key IS NOT NULL)"
+    },
+    {
+      "clave": "public.liquidaciones_propina.liquidaciones_por_caja_que_entrega",
+      "esquema": "public",
+      "tabla": "liquidaciones_propina",
+      "nombre": "liquidaciones_por_caja_que_entrega",
+      "unico": false,
+      "primario": false,
+      "valido": true,
+      "definicion": "CREATE INDEX liquidaciones_por_caja_que_entrega ON public.liquidaciones_propina USING btree (entregada_en_sesion_caja_id) WHERE (entregada_en_sesion_caja_id IS NOT NULL)"
     },
     {
       "clave": "public.liquidaciones_propina.liquidaciones_por_organizacion",
