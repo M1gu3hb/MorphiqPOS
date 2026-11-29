@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { llamadasAPrint, llamadasEnCarta } from './llamadas-de-impresion.ts';
+
 /**
  * PAR-2.L6C · UN SOLO CAMINO PARA IMPRIMIR.
  *
@@ -20,10 +22,6 @@ import { describe, expect, it } from 'vitest';
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CARPETAS = ['src', 'heredado', 'app'] as const;
 const CAMINO_UNICO = 'heredado/lib/print.js';
-
-/** `window.print()` de verdad: nunca el nombre en un comentario. */
-const LLAMADA_A_PRINT =
-  /(?<![\w$])(?:(?:window|globalThis|self|[\w$]+\.contentWindow)\.)?print\s*\(\s*\)/;
 
 function archivos(dir: string): string[] {
   return readdirSync(dir).flatMap((nombre) => {
@@ -52,13 +50,14 @@ function leer(ruta: string): string {
 describe('ningún papel se imprime por fuera del camino único', () => {
   it('sólo print.js llama a window.print()', () => {
     const fuera = FUENTES.filter(
-      (f) => f.ruta !== CAMINO_UNICO && LLAMADA_A_PRINT.test(sinComentarios(f.codigo)),
+      (f) => f.ruta !== CAMINO_UNICO && llamadasAPrint(f.codigo, f.ruta) > 0,
     ).map((f) => f.ruta);
     expect(fuera).toEqual([]);
   });
 
   it('print.js sigue siendo el que llama (la prueba vigila algo real)', () => {
-    expect(LLAMADA_A_PRINT.test(leer(CAMINO_UNICO))).toBe(true);
+    const camino = FUENTES.find((f) => f.ruta === CAMINO_UNICO);
+    expect(llamadasAPrint(camino?.codigo ?? '', CAMINO_UNICO)).toBeGreaterThan(0);
   });
 });
 
@@ -76,10 +75,10 @@ const HOJA_CARTA_DECLARADA: Readonly<Record<string, string>> = {
 };
 
 describe('la hoja carta declarada', () => {
-  const LLAMA_EN_CARTA = /printDocument\(\s*\{[^}]*mode:\s*'letter'/;
-  const enCarta = FUENTES.filter((f) => LLAMA_EN_CARTA.test(sinComentarios(f.codigo))).map(
-    (f) => f.ruta,
-  );
+  // Del árbol del código (`llamadas-de-impresion.ts`): no se esquiva con otra forma de escribirla.
+  const enCarta = FUENTES.filter(
+    (f) => f.ruta !== CAMINO_UNICO && llamadasEnCarta(f.codigo, f.ruta) > 0,
+  ).map((f) => f.ruta);
 
   it('cada llamada en carta está declarada, con su razón', () => {
     expect(enCarta.filter((ruta) => HOJA_CARTA_DECLARADA[ruta] === undefined)).toEqual([]);
