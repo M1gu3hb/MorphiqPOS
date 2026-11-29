@@ -43,7 +43,9 @@ const LECTURAS_PERMITIDAS = [
     // 42 desde DP-16: la toma del pedido para llevar (`useArmadoDelPedido`) lee el producto.
     // 46 desde DP-18: los dos diálogos que crean un producto (Recetas y Productos) deciden con el
     // tipo de venta de SU formulario si mandan la unidad y los ml por porción.
-    cantidad: 46,
+    // 44 desde PAR-2.I2: el ticket de los cinco giros dice lo cobrado y dejó de leer el tipo de
+    // venta del carrito (lote 6b); las dos lecturas que se fueron.
+    cantidad: 44,
     razon: 'Las lecturas son de ProductoTerminado y PedidoPreparacionItem, donde sí está mapeado.',
   },
   {
