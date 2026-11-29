@@ -28,6 +28,8 @@
     "scripts/lib/inventario-de-conexiones.test.ts",
     "scripts/lib/respaldo-logico.sin-red.test.ts",
     "scripts/lib/lectura-segura.test.ts",
+    "scripts/lib/particion-de-migraciones.d.mts",
+    "scripts/lib/particion-de-migraciones.test.ts",
     "scripts/lib/perfil-de-negocio.test.ts",
     "scripts/lib/permisos-del-flujo.test.ts",
     "scripts/lib/unidades.test.ts",
