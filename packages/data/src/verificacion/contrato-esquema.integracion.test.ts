@@ -29,7 +29,7 @@ function consultaDelGuion(): string {
     readFileSync(GUION, 'utf8'),
   );
   const consulta = coincidencia?.[1];
-  if (consulta === undefined || !consulta.includes('json_build_object')) {
+  if (!consulta?.includes('json_build_object')) {
     throw new Error(
       'No se encontró la CONSULTA de verificar-esquema-aplicado.mjs: ¿cambió de forma?',
     );
