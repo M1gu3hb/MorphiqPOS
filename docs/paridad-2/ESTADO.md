@@ -756,6 +756,39 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     los comandos del restaurante que otros giros usan, PO-25, PO-01, PO-23 y H-050),
     `apps-r2-revisor`, `l6bc-revisor`, `l7-revisor`.
 
+- **28-11 23:26 · Entregó la tanda de las 22:23 (cinco tareas, 59 minutos). Lanzada la siguiente
+  (tres tareas).** Modo DIRECTOR hasta las 02:00.
+  - **`l8-r5` entregó** (`par2/lote-8-tercera`, `bbc7cb9c`, `PAR-2.L8C.8` a `.13`): cerrados L8E-1 a
+    L8E-6 y L8E-8 (el pooler de sesión acepta `<rol>.<ref del maestro>`; `respaldo-logico` con guarda de
+    la URL REST; siete guiones dicen la base antes de tocarla; `sembrar-demos` contra el maestro pide
+    `--confirmo resembrar-demos`; dos destinos en `db:migrate` se niegan). 1,165 de 1,165 en sus
+    carpetas. Su escéptico (`l8f-esceptico`) va ahora y deja escrita la secuencia de la Fase 4.
+  - **`lote-9c` entregó** (`par2/lote-9c`, `19407243`, worktree `l5`): propinas abiertas a cafetería y
+    estética y `marcar_agotado` a los cinco giros, por el módulo del negocio (tienda y ferretería ya no
+    enseñan Propinas); PO-25 y PO-01 como políticas por plantilla en el servidor; la zona horaria en un
+    solo sitio; H-050. Ningún giro perdió permisos frente a `0dabd47`. Pendiente suyo: la casilla de
+    Configuración de las dos políticas nuevas, y el botón «Liquidar» de propinas, que en cafetería y
+    estética se ve y contesta 403 (**decisión: se esconde en los giros sin esquema de reparto; no se
+    abre el reparto en esta paridad**). Permisos: `cola-fable`, con su escéptico ahora.
+  - **`l6bc-revisor`: APROBAR CON CAMBIOS, con 3 ALTOS** (`rev-l6bc-revisor.md`). **H-051 (alto): el
+    ticket nuevo de los otros giros dice mal el dinero:** descarta el descuento y los impuestos que el
+    servidor sí manda (imprime Subtotal 300 / TOTAL 250 sin renglón de descuento) y con pago mixto
+    carga toda la propina al primer método. Además Recetas imprime una hoja en blanco (anterior), el
+    ticket no marca la reimpresión, y `pnpm lint` falla por un archivo de pruebas nuevo. El armado
+    movido desde el POS sí es idéntico y el vocabulario cierra limpio. → `lote-6d`, ahora. **La rama
+    `par2/lote-6b-giros` NO se une hasta cerrarlo.**
+  - **`l7-revisor`: APROBAR CON CAMBIOS, sin críticos ni altos** (`rev-l7-revisor.md`): ninguna prueba
+    se debilitó; los arreglos de producto son de pantalla y mínimos. Medios: la prueba nueva del aviso
+    y otra de descuento y cancelación no están en la CI; unas 40 más tampoco (deben entrar al menos las
+    de dinero, permisos y cobro); sospecha de un error `23503` del servidor en el carrito del portal QR
+    que nadie reportó (H-052, por reproducir).
+  - **`apps-r2-revisor`: APROBAR CON CAMBIOS, 0 críticos y 0 altos** (`rev-apps-r2-revisor.md`): nada
+    del cliente de origen cambia; la firma y la salida por cliente resisten. Un medio que se acepta y se
+    documenta (la huella no protege al cliente de origen porque su ficha no se toca) y bajos de la guía.
+  - **Lanzados ahora:** `lote-6d` (el dinero del ticket), `l8f-esceptico` y `l9c-esceptico`.
+  - **Para después de las 02:00:** las pruebas de navegador que faltan en la CI y el `23503`
+    (`l7-r3`), la casilla de las dos políticas y «Liquidar» (`l9c-r2`), los bajos de las apps.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
