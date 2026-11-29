@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { ErrorDominio, PAQUETES_RESTAURANTE } from '@morphiqpos/contracts';
+import { ErrorDominio, PAQUETES_TODOS } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 import { estaAgotado } from '@morphiqpos/domain/catalogo';
 import { z } from 'zod';
@@ -74,7 +74,7 @@ export const marcarAgotado = definirComando<
   entidad: 'producto',
   escribe: true,
   roles: [...QUIEN_MARCA_AGOTADO],
-  paquetes: PAQUETES_RESTAURANTE,
+  paquetes: PAQUETES_TODOS,
   entrada: entradaMarcarAgotado,
   async ejecutar(ctx, entrada) {
     const { organizacionId } = ctx.ambito;

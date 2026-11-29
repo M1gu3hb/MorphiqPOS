@@ -453,7 +453,7 @@
       "comando": "catalogo.marcar_agotado",
       "escribe": true,
       "roles": ["administrador", "cocina", "dueno", "gerente"],
-      "paquetes": ["restaurante"]
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
       "ruta": "/api/catalogo/modificador",
@@ -1286,7 +1286,7 @@
       "comando": "propinas.del_rango",
       "escribe": false,
       "roles": ["administrador", "dueno", "gerente"],
-      "paquetes": ["restaurante"]
+      "paquetes": ["cafeteria", "estetica", "restaurante"]
     },
     {
       "ruta": "/api/propinas/entregar",
@@ -1321,7 +1321,7 @@
       "comando": "propinas.pendientes",
       "escribe": false,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
-      "paquetes": ["restaurante"]
+      "paquetes": ["cafeteria", "estetica", "restaurante"]
     },
     {
       "ruta": "/api/propinas/recibir-directa",
@@ -1846,7 +1846,7 @@
       "comando": "cuenta.fijar_propina",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
-      "paquetes": ["restaurante"]
+      "paquetes": ["cafeteria", "estetica", "restaurante"]
     },
     {
       "ruta": "/api/venta/lista-trabajo/cerrar",

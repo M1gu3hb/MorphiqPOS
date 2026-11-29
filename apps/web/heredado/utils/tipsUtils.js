@@ -1,5 +1,6 @@
 'use client';
 import { aCentavos, aPesos } from '../components/caja/dinero.js';
+import { canAccessModule, getCurrentPackage } from '../lib/packageConfig.js';
 
 /**
  * Utilidades para manejar propinas en todo el sistema.
@@ -9,10 +10,15 @@ import { aCentavos, aPesos } from '../components/caja/dinero.js';
  * - Se separan por estado: pendiente (no liquidada) / liquidada.
  */
 
-/** True si las propinas están activadas en config. Default activo. */
+/**
+ * True si las propinas se enseñan: el negocio no las apagó Y su plantilla tiene el módulo
+ * `propinas` (el mismo que abre `propinas.del_rango` en el servidor). Sin configuración todavía,
+ * no se esconde nada.
+ */
 export function tipsEnabled(config) {
   if (!config) return true;
-  return config.propinas_activas !== false;
+  if (config.propinas_activas === false) return false;
+  return canAccessModule('propinas', getCurrentPackage(config));
 }
 
 const TIPOS_DE_PROPINA_PENDIENTE = ['pendiente', 'pendiente_cliente', 'decidir_en_caja'];
