@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PROYECTO_DEL_MAESTRO } from '@morphiqpos/contracts/negocios';
+import { PROYECTO_DEL_MAESTRO, PROYECTOS_AJENOS } from '@morphiqpos/contracts/negocios';
 
 import {
   entornoDeLibpq,
@@ -8,6 +8,7 @@ import {
   exigirBaseQueSePuedeTocar,
   exigirQueEsLaBaseDelMaestro,
   exigirQueEsLaBaseLocal,
+  exigirUrlRestPermitida,
   interpretarDestino,
 } from './base-permitida.ts';
 
@@ -221,5 +222,63 @@ describe('sslmode hacia el maestro', () => {
     expect(() =>
       exigirBaseQueSePuedeTocar('postgres://u:p@127.0.0.1:55433/db?sslmode=disable'),
     ).not.toThrow();
+  });
+});
+
+/**
+ * PAR-2.L8C · L8E-2 · La URL de la API REST / de administración de Supabase pasa por una guarda
+ * equivalente a la de la base: sólo `https://<ref del maestro>.supabase.co` (host exacto, sin puerto,
+ * sin credenciales) o un Supabase local; los proyectos de otro cliente se niegan por nombre.
+ */
+describe('exigirUrlRestPermitida', () => {
+  const REF = PROYECTO_DEL_MAESTRO;
+  const AJENO = PROYECTOS_AJENOS[0] ?? '';
+
+  it('el maestro por https pasa y dice su proyecto', () => {
+    const destino = exigirUrlRestPermitida(`https://${REF}.supabase.co`);
+    expect(destino.origen).toBe('maestro');
+    expect(destino.proyecto).toBe(REF);
+    expect(destino.base).toBe(`https://${REF}.supabase.co`);
+    expect(exigirUrlRestPermitida(`https://${REF.toUpperCase()}.supabase.co/`).proyecto).toBe(REF);
+  });
+
+  it.each(['http://127.0.0.1:54321', 'http://localhost:54321', 'http://[::1]:54321', 'https://localhost'])(
+    'el Supabase local %s pasa como local',
+    (url) => {
+      expect(exigirUrlRestPermitida(url).origen).toBe('local');
+    },
+  );
+
+  it.each([
+    ['un proyecto ajeno', `https://${AJENO}.supabase.co`, /otro cliente/],
+    ['un ajeno en mayúsculas', `https://${AJENO.toUpperCase()}.supabase.co`, /otro cliente/],
+    ['un ajeno en el usuario', `https://${AJENO}@${REF}.supabase.co`, /otro cliente/],
+    ['un ajeno en la ruta', `https://${REF}.supabase.co/${AJENO}`, /otro cliente/],
+    ['un ref inventado', 'https://abcdefghijklmnopqrst.supabase.co', /no está en la lista/],
+    ['http hacia el maestro', `http://${REF}.supabase.co`, /https/],
+    ['un puerto', `https://${REF}.supabase.co:8443`, /no admite puerto ni credenciales/],
+    ['el puerto 443 escrito', `https://${REF}.supabase.co:443`, /no admite puerto ni credenciales/],
+    ['credenciales', `https://usuario:clave@${REF}.supabase.co`, /no admite puerto ni credenciales/],
+    ['el maestro como subdominio', `https://${REF}.supabase.co.evil.invalid`, /no está en la lista/],
+    ['el maestro como prefijo', `https://x${REF}.supabase.co`, /no está en la lista/],
+    ['un punto final', `https://${REF}.supabase.co.`, /no está en la lista/],
+    ['una ruta', `https://${REF}.supabase.co/rest/v1`, /sin ruta/],
+    ['una consulta', `https://${REF}.supabase.co?x=1`, /sin ruta/],
+    ['un host cualquiera', 'https://ejemplo.invalid', /no está en la lista/],
+    ['la barra invertida', `https://evil.invalid\@${REF}.supabase.co`, /no admite puerto ni credenciales/],
+    ['una cadena que no es URL', 'no-es-una-url', /URL/],
+    ['vacía', '', /falta/],
+  ])('%s se niega', (_que, url, mensaje) => {
+    expect(() => exigirUrlRestPermitida(url)).toThrow(mensaje);
+  });
+
+  it('el mensaje no repite las credenciales de la URL', () => {
+    let texto = '';
+    try {
+      exigirUrlRestPermitida(`https://usuario:ClaveSecreta9@${REF}.supabase.co`);
+    } catch (error) {
+      texto = error instanceof Error ? error.message : String(error);
+    }
+    expect(texto).not.toContain('ClaveSecreta9');
   });
 });

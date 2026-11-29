@@ -98,7 +98,7 @@ function cadenaDeLaGuarda(codigo, posicion) {
  * Analiza el código de UN archivo.
  * @returns {{ abre: boolean, ok: boolean, razon: string }}
  */
-export function analizarConexiones(fuente) {
+function analizarBase(fuente) {
   const codigo = sinComentarios(fuente);
   const explicita = primeraCoincidencia(codigo, CONEXION_EXPLICITA);
   const implicita = primeraCoincidencia(codigo, CONEXION_IMPLICITA);
@@ -163,6 +163,62 @@ export function analizarConexiones(fuente) {
     ok: false,
     razon: 'la guarda recibe una cadena distinta de la que se usa para conectar',
   };
+}
+
+const PETICION = /(?<![\w.])fetch\s*\(/;
+const HABLA_CON_SUPABASE =
+  /SUPABASE_URL|SERVICE_ROLE|\/rest\/v1|\/auth\/v1|\/storage\/v1|supabase\.co|api\.supabase\.com/;
+const GUARDA_REST = /\bexigirUrlRestPermitida\s*\(/g;
+
+/**
+ * PAR-2.L8C · L8E-2 · Las peticiones HTTP a la API REST o de administración de Supabase: si el archivo
+ * hace `fetch` y habla de Supabase, `exigirUrlRestPermitida` se llama ANTES de la primera petición y la
+ * URL que se usa es la que la guarda devolvió (`<resultado>.base`).
+ */
+function analizarPeticionesRest(fuente) {
+  const codigo = sinComentarios(fuente);
+  const peticion = primeraCoincidencia(codigo, PETICION);
+  if (peticion === -1 || !HABLA_CON_SUPABASE.test(codigo)) return { abre: false, ok: true, razon: '' };
+  const guardas = [...codigo.matchAll(GUARDA_REST)].map((m) => m.index);
+  if (guardas.length === 0) {
+    return {
+      abre: true,
+      ok: false,
+      razon: 'hace peticiones a la API de Supabase y no llama a exigirUrlRestPermitida',
+    };
+  }
+  const antes = guardas.filter((posicion) => posicion < peticion);
+  if (antes.length === 0) {
+    return {
+      abre: true,
+      ok: false,
+      razon: 'la guarda de la URL de la API de Supabase se llama DESPUÉS de la primera petición',
+    };
+  }
+  const usada = antes.some((posicion) => {
+    const { resultado, fin } = cadenaDeLaGuarda(codigo, posicion);
+    return resultado !== '' && codigo.slice(fin).includes(`${resultado}.base`);
+  });
+  if (!usada) {
+    return {
+      abre: true,
+      ok: false,
+      razon: 'la URL de las peticiones no es la que la guarda devolvió (`resultado.base`)',
+    };
+  }
+  return { abre: true, ok: true, razon: '' };
+}
+
+/**
+ * Analiza el código de UN archivo.
+ * @returns {{ abre: boolean, ok: boolean, razon: string }}
+ */
+export function analizarConexiones(fuente) {
+  const base = analizarBase(fuente);
+  const rest = analizarPeticionesRest(fuente);
+  if (base.abre && !base.ok) return base;
+  if (rest.abre && !rest.ok) return rest;
+  return { abre: base.abre || rest.abre, ok: true, razon: '' };
 }
 
 const escapar = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);

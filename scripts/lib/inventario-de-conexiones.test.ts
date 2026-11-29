@@ -148,3 +148,59 @@ describe('analizarConexiones: las llamadas del ejecutor y comprobarConexion abre
     ).toMatchObject({ abre: true, ok: true });
   });
 });
+
+/**
+ * PAR-2.L8C · L8E-2 · Las peticiones HTTP a la API REST o de administración de Supabase (`fetch` con la
+ * URL del proyecto o la `service_role`) entran al inventario: la guarda de la URL REST se llama antes de
+ * la primera petición y la URL que se usa es la que la guarda devolvió.
+ */
+describe('analizarConexiones · peticiones a la API de Supabase', () => {
+  it('niega un fetch a la URL del proyecto sin guarda', () => {
+    const r = veredicto(`
+      const base = process.env['NEXT_PUBLIC_SUPABASE_URL'];
+      const respuesta = await fetch(\`\${base}/rest/v1/\`, { headers: { apikey: clave } });
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+    expect(r.razon).toMatch(/API de Supabase/);
+  });
+
+  it('niega la guarda de la URL llamada DESPUÉS del fetch', () => {
+    const r = veredicto(`
+      const respuesta = await fetch(\`\${base}/rest/v1/\`);
+      const destino = exigirUrlRestPermitida(base);
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+    expect(r.razon).toMatch(/DESPUÉS/);
+  });
+
+  it('niega la guarda cuyo resultado no es lo que se usa en el fetch', () => {
+    const r = veredicto(`
+      const destino = exigirUrlRestPermitida(base);
+      const respuesta = await fetch(\`\${base}/rest/v1/\`);
+    `);
+    expect(r).toMatchObject({ abre: true, ok: false });
+    expect(r.razon).toMatch(/guarda devolvió/);
+  });
+
+  it('aprueba la guarda antes y el fetch con lo que devolvió', () => {
+    const r = veredicto(`
+      const destino = exigirUrlRestPermitida(base);
+      const respuesta = await fetch(\`\${destino.base}/rest/v1/\`);
+    `);
+    expect(r).toMatchObject({ abre: true, ok: true });
+  });
+
+  it('un fetch a la web de la aplicación (sin Supabase) no entra', () => {
+    expect(veredicto('const r = await fetch(`${BASE}/api/archivos/subir`);')).toMatchObject({
+      abre: false,
+    });
+  });
+
+  it('una guarda sólo comentada no cuenta', () => {
+    const r = veredicto(`
+      // const destino = exigirUrlRestPermitida(base);
+      const respuesta = await fetch(\`\${base}/rest/v1/\`);
+    `);
+    expect(r.ok).toBe(false);
+  });
+});

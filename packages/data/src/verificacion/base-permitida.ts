@@ -412,6 +412,51 @@ function conOrigen(destino: DestinoDeBase, origen: 'local' | 'maestro'): Destino
   return conCadenaOculta({ ...destino, origen }, destino.cadena);
 }
 
+/** PAR-2.L8C · L8E-2 · Una URL REST local: `http(s)://127.0.0.1|localhost|[::1]` con puerto opcional. */
+const URL_REST_LOCAL = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/;
+
+export interface DestinoRestPermitido {
+  readonly origen: 'local' | 'maestro';
+  /** El ref del proyecto del maestro; `undefined` si la URL es un Supabase local. */
+  readonly proyecto: string | undefined;
+  /** El origen exacto (`https://<ref>.supabase.co`), sin ruta ni credenciales. */
+  readonly base: string;
+  /** Lo que un guion imprime antes de leer: `<ref>.supabase.co` o `host:puerto` local. */
+  readonly etiqueta: string;
+}
+
+/**
+ * PAR-2.L8C · L8E-2 · LA URL DE LA API REST / DE ADMINISTRACIÓN DE SUPABASE QUE UN GUION PUEDE USAR,
+ * la gemela de `exigirBaseQueSePuedeTocar` para todo lo que habla con `service_role` por HTTP: sólo
+ * `https://<ref del maestro>.supabase.co` (host exacto, sin puerto, sin credenciales, sin ruta) o un
+ * Supabase local. Los `PROYECTOS_AJENOS` se niegan por nombre, escritos como se escriban. Se niega ANTES
+ * de cualquier petición y ningún mensaje repite texto de la URL.
+ */
+export function exigirUrlRestPermitida(url: string | undefined): DestinoRestPermitido {
+  const texto = (url ?? '').trim();
+  if (texto === '') throw new Error('La URL de Supabase falta.');
+  const partes = /^(https?):\/\/([^/?#]*)(.*)$/is.exec(texto);
+  if (partes === null) throw new Error('La URL de Supabase no es una URL http(s)://…');
+  if (proyectoAjenoEn(texto) !== undefined) throw negarProyectoAjeno();
+  const esquema = (partes[1] ?? '').toLocaleLowerCase('en-US');
+  const autoridad = (partes[2] ?? '').toLocaleLowerCase('en-US');
+  const resto = partes[3] ?? '';
+  if (resto !== '' && resto !== '/') {
+    throw new Error('La URL de Supabase va sin ruta ni consulta: sólo el origen del proyecto.');
+  }
+  if (URL_REST_LOCAL.test(autoridad)) {
+    return { origen: 'local', proyecto: undefined, base: `${esquema}://${autoridad}`, etiqueta: autoridad };
+  }
+  if (/[:@\\]/.test(autoridad)) {
+    throw new Error('La URL de Supabase no admite puerto ni credenciales: el host tiene que ser exacto.');
+  }
+  if (autoridad !== `${PROYECTO_DEL_MAESTRO}.supabase.co`) {
+    throw new Error(`La URL de Supabase no está en la lista de las que un guion toca: ${QUE_SE_PERMITE}`);
+  }
+  if (esquema !== 'https') throw new Error('La URL del maestro va por https.');
+  return { origen: 'maestro', proyecto: PROYECTO_DEL_MAESTRO, base: `https://${autoridad}`, etiqueta: autoridad };
+}
+
 /**
  * El proyecto vinculado del CLI de Supabase (`MORPHIQPOS_SUPABASE_PROJECT_REF`): tiene que ser el del
  * maestro. Devuelve su ref; lanza con cualquier otro (sin repetirlo: viene del entorno).

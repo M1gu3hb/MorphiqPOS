@@ -35,6 +35,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { exigirUrlRestPermitida } from '../packages/data/src/verificacion/base-permitida.ts';
 import { consultarViva } from '../packages/data/src/verificacion/consulta-directa.ts';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -175,6 +176,11 @@ function leerEntorno() {
         .replace(/^["']|["']$/g, '');
     }
   }
+  // El entorno del proceso manda sobre los archivos (como en cualquier otro guion).
+  for (const clave of ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
+    const valor = process.env[clave];
+    if (valor !== undefined && valor !== '') valores[clave] = valor;
+  }
   return valores;
 }
 
@@ -194,6 +200,22 @@ function identificador(nombre) {
     throw new Error(`Nombre de tabla o columna inesperado: ${nombre}`);
   }
   return nombre;
+}
+
+/**
+ * L8E-2: la URL REST pasa por la guarda ANTES de cualquier petición (la service_role salta RLS), y se
+ * dice el proyecto antes de leer. Se niega con salida 2 y sin repetir nada de la URL.
+ */
+function guardarLaUrlRest(urlDelEntorno) {
+  let destino;
+  try {
+    destino = exigirUrlRestPermitida(urlDelEntorno);
+  } catch (error) {
+    console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(2);
+  }
+  console.log(`Proyecto: ${destino.proyecto ?? `local (${destino.etiqueta})`} · API ${destino.base}`);
+  return destino;
 }
 
 async function pedir(base, clave, camino) {
@@ -228,6 +250,8 @@ async function volcar() {
     process.exit(2);
   }
 
+  const destinoRest = guardarLaUrlRest(base);
+
   const indiceDestino = process.argv.indexOf('--destino');
   const destino =
     indiceDestino === -1 ? DESTINO_POR_OMISION : resolve(process.argv[indiceDestino + 1] ?? '');
@@ -243,7 +267,7 @@ async function volcar() {
 
   mkdirSync(destino, { recursive: true });
 
-  const expuestas = await listarTablas(base, clave);
+  const expuestas = await listarTablas(destinoRest.base, clave);
   const sonTabla = await relacionesQueSonTabla();
   const generadas = await columnasGeneradas();
   const arreglos = await columnasDeArreglo();
@@ -268,7 +292,7 @@ async function volcar() {
       manifiesto.push({ tabla, filas: 0, omitida: 'efimera' });
       continue;
     }
-    const filas = await pedir(base, clave, `${identificador(tabla)}?select=*`);
+    const filas = await pedir(destinoRest.base, clave, `${identificador(tabla)}?select=*`);
     manifiesto.push({
       tabla,
       filas: filas.length,
