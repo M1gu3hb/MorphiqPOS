@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { ErrorDominio, PAQUETES_TODOS } from '@morphiqpos/contracts';
+import { ErrorDominio, PAQUETES_TODOS, ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -13,7 +13,6 @@ import { exigirNombreDelNegocio } from './confirmacion.ts';
 import type { ResultadoMantenimiento } from './comandos.ts';
 import { exigirPlataforma } from './plataforma.ts';
 
-import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 /**
  * H1 · EL BLOQUEO DESPUÉS DEL ARRANQUE (DP-21 · Bloque 6).
  *
