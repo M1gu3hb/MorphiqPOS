@@ -26,11 +26,30 @@ import { cabecerasDeEscrituraDePrueba, exigirDemostracion } from './ayudantes/se
 
 const SLUG = 'demo-acople-restaurante';
 const PIN_DEL_DUENO_DE_DEMO = '1234';
+/** El freno del mantenimiento: 3 intentos por hora y origen. */
+const INTENTOS_DEL_MANTENIMIENTO = 3;
 const ORG = `(select id from organizaciones where slug = '${SLUG}')`;
+
+/** Las bases desechables de siempre: la de la CI y la de `scripts/base-desechable.mjs`. */
+const BASES_DESECHABLES = ['morphiqpos_e2e', 'morphiqpos_desechable'];
+
+/**
+ * La guarda: sólo una base LOCAL y sólo una desechable por su nombre. Otra base local (la de un
+ * laboratorio) se declara a propósito en `MORPHIQPOS_BASE_DE_PRUEBAS`, con su nombre exacto.
+ */
+function baseDeLaGuarda(url: string, declarada: string): string | null {
+  const partes =
+    /^postgres:\/\/[^@]*@(?:localhost|127\.0\.0\.1):\d+\/([A-Za-z0-9_]+)(?:\?.*)?$/.exec(url);
+  const nombre = partes?.[1];
+  if (nombre === undefined) return null;
+  return BASES_DESECHABLES.includes(nombre) || (declarada !== '' && nombre === declarada)
+    ? nombre
+    : null;
+}
 
 function sql(orden: string): string {
   const url = process.env['DATABASE_URL'] ?? '';
-  if (!/^postgres:\/\/[^@]*@(localhost|127\.0\.0\.1):\d+\//.test(url)) {
+  if (baseDeLaGuarda(url, process.env['MORPHIQPOS_BASE_DE_PRUEBAS'] ?? '') === null) {
     throw new Error('Esta prueba sólo concede la presentación en una base local desechable.');
   }
   const psql = process.env['MORPHIQPOS_PSQL'] ?? 'psql';
@@ -72,10 +91,16 @@ function retirarLaConcesion(): void {
     `update configuracion set valores = valores - 'presentacion_dueno_empleo' - 'presentacion_destinos' - 'plataforma'
        where organizacion_id = ${ORG}`,
   );
+  // La marca que `marcarLaPlataforma` puso en el espejo tampoco se queda en la base.
+  sql(
+    `update configuracion set valores = valores - 'plataforma'
+       where valores ->> 'presentacion_espejo_de' = (${ORG})::text`,
+  );
 }
 
 interface Respuesta {
   readonly ok?: boolean;
+  readonly error?: { readonly codigo?: string };
   readonly datos?: Record<string, unknown>;
 }
 
@@ -117,6 +142,8 @@ test.describe('modo presentación', () => {
     const equipo = new Equipo(browser, SLUG);
     const duena = await equipo.pagina(info, 'dueno');
     let encendido = false;
+    // Lo propio de la prueba en `limite_tasa` es lo que nace desde este instante.
+    const desde = sql('select now()');
     try {
       const desbloqueo = await mandar(duena, '/api/presentacion', {
         accion: 'desbloquear',
@@ -157,12 +184,19 @@ test.describe('modo presentación', () => {
       await expect(duena.getByRole('link', { name: /Mantenimiento/ })).toHaveCount(0);
 
       // Un comando de plataforma, a mano: el servidor lo niega aunque el botón no exista.
-      // El mantenimiento tiene su propio freno (3 por hora y origen): se limpia para que 403 sea el
-      // del permiso y no un 429 de las corridas anteriores (la base es desechable, ver `sql`).
-      sql('delete from limite_tasa');
+      // El mantenimiento tiene su propio freno (3 por hora y origen): el 403 tiene que ser el del
+      // permiso, con su código, y no otro 403 (origen, CSRF) ni un 429 de otra corrida.
+      // Sólo los frenos YA agotados (otra corrida de esta hora): lo demás de `limite_tasa` no se toca.
+      sql(
+        `delete from limite_tasa where intentos >= ${String(INTENTOS_DEL_MANTENIMIENTO)}
+           and ventana_en > now() - interval '1 hour'`,
+      );
       const negado = await mandar(duena, '/api/mantenimiento/vaciar-mesas', {});
       expect(negado.status, 'vaciar-mesas desde el espejo').toBe(403);
+      expect(negado.cuerpo.error?.codigo, 'vaciar-mesas desde el espejo').toBe('SIN_PERMISO');
     } finally {
+      // Sólo los frenos que esta corrida gastó: las corridas siguientes no heredan un 429.
+      sql(`delete from limite_tasa where ventana_en >= '${desde}'::timestamptz`);
       if (encendido) {
         const apagar = await mandar(duena, '/api/presentacion/modo', { accion: 'apagar' });
         expect(apagar.status, 'apagar la presentación').toBe(200);
