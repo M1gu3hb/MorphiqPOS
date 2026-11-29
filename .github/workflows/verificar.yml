@@ -902,7 +902,7 @@ jobs:
           pnpm test:e2e pruebas/e2e/qr-de-mesa-unida.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/pedido-compartido.spec.ts --project=escritorio --project=telefono --workers=1 --retries=0
           pnpm test:e2e pruebas/e2e/unir-mesas-en-el-mapa.spec.ts --project=escritorio --project=tablet --project=telefono --workers=1 --retries=0
-          pnpm test:e2e pruebas/e2e/menores-dp13.spec.ts pruebas/e2e/portal-dp13.spec.ts --project=escritorio --workers=1 --retries=0
+          pnpm test:e2e pruebas/e2e/menores-dp13.spec.ts pruebas/e2e/portal-dp13.spec.ts pruebas/e2e/ayudante-lector-de-mesa.spec.ts --project=escritorio --workers=1 --retries=0
 
       - name: La experiencia (DP-11.1 a 11.3)
         if: matrix.tanda == 'experiencia'

@@ -1228,6 +1228,31 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     y desplegar. El lote 11 (DP-26) sigue con sus agentes (revisor: aprobado con observaciones;
     escéptico en curso) e irá en el PR siguiente, con el aviso a Miguel por el candado.
 
+- **29-11 11:57 · La CI del PR 24: 21 de 22; el rojo es una carrera de un ayudante de pruebas (H-061), arreglada por causa. Sigue en modo TRABAJO.**
+  - **Antes de la CI:** respaldo de los 11 negocios (11:20 a 11:23, 0 errores, en
+    `D:\mpos-tmp\par2\respaldo\2026-11-29-antes-900\`; el restaurante real, las mismas 2,142 filas
+    de la mañana) y **ensayo en producción de la 900**: `✓ Ensayo correcto: 1 migración(es)
+válidas, revertidas`. Su poscondición corrió por primera vez contra los roles `anon` y
+    `authenticated` de verdad.
+  - **El rojo** (corrida `46288924138`, tanda de sala): `portal-dp13.spec.ts:92`. Este PR no toca
+    la aplicación. La traza lo dice al milisegundo: «¿se ve "Elegir la mesa"?» sí (283 ms); falla
+    la cámara y el lector pasa solo a la lista, con lo que el botón cambia de nombre (285); la
+    prueba va a tocarlo (291) y espera 20 s un botón que ya no existe. Mirar y luego tocar son dos
+    pasos, y el lector cambió en medio.
+  - **Arreglo** (`PAR-2.80`): las cuatro copias del ayudante pasan a una
+    (`pruebas/e2e/ayudantes/lector-de-mesa.ts`), que reintenta el par completo hasta que la lista
+    está. **Prueba propia** (`ayudante-lector-de-mesa.spec.ts`, sin servidor: un lector de mentira
+    y la cámara fallando justo después del primer «¿se ve?»): 12 de 12 en los tres proyectos; el
+    ayudante de antes, contra ese mismo momento, pierde (y la prueba lo exige). **Mutantes:**
+    volver a mirar-y-tocar, 1 roja de 4; sin reintento, 3 rojas de 4. Tipos y lint en verde.
+    En local, contra la aplicación: `portal-dp13`, `portal-modo-mesero` y
+    `barbacoa-por-kilo-portal`, 10 de 10 (con las 4 del ayudante; 2.5 min).
+  - **H-062 (menor):** esas dos últimas no corren en ninguna tanda de la CI; ninguna puerta
+    compara las pruebas de navegador del repositorio con las que la CI lanza. A la Fase 5.
+  - Al cliente de origen le aplica (mismo ayudante): `PARA-DON-PONCHO.md`, DP-P17.
+  - Herramienta nueva de la dirección: `herramientas\e2e-local.sh` (base desechable propia,
+    restaurante sembrado y servidor en un puerto propio, como la tanda de paridad de la CI).
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.

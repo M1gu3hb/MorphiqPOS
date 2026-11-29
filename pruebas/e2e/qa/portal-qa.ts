@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
+import { elegirLaMesaEnElLector } from '../ayudantes/lector-de-mesa.ts';
 import { configuracionDelNegocio, guardarLaTarjeta } from '../ayudantes/mesas-heredadas.ts';
 
 import { PRECIO, type Platillo } from './carta-qa.ts';
@@ -29,12 +30,7 @@ export async function agregarAlPortal(
 
 /** «Escanear QR» del mesero, sin cámara: se elige la mesa de la lista. */
 export async function escanearConLista(mesero: Page, mesa: number): Promise<void> {
-  await mesero.getByRole('button', { name: 'Escanear QR' }).click();
-  const deLaLista = mesero.getByRole('button', { name: `Mesa ${String(mesa)}`, exact: true });
-  const elegir = mesero.getByRole('button', { name: 'Elegir la mesa' });
-  await expect(deLaLista.or(elegir)).toBeVisible();
-  if (await elegir.isVisible()) await elegir.click();
-  await deLaLista.click();
+  await elegirLaMesaEnElLector(mesero, mesa);
 }
 
 /** Configuración → Portal de comensales: quién manda a cocina y si los comensales abren su mesa. */
