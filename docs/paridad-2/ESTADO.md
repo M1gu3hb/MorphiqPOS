@@ -892,6 +892,30 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
   - La CI del PR arrancó (1 comprobación en curso). La app avisa a la sesión cuando termine o falle. Las notas del estado se confirman EN LOCAL y se empujan en bloque con el siguiente cambio de código, para no reiniciar la CI con cada nota.
   - Lanzados mientras corre la CI: `h053` (worktree `h017`, rama `par2/h053-portal`) y `apps-r3` (los bajos del revisor de las apps y la guía).
 
+- **29-11 03:09 · La CI del PR 23 terminó: 12 trabajos verdes y 10 ROJOS** (corrida `46244515892`; los
+  pasos que fallaron, en `D:\mpos-tmp\par2\ci23\fallos.log`).
+  - Trabajo principal («Formato · lint · tipos · pruebas · build»): falla en «Tokens del sistema de
+    diseño» (1 literal de ritmo sin tokenizar en 1 pantalla). **Error de la dirección: `verificar-arbol.sh`
+    sólo corre nueve puertas; la CI corre más** (tokens, adopción del sistema de diseño y otras). Se
+    corrige el guion cuando el ingeniero entregue la lista completa.
+  - «Adopción del sistema de diseño»: «Las pantallas usan el sistema, no lo importan».
+  - Pruebas de navegador: «Paridad del restaurante · caja» y «· mesas-y-cocina», «Jornada completa ·
+    restaurante» (el portal del comensal y la concurrencia) y «Rastreo · restaurante» (el ticket
+    impreso contra la pantalla).
+  - «Rastreo» de tienda, cafetería, ferretería y estética: «La galería, contra la vuelta anterior». Es
+    esperable que los retratos cambien (paleta, áreas de toque, alerta, ticket); hay que comprobar que
+    no cambia nada más y regenerarlos en la CI declarando el cambio de diseño.
+  - **Lanzado `ci-rojo`** (worktree `l1`, rama `par2/ci-rojo` desde `paridad-2` más `par2/h053-portal`):
+    corre en local TODOS los pasos del trabajo principal, reproduce y arregla por causa cada prueba de
+    navegador, compara los retratos de antes y después y deja escrito el procedimiento de la galería.
+  - **Entregaron `h053`** (`par2/h053-portal`, `18d31d63`): el portal QR responde «código no válido» si
+    el reseteo borró la mesa (una llave foránea concreta hacia `mesas`, lista cerrada; sin `catch`
+    genérico); integración del portal 159 de 159. **Leído por la dirección: correcto.** Entra con
+    `par2/ci-rojo`. **Y `apps-r3`** (`par2/cliente-morphiq`, `46c6368`): los bajos del revisor y la guía;
+    el cliente de origen, idéntico byte por byte.
+  - **Mientras corre `ci-rojo`: Fase 3 por la dirección** (llave propia del maestro, compilar,
+    publicar).
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
