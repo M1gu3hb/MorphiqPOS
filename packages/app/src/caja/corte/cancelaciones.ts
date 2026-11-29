@@ -133,7 +133,7 @@ const perdidaDeLaLinea = sql`case
             where ci.organizacion_id = l.organizacion_id
               and ci.orden_linea_id = l.id
               and ${yaHechoElPlatillo})
-    then l.total_centavos
+    then l.subtotal_centavos
     else 0
   end`;
 
@@ -164,6 +164,21 @@ const autorizoElPlatillo = sql`(
        and au.payload ->> 'lineaId' = l.id::text
      order by au.created_at desc
      limit 1)`;
+
+/**
+ * R2-02 · Una parte de una cuenta dividida que se cerró SOLA porque se anularon todas sus líneas
+ * (`restaurante.anular_linea`) deja su propia entrada de cancelación marcada `cerradaPorAnulacion`.
+ * La cancelación que cuenta es la del platillo (con su importe y quien la autorizó): la fila de la
+ * cuenta se omite para no contarla dos veces.
+ */
+const cerradaPorAnulacion = sql`exists (
+    select 1
+      from auditoria au
+     where au.organizacion_id = o.organizacion_id
+       and au.entidad = 'orden'
+       and au.entidad_id = o.id
+       and au.accion = 'restaurante.cancelar_orden'
+       and au.payload ->> 'cerradaPorAnulacion' = 'true')`;
 
 const folio = sql`case when o.folio is null then null else o.serie || '-' || o.folio::text end`;
 /** La mesa; la de una PARTE de una cuenta dividida es la de su madre (las partes nacen sin mesa). */
@@ -202,7 +217,7 @@ const delPlatillo = sql`
            ev.nombre,
            l.motivo_anulacion,
            l.producto_nombre,
-           l.total_centavos::text,
+           l.subtotal_centavos::text,
            ${mesa},
            (${perdidaDeLaLinea})::text,
            ${autorizoElPlatillo}
@@ -236,6 +251,7 @@ export async function leerCancelaciones(
      where o.organizacion_id = ${organizacionId}
        and (${alcance.sucursalId}::uuid is null or o.sucursal_id = ${alcance.sucursalId}::uuid)
        and o.estado = 'cancelada'
+       and not ${cerradaPorAnulacion}
        and o.cancelada_en between ${alcance.desde} and ${alcance.hasta}
     union all
     ${delPlatillo}
@@ -264,6 +280,7 @@ function delCorte(organizacionId: string, alcance: AlcanceDelCorte) {
      where o.organizacion_id = ${organizacionId}
        and o.sucursal_id = ${sucursalId}
        and o.estado = 'cancelada'
+       and not ${cerradaPorAnulacion}
        and o.cancelada_en > ${desde}
        and o.cancelada_en <= ${hasta}
        and (${cierraElDia}::boolean

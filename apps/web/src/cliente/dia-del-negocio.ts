@@ -1,3 +1,4 @@
+import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 /**
  * EL DÍA DE HOY, EL DEL NEGOCIO (DP-22 · hallazgo 1).
  *
@@ -12,7 +13,7 @@
  *
  * Puro: sin React ni navegador, para probarse a cualquier hora y en cualquier huso.
  */
-export const ZONA_DEL_NEGOCIO = 'America/Mexico_City';
+export const ZONA_DEL_NEGOCIO = ZONA_HORARIA_POR_OMISION;
 
 const formateadores = new Map<string, Intl.DateTimeFormat>();
 

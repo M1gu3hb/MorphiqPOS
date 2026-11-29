@@ -1,7 +1,9 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 
+import { TicketDeLaVenta } from '~/impresion/TicketDeLaVenta';
 import { Cobro } from '~/restaurante/Cobro';
 
 /**
@@ -13,25 +15,35 @@ import { Cobro } from '~/restaurante/Cobro';
  *     cajero toca Mesa 7 y cobra la que estuviera primero. Ahora el
  *     identificador viaja en `?cuenta=` y la pantalla cobra ESA.
  * 2 · «IMPRIMIR TICKET». El botón que sale al terminar llamaba `onImprimir?.()` y
- *     nadie pasaba el callback: cobrabas y el ticket no se imprimía. El sistema no
- *     tiene generador de PDF ni cola de impresión —`FORMATOS` de reportes sólo
- *     tiene `csv`—, así que lo que hace es lo que hace un POS pequeño: abrir el
- *     diálogo de impresión del navegador, que también sabe guardar en PDF.
+ *     nadie pasaba el callback: cobrabas y el ticket no se imprimía. Después
+ *     abrió el diálogo del navegador con `window.print()` sobre TODA la página;
+ *     ahora abre el ticket de ESA cuenta y lo imprime por el camino único
+ *     (`imprimirElTicket`): con la app, directo y con las copias del negocio;
+ *     sin ella, el diálogo del navegador.
  */
 export const dynamic = 'force-dynamic';
 
 export default function Pagina() {
   const parametros = useSearchParams();
   const cuenta = parametros.get('cuenta');
+  const [ticketDe, setTicketDe] = useState<string | null>(null);
 
-  // `exactOptionalPropertyTypes` no admite pasar `undefined` a una propiedad
-  // opcional: o se pasa un valor, o no se pasa la propiedad.
-  const imprimir = () => {
-    window.print();
+  const imprimir = (ordenId: string) => {
+    setTicketDe(ordenId);
   };
-  return cuenta === null || cuenta === '' ? (
-    <Cobro onImprimir={imprimir} />
-  ) : (
-    <Cobro cuentaId={cuenta} onImprimir={imprimir} />
+  return (
+    <>
+      {cuenta === null || cuenta === '' ? (
+        <Cobro onImprimir={imprimir} />
+      ) : (
+        <Cobro cuentaId={cuenta} onImprimir={imprimir} />
+      )}
+      <TicketDeLaVenta
+        ordenId={ticketDe}
+        alCerrar={() => {
+          setTicketDe(null);
+        }}
+      />
+    </>
   );
 }

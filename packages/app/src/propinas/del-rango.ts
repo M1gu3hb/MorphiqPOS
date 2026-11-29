@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { ErrorDominio, PAQUETES_RESTAURANTE } from '@morphiqpos/contracts';
+import { ErrorDominio, PAQUETES_CON_PROPINAS } from '@morphiqpos/contracts';
 import type { Transaccion } from '@morphiqpos/data';
 import { sql, type RawBuilder } from 'kysely';
 import { z } from 'zod';
@@ -196,7 +196,7 @@ export const propinasDelRango = definirComando<
   escribe: false,
   // Los puestos que ven Registros y liquidan: es dinero de la gente, no una ruta abierta.
   roles: ['dueno', 'administrador', 'gerente'],
-  paquetes: PAQUETES_RESTAURANTE,
+  paquetes: PAQUETES_CON_PROPINAS,
   sucursal: { meseroId: 'empleos' },
   entrada: entradaPropinasDelRango,
   async ejecutar(ctx, entrada) {

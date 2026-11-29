@@ -63,10 +63,16 @@ describe('el aviso se quita cuando ya no aplica', () => {
         '/api/venta/cobrar',
         '/api/venta/cobrar-mostrador',
         '/api/restaurante/carrito-vaciar',
-        '/api/venta/descuento-autorizado',
         '/api/restaurante/descontar-cuenta',
       ]),
     );
+  });
+
+  it('una LECTURA de la cuenta («quién autorizó el descuento») no lo quita: la caja la pide al instante', () => {
+    alTerminarUnComando('/api/venta/agregar-linea', { ordenId: 'o1' });
+    publicarAviso('Se quitó.');
+    alTerminarUnComando('/api/venta/descuento-autorizado', { ordenId: 'o1' });
+    expect(leerAviso()).not.toBeNull();
   });
 
   it('al pasar a OTRA cuenta', () => {

@@ -11,6 +11,7 @@ import LiquidarPropinasDialog from '@/components/propinas/LiquidarPropinasDialog
 import { Link } from '@/enrutado';
 import { useIsDark } from '@/lib/ThemeContext';
 import { useConfig } from '@/lib/ConfigContext';
+import { repartoDePropinasSeEnseña } from '@/utils/tipsUtils';
 import { claves } from '~/cliente/claves-de-consulta';
 import { invocarComando } from '~/cliente/api';
 import {
@@ -32,6 +33,7 @@ export default function PropinasDashboardSection() {
   const isDark = useIsDark();
   const { config } = useConfig();
   const colorize = config?.colorear_importes_monetarios !== false;
+  const puedeRepartir = repartoDePropinasSeEnseña(config);
 
   // La clave conserva su nombre: Caja y la liquidación la invalidan al cobrar y al liquidar.
   const peticiones = peticionesDelDashboard();
@@ -97,17 +99,19 @@ export default function PropinasDashboardSection() {
                 <History className="w-3.5 h-3.5 mr-1" /> Ver más
               </Button>
             </Link>
-            <Button
-              size="sm"
-              onClick={() => setShowLiquidar(true)}
-              className="text-xs h-8 text-exito-texto"
-              style={{
-                background: 'linear-gradient(135deg, hsl(152,60%,40%) 0%, hsl(152,60%,32%) 100%)',
-              }}
-              disabled={stats.totalPendientes <= 0}
-            >
-              <Wallet className="w-3.5 h-3.5 mr-1" /> Liquidar
-            </Button>
+            {puedeRepartir ? (
+              <Button
+                size="sm"
+                onClick={() => setShowLiquidar(true)}
+                className="text-xs h-8 text-exito-texto"
+                style={{
+                  background: 'linear-gradient(135deg, hsl(152,60%,40%) 0%, hsl(152,60%,32%) 100%)',
+                }}
+                disabled={stats.totalPendientes <= 0}
+              >
+                <Wallet className="w-3.5 h-3.5 mr-1" /> Liquidar
+              </Button>
+            ) : null}
           </div>
         </CardHeader>
         <CardContent>
@@ -190,12 +194,14 @@ export default function PropinasDashboardSection() {
         </CardContent>
       </Card>
 
-      <LiquidarPropinasDialog
-        open={showLiquidar}
-        onClose={() => setShowLiquidar(false)}
-        meseros={meseros}
-        rangoInicial="week"
-      />
+      {puedeRepartir ? (
+        <LiquidarPropinasDialog
+          open={showLiquidar}
+          onClose={() => setShowLiquidar(false)}
+          meseros={meseros}
+          rangoInicial="week"
+        />
+      ) : null}
     </>
   );
 }

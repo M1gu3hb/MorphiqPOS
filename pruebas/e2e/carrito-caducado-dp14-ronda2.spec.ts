@@ -29,11 +29,25 @@ const MESA = 5;
 const AVISO_DEL_CADUCADO = 'Tu pedido se borró porque pasaron 3 horas sin enviarse';
 const PSQL = process.env['MORPHIQPOS_PSQL'] ?? 'C:\\Program Files\\PostgreSQL\\18\\bin\\psql.exe';
 
+/** La base de esta corrida: la de `scripts/base-desechable.mjs` o, en la CI, la del servicio de Postgres. */
+const BASE = process.env['MORPHIQPOS_BASE_DESECHABLE_NOMBRE'] ?? 'morphiqpos_desechable';
+const USUARIO = process.env['MORPHIQPOS_BASE_DESECHABLE_USUARIO'] ?? 'morphiqpos';
+const BASES_DESECHABLES = ['morphiqpos_desechable', 'morphiqpos_e2e'];
+
+/** El `psql` por su ruta (se comprueba que exista) o por su nombre (lo resuelve el PATH). */
+const PSQL_EXISTE = PSQL.includes('/') || PSQL.includes('\\') ? existsSync(PSQL) : true;
+
 /** Envejece el carrito de la mesa 5 en la base desechable de esta corrida (nunca en otra). */
 function envejecerElCarrito(): void {
   const puerto = process.env['MORPHIQPOS_BASE_DESECHABLE_PUERTO'] ?? '';
   if (puerto === '') {
     throw new Error('Esta prueba sólo corre contra la base desechable: falta su puerto.');
+  }
+  if (
+    !BASES_DESECHABLES.includes(BASE) &&
+    BASE !== (process.env['MORPHIQPOS_BASE_DE_PRUEBAS'] ?? '')
+  ) {
+    throw new Error(`«${BASE}» no es una base desechable: no se le envejece nada.`);
   }
   execFileSync(
     PSQL,
@@ -43,9 +57,9 @@ function envejecerElCarrito(): void {
       '-p',
       puerto,
       '-U',
-      'morphiqpos',
+      USUARIO,
       '-d',
-      'morphiqpos_desechable',
+      BASE,
       '-v',
       'ON_ERROR_STOP=1',
       '-c',
@@ -73,7 +87,7 @@ test.describe('el carrito caducado (DP-14 ronda 2, medio 9)', () => {
   // Envejece el carrito directo en la base: sólo con `psql` y la base desechable de esta PC (la CI
   // no corre esta spec). Sin ellos se omite con su motivo, no revienta.
   test.skip(
-    (process.env['MORPHIQPOS_BASE_DESECHABLE_PUERTO'] ?? '') === '' || !existsSync(PSQL),
+    (process.env['MORPHIQPOS_BASE_DESECHABLE_PUERTO'] ?? '') === '' || !PSQL_EXISTE,
     'necesita psql y la base desechable local (MORPHIQPOS_BASE_DESECHABLE_PUERTO)',
   );
 

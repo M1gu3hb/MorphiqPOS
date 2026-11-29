@@ -89,14 +89,16 @@ describe('E-6 · el candado nombra a los proyectos ajenos, escritos como se escr
       `postgres://postgres.${conPorCiento(OTRO_CLIENTE)}@127.0.0.1:5432/qa_x`,
     ],
     ['Confetti, con %xx', `postgres://postgres.${conPorCiento(CONFETTI)}@127.0.0.1:5432/qa_x`],
-    [
-      'una codificación rota (lo ilegible cuenta como que sí)',
-      'postgres://postgres.%E0%A4%A@127.0.0.1:5432/qa_x',
-    ],
   ])('aborta con %s', (_que, databaseUrl) => {
     expect(() => {
       exigirCopiaLocal({ databaseUrl });
     }).toThrow(/proyecto real/);
+  });
+
+  it('una codificación rota aborta, y dice que no se pudo leer (no «nombra el proyecto real»)', () => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: 'postgres://postgres.%E0%A4%A@127.0.0.1:5432/qa_x' });
+    }).toThrow(/no se pudo leer: codifica la contraseña/);
   });
 });
 
@@ -153,5 +155,43 @@ describe('PAR-2.L8 · B-1 · el candado lee la cadena como el driver y exige bas
       return;
     }
     throw new Error('debía abortar');
+  });
+});
+
+describe('PAR-2.L8C · BP34 · la base que el driver usaría si la cadena no trae una', () => {
+  it('una URL sin base cae al usuario, pero PGDATABASE manda sobre él: el candado ve la resultante', () => {
+    // Sin la caída a PGDATABASE, la base sería `qa_x` (el usuario) y pasaría; el driver entraría a `postgres`.
+    expect(() => {
+      exigirCopiaLocal({
+        databaseUrl: 'postgres://qa_x:p@127.0.0.1:55433',
+        entorno: { PGDATABASE: 'postgres' },
+      });
+    }).toThrow(/no es una copia de QA/);
+  });
+
+  it('sin PGDATABASE, la URL sin base cae al usuario qa_…', () => {
+    expect(() => {
+      exigirCopiaLocal({ databaseUrl: 'postgres://qa_x:p@127.0.0.1:55433', entorno: {} });
+    }).not.toThrow();
+  });
+});
+
+/** PAR-2.L8C · L8C-7 · El candado también dice «no se pudo leer» (no «nombra el proyecto real»). */
+describe('el candado y una contraseña que no se puede leer', () => {
+  it.each([
+    ['un % mal codificado', 'postgres://u:CLA%zzVE@127.0.0.1:55433/qa_x'],
+    ['un ? sin codificar', 'postgres://u:CLA?VE@127.0.0.1:55433/qa_x'],
+    ['un # sin codificar', 'postgres://u:CLA#VE@127.0.0.1:55433/qa_x'],
+    ['un / sin codificar', 'postgres://u:CLA/VE@127.0.0.1:55433/qa_x'],
+  ])('con %s', (_que, databaseUrl) => {
+    let mensaje = '';
+    try {
+      exigirCopiaLocal({ databaseUrl, entorno: {} });
+    } catch (error) {
+      mensaje = error instanceof Error ? error.message : String(error);
+    }
+    expect(mensaje).toMatch(/la cadena no se pudo leer: codifica la contraseña/i);
+    expect(mensaje).not.toMatch(/proyecto real|otro cliente/i);
+    expect(mensaje).not.toContain('CLA');
   });
 });

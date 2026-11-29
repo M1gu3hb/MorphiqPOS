@@ -36,7 +36,7 @@ export function exigirPunto(nombre) {
   } catch {
     console.error(`✗ No encuentro el commit ${PUNTOS[nombre]} (${nombre}).`);
     console.error('  Falta traer Don Poncho, de sólo lectura:');
-    console.error('    git remote add donponcho https://github.com/M1gu3hb/POS-Don-Poncho.git');
+    console.error('    git remote add donponcho <la URL del repositorio del cliente>');
     console.error('    git remote set-url --push donponcho NO-SE-EMPUJA-A-DON-PONCHO');
     console.error('    git fetch donponcho');
     process.exit(1);

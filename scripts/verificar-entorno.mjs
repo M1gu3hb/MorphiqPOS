@@ -22,7 +22,7 @@ import { leerMigraciones } from '../packages/data/src/migraciones/lectura.ts';
 import {
   cadenaDeVerificacion,
   consultarEn,
-  referenciaDeLaCadena,
+  proyectoAlQueEntra,
 } from '../packages/data/src/verificacion/consulta-directa.ts';
 
 const RAIZ = process.cwd();
@@ -215,8 +215,8 @@ let esquemaComprobado = false;
 
 if (cadenaAjena !== '') {
   const propia = cadenaDeVerificacion();
-  const refAjena = referenciaDeLaCadena(cadenaAjena);
-  const refPropia = propia === undefined ? undefined : referenciaDeLaCadena(propia);
+  const refAjena = proyectoAlQueEntra(cadenaAjena);
+  const refPropia = propia === undefined ? undefined : proyectoAlQueEntra(propia);
 
   if (refAjena !== undefined && refAjena === refPropia) {
     // Leer la base de la APLICACION y llamarlo portabilidad es el mismo vicio que

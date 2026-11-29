@@ -27,7 +27,7 @@ const ENSAYO = process.argv.includes('--ensayo');
 const CERO = '0'.repeat(40);
 
 const par1 = exigirPunto('par1');
-const dp = exigirPunto('dp');
+const dp = exigirPunto('cliente');
 const cabeza = git(['rev-parse', 'HEAD']).trim();
 const rama = git(['rev-parse', '--abbrev-ref', 'HEAD']).trim();
 

@@ -11,13 +11,26 @@ import {
   consultarViva,
   proyectoVerificado,
 } from '../packages/data/src/verificacion/consulta-directa.ts';
+import { resolverCli } from '../packages/data/src/verificacion/cli-supabase.ts';
+import {
+  decirElProyectoVinculado,
+  decirLaBase,
+  exigirBaseQueSePuedeTocar,
+} from './lib/lectura-segura.mjs';
 import { problemasDeSeguridad } from '../packages/data/src/verificacion/rls.ts';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 const PROYECTO_VINCULADO = join(RAIZ, 'supabase', '.temp', 'linked-project.json');
 // El proyecto contra el que se verifica: el de la Fase A, o el que diga
 // `MORPHIQPOS_PROYECTO_VERIFICADO` (DP-10.5, la mudanza).
-const PROYECTO_MORPHIQPOS = proyectoVerificado();
+// L8E-8: un ref que no es el del maestro se dice con un mensaje, no con una traza.
+let PROYECTO_MORPHIQPOS;
+try {
+  PROYECTO_MORPHIQPOS = proyectoVerificado();
+} catch (error) {
+  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 
 const CONSULTA = String.raw`
 with relaciones as (
@@ -134,6 +147,7 @@ function exigirEstado(estado, origen) {
  * por dónde viaja la consulta.
  */
 async function leerEstadoDirecto() {
+  decirLaBase(exigirBaseQueSePuedeTocar(cadenaDeVerificacion()));
   const respuesta = await consultarViva(CONSULTA, { proyectoEsperado: PROYECTO_MORPHIQPOS });
   return exigirEstado(respuesta.rows?.[0]?.estado, 'La conexión directa');
 }
@@ -143,8 +157,9 @@ function leerEstado() {
   if (proyecto !== PROYECTO_MORPHIQPOS) {
     throw new Error(`Verificación cancelada: la referencia debe ser ${PROYECTO_MORPHIQPOS}.`);
   }
+  decirElProyectoVinculado(proyecto);
 
-  const cli = process.env['SUPABASE_CLI_PATH'] ?? 'supabase';
+  const cli = resolverCli(process.env['SUPABASE_CLI_PATH']);
   const carpeta = mkdtempSync(join(tmpdir(), 'morphiqpos-rls-'));
   const archivo = join(carpeta, 'verificar-rls.sql');
   writeFileSync(archivo, CONSULTA, 'utf8');

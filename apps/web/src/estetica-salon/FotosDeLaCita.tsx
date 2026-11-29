@@ -5,6 +5,7 @@ import { Camera, Check } from 'lucide-react';
 import { useState } from 'react';
 
 import { ErrorApi, invocarComando, subirImagen } from '~/cliente/api';
+import { useVocabulario } from '~/cliente/vocabulario';
 
 /**
  * LAS DOS FOTOS DE LA CITA, antes y después, que ahora SÍ se guardan (F-434; C.10 de la
@@ -39,6 +40,7 @@ export function FotosDeLaCita({
   /** Para releer la galería. */
   readonly alGuardar: () => void;
 }) {
+  const voc = useVocabulario();
   const [guardadas, setGuardadas] = useState<readonly Momento[]>([]);
   const [subiendo, setSubiendo] = useState<Momento | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -69,7 +71,8 @@ export function FotosDeLaCita({
     <div className="flex flex-col gap-(--espacio-2)">
       {citaServicioId === null ? (
         <p className="text-sm text-texto-sutil">
-          Sin un servicio abierto no hay a qué atar la foto.
+          Sin {voc.enFraseCon('un', 'linea_orden')} abiert{voc.terminacion('linea_orden')} no hay a
+          qué atar la foto.
         </p>
       ) : null}
       {/* Un toque y se abre la cámara: `capture` evita el paso por la galería, que es

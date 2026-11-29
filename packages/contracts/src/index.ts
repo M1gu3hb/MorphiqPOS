@@ -7,5 +7,6 @@
  */
 export * from './errores/index.ts';
 export * from './entorno/index.ts';
+export * from './zona-horaria.ts';
 export * from './comandos/index.ts';
 export * from './configuracion/index.ts';

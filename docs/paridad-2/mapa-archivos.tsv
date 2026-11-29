@@ -3043,7 +3043,7 @@ pruebas/e2e/galeria.spec.ts-snapshots/tienda-sistema-relieve-escritorio-linux.pn
 pruebas/e2e/galeria.spec.ts-snapshots/tienda-sistema-taller-escritorio-linux.png	pruebas/e2e	MULTIGIRO DEL MAESTRO	se queda	Don Poncho lo quitó (DP-2) o lo borró
 pruebas/e2e/galeria.spec.ts-snapshots/tienda-sistema-terminal-escritorio-linux.png	pruebas/e2e	MULTIGIRO DEL MAESTRO	se queda	Don Poncho lo quitó (DP-2) o lo borró
 pruebas/e2e/impresion-por-la-app.spec.ts	pruebas/e2e	GENÉRICO	entra	nuevo en Don Poncho
-pruebas/e2e/jugo-mixto.spec.ts	pruebas/e2e	GENÉRICO	entra	nuevo en Don Poncho
+pruebas/e2e/jugo-mixto.spec.ts	pruebas/e2e	DEL CLIENTE	no entra	depende de un guion de datos de la producción del cliente de origen; salió en PAR-2.L7.5
 pruebas/e2e/la-caja-manda.spec.ts	pruebas/e2e	GENÉRICO	entra	nuevo en Don Poncho
 pruebas/e2e/lo-que-ve-el-mesero.spec.ts	pruebas/e2e	RESTAURANTE	entra	nuevo en Don Poncho
 pruebas/e2e/mapa-de-mesas-editor.spec.ts	pruebas/e2e	RESTAURANTE	entra	nuevo en Don Poncho

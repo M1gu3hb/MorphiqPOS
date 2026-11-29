@@ -71,6 +71,11 @@ export function exigirPermisoParaCancelar(
    * el PIN; esto sólo cambia lo que se le dice.
    */
   sinComprobarLaCocina = false,
+  /**
+   * PO-01 · La política del negocio (`politica-del-pin-al-cancelar.ts`): si está apagada, la caja
+   * cancela sin PIN, como antes de la paridad. Por omisión, la de siempre: pide el PIN.
+   */
+  cajeroPidePin = true,
 ): CargaDeAutorizacion | null {
   const { organizacionId, empleoId, rol } = ctx.ambito;
   if (ROLES_QUE_AUTORIZAN.includes(rol)) return null;
@@ -80,6 +85,8 @@ export function exigirPermisoParaCancelar(
       mensaje: SOLO_CAJA_Y_GERENCIA,
     });
   }
+
+  if (!cajeroPidePin) return null;
 
   const carga =
     autorizacion === undefined

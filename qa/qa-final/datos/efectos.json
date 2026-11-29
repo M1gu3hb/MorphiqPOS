@@ -896,6 +896,16 @@
     "estado": "comprobado",
     "nota": "Las dos ramas del servidor por plantilla (A-64 / H-014), con la caja abierta y sin ella."
   },
+  "cajero_paga_del_cajon": {
+    "efecto": "Si el cajero registra con el efectivo del cajón las compras de contado que su puesto ya puede ejecutar (recibir una nota). Apagado, no puede pagar así. El valor por omisión sale del giro (restaurante: apagado; los demás: encendido). Sólo el dueño o el administrador lo cambian, y el servidor lo exige otra vez al guardar la compra. No abre ningún comando nuevo al cajero.",
+    "valores": [true, false],
+    "pruebas": [
+      "packages/app/src/compras/politica-del-cajon.test.ts",
+      "packages/app/src/compras/politica-del-cajon.integracion.test.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "Enmienda de A-64 (L9E-2): la misma política que la del almacén, con su propio interruptor."
+  },
   "mh_avisos_quitados_": {
     "efecto": "Los avisos de «platillo listo» que el mesero ya quitó, por empleo, en este aparato: un platillo quitado no vuelve a avisar y uno nuevo sí. No es un ajuste.",
     "pruebas": ["apps/web/src/restaurante/avisos-de-listo.test.ts"],

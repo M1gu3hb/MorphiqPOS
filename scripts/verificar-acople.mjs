@@ -1017,6 +1017,17 @@ const NO_ES_LA_ENTIDAD_AQUI = {
   // «Ventas» en un arqueo es el DINERO del día, la línea de un corte. La cuenta
   // de una mesa se llama cuenta en todo el resto de la pantalla.
   'restaurante/CierreDiario.tsx': ['ventas'],
+  // La nota del PROVEEDOR, que se importa desde su archivo: no la nota de mostrador.
+  'ferreteria/ImportarLaNota.tsx': ['nota', 'notas'],
+  // «Nota» a secas es el campo de texto libre que el salón escribe SOBRE la cita; la
+  // «nota» de la ferretería es su documento de venta, y aquí no se cobra nada con ella.
+  'estetica-salon/CitaEnCurso.tsx': ['nota'],
+  // «Material de cabina» es el consumible del servicio —tinte, cera, acetona—, no el
+  // producto de un anaquel: lo dice así el oficio y así lo rotula su costo.
+  'estetica-salon/CostoDelServicio.tsx': ['material'],
+  // «¿A qué cuenta?» es la cuenta de quien recibe la propina o la comisión (el salón o
+  // una profesional), la misma palabra que ya se declara en `Cobrar.tsx`.
+  'estetica-salon/PagoDelCobro.tsx': ['cuenta'],
 };
 
 /**

@@ -37,6 +37,7 @@ import { conSusOpciones, pideOpciones } from '~/restaurante/opciones-de-los-plat
 import { opcionesParaElComando, tieneGruposParaOfrecer } from '~/venta/opciones-en-pos';
 import { useEscanerDelDocumento } from '~/cliente/use-escaner-del-documento';
 import { folioVisible } from '@morphiqpos/domain/venta';
+import { detallesDelTicket, ventaDelTicket } from '~/impresion/ticket-del-servidor';
 import { ordenarMenu } from '@morphiqpos/domain/catalogo';
 import { PestanasDeCategoria } from '~/restaurante/rejilla/PestanasDeCategoria';
 import { avisarSiSeQuitoElDescuento } from '~/venta/avisar-descuento-quitado';
@@ -55,83 +56,6 @@ const aCentavos = (pesos) => Math.round((Number(pesos) || 0) * 100);
  * columna, así que ni se pierde precisión ni se inventa.
  */
 const aCantidad = (valor) => (Number(valor) || 0).toFixed(4);
-
-/**
- * El ticket del servidor con la forma que `PreCuentaTicket` ya pinta.
- *
- * Los importes son los CONGELADOS de la orden, no un recálculo: reimprimir con
- * el precio de hoy no reproduce el documento que se le dio al cliente. Y el
- * folio ya no se inventa en el navegador con `generateFolio` — lo asigna el
- * servidor con `UPDATE … RETURNING`, que es lo que impide dos ventas con el
- * mismo número.
- *
- * `impuestos` y `descuentos` no se pasan a propósito: el ticket de mostrador
- * nunca los ha enseñado —el precio de anaquel ya lleva el IVA— y añadir un
- * renglón cambiaría el documento de Miguel.
- */
-function ventaDelTicket(ticket, cobro, folio, propina, cajero) {
-  const pagos = Array.isArray(ticket?.pagos) ? ticket.pagos : [];
-  const metodo = pagos[0]?.metodo || '';
-  const propinaCentavos = Number(cobro?.propinaCentavos) || 0;
-  // La propina se cobró con el mismo método que la venta, y este ticket siempre
-  // ha enseñado en «Efectivo» lo que el cliente entregó, propina incluida.
-  const cobradoPor = (m) =>
-    centavosAPesos(
-      pagos
-        .filter((p) => p?.metodo === m)
-        .reduce((s, p) => s + (Number(p?.montoCentavos) || 0), 0) +
-        (m === metodo ? propinaCentavos : 0),
-    );
-
-  return {
-    folio,
-    fecha_cierre: ticket?.emitidoEn,
-    estado: 'pagada',
-    subtotal: centavosAPesos(ticket?.totalCentavos),
-    total: centavosAPesos(ticket?.totalCentavos),
-    metodo_pago: metodo,
-    monto_efectivo: cobradoPor('efectivo'),
-    monto_tarjeta: cobradoPor('tarjeta'),
-    monto_transferencia: cobradoPor('transferencia'),
-    cambio: centavosAPesos(cobro?.cambioCentavos),
-    propina_monto: centavosAPesos(cobro?.propinaCentavos),
-    propina_porcentaje: Number(propina?.propina_porcentaje) || 0,
-    propina_tipo: propina?.propina_tipo || 'sin_propina',
-    usuario_cajero_nombre: cajero?.nombre,
-  };
-}
-
-/**
- * Las líneas del ticket, con los rótulos de una línea variable.
- *
- * `venta.ticket` devuelve los importes congelados pero no `tipo_venta`, y sin
- * él `formatearCantidadVariable` imprimiría «500×» donde hoy dice «500 g ×».
- * Se completan desde el carrito que se acaba de cobrar: las dos listas salen de
- * `orden_lineas` ordenadas por `orden_visual`, así que el índice casa.
- */
-function detallesDelTicket(ticket, carrito) {
-  const lineas = Array.isArray(ticket?.lineas) ? ticket.lineas : [];
-  return lineas.map((l, i) => {
-    const item = carrito?.[i];
-    return {
-      producto_nombre: l?.nombre,
-      cantidad: Number(l?.cantidad) || 0,
-      precio_unitario_snapshot: centavosAPesos(l?.precioUnitarioCentavos),
-      subtotal: centavosAPesos(l?.importeCentavos),
-      // DP-16 · Las opciones, ya con su precio («Extras: Queso (+$15.00)»), como las dice el servidor.
-      opciones_texto: l?.opciones || '',
-      ...(item?.tipo_venta
-        ? {
-            tipo_venta_snapshot: item.tipo_venta,
-            cantidad_variable_snapshot: item.cantidad_variable,
-            unidad_variable_snapshot: item.unidad_variable,
-            cantidad_porciones_snapshot: item.cantidad_porciones,
-            nombre_porcion_snapshot: item.nombre_porcion,
-          }
-        : {}),
-    };
-  });
-}
 
 export default function POS() {
   const [search, setSearch] = useState('');
@@ -600,7 +524,7 @@ export default function POS() {
 
       // Mostrar ticket final (snapshot defensivo)
       setTicketFinal({
-        venta: ventaDelTicket(ticket, cobro, folio, propina, posUser),
+        venta: ventaDelTicket(ticket, cobro, folio, propina, posUser, cobro.ordenId),
         detalles: detallesDelTicket(ticket, carritoCobrado),
       });
       setShowTicket(true);

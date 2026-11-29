@@ -33,3 +33,49 @@ Lectores de `ordenes.total_centavos` revisados: reportes (`piezas`, `tablero-caf
 ## También le aplica a Don Poncho
 
 H-036 es anterior a la PAR-2 y vale igual. La política del cajón no cambia nada para su restaurante (valor por omisión: el almacén no paga).
+
+## Segunda vuelta (PAR-2.L9.5 en adelante) · el cajero, las pruebas que faltaban y lo que queda
+
+Origen: revisión escéptica del lote (L9E-1 a L9E-5) y la enmienda de A-64 en `DECISIONES.md`.
+
+### L9E-2 · el cajero es la misma política, con su interruptor
+
+- `cajero_paga_del_cajon`: clave en `configuracion.valores` (sin migración), sólo por su comando `configuracion.cajero_paga_del_cajon` (dueño o administrador), auditada con `antes` y `despues`, valor por omisión por plantilla (restaurante NO; ferretería, tienda, abarrotes, cafetería y estética SÍ; giro o paquete no reconocido, NO). Mismo patrón exacto que el del almacén (`interruptorEn` es la regla única de los dos).
+- No abre nada nuevo: no se tocó ningún `roles` de comando. El cajero sólo llega a pagar del cajón donde su puesto ya ejecutaba el comando: `compras.recibir_nota` (los roles de `compras.registrar`, `compras.usar_plantilla` y `compras.recibir_entrada` no incluyen cajero). Mesero y cocina, nunca.
+- `compras.politica_del_cajon` devuelve `{ almacenPaga, cajeroPaga }`. Su lectura sigue siendo de los puestos que registran compras (el cajero no la lee: ver L9E-4).
+- Pantalla: Configuración → Caja muestra los dos interruptores juntos (`QuienPagaDelCajon.tsx`, antes `AlmacenPagaDelCajon.tsx`); la ruta `/api/configuracion/cajero-paga-del-cajon`; el diálogo de compra decide «Efectivo» con `puedePagarComprasDelCajon(puesto, politica)` (almacén y cajero según su interruptor).
+- También: `grupos.ts` (Movimientos de efectivo), `describir-accion.ts`, `pruebas/e2e/matriz-de-permisos.json`, `qa/qa-final/datos/efectos.json`.
+
+### L9E-1, L9E-3 y L9E-4 · las pruebas que faltaban
+
+- L9E-1: la prueba de integración «encender el interruptor del almacén no le da el cajón al cajero» y su gemelo «sólo el del cajero encendido no se lo da al almacén» (`politica-del-cajero.integracion.test.ts`).
+- L9E-3: un paquete no reconocido cae en lo estricto (almacén y cajero); un paquete heredado vale por su plantilla efectiva, la misma del gate. Decisión: `restaurante_pro` en un giro que no es de alimentos baja a `tienda` y por tanto paga (idéntico al resto del sistema; la base ya no admite ese par).
+- L9E-4: la auditoría de sí a no y de no a sí (`antes` correcto); quién lee la política (dueño, administrador, gerente y almacén sí; cajero, mesero y cocina `SIN_PERMISO`); las dos claves sólo por su comando y sólo como sí/no.
+- Matriz puesto × plantilla × política (7 puestos × 7 negocios × 3 estados = 147 casos de tabla, expectativas escritas a mano, con el interruptor ajeno puesto al revés).
+
+### L9E-5 · NO se arregla aquí (lo anterior a la paridad pide su propio diseño, H-043)
+
+- Pago a proveedor en efectivo sin movimiento de caja: `packages/app/src/compras/por-pagar.ts:87` (método `efectivo` admitido) y el comando de pago que sigue (`:202-275`): guarda el pago con `sesion_caja_id` pero no escribe en `movimientos_caja`, así que el efectivo esperado del corte no baja aunque el dinero salió (faltante falso). Mismo comportamiento en `0dabd47`.
+- Retiro con motivo libre: `packages/app/src/caja/sesion.ts:225` (`puedeRegistrarMovimiento`) y `:235-300`: cualquier puesto de caja registra un `retiro` con motivo libre (p. ej. «pago proveedor»), sin PIN bajo el umbral de DP-16. El almacén queda fuera por rol; el cajero no.
+
+### Rojo antes del código (evidencia)
+
+`vitest run packages/app/src/compras/politica-del-cajon.test.ts` con las pruebas nuevas y SIN el código: 28 rojas de 177 (`cajeroPagaDelCajonEn`/`CLAVE_CAJERO_PAGA_DEL_CAJON` no existían y `politicaDelCajon` devolvía sólo `almacenPaga`). Con el código: 181 verdes (177 + 4 de las claves por comando).
+
+### Mutantes (cada uno aplicado a mano sobre el archivo real, restaurado desde una copia, `cmp` limpio)
+
+Destructivas que FALLAN (pruebas rojas): quitar `rol === 'almacen'` en `exigirQuePuedaPagarDelCajon` (L9E-1, sólo la integración) · quitar `rol === 'cajero'` en la misma función (su gemelo, sólo la integración) · el cajero lee la clave del almacén · quitar la rama del cajero de `puedePagarDelCajonEn` · `antes` fijo en `false` en la auditoría del cajero (L9E-4) · paquete no reconocido tomado por reconocido (L9E-3) · abrir `compras.politica_del_cajon` al cajero · abrir `configuracion.cajero_paga_del_cajon` al gerente · sacar `cajero_paga_del_cajon` de `SOLO_POR_COMANDO`.
+Inocua que PASA: añadir una línea en blanco y un comentario.
+No se repitieron los mutantes del lote anterior que ya mataban (M1, M3 a M6, M8 a M10, M13 a M17); sí se cierran con estas pruebas los que sobrevivían: M2 (L9E-1), M11 y M12 (L9E-3), M18 y M19 (L9E-4).
+
+### También le aplica a Don Poncho
+
+El valor por omisión del restaurante para el cajero es NO, igual que para el almacén: no cambia nada para su restaurante mientras su paquete sea `restaurante` (con paquete `cafeteria` el valor por omisión sería SÍ). L9E-5 (pago a proveedor en efectivo sin movimiento de caja; retiro con motivo libre) existe igual allí.
+
+### Verificación de la segunda vuelta (comando → resultado)
+
+- `vitest run packages/app/src/compras packages/app/src/ferreteria packages/app/src/configuracion apps/web/src/configuracion` → 63 archivos, 765 pruebas verdes; `apps/web/src/inventario` y `apps/web/src/configuracion` en verde tras el cambio.
+- Integración contra `par2_l9` (`vitest.integracion.config.ts`): `packages/app/src/compras` 5 archivos / 43 verdes; `ferreteria` 7 / 28; `abarrotes` 2 / 4. `packages/app/src/caja` NO terminó: la corrida se colgó dos veces en esta máquina (sin conexión abierta a la base) y se cortó; no se pudo confirmar. No se tocó nada de `caja/`.
+- `pnpm verify:fuga`, `verify:matriz`, `verify:cobertura`, `verify:pruebas` → exit 0 (866 unitarias en la puerta correcta, 233 de integración cubiertas). `pnpm typecheck` → 7 de 7 tareas verdes.
+- Prettier de lo tocado: sin diferencias. ESLint: la corrida se cortó por tiempo (exit 124) sin imprimir hallazgos; no se confirmó, queda pendiente.
+- `qa/qa-final/datos/matriz.json`: `verify:matriz` no pidió regenerarlo.

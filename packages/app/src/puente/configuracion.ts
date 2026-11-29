@@ -154,6 +154,12 @@ const SOLO_POR_COMANDO = new Set([
   'descuento_siempre_pide_pin',
   // A-64 · Si el almacén paga las compras con el efectivo del cajón: el mismo dueño o administrador.
   'almacen_paga_del_cajon',
+  // A-64 (enmienda) · Lo mismo para el cajero: el mismo dueño o administrador, su propio comando.
+  'cajero_paga_del_cajon',
+  // PO-25 · Si el mesero mueve sólo sus cuentas: el mismo dueño o administrador, su propio comando.
+  'mesero_mueve_solo_sus_cuentas',
+  // PO-01 · Si la caja cancela siempre con el PIN de un gerente: el mismo dueño o administrador.
+  'cajero_cancela_con_pin_de_gerente',
   // DP-16 · Pedir PIN de gerente en retiros mayores a $X: sólo dueño o administrador.
   'retiro_pin_arriba_de_centavos',
   // DP-20 · Copias del ticket, la precuenta y el corte: sólo dueño o administrador.
@@ -201,6 +207,9 @@ const CLAVES_EDITABLES = new Set([
   'descuentos_permitidos',
   'descuento_siempre_pide_pin',
   'almacen_paga_del_cajon',
+  'cajero_paga_del_cajon',
+  'mesero_mueve_solo_sus_cuentas',
+  'cajero_cancela_con_pin_de_gerente',
   'retiro_pin_arriba_de_centavos',
   'copias_de_impresion',
   CLAVE_PAPEL_A_TU_GUSTO,
@@ -612,6 +621,27 @@ export async function guardarConfiguracionParcial(
       z.boolean(),
       parche['almacen_paga_del_cajon'],
       '«El almacén paga del cajón» es sí o no.',
+    );
+  }
+  if ('cajero_paga_del_cajon' in parche) {
+    exigirForma(
+      z.boolean(),
+      parche['cajero_paga_del_cajon'],
+      '«El cajero paga del cajón» es sí o no.',
+    );
+  }
+  if ('mesero_mueve_solo_sus_cuentas' in parche) {
+    exigirForma(
+      z.boolean(),
+      parche['mesero_mueve_solo_sus_cuentas'],
+      '«El mesero mueve sólo sus cuentas» es sí o no.',
+    );
+  }
+  if ('cajero_cancela_con_pin_de_gerente' in parche) {
+    exigirForma(
+      z.boolean(),
+      parche['cajero_cancela_con_pin_de_gerente'],
+      '«La caja cancela con el PIN de un gerente» es sí o no.',
     );
   }
   if ('retiro_pin_arriba_de_centavos' in parche) {

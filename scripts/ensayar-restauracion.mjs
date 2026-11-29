@@ -7,10 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
-const PROYECTO_MORPHIQPOS = 'wyqmzhliurwyxuyxznpb';
-const proyecto = process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'];
-const CLI =
-  process.env['SUPABASE_CLI_PATH'] ?? (process.platform === 'win32' ? 'supabase.exe' : 'supabase');
+const proyecto = process.env['MORPHIQPOS_SUPABASE_PROJECT_REF'] ?? '';
 const PG_BIN =
   process.env['MORPHIQPOS_PG_BIN'] ??
   (process.platform === 'win32' ? 'C:\\Program Files\\PostgreSQL\\18\\bin' : '');
@@ -20,11 +17,22 @@ const PNPM =
     : 'pnpm';
 const ARGUMENTOS_MIGRACION = ['db:migrate'];
 
-if (proyecto !== PROYECTO_MORPHIQPOS) {
-  throw new Error(
-    `Ensayo cancelado: MORPHIQPOS_SUPABASE_PROJECT_REF debe ser ${PROYECTO_MORPHIQPOS}.`,
-  );
+// PAR-2.L8C · L8C-9 · El proyecto del que se saca el respaldo lo decide la guarda COMÚN
+// (`base-permitida.ts`), antes de lanzar nada: tiene que ser el del maestro.
+const { exigirProyectoVinculadoDelMaestro } =
+  await import('../packages/data/src/verificacion/base-permitida.ts');
+const { resolverCli } = await import('../packages/data/src/verificacion/cli-supabase.ts');
+const { decirElProyectoVinculado } = await import('./lib/lectura-segura.mjs');
+try {
+  decirElProyectoVinculado(exigirProyectoVinculadoDelMaestro(proyecto));
+} catch (error) {
+  throw new Error(`Ensayo cancelado: ${error instanceof Error ? error.message : String(error)}`, {
+    cause: error,
+  });
 }
+
+// PAR-2.L8C · L8D-6 · La CLI, por la misma función que el ejecutor (existe, se llama supabase, contesta).
+const CLI = resolverCli(process.env['SUPABASE_CLI_PATH']);
 
 const SQL_RESPALDO = String.raw`
 create temporary table morphiqpos_respaldo (

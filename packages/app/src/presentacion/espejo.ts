@@ -9,6 +9,7 @@ import { sql } from 'kysely';
 import { resetearDemo } from '../demostracion/resetear.ts';
 import { resolverTerminal, terminalPorToken } from '../identidad/entrar.ts';
 import { comando } from '../produccion.ts';
+import { CLAVE_DEL_ESPEJO, espejoDe } from './espejo-de.ts';
 import { sembrarHistorialDePresentacion } from './historial.ts';
 import { diaDeInstante, sumarDias, ZONA_DEL_HISTORIAL } from './historial-fechas.ts';
 import { DURACION_DE_LA_PRESENTACION_SEGUNDOS } from '../sesion/politica.ts';
@@ -70,10 +71,7 @@ export function modoDePresentacion(valores: unknown): ModoDePresentacion {
   };
 }
 
-export function espejoDe(valores: unknown): string | null {
-  const origen = registro(valores)?.['presentacion_espejo_de'];
-  return typeof origen === 'string' && origen !== '' ? origen : null;
-}
+export { espejoDe };
 
 function gemelosDe(valores: unknown): Readonly<Record<string, string>> {
   const mapa = registro(registro(valores)?.['presentacion_gemelos']);
@@ -89,7 +87,7 @@ const LLAVES_QUE_NO_SE_COPIAN = new Set([
   'presentacion_destinos',
   'presentacion_dueno_empleo',
   'presentacion_password_hash',
-  'presentacion_espejo_de',
+  CLAVE_DEL_ESPEJO,
   'presentacion_activa',
   'presentacion_gemelos',
   'presentacion_preparado',
@@ -247,7 +245,7 @@ async function crearEspejo(
     })
     .execute();
   await mezclar(tx, espejoId, {
-    presentacion_espejo_de: origenId,
+    [CLAVE_DEL_ESPEJO]: origenId,
     presentacion_activa: false,
     presentacion_preparado: false,
     presentacion_gemelos: { [duenoOrigenId]: duenoEmpleoId },

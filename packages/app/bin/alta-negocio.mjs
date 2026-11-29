@@ -59,6 +59,17 @@ if (!/^[a-z0-9-]{3,60}$/.test(slug)) {
   process.exit(1);
 }
 
+// PAR-2.L8C · L8C-1 · A QUÉ BASE ESCRIBE, decidido ANTES de conectar y dicho ANTES de escribir:
+// la misma lista positiva que los demás guiones (la local o el proyecto del maestro; nunca el pooler
+// de la app, un host fuera de la lista ni un proyecto de otro cliente).
+const { exigirBaseQueSePuedeTocar } = await import('../../data/src/verificacion/base-permitida.ts');
+try {
+  console.log(`  Base: ${exigirBaseQueSePuedeTocar(process.env['DATABASE_URL']).etiqueta}`);
+} catch (error) {
+  console.error(`
+✗ No se escribe: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 const { conTransaccion, cerrarDb } = await import('@morphiqpos/data');
 
 try {

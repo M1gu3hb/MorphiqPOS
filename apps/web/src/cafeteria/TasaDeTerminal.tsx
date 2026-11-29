@@ -6,7 +6,8 @@ import { Label } from '@morphiqpos/ui/primitivas/label';
 import { Aviso } from '@morphiqpos/ui/sistema';
 import { useState } from 'react';
 
-import { invocarComando } from '~/cliente/api';
+import { consultarPuente, invocarComando } from '~/cliente/api';
+import { ajustesDelCorteLeidos } from '~/configuracion/corte-de-la-caja-formulario';
 
 import { puntosBaseDe } from './tasa-de-terminal.ts';
 
@@ -38,10 +39,15 @@ export function TasaDeTerminal({ onDeclarada }: { readonly onDeclarada: (bp: num
     setGuardando(true);
     setFallo(null);
     try {
-      await invocarComando('/api/datos/escribir', {
-        entidad: 'ConfiguracionNegocio',
-        operacion: 'update',
-        datos: { comision_terminal_bp: bp },
+      // `comision_terminal_bp` sólo la escribe su comando (el camino genérico la rechaza), y ese
+      // comando guarda las dos cosas del corte juntas: se conserva lo que ya estaba.
+      const [configuracion] = await consultarPuente<{
+        mostrar_costos_a_caja?: unknown;
+        comision_terminal_bp?: unknown;
+      }>('ConfiguracionNegocio', { limite: 1 });
+      await invocarComando('/api/caja/fijar-ajustes-del-corte', {
+        mostrarCostosACaja: ajustesDelCorteLeidos(configuracion).mostrarCostosACaja,
+        comisionTerminalBp: bp,
       });
       onDeclarada(bp);
     } catch (error: unknown) {

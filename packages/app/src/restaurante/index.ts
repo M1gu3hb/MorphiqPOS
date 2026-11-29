@@ -230,3 +230,16 @@ export {
   type GrupoDelPlatillo,
   type OpcionDelPlatillo,
 } from './opciones-de-los-platillos.ts';
+export {
+  entradaFijarMeseroMueveSoloSusCuentas,
+  fijarMeseroMueveSoloSusCuentas,
+} from './politica-de-cuentas-ajenas.ts';
+export {
+  entradaFijarCajeroCancelaConPin,
+  fijarCajeroCancelaConPin,
+} from './politica-del-pin-al-cancelar.ts';
+export {
+  entradaPoliticasDeLaSala,
+  leerPoliticasDeLaSala,
+  type PoliticasDeLaSala,
+} from './politicas-de-la-sala.ts';

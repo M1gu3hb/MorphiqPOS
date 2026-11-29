@@ -45,6 +45,8 @@
     "verify:esquema": "node --conditions=react-server scripts/verificar-esquema-aplicado.mjs",
     "verify:rls": "node --conditions=react-server scripts/verificar-rls.mjs",
     "verify:catalogo": "node scripts/verificar-catalogo.mjs",
+    "catalogo:funciones": "node scripts/paridad-2/catalogo.mjs",
+    "verify:catalogo-funciones": "node scripts/paridad-2/catalogo.mjs --verificar",
     "verify:comandos-catalogo": "node scripts/verificar-comandos-catalogo.mjs",
     "verify:inventario": "node scripts/verificar-inventario.mjs",
     "verify:comandos-inventario": "node scripts/verificar-comandos-inventario.mjs",

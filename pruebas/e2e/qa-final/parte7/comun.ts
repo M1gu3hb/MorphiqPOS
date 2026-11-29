@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { consultarPuente, cabecerasDeEscrituraDePrueba } from '../../ayudantes/sesion.ts';
 import { sesionDeLaCaja } from '../../ayudantes/conciliacion.ts';
 import { abrirLaCaja, mesaEnElServidor, yaAbierto } from '../../ayudantes/mesas-heredadas.ts';
+import { entornoDeLibpq } from '../../../../packages/data/src/verificacion/base-permitida.ts';
+import { exigirBaseDesechable } from '../../../../packages/testing/src/postgres.ts';
 import { expect } from '../arnes/prueba.ts';
 import { toque } from '../arnes/toque.ts';
 
@@ -88,12 +90,18 @@ export async function mesaConPedido(
 /** Corre una orden SQL en la base DESECHABLE de la prueba (nunca otra: la URL sale de `DATABASE_URL`). */
 export function sqlLocal(orden: string): string {
   const url = process.env['DATABASE_URL'] ?? '';
-  if (!/^postgres:\/\/[^@]*@(localhost|127\.0\.0\.1):\d+\//.test(url)) {
-    throw new Error('sqlLocal sólo corre contra una base local desechable.');
-  }
+  // La misma guarda que el resto (origen local; `?host=`, el 6543 y un host inventado se niegan).
+  if (url === '') throw new Error('sqlLocal sólo corre contra una base local desechable.');
+  exigirBaseDesechable(url);
   const psql = process.env['MORPHIQPOS_PSQL'] ?? 'C:/Program Files/PostgreSQL/18/bin/psql.exe';
-  const resultado = spawnSync(psql, [url, '-v', 'ON_ERROR_STOP=1', '-At', '-c', orden], {
+  // L8D-3: a psql (libpq) no se le pasa la cadena, que libpq lee distinto que el driver: se le arma
+  // el destino ya interpretado por la guarda en variables PG*.
+  const sinPg = Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => !k.startsWith('PG')),
+  );
+  const resultado = spawnSync(psql, ['-v', 'ON_ERROR_STOP=1', '-At', '-c', orden], {
     encoding: 'utf8',
+    env: { ...sinPg, ...entornoDeLibpq(url) },
   });
   if (resultado.status !== 0) throw new Error(`psql falló: ${resultado.stderr}`);
   return resultado.stdout.trim();

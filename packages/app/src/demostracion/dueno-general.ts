@@ -12,6 +12,8 @@
  * Aquí, sin base: qué llaves se conservan y quién es el dueño general. El comando las usa.
  */
 
+import { CLAVE_DEL_ESPEJO } from '../presentacion/espejo-de.ts';
+
 /** Las llaves de la concesión: el reseteo las deja como estaban. */
 export const CONCESION_DEL_DUENO_GENERAL = [
   'presentacion_dueno_empleo',
@@ -19,7 +21,7 @@ export const CONCESION_DEL_DUENO_GENERAL = [
   // Las llaves del modo presentación (21-10): el real recuerda a su espejo, y el espejo de
   // quién es y quién es quién. Reponer la demo o resembrar el espejo no las puede perder.
   'presentacion_modo',
-  'presentacion_espejo_de',
+  CLAVE_DEL_ESPEJO,
   'presentacion_activa',
   'presentacion_gemelos',
 ] as const;

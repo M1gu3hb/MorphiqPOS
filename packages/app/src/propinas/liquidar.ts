@@ -1,6 +1,10 @@
 import 'server-only';
 
-import { ErrorDominio, PAQUETES_RESTAURANTE, validarEntorno } from '@morphiqpos/contracts';
+import {
+  ErrorDominio,
+  PAQUETES_CON_REPARTO_DE_PROPINAS,
+  validarEntorno,
+} from '@morphiqpos/contracts';
 import { repoCaja, type Transaccion } from '@morphiqpos/data';
 import type { z } from 'zod';
 
@@ -100,7 +104,7 @@ export const liquidarPropinas = definirComando<
   // modelo nuevo ese rol son tres (`F1-04` §12.3): dueño, administrador y gerente.
   roles: ROLES,
   // La propina es dinero de meseros: existe donde se sirve comida en mesa.
-  paquetes: PAQUETES_RESTAURANTE,
+  paquetes: PAQUETES_CON_REPARTO_DE_PROPINAS,
   sucursal: {
     meseroId: 'empleos',
     'ordenIds[]': 'ordenes',

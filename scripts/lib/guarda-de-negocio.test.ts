@@ -6,7 +6,6 @@ import {
   evaluarGuarda,
   leerBanderas,
   operaYa,
-  // @ts-expect-error el módulo es un .mjs sin tipos (como el resto de `scripts/lib`).
 } from './guarda-de-negocio.mjs';
 
 /**
@@ -59,14 +58,7 @@ const clasificar = clasificarNegocio as (
   listas: Listas,
   declaracion?: Declaracion,
 ) => { clase: string; incoherencia: string | null };
-const evaluar = evaluarGuarda as (entrada: {
-  guion: Guion;
-  banderas: Banderas;
-  negocio: Negocio | null;
-  clase: string;
-  incoherencia: string | null;
-  opera: boolean;
-}) => Veredicto;
+const evaluar = evaluarGuarda;
 
 const LISTAS: Listas = {
   DEMOS: [{ id: 'd1000000-0000-4000-8000-000000000001', slug: 'demo-acople-tienda' }],
@@ -160,12 +152,7 @@ describe('clasificarNegocio', () => {
   });
 
   it('expone las clases, con la de lo que no se conoce', () => {
-    expect([...(CLASES_DE_NEGOCIO as readonly string[])].sort()).toEqual([
-      'demo',
-      'desconocido',
-      'nuevo',
-      'real',
-    ]);
+    expect([...CLASES_DE_NEGOCIO].sort()).toEqual(['demo', 'desconocido', 'nuevo', 'real']);
   });
 
   it('H-031 · lo que no está en ninguna lista es DESCONOCIDO, no nuevo', () => {
@@ -516,10 +503,7 @@ describe('M8 · --org vacío se rechaza en la decisión, no sólo porque la base
 
 describe('H4 · «ya opera» distingue el error de dominio de cualquier otro', () => {
   class ErrorDeDominioDePrueba extends Error {}
-  const opera = operaYa as (
-    exigirQueNoOpere: () => Promise<void>,
-    claseDeDominio: new (...args: never[]) => Error,
-  ) => Promise<boolean>;
+  const opera = operaYa;
 
   it('si la consulta no se niega, no opera', async () => {
     await expect(opera(() => Promise.resolve(), ErrorDeDominioDePrueba)).resolves.toBe(false);

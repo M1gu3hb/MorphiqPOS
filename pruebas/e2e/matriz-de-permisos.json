@@ -453,7 +453,7 @@
       "comando": "catalogo.marcar_agotado",
       "escribe": true,
       "roles": ["administrador", "cocina", "dueno", "gerente"],
-      "paquetes": ["restaurante"]
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
       "ruta": "/api/catalogo/modificador",
@@ -645,6 +645,20 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/configuracion/cajero-cancela-con-pin",
+      "comando": "configuracion.cajero_cancela_con_pin",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/configuracion/cajero-paga-del-cajon",
+      "comando": "configuracion.cajero_paga_del_cajon",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/configuracion/descuento-siempre-pide-pin",
       "comando": "configuracion.descuento_siempre_pide_pin",
       "escribe": true,
@@ -673,6 +687,13 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/configuracion/mesero-mueve-solo-sus-cuentas",
+      "comando": "configuracion.mesero_mueve_solo_sus_cuentas",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/configuracion/modulo-restablecer",
       "comando": "configuracion.restablecer_modulo",
       "escribe": true,
@@ -690,6 +711,13 @@
       "ruta": "/api/configuracion/permitir-descuentos",
       "comando": "configuracion.permitir_descuentos",
       "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
+      "ruta": "/api/configuracion/politicas-de-la-sala",
+      "comando": "configuracion.politicas_de_la_sala",
+      "escribe": false,
       "roles": ["administrador", "dueno"],
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
@@ -1286,7 +1314,7 @@
       "comando": "propinas.del_rango",
       "escribe": false,
       "roles": ["administrador", "dueno", "gerente"],
-      "paquetes": ["restaurante"]
+      "paquetes": ["cafeteria", "estetica", "restaurante"]
     },
     {
       "ruta": "/api/propinas/entregar",
@@ -1321,7 +1349,7 @@
       "comando": "propinas.pendientes",
       "escribe": false,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
-      "paquetes": ["restaurante"]
+      "paquetes": ["cafeteria", "estetica", "restaurante"]
     },
     {
       "ruta": "/api/propinas/recibir-directa",
@@ -1846,7 +1874,7 @@
       "comando": "cuenta.fijar_propina",
       "escribe": true,
       "roles": ["administrador", "cajero", "dueno", "gerente"],
-      "paquetes": ["restaurante"]
+      "paquetes": ["cafeteria", "estetica", "restaurante"]
     },
     {
       "ruta": "/api/venta/lista-trabajo/cerrar",

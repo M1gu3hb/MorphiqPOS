@@ -16,6 +16,7 @@ import type { AnchoDelPapel } from '../papel.ts';
 
 import { PAPEL, TINTA } from './colores-del-papel.ts';
 
+import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 export { PAPEL, TINTA };
 
 /** 203 dpi son 8 puntos por milímetro (lo de casi toda térmica de tickets). */
@@ -108,13 +109,13 @@ export function rotuloDeReimpresion(cuando: Date): string {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-    timeZone: 'America/Mexico_City',
+    timeZone: ZONA_HORARIA_POR_OMISION,
   }).format(cuando);
   const hora = new Intl.DateTimeFormat('es-MX', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-    timeZone: 'America/Mexico_City',
+    timeZone: ZONA_HORARIA_POR_OMISION,
   }).format(cuando);
   return `${fecha} · ${hora}`;
 }

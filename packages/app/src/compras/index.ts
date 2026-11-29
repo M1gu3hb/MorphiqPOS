@@ -18,9 +18,13 @@ export {
 } from './compras.ts';
 export {
   CLAVE_ALMACEN_PAGA_DEL_CAJON,
+  CLAVE_CAJERO_PAGA_DEL_CAJON,
   almacenPagaDelCajonEn,
+  cajeroPagaDelCajonEn,
   entradaFijarAlmacenPagaDelCajon,
+  entradaFijarCajeroPagaDelCajon,
   fijarAlmacenPagaDelCajon,
+  fijarCajeroPagaDelCajon,
   leerPoliticaDelCajon,
   politicaDelCajon,
   puedePagarDelCajonEn,

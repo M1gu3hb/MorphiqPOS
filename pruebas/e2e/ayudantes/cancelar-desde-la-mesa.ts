@@ -144,9 +144,9 @@ export async function pedirLaCuenta(mesero: Page, ordenId: string): Promise<void
 export async function asegurarLaMesa(page: Page, mesa: number): Promise<void> {
   const dialogo = dialogoDeLaMesa(page, mesa);
   if (await dialogo.isVisible()) return;
-  if (!new URL(page.url(), 'http://x').pathname.endsWith('/mesero')) {
-    await page.goto('/mesero', { waitUntil: 'domcontentloaded' });
-  }
+  // Siempre una lectura nueva del mapa: la pantalla de quien lleva rato en `/mesero` no ve la mesa
+  // que OTRO aparato abrió hace un momento y ofrecería «Abrir mesa N» sobre una cuenta ya abierta.
+  await page.goto('/mesero', { waitUntil: 'domcontentloaded' });
   await laMesa(page, mesa).click();
   await yaAbierto(dialogo);
 }

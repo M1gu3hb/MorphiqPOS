@@ -30,6 +30,8 @@ import { fileURLToPath } from 'node:url';
 
 import pg from 'pg';
 
+import { PROYECTO_DEL_MAESTRO, PROYECTOS_AJENOS } from '@morphiqpos/contracts/negocios';
+
 import { tlsPara } from '../tls.ts';
 
 import {
@@ -48,12 +50,17 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..
  * siempre: `turbo` y `pnpm --filter` lo cambian. Resolver la ruta desde este
  * archivo hace que dé igual desde dónde se invoque.
  */
-function entorno(clave: string): string | undefined {
-  const delProceso = process.env[clave];
-  if (delProceso !== undefined && delProceso !== '') return delProceso;
+export function leerDelEntorno(
+  clave: string,
+  proceso: EntornoDeConexion,
+  raiz: string,
+): string | undefined {
+  const delProceso = proceso[clave];
+  // L8F-3: definida y vacía = «ausente a propósito» (como `dotenv`): no se busca en el archivo.
+  if (delProceso !== undefined) return delProceso === '' ? undefined : delProceso;
 
   for (const nombre of ['.env.local', '.env']) {
-    const ruta = join(RAIZ, nombre);
+    const ruta = join(raiz, nombre);
     if (!existsSync(ruta)) continue;
     for (const linea of readFileSync(ruta, 'utf8').split(/\r?\n/)) {
       const limpia = linea.trim();
@@ -70,6 +77,8 @@ function entorno(clave: string): string | undefined {
   }
   return undefined;
 }
+
+const entorno = (clave: string): string | undefined => leerDelEntorno(clave, process.env, RAIZ);
 
 /** El proyecto de la base compartida de la Fase A (MorphiqPOS). */
 export const PROYECTO_DE_LA_FASE_A = 'wyqmzhliurwyxuyxznpb';
@@ -88,6 +97,16 @@ export function proyectoVerificado(): string {
       `MORPHIQPOS_PROYECTO_VERIFICADO es «${valor}»: tiene que ser la referencia de un proyecto ` +
         'de Supabase (20 letras minúsculas y números).',
     );
+  }
+  // L8D-2: la CLI se lanza con `--project-ref <valor>`: ni un proyecto de otro cliente ni ninguno que
+  // no sea el del maestro (la guarda de conexión tampoco admite otro).
+  if (PROYECTOS_AJENOS.includes(valor)) {
+    throw new Error(
+      'MORPHIQPOS_PROYECTO_VERIFICADO es un proyecto de otro cliente: ese proyecto no se toca ni para leer.',
+    );
+  }
+  if (valor !== PROYECTO_DEL_MAESTRO) {
+    throw new Error('MORPHIQPOS_PROYECTO_VERIFICADO no es el del maestro.');
   }
   return valor;
 }
@@ -123,6 +142,22 @@ export function referenciaDeLaCadena(cadena: string): string | undefined {
   return undefined;
 }
 
+/**
+ * PAR-2.L8C · L8C-4 · El proyecto AL QUE ENTRA una cadena, decidido por el destino RESULTANTE de la
+ * guarda (`origen === 'maestro'`), no por el sufijo del usuario: un usuario `x.<ref>` con host local
+ * entra a una base local. `undefined` si no es el maestro o si la guarda no la admite.
+ */
+export function proyectoAlQueEntra(cadena: string): string | undefined {
+  try {
+    return exigirBaseQueSePuedeTocar(cadena).origen === 'maestro'
+      ? PROYECTO_DEL_MAESTRO
+      : undefined;
+  } catch {
+    // La guarda no admite la cadena (ilegible, ajena, pooler…): no es «el maestro».
+    return undefined;
+  }
+}
+
 export interface OpcionesConsulta {
   /** Referencia de proyecto que la cadena DEBE tener. Si no coincide, lanza. */
   readonly proyectoEsperado?: string;
@@ -147,7 +182,7 @@ export async function consultarViva(
 
   const esperado = opciones.proyectoEsperado;
   if (esperado !== undefined) {
-    const real = referenciaDeLaCadena(cadena);
+    const real = proyectoAlQueEntra(cadena);
     if (real !== esperado) {
       throw new Error(
         `Verificación cancelada: la cadena apunta a ${real ?? 'un destino irreconocible'} ` +

@@ -66,6 +66,7 @@ interface RenglonProps {
 }
 
 function Renglon({ renglon, captura, catalogo, alCambiar }: RenglonProps) {
+  const voc = useVocabulario();
   const [consulta, setConsulta] = useState('');
   const palabras = normalizar(consulta)
     .split(' ')
@@ -89,7 +90,10 @@ function Renglon({ renglon, captura, catalogo, alCambiar }: RenglonProps) {
             }}
           />
           {hallados.length > 0 && (
-            <ul className="flex flex-wrap gap-(--espacio-1)" aria-label="Productos que coinciden">
+            <ul
+              className="flex flex-wrap gap-(--espacio-1)"
+              aria-label={`${voc.titulo('producto', true)} que coinciden`}
+            >
               {hallados.map((m) => (
                 <li key={m.id}>
                   <Button

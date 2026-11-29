@@ -13,6 +13,7 @@ import { Rechazo } from '../fallos.ts';
 import { hashearPin } from '../identidad/pin.ts';
 import { configuracionRepuesta, duenoGeneralDe } from './dueno-general.ts';
 import { recalcularCostosRecetas } from '../inventario/recetas.ts';
+import { espejoDe } from '../presentacion/espejo-de.ts';
 import { sembrarArranque, type ResumenArranque } from './arranque.ts';
 import {
   APARIENCIA_DE_DEMO,
@@ -188,13 +189,10 @@ export async function exigirEspejoDePresentacion(
   const fila = await tx
     .selectFrom('configuracion')
     .innerJoin('organizaciones', 'organizaciones.id', 'configuracion.organizacion_id')
-    .select([
-      'organizaciones.nombre',
-      sql<string | null>`configuracion.valores->>'presentacion_espejo_de'`.as('espejoDe'),
-    ])
+    .select(['organizaciones.nombre', 'configuracion.valores'])
     .where('configuracion.organizacion_id', '=', organizacionId)
     .executeTakeFirst();
-  if (fila?.espejoDe === undefined || fila.espejoDe === null || fila.espejoDe === '')
+  if (fila === undefined || espejoDe(fila.valores) === null)
     return exigirQueSeaDemo(organizacionId);
   return { nombre: fila.nombre };
 }

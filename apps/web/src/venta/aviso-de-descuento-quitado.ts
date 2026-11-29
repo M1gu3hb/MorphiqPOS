@@ -30,7 +30,6 @@ export const RUTAS_QUE_DEJAN_SIN_EFECTO_EL_AVISO: readonly string[] = [
   '/api/venta/en-espera',
   '/api/venta/retomar',
   '/api/venta/devolver-venta',
-  '/api/venta/descuento-autorizado',
   '/api/restaurante/descontar-cuenta',
   '/api/restaurante/carrito-vaciar',
   '/api/restaurante/cancelar-orden',

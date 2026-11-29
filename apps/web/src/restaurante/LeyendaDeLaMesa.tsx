@@ -2,6 +2,7 @@
 
 import { Button } from '@morphiqpos/ui/primitivas/button';
 import { Superficie } from '@morphiqpos/ui/sistema';
+import { useVocabulario } from '~/cliente/vocabulario';
 import { CircleHelp } from 'lucide-react';
 import { useId, useState, type ReactElement } from 'react';
 
@@ -30,6 +31,7 @@ export function LeyendaDeLaMesa({
 }: {
   readonly coloresDeMesa: readonly ColorDeMesa[];
 }): ReactElement {
+  const voc = useVocabulario();
   const [abierta, setAbierta] = useState(false);
   const idDelPanel = useId();
   return (
@@ -71,7 +73,9 @@ export function LeyendaDeLaMesa({
           className="mt-2 max-h-[40dvh] space-y-(--espacio-3) overflow-y-auto text-xs"
         >
           <div data-leyenda-estados>
-            <p className="mb-1 font-bold text-texto">El estado de cada platillo</p>
+            <p className="mb-1 font-bold text-texto">
+              El estado de cada {voc.singular('linea_orden')}
+            </p>
             <ul className="space-y-1">
               {ESTADOS_DEL_PLATILLO.map((e) => (
                 <li key={e.estado} className="flex items-start gap-2">
@@ -82,7 +86,9 @@ export function LeyendaDeLaMesa({
             </ul>
           </div>
           <div data-leyenda-colores>
-            <p className="mb-1 font-bold text-texto">El color de la mesa en el mapa</p>
+            <p className="mb-1 font-bold text-texto">
+              El color de {voc.enFrase('unidad_servicio')} en el mapa
+            </p>
             <ul className="space-y-1">
               {coloresDeMesa.map((c) => (
                 <li key={c.clave} className="flex items-start gap-2">

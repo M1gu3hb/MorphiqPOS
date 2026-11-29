@@ -253,10 +253,22 @@ const DESCRIPCIONES: Readonly<
     `Guardó el reparto de propinas${texto(p['nombre']) === '' ? '' : ` «${texto(p['nombre'])}»`}`,
   'configuracion.permitir_descuentos': (p) =>
     p['permitir'] === false ? 'Apagó los descuentos' : 'Encendió los descuentos',
+  'configuracion.cajero_cancela_con_pin': (p) =>
+    (p['pide'] ?? p['despues']) === false
+      ? 'La caja cancela sin el PIN de un gerente'
+      : 'La caja cancela con el PIN de un gerente',
+  'configuracion.mesero_mueve_solo_sus_cuentas': (p) =>
+    (p['solo'] ?? p['despues']) === false
+      ? 'El mesero puede mover las cuentas de cualquiera'
+      : 'El mesero mueve sólo las cuentas que atiende',
   'configuracion.almacen_paga_del_cajon': (p) =>
     (p['paga'] ?? p['despues']) === false
       ? 'El almacén deja de pagar las compras con el efectivo del cajón'
       : 'El almacén paga las compras con el efectivo del cajón',
+  'configuracion.cajero_paga_del_cajon': (p) =>
+    (p['paga'] ?? p['despues']) === false
+      ? 'El cajero deja de pagar las compras con el efectivo del cajón'
+      : 'El cajero paga las compras con el efectivo del cajón',
   'configuracion.descuento_siempre_pide_pin': (p) =>
     (p['siempre'] ?? p['despues']) === false
       ? 'Los descuentos pasan a pedir el PIN sólo arriba del tope de cada puesto'
