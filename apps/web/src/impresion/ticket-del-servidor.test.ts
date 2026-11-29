@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { propinaDerivada } from '../../heredado/utils/tipsUtils.js';
+import { totalesDelPapel } from '~/venta/totales-del-papel';
+
 import {
   cobroDelTicket,
   detallesDelTicket,
@@ -84,5 +87,193 @@ describe('detallesDelTicket', () => {
         opciones_texto: '',
       },
     ]);
+  });
+});
+
+/**
+ * PAR-2.L6D · R1 · EL PAPEL ES UN PAPEL DE DINERO: lo que imprime es lo que el servidor cobró.
+ *
+ * El ticket de todos los giros se arma con `ventaDelTicket` y `detallesDelTicket` y lo pinta
+ * `PreCuentaTicket` con `totalesDelPapel` y `propinaDerivada` (las mismas funciones que aquí). Se
+ * reconstruyen los renglones del papel y se afirma que SUMAN: subtotal − descuento (+ IVA si no
+ * va incluido) + propina = TOTAL impreso, y que el TOTAL es el del servidor más la propina.
+ */
+const GIROS = ['restaurante', 'cafetería', 'abarrotes', 'ferretería', 'estética'] as const;
+
+interface Caso {
+  readonly nombre: string;
+  readonly subtotal: number;
+  readonly descuento: number;
+  readonly impuestos: number;
+  readonly total: number;
+  readonly propina: number;
+  readonly ivaSumado: boolean;
+}
+
+// Cantidades en centavos, como las manda `venta.ticket`.
+const CASOS: readonly Caso[] = [
+  {
+    nombre: 'sin descuento ni IVA',
+    subtotal: 30000,
+    descuento: 0,
+    impuestos: 0,
+    total: 30000,
+    propina: 0,
+    ivaSumado: false,
+  },
+  {
+    nombre: 'con descuento',
+    subtotal: 30000,
+    descuento: 5000,
+    impuestos: 0,
+    total: 25000,
+    propina: 0,
+    ivaSumado: false,
+  },
+  {
+    nombre: 'IVA incluido en el precio',
+    subtotal: 11600,
+    descuento: 0,
+    impuestos: 1600,
+    total: 11600,
+    propina: 0,
+    ivaSumado: false,
+  },
+  {
+    nombre: 'IVA NO incluido (se suma)',
+    subtotal: 10000,
+    descuento: 0,
+    impuestos: 1600,
+    total: 11600,
+    propina: 0,
+    ivaSumado: true,
+  },
+  {
+    nombre: 'descuento con IVA no incluido y propina',
+    subtotal: 20000,
+    descuento: 2000,
+    impuestos: 2880,
+    total: 20880,
+    propina: 1500,
+    ivaSumado: true,
+  },
+];
+
+function ticketDe(caso: Caso): TicketDelServidor {
+  return {
+    serie: 'N',
+    folio: '9',
+    emitidoEn: '2026-11-28T10:00:00.000Z',
+    subtotalCentavos: String(caso.subtotal),
+    descuentoCentavos: String(caso.descuento),
+    impuestosCentavos: String(caso.impuestos),
+    totalCentavos: String(caso.total),
+    propinaCentavos: String(caso.propina),
+    lineas: [
+      {
+        nombre: 'Articulo',
+        cantidad: '1',
+        unidad: 'pza',
+        precioUnitarioCentavos: String(caso.subtotal),
+        importeCentavos: String(caso.subtotal),
+        opciones: '',
+      },
+    ],
+    pagos: [
+      {
+        metodo: 'tarjeta',
+        montoCentavos: String(caso.total),
+        propinaCentavos: String(caso.propina),
+        recibidoCentavos: null,
+        cambioCentavos: '0',
+      },
+    ],
+  };
+}
+
+const aCentavos = (pesos: number): number => Math.round(pesos * 100);
+
+function renglonesDelPapel(ticket: TicketDelServidor) {
+  const venta = ventaDelTicket(ticket, cobroDelTicket(ticket), 'N-9', null, null);
+  const papel = totalesDelPapel(venta, detallesDelTicket(ticket, null) as never);
+  const propina = aCentavos(propinaDerivada(venta));
+  return {
+    subtotal: aCentavos(papel.renglones),
+    descuento: aCentavos(papel.descuento),
+    iva: papel.ivaSeSuma ? aCentavos(papel.iva) : 0,
+    propina,
+    total: aCentavos(papel.total) + propina,
+  };
+}
+
+describe.each(GIROS)('el papel del ticket de %s suma lo que el servidor cobró', (_giro) => {
+  it.each(CASOS)('$nombre', (caso) => {
+    const papel = renglonesDelPapel(ticketDe(caso));
+    expect(papel.subtotal - papel.descuento + papel.iva + papel.propina).toBe(papel.total);
+    expect(papel.total).toBe(caso.total + caso.propina);
+    expect(papel.descuento).toBe(caso.descuento);
+    expect(papel.iva).toBe(caso.ivaSumado ? caso.impuestos : 0);
+  });
+});
+
+describe('ventaDelTicket · lo que el servidor manda y el papel enseña', () => {
+  it('lleva el descuento y los impuestos congelados, en pesos', () => {
+    const caso = CASOS[4] as Caso;
+    const venta = ventaDelTicket(ticketDe(caso), null, 'N-9', null, null);
+    expect(venta).toMatchObject({ descuentos: 20, impuestos: 28.8 });
+  });
+});
+
+/** R2 · Cada método imprime lo suyo: la propina va en el método que la cobró. */
+describe('ventaDelTicket · pago mixto con propina', () => {
+  const MIXTO: TicketDelServidor = {
+    serie: 'N',
+    folio: '2',
+    emitidoEn: '2026-11-28T10:00:00.000Z',
+    totalCentavos: '25000',
+    propinaCentavos: '2500',
+    lineas: [],
+    pagos: [
+      {
+        metodo: 'efectivo',
+        montoCentavos: '10000',
+        propinaCentavos: '0',
+        recibidoCentavos: '10000',
+        cambioCentavos: '0',
+      },
+      {
+        metodo: 'tarjeta',
+        montoCentavos: '15000',
+        propinaCentavos: '2500',
+        recibidoCentavos: null,
+        cambioCentavos: '0',
+      },
+    ],
+  };
+
+  it('efectivo 100 + tarjeta 150 con propina 25 en la tarjeta imprime 100 y 175', () => {
+    const venta = ventaDelTicket(MIXTO, cobroDelTicket(MIXTO), 'N-2', null, null);
+    expect(venta).toMatchObject({
+      monto_efectivo: 100,
+      monto_tarjeta: 175,
+      monto_transferencia: 0,
+    });
+  });
+
+  it('lo impreso por método suma lo cobrado (total + propina)', () => {
+    const venta = ventaDelTicket(MIXTO, cobroDelTicket(MIXTO), 'N-2', null, null) as Record<
+      string,
+      number
+    >;
+    const impreso = aCentavos(
+      (venta.monto_efectivo ?? 0) + (venta.monto_tarjeta ?? 0) + (venta.monto_transferencia ?? 0),
+    );
+    expect(impreso).toBe(25000 + 2500);
+  });
+
+  it('la propina en el efectivo (con cambio) sigue saliendo en el efectivo', () => {
+    // Un solo pago: igual que antes del arreglo.
+    const venta = ventaDelTicket(TICKET, cobroDelTicket(TICKET), 'A-17', {}, undefined);
+    expect(venta).toMatchObject({ monto_efectivo: 275, cambio: 25 });
   });
 });

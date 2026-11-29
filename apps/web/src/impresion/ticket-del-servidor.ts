@@ -6,8 +6,9 @@
  * (`venta.ticket`), no un recálculo. Reimprimir con el precio de hoy no reproduce el documento
  * que se le dio al cliente. El folio lo asigna el servidor.
  *
- * `impuestos` y `descuentos` no se pasan a propósito: el ticket de mostrador nunca los ha
- * enseñado —el precio de anaquel ya lleva el IVA— y añadir un renglón cambiaría el documento.
+ * Es un papel de DINERO (PAR-2.L6D): lleva cada renglón que el servidor manda —subtotal,
+ * descuento, impuestos, propina y total— y no calcula nada por su cuenta. `totalesDelPapel` los
+ * ordena y el papel SUMA: subtotal − descuento (+ IVA si no va incluido) + propina = TOTAL.
  */
 
 /** Lo que contesta `venta.ticket` (los importes llegan como cadena de centavos). */
@@ -15,6 +16,9 @@ export interface TicketDelServidor {
   readonly serie?: string | null;
   readonly folio?: string | null;
   readonly emitidoEn?: string;
+  readonly subtotalCentavos?: string;
+  readonly descuentoCentavos?: string;
+  readonly impuestosCentavos?: string;
   readonly totalCentavos?: string;
   readonly propinaCentavos?: string;
   readonly lineas?: readonly {
@@ -78,20 +82,22 @@ export function ventaDelTicket(
 ): Record<string, unknown> {
   const pagos = ticket?.pagos ?? [];
   const metodo = pagos[0]?.metodo ?? '';
-  const propinaCentavos = Number(cobro?.propinaCentavos) || 0;
-  // La propina se cobró con el mismo método que la venta, y este ticket siempre
-  // ha enseñado en «Efectivo» lo que el cliente entregó, propina incluida.
+  // Cada método imprime lo SUYO: su monto más la propina que ESE pago cobró (`pagos[i]`). Este
+  // ticket siempre ha enseñado en «Efectivo» lo que el cliente entregó, propina incluida.
   const cobradoPor = (m: string): number =>
     centavosAPesos(
-      pagos.filter((p) => p.metodo === m).reduce((s, p) => s + (Number(p.montoCentavos) || 0), 0) +
-        (m === metodo ? propinaCentavos : 0),
+      pagos
+        .filter((p) => p.metodo === m)
+        .reduce((s, p) => s + (Number(p.montoCentavos) || 0) + (Number(p.propinaCentavos) || 0), 0),
     );
 
   return {
     folio: numeroVestido,
     fecha_cierre: ticket?.emitidoEn,
     estado: 'pagada',
-    subtotal: centavosAPesos(ticket?.totalCentavos),
+    subtotal: centavosAPesos(ticket?.subtotalCentavos ?? ticket?.totalCentavos),
+    descuentos: centavosAPesos(ticket?.descuentoCentavos),
+    impuestos: centavosAPesos(ticket?.impuestosCentavos),
     total: centavosAPesos(ticket?.totalCentavos),
     metodo_pago: metodo,
     monto_efectivo: cobradoPor('efectivo'),
