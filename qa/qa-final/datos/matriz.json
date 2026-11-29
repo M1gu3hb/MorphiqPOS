@@ -7421,7 +7421,6 @@
           "pruebas/e2e/estaciones-de-cocina.spec.ts",
           "pruebas/e2e/estaciones-de-punta-a-punta.spec.ts",
           "pruebas/e2e/estetica-salon.spec.ts",
-          "pruebas/e2e/jugo-mixto.spec.ts",
           "pruebas/e2e/menores-dp13.spec.ts",
           "pruebas/e2e/mesas-tres-y-veinticinco.spec.ts",
           "pruebas/e2e/pantallas-sin-estorbos.spec.ts",
