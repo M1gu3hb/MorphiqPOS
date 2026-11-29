@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { propinaDerivada } from '../../heredado/utils/tipsUtils.js';
+import { formatearCantidadVariable } from '../../heredado/utils/tipoVentaUtils.js';
 import { totalesDelPapel } from '~/venta/totales-del-papel';
 
 import {
@@ -195,7 +196,7 @@ const aCentavos = (pesos: number): number => Math.round(pesos * 100);
 
 function renglonesDelPapel(ticket: TicketDelServidor) {
   const venta = ventaDelTicket(ticket, cobroDelTicket(ticket), 'N-9', null, null);
-  const papel = totalesDelPapel(venta, detallesDelTicket(ticket, null) as never);
+  const papel = totalesDelPapel(venta, detallesDelTicket(ticket, null));
   const propina = aCentavos(propinaDerivada(venta));
   return {
     subtotal: aCentavos(papel.renglones),
@@ -206,7 +207,7 @@ function renglonesDelPapel(ticket: TicketDelServidor) {
   };
 }
 
-describe.each(GIROS)('el papel del ticket de %s suma lo que el servidor cobró', (_giro) => {
+describe.each(GIROS)('el papel del ticket de %s suma lo que el servidor cobró', () => {
   it.each(CASOS)('$nombre', (caso) => {
     const papel = renglonesDelPapel(ticketDe(caso));
     expect(papel.subtotal - papel.descuento + papel.iva + papel.propina).toBe(papel.total);
@@ -218,7 +219,7 @@ describe.each(GIROS)('el papel del ticket de %s suma lo que el servidor cobró',
 
 describe('ventaDelTicket · lo que el servidor manda y el papel enseña', () => {
   it('lleva el descuento y los impuestos congelados, en pesos', () => {
-    const caso = CASOS[4] as Caso;
+    const caso = CASOS[4]!;
     const venta = ventaDelTicket(ticketDe(caso), null, 'N-9', null, null);
     expect(venta).toMatchObject({ descuentos: 20, impuestos: 28.8 });
   });
@@ -266,7 +267,9 @@ describe('ventaDelTicket · pago mixto con propina', () => {
       number
     >;
     const impreso = aCentavos(
-      (venta.monto_efectivo ?? 0) + (venta.monto_tarjeta ?? 0) + (venta.monto_transferencia ?? 0),
+      (venta['monto_efectivo'] ?? 0) +
+        (venta['monto_tarjeta'] ?? 0) +
+        (venta['monto_transferencia'] ?? 0),
     );
     expect(impreso).toBe(25000 + 2500);
   });
@@ -275,5 +278,108 @@ describe('ventaDelTicket · pago mixto con propina', () => {
     // Un solo pago: igual que antes del arreglo.
     const venta = ventaDelTicket(TICKET, cobroDelTicket(TICKET), 'A-17', {}, undefined);
     expect(venta).toMatchObject({ monto_efectivo: 275, cambio: 25 });
+  });
+});
+
+/**
+ * PAR-2.L6D · Lo que el servidor sirve de sólo lectura se pinta: quien cobró, el porcentaje de la
+ * propina, el para llevar y la medida de una línea a granel («500 g ×», no «500×»).
+ */
+describe('ventaDelTicket · lo que el servidor sirve de sólo lectura', () => {
+  const base: TicketDelServidor = {
+    ...TICKET,
+    cajeroNombre: 'Lupe Cobradora',
+    propinaPorcentaje: 10,
+  };
+
+  it('el cajero es el que cobró, según el servidor', () => {
+    const venta = ventaDelTicket(base, cobroDelTicket(base), 'A-17', null, null);
+    expect(venta).toMatchObject({ usuario_cajero_nombre: 'Lupe Cobradora' });
+  });
+
+  it('el usuario de la sesión que ya se conoce manda sobre el del servidor', () => {
+    const venta = ventaDelTicket(base, cobroDelTicket(base), 'A-17', null, { nombre: 'Sesión' });
+    expect(venta).toMatchObject({ usuario_cajero_nombre: 'Sesión' });
+  });
+
+  it('el porcentaje de la propina sale del servidor cuando la pantalla no lo trae', () => {
+    const venta = ventaDelTicket(base, cobroDelTicket(base), 'A-17', null, null);
+    expect(venta).toMatchObject({ propina_porcentaje: 10 });
+  });
+
+  it('el porcentaje que eligió la pantalla manda sobre el del servidor', () => {
+    const venta = ventaDelTicket(
+      base,
+      cobroDelTicket(base),
+      'A-17',
+      { propina_porcentaje: 15 },
+      null,
+    );
+    expect(venta).toMatchObject({ propina_porcentaje: 15 });
+  });
+
+  it('el pedido para llevar lleva su número y su nombre', () => {
+    const llevar = { ...base, paraLlevar: { numero: 7, nombre: 'Don Beto' } };
+    const venta = ventaDelTicket(llevar, null, 'A-17', null, null);
+    expect(venta).toMatchObject({ canal: 'llevar', numero_pedido: 7, nombre_pedido: 'Don Beto' });
+  });
+
+  it('sin para llevar no inventa canal', () => {
+    const venta = ventaDelTicket(base, null, 'A-17', null, null);
+    expect(venta['canal']).toBeUndefined();
+  });
+});
+
+describe('detallesDelTicket · la medida de una línea a granel', () => {
+  const linea = {
+    nombre: 'Frijol',
+    precioUnitarioCentavos: '10000',
+    importeCentavos: '5000',
+    opciones: '',
+  };
+  const rotulo = (l: NonNullable<TicketDelServidor['lineas']>[number]): string =>
+    formatearCantidadVariable(detallesDelTicket({ lineas: [l] }, null)[0] ?? {});
+
+  it('una línea variable_medida del servidor dice «500 g»', () => {
+    expect(
+      rotulo({
+        ...linea,
+        cantidad: '1',
+        unidad: 'pza',
+        tipoVenta: 'variable_medida',
+        cantidadVariable: '500.0000',
+        unidadVariable: 'g',
+      }),
+    ).toBe('500 g');
+  });
+
+  it('una línea por porción dice «2 shots»', () => {
+    expect(
+      rotulo({
+        ...linea,
+        cantidad: '1',
+        unidad: 'pza',
+        tipoVenta: 'porcion_contenedor',
+        cantidadPorciones: '2.0000',
+        nombrePorcion: 'shot',
+      }),
+    ).toBe('2 shots');
+  });
+
+  it('un granel que sólo trae su unidad (0.5 kg) dice «½ kg», no «0.5×»', () => {
+    expect(rotulo({ ...linea, cantidad: '0.5', unidad: 'kg', tipoVenta: 'precio_fijo' })).toBe(
+      '½ kg',
+    );
+  });
+
+  it('una pieza no lleva rótulo de medida', () => {
+    expect(rotulo({ ...linea, cantidad: '2', unidad: 'pza', tipoVenta: 'precio_fijo' })).toBe('');
+  });
+
+  it('con el carrito cobrado (el POS) sigue mandando el carrito', () => {
+    const [d] = detallesDelTicket({ lineas: [{ ...linea, cantidad: '1', unidad: 'pza' }] }, [
+      { tipo_venta: 'variable_medida', cantidad_variable: 250, unidad_variable: 'g' },
+    ]);
+    expect(formatearCantidadVariable(d)).toBe('250 g');
   });
 });

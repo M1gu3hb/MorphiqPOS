@@ -28,7 +28,20 @@ export interface TicketDelServidor {
     readonly precioUnitarioCentavos?: string;
     readonly importeCentavos?: string;
     readonly opciones?: string;
+    // PAR-2.L6D · Sólo lectura: cómo se vendió la línea (a granel, por porción…).
+    readonly tipoVenta?: string;
+    readonly cantidadVariable?: string | null;
+    readonly unidadVariable?: string | null;
+    readonly cantidadPorciones?: string | null;
+    readonly nombrePorcion?: string | null;
   }[];
+  // PAR-2.L6D · Sólo lectura: quién cobró, la propina como porcentaje y el pedido para llevar.
+  readonly cajeroNombre?: string | null;
+  readonly propinaPorcentaje?: number;
+  readonly paraLlevar?: {
+    readonly numero?: number | null;
+    readonly nombre?: string | null;
+  } | null;
   readonly pagos?: readonly {
     readonly metodo?: string;
     readonly montoCentavos?: string;
@@ -105,9 +118,18 @@ export function ventaDelTicket(
     monto_transferencia: cobradoPor('transferencia'),
     cambio: centavosAPesos(cobro?.cambioCentavos),
     propina_monto: centavosAPesos(cobro?.propinaCentavos),
-    propina_porcentaje: Number(propina?.propina_porcentaje) || 0,
+    // La pantalla que eligió la propina manda; si no la trae (otro giro), el servidor.
+    propina_porcentaje:
+      Number(propina?.propina_porcentaje) || Number(ticket?.propinaPorcentaje) || 0,
     propina_tipo: textoOPor(propina?.propina_tipo, 'sin_propina'),
-    usuario_cajero_nombre: cajero?.nombre,
+    usuario_cajero_nombre: cajero?.nombre ?? ticket?.cajeroNombre ?? undefined,
+    ...(ticket?.paraLlevar
+      ? {
+          canal: 'llevar',
+          numero_pedido: ticket.paraLlevar.numero,
+          nombre_pedido: ticket.paraLlevar.nombre,
+        }
+      : {}),
   };
 }
 
@@ -125,7 +147,7 @@ export function detallesDelTicket(
 ): Record<string, unknown>[] {
   const lineas = ticket?.lineas ?? [];
   return lineas.map((l, i) => {
-    const item = carrito?.[i];
+    const item = carrito?.[i] ?? medidaDelServidor(l);
     return {
       producto_nombre: l.nombre,
       cantidad: Number(l.cantidad) || 0,
@@ -144,6 +166,36 @@ export function detallesDelTicket(
         : {}),
     };
   });
+}
+
+/** Las unidades de medida con que se vende a granel (`UNIDADES_VARIABLE` del heredado). */
+const UNIDADES_A_GRANEL = new Set(['g', 'kg', 'ml', 'l']);
+
+/**
+ * La medida de una línea, como la congeló el servidor: a granel («500 g»), por porción
+ * («2 shots») o, si sólo trae su unidad de medida (0.5 kg), esa cantidad en esa unidad. Una pieza
+ * no lleva rótulo. Sólo lectura: el importe no se toca.
+ */
+function medidaDelServidor(
+  l: NonNullable<TicketDelServidor['lineas']>[number],
+): LineaDelCarrito | undefined {
+  if (l.tipoVenta === 'variable_medida' || l.tipoVenta === 'porcion_contenedor') {
+    return {
+      tipo_venta: l.tipoVenta,
+      cantidad_variable: l.cantidadVariable,
+      unidad_variable: l.unidadVariable,
+      cantidad_porciones: l.cantidadPorciones,
+      nombre_porcion: l.nombrePorcion,
+    };
+  }
+  if (UNIDADES_A_GRANEL.has(l.unidad ?? '')) {
+    return {
+      tipo_venta: 'variable_medida',
+      cantidad_variable: Number(l.cantidad) || 0,
+      unidad_variable: l.unidad,
+    };
+  }
+  return undefined;
 }
 
 /** El texto, o lo de siempre si viene vacío (`''` cuenta como vacío, igual que antes). */
