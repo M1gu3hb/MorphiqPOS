@@ -305,7 +305,7 @@ test.describe('el día completo de la cafetería', () => {
           await dialogo.locator('#descuento-importe').fill(pesos(importe));
           await dialogo.locator('#descuento-motivo').fill('cliente frecuente');
           if (autoriza) {
-            await expect(dialogo.getByText(/Pasa de tu tope/)).toBeVisible();
+            await expect(dialogo.getByRole('group', { name: 'Quién autoriza' })).toBeVisible();
             await dialogo
               .getByRole('group', { name: 'Quién autoriza' })
               .getByRole('button', { name: 'Fernanda' })

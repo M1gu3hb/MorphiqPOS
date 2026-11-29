@@ -1111,6 +1111,13 @@ export async function prepararElPortalDelComensal(
   // navegador.
   await duena.goto('/portal-qr');
   await duena.getByRole('tab', { name: 'Mesas QR' }).click();
+  // «Generar tokens faltantes» recorre las mesas que YA cargaron: con la lista todavía en
+  // esqueleto el botón ya se ve, acepta el diálogo, no encuentra mesas sin código y no genera
+  // ninguno (era la intermitente «La mesa 6 no tiene su código QR»). Se espera a la tarjeta.
+  await expect(
+    duena.getByText(new RegExp(`^Mesa ${String(que.mesa)}(\\D|$)`)).first(),
+    `La tarjeta de la mesa ${String(que.mesa)} no apareció en «Mesas QR».`,
+  ).toBeVisible();
   duena.once('dialog', (aviso) => {
     void aviso.accept();
   });
