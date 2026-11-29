@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 
 import { TECLA_DE_OMISION, type SonidoDeTecla } from '~/sonidos/mapa';
 
+import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 /**
  * LA EXPERIENCIA DEL NEGOCIO EN VIVO (DP-11): «Mascota Morfi», «Pedir PIN al despertar» y los
  * sonidos del negocio (el del teclado y si el portal suena).
@@ -36,7 +37,7 @@ interface ExperienciaEnVivo {
 }
 
 /** La de los negocios que no dicen otra (la columna nace con ella). */
-export const ZONA_DE_OMISION = 'America/Mexico_City';
+export const ZONA_DE_OMISION = ZONA_HORARIA_POR_OMISION;
 
 const Contexto = createContext<ExperienciaEnVivo | null>(null);
 

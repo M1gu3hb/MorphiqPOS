@@ -1,3 +1,4 @@
+import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 /**
  * LA ENTRADA AL LABORATORIO (DP-20 · refuerzo §2). Puro.
  *
@@ -28,7 +29,7 @@ export function horaDeVencimiento(vence: string | null): string {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-    timeZone: 'America/Mexico_City',
+    timeZone: ZONA_HORARIA_POR_OMISION,
   }).format(fecha);
 }
 

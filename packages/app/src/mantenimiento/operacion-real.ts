@@ -13,6 +13,7 @@ import { exigirNombreDelNegocio } from './confirmacion.ts';
 import type { ResultadoMantenimiento } from './comandos.ts';
 import { exigirPlataforma } from './plataforma.ts';
 
+import { ZONA_HORARIA_POR_OMISION } from '@morphiqpos/contracts';
 /**
  * H1 · EL BLOQUEO DESPUÉS DEL ARRANQUE (DP-21 · Bloque 6).
  *
@@ -44,9 +45,9 @@ async function cuentasPosteriores(
     select (select count(*) from ordenes
              where organizacion_id = ${organizacionId} and created_at > ${desde})::int n,
            coalesce((select zona_horaria from organizaciones where id = ${organizacionId}),
-                    'America/Mexico_City') zona
+                    ${ZONA_HORARIA_POR_OMISION}::text) zona
   `.execute(tx);
-  return { cuentas: r.rows[0]?.n ?? 0, zona: r.rows[0]?.zona ?? 'America/Mexico_City' };
+  return { cuentas: r.rows[0]?.n ?? 0, zona: r.rows[0]?.zona ?? ZONA_HORARIA_POR_OMISION };
 }
 
 function fechaParaLeer(fecha: Date, zona: string): string {

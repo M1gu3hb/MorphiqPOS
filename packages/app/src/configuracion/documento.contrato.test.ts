@@ -137,6 +137,9 @@ const LECTORES: Readonly<Record<string, 'documento-filtrado' | 'proyeccion' | 'i
   // A-64: lee la bandera `almacen_paga_del_cajon` (y el giro, para su valor por omisión); no devuelve
   // el documento y escribe por el guardado parcial del puente, con su candado.
   'packages/app/src/compras/politica-del-cajon.ts': 'interno',
+  // PAR-2 · L9C (PO-25 y PO-01): lector común de las políticas del negocio; sólo lo usan comandos de
+  // sala dentro de su transacción y no devuelve el documento a ninguna pantalla.
+  'packages/app/src/restaurante/politica-del-negocio.ts': 'interno',
   // DP-16: lee la bandera `retiro_pin_arriba_de_centavos`; escribe por el guardado parcial del puente.
   'packages/app/src/caja/retiro-con-pin.ts': 'interno',
   // DP-20: lee `copias_de_impresion` (ticket, precuenta y corte); no devuelve el documento y

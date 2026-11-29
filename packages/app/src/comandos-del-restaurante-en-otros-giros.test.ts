@@ -1,4 +1,6 @@
+import type { Transaccion } from '@morphiqpos/data';
 import { describe, expect, it } from 'vitest';
+import type { ZodType } from 'zod';
 
 import {
   modulosActivos,
@@ -8,6 +10,7 @@ import {
   type Paquete,
 } from '@morphiqpos/contracts';
 
+import type { DefinicionComando } from './definicion.ts';
 import { marcarAgotado } from './catalogo/agotado.ts';
 import { ambitoDeCajero, ejecutorDeProduccion } from './pruebas/dobles.ts';
 import { fijarPropina } from './propinas/fijar-propina.ts';
@@ -31,8 +34,8 @@ import { propinasDelRango } from './propinas/del-rango.ts';
 
 const CLAVE = 'clave-de-idempotencia-0001';
 
-async function codigo(
-  comando: Parameters<ReturnType<typeof ejecutorDeProduccion>>[0],
+async function codigo<E extends ZodType, R>(
+  comando: DefinicionComando<Transaccion, E, R>,
   paquete: Paquete,
   rol: 'dueno' | 'gerente' | 'cajero' | 'mesero' | 'cocina',
 ): Promise<string> {
@@ -53,26 +56,22 @@ describe('L9C-1 · propinas: sólo donde el negocio tiene el concepto', () => {
     expect([...PAQUETES_CON_PROPINAS].sort()).toEqual(['cafeteria', 'estetica', 'restaurante']);
   });
 
-  const lecturas = [
-    ['propinas.del_rango', propinasDelRango, 'dueno'],
-    ['propinas.pendientes', propinasPendientes, 'gerente'],
-    ['cuenta.fijar_propina', fijarPropina, 'cajero'],
-  ] as const;
+  const lecturas: readonly (readonly [string, (paquete: Paquete) => Promise<string>])[] = [
+    ['propinas.del_rango', (p) => codigo(propinasDelRango, p, 'dueno')],
+    ['propinas.pendientes', (p) => codigo(propinasPendientes, p, 'gerente')],
+    ['cuenta.fijar_propina', (p) => codigo(fijarPropina, p, 'cajero')],
+  ];
 
-  for (const [nombre, comando, rol] of lecturas) {
+  for (const [nombre, correr] of lecturas) {
     it(`${nombre} pasa el filtro de paquete en cafetería, estética y restaurante`, async () => {
       for (const paquete of CON_PROPINAS) {
-        expect(await codigo(comando, paquete, rol), `${nombre} en ${paquete}`).toBe(
-          'ENTRADA_INVALIDA',
-        );
+        expect(await correr(paquete), `${nombre} en ${paquete}`).toBe('ENTRADA_INVALIDA');
       }
     });
 
     it(`${nombre} sigue negando (PAQUETE_NO_INCLUYE) en tienda y ferretería`, async () => {
       for (const paquete of SIN_PROPINAS) {
-        expect(await codigo(comando, paquete, rol), `${nombre} en ${paquete}`).toBe(
-          'PAQUETE_NO_INCLUYE',
-        );
+        expect(await correr(paquete), `${nombre} en ${paquete}`).toBe('PAQUETE_NO_INCLUYE');
       }
     });
   }
