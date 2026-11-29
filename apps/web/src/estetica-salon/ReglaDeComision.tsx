@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
+import { useVocabulario } from '~/cliente/vocabulario';
 
 import {
   BASES,
@@ -40,6 +41,7 @@ function mensajeDe(fallo: unknown): string {
 }
 
 export function ReglaDeComision({ profesionalId }: { readonly profesionalId: string }) {
+  const voc = useVocabulario();
   const [reglas, setReglas] = useState<readonly ReglaDelPuente[] | null>(null);
   const [suya, setSuya] = useState<string | null | undefined>(undefined);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -127,7 +129,9 @@ export function ReglaDeComision({ profesionalId }: { readonly profesionalId: str
       <h3 className="text-sm font-semibold">Su regla de comisión</h3>
       <p className="text-sm">
         {regla === null ? (
-          <span className="text-texto-sutil">Sin regla propia: manda la de cada servicio.</span>
+          <span className="text-texto-sutil">
+            Sin regla propia: manda la de cada {voc.singular('linea_orden')}.
+          </span>
         ) : (
           <>
             <span className="font-medium">

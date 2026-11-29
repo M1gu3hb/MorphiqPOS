@@ -779,7 +779,7 @@ export function Cobrar({
         <dd>
           <Dinero centavos={Number(cuentaVigente.impuestosCentavos)} tamano="sm" />
         </dd>
-        <dt className="font-medium text-texto">Total de la cita</dt>
+        <dt className="font-medium text-texto">Total de {voc.enFrase('orden')}</dt>
         <dd className="font-medium text-texto">
           <Dinero centavos={Number(cuentaVigente.totalCentavos)} tamano="sm" />
         </dd>
@@ -895,7 +895,8 @@ export function Cobrar({
             />
             {porCobrar === 0 ? (
               <p className="text-sm text-texto-sutil">
-                El anticipo cubre la cita entera: hoy no se cobra nada más.
+                El anticipo cubre {voc.enFrase('orden')} enter{voc.terminacion('orden')}: hoy no se
+                cobra nada más.
               </p>
             ) : (
               <PagoDelCobro

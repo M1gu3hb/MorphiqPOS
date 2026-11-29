@@ -837,7 +837,7 @@ export function FichaDePieza({ piezaInicial, piezaId, onAgregar }: FichaDePiezaP
             agregarALaVenta(elegida);
           }}
         >
-          <span>AGREGAR A LA NOTA</span>
+          <span>AGREGAR A {voc.enFrase('orden').toUpperCase()}</span>
           {importe === null ? null : <Dinero centavos={importe} />}
         </Button>
       </Superficie>

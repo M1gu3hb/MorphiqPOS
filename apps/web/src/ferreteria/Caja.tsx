@@ -762,7 +762,7 @@ function PanelDeLaNota({
             </Label>
             <Input
               id="cancelar-motivo"
-              placeholder="el cliente se fue sin pagar"
+              placeholder={`${voc.enFrase('cliente')} se fue sin pagar`}
               value={motivo}
               onChange={(evento) => {
                 setMotivo(evento.target.value);

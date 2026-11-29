@@ -8,6 +8,7 @@ import { HardHat, UserCheck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
+import { useVocabulario } from '~/cliente/vocabulario';
 
 /**
  * LAS OBRAS DEL CLIENTE Y QUIÉN PUEDE RECOGER POR ÉL (F-638, F-639; C.10 de la 2.4).
@@ -39,6 +40,7 @@ function mensajeDe(fallo: unknown): string {
 }
 
 export function ObrasYQuienRecoge({ clienteId }: { readonly clienteId: string }) {
+  const voc = useVocabulario();
   const [obras, setObras] = useState<readonly Obra[] | null>(null);
   const [autorizados, setAutorizados] = useState<readonly Autorizado[] | null>(null);
   const [falloDeLectura, setFalloDeLectura] = useState<string | null>(null);
@@ -246,7 +248,7 @@ export function ObrasYQuienRecoge({ clienteId }: { readonly clienteId: string })
           <Input
             id={`autorizado-${clienteId}`}
             value={nombreDeAutorizado}
-            placeholder="Nombre de quien viene por el material"
+            placeholder={`Nombre de quien viene por ${voc.enFrase('producto')}`}
             onChange={(evento) => {
               setNombreDeAutorizado(evento.target.value);
             }}

@@ -16,6 +16,7 @@ import {
   type PagoDeNota,
 } from './cobro-de-nota';
 import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
+import { useVocabulario } from '~/cliente/vocabulario';
 
 /**
  * PIEZA · ferreteria · cobrar en efectivo con cambio, o en mixto
@@ -57,6 +58,7 @@ export function EfectivoYMixto({
   alCobrar,
   alCancelar,
 }: EfectivoYMixtoProps) {
+  const voc = useVocabulario();
   const [recibido, setRecibido] = useState<number | null>(null);
   const [montos, setMontos] = useState<MontosDelMixto>(SIN_MONTOS);
   /** La `key` del campo de lo recibido: un billete tocado lo reescribe remontándolo. */
@@ -167,7 +169,7 @@ export function EfectivoYMixto({
         </span>
       ))}
       {falta === 0 ? (
-        <p className="text-sm text-exito">Cuadra con el total de la nota.</p>
+        <p className="text-sm text-exito">Cuadra con el total de {voc.enFrase('orden')}.</p>
       ) : (
         <Aviso
           tono="atencion"
