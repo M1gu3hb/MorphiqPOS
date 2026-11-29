@@ -17,12 +17,17 @@ describe('confirmación de propina antes del cobro', () => {
     expect(requiereConfirmarPropinaAntesDeCobrar(desdeQr, NEGOCIO_CON_PROPINAS)).toBe(true);
 
     const confirmadaPorCaja = { ...desdeQr, propina_origen: 'caja' };
-    expect(requiereConfirmarPropinaAntesDeCobrar(confirmadaPorCaja, NEGOCIO_CON_PROPINAS)).toBe(false);
+    expect(requiereConfirmarPropinaAntesDeCobrar(confirmadaPorCaja, NEGOCIO_CON_PROPINAS)).toBe(
+      false,
+    );
   });
 
   it('sigue forzando los estados realmente pendientes', () => {
     for (const propina_tipo of ['pendiente', 'pendiente_cliente', 'decidir_en_caja']) {
-      expect(requiereConfirmarPropinaAntesDeCobrar({ propina_tipo }, NEGOCIO_CON_PROPINAS), propina_tipo).toBe(true);
+      expect(
+        requiereConfirmarPropinaAntesDeCobrar({ propina_tipo }, NEGOCIO_CON_PROPINAS),
+        propina_tipo,
+      ).toBe(true);
     }
   });
 });

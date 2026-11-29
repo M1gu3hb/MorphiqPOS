@@ -61,6 +61,11 @@ export interface PeticionDeMover {
   readonly empleoId: string;
   /** Las mesas que se mueven; si es de un grupo unido, se pasa también su principal. */
   readonly mesaIds: readonly string[];
+  /**
+   * Cambiar de mesa mueve LA cuenta: su mesa tiene que ser de quien la mueve. Unir y agregar también
+   * juntan mesas libres, sin nadie que las atienda: esas no son de otro y se dejan pasar.
+   */
+  readonly mesasLibresSePermiten?: boolean;
 }
 
 /**
@@ -82,11 +87,13 @@ export async function exigirQueSeaSuCuenta(
     .execute();
   const todasSuyas =
     mesas.length === new Set(peticion.mesaIds).size &&
-    mesas.every(
-      (mesa) =>
-        (negocio.asignaMesas ? mesa.empleado_asignado_id : mesa.empleado_atiende_id) ===
-        peticion.empleoId,
-    );
+    mesas.every((mesa) => {
+      const responsable = negocio.asignaMesas
+        ? mesa.empleado_asignado_id
+        : mesa.empleado_atiende_id;
+      if (responsable === null) return peticion.mesasLibresSePermiten === true;
+      return responsable === peticion.empleoId;
+    });
   if (!todasSuyas) {
     throw new Rechazo('SIN_PERMISO', 'denegado', {
       codigo: 'SIN_PERMISO',

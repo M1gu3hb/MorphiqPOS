@@ -104,6 +104,7 @@ export const unirMesasComando = definirComando<
         rol: ctx.ambito.rol,
         empleoId,
         mesaIds: [entrada.mesaPrincipalId, ...entrada.mesaIds],
+        mesasLibresSePermiten: true,
       }),
     );
 

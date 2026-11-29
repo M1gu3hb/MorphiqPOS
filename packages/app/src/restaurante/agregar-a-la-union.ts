@@ -170,6 +170,7 @@ export async function agregarALaUnion(
       rol: ctx.ambito.rol,
       empleoId,
       mesaIds: [union.mesaPrincipalId, ...entrada.mesaIds],
+      mesasLibresSePermiten: true,
     }),
   );
   if (entrada.posiciones?.some((p) => !hoy.delGrupo.includes(p.mesaId)) === true) {

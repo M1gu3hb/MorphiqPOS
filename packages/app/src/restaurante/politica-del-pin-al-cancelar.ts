@@ -12,7 +12,7 @@ import { comoDocumento, leerDocumentoDelNegocio } from './politica-del-negocio.t
 /**
  * PO-01 · EL CAJERO CANCELA CON EL PIN DE UN GERENTE es política del negocio (A-62).
  *
- * Llegó de Don Poncho como regla fija: el cajero quita lo ya enviado y cancela una cuenta SIEMPRE
+ * Llegó con la paridad como regla fija: el cajero quita lo ya enviado y cancela una cuenta SIEMPRE
  * con el PIN de un gerente, administrador o dueño. Ahora es `cajero_cancela_con_pin_de_gerente`,
  * escrita en `configuracion.valores` (sin columna ni migración) y cambiada sólo por el dueño o el
  * administrador, con su comando y su auditoría.

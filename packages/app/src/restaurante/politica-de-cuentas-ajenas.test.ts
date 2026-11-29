@@ -8,7 +8,7 @@ import {
 
 /** PO-25 · el valor por omisión sale de la plantilla y lo escrito por el dueño manda. */
 describe('PO-25 · el valor por omisión según la plantilla', () => {
-  it('restaurante: sí, como llegó de Don Poncho', () => {
+  it('restaurante: sí, como llegó con la paridad', () => {
     expect(meseroMueveSoloSusCuentasEn(undefined, 'restaurante', 'restaurante')).toBe(true);
     expect(meseroMueveSoloSusCuentasEn({}, 'restaurante', undefined)).toBe(true);
   });

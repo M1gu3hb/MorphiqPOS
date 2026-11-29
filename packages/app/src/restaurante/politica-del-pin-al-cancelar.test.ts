@@ -24,7 +24,7 @@ const como = (rol: Rol) => ({ ahora, ambito: { organizacionId: 'org', empleoId: 
 const ORDEN = '11111111-1111-4111-8111-111111111111';
 
 describe('PO-01 · el valor por omisión según la plantilla', () => {
-  it('restaurante: sí, como llegó de Don Poncho', () => {
+  it('restaurante: sí, como llegó con la paridad', () => {
     expect(cajeroCancelaConPinEn({}, 'restaurante', 'restaurante')).toBe(true);
   });
 
