@@ -149,3 +149,83 @@ Causa hallada en `node_modules/next/dist/lib/upgrade/nudge.js` (Next 16.4.3):
 
 - `TasaDeTerminal` es una pantalla de la cafetería del maestro; DP no la tiene. El camino genérico que rechaza `comision_terminal_bp` sí viene de DP-21.
 - El 403 de propinas no aplica a DP (es sólo restaurante).
+
+# Tercera parte (PAR-2.L7.10 a L7.13) · la CI corre lo que importa
+
+Base propia `par2_l7`, servidor de producción local sobre un build de este árbol (`pnpm turbo run build --filter=@morphiqpos/web`, EXIT 0, 5 min 30 s). Registros en `D:/mpos-tmp/par2/l7b/`.
+
+## 1. Qué entra a la CI y qué queda fuera (R1, R2, R4)
+
+Cada una se corrió primero en local. Entran (`.github/workflows/verificar.yml`):
+
+| Tanda                    | Entra                                                                                                                                                                                                                | Corridas verdes con el código final                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Paridad · caja           | `descuento-aviso-y-politica` (R1), `descuento-y-cancelar-dp14-ronda2` (R2), `cancelacion-del-mesero`, `cancelar-con-la-cocina-detenida`, `pin-al-abrir`, `pos-opciones-obligatorias`, `carrito-caducado-dp14-ronda2` | 4 de 4 las siete (más 1 de 1 anteriores)                                             |
+| Paridad · mesas-y-cocina | `usuarios-y-mesas`, `configuracion-secciones` (al final: dejan personas y mesas de prueba)                                                                                                                           | `usuarios-y-mesas` 4 de 4; `configuracion-secciones` 3 de 3 tras el arreglo de abajo |
+| Paridad · sala           | `menores-dp13`, `portal-dp13`                                                                                                                                                                                        | 4 de 4 y 3 de 4 (la que falló fue bajo carga, ver «Lo que NO se cerró»)              |
+| Jornada · restaurante    | `modo-presentacion` (ya estaba)                                                                                                                                                                                      | 3 de 3 con la versión final                                                          |
+
+Tiempo que suma, en una PC sin carga: caja unos 4 min (1.9 + 0.7 + 1.1 + 0.6 + 0.6 + 0.2 + 0.5), mesas-y-cocina unos 1.5 min, sala unos 2.5 min: **unos 8 minutos** repartidos en tres tandas de 45 min de tope. Bajo carga (cuatro servidores a la vez) llegaron a duplicarse.
+
+Quedan fuera, con motivo: `tactil-*`, `sonido-*`, `escanear-qr-con-camara`, `sin-instalacion`, `motor-viejo`, `impresion-por-la-app`, `barrido-visual` (aparato o diseño, no dinero ni permisos); `opciones-sin-red`, `barbacoa-por-kilo-portal`, `estaciones-de-punta-a-punta`, `sala-dp14c-mesero`, `sala-dp14c-telefono`, `mesas-tres-y-veinticinco`, `cambiar-de-mesa-en-el-mapa`, `unir-mesas-al-tacto`, `orden-y-color-del-menu`, `pantallas-sin-estorbos`, `api-ruta-inexistente`: no se corrieron en esta parte (presupuesto), siguen fuera y siguen pendientes de evaluar.
+
+Lo que hubo que arreglar para que entraran (todo por su causa, sin debilitar):
+
+- `cancelacion-del-mesero` y `cancelar-con-la-cocina-detenida` fallaban 2 de 2 al principio: el ayudante `asegurarLaMesa` reutilizaba la pantalla `/mesero` de la dueña sin releer el mapa y ofrecía «Abrir mesa 4» sobre una mesa que otro aparato acababa de abrir. Ahora siempre carga el mapa de nuevo (`ayudantes/cancelar-desde-la-mesa.ts`). Después: `cancelar-con-la-cocina-detenida` 4 de 4; `cancelacion-del-mesero` 4 de 5 (una vez la cocina no mostró «Preparar todo» en 30 s).
+- `pos-opciones-obligatorias`: buscaba el botón «Agregar al pedido», que ese diálogo no tiene (es «Agregar · $…»); mismo selector que ya se había corregido en `restaurante-menu-personalizado`. 4 de 4.
+- `carrito-caducado-dp14-ronda2` estaba atada a la base `morphiqpos_desechable` y se omitía sola. Ahora toma el nombre y el usuario de `MORPHIQPOS_BASE_DESECHABLE_NOMBRE` y `_USUARIO` y se niega a envejecer una base que no sea desechable (o declarada en `MORPHIQPOS_BASE_DE_PRUEBAS`); la CI la corre con la base del servicio (puerto 5433, `morphiqpos_e2e`) y `psql` del runner. 4 de 4.
+- `configuracion-secciones`: escribía capturas dentro del repositorio (`qa/dp21/configuracion/`) y ensuciaba el árbol; con `MORPHIQPOS_CAPTURAS` (la CI ya lo define y sube esa carpeta) escribe ahí. Además, con la presentación concedida, el título «Presentación» (no exacto) coincidía con tres encabezados y la prueba reventaba por «strict mode»: falló 1 de 3 corridas hasta que se hizo exacto.
+
+## 2. R3 · el `23503` de `publico.qr.carrito`: reproducido, es del PRODUCTO (servidor), no se tocó
+
+- Qué prueba: `restaurante-menu-personalizado.spec.ts` (la única corrida en esa ventana que abre el portal del comensal). Pasos: el comensal abre el QR de la mesa 6 y pide; la mesera pide; al final la prueba llama a `POST /api/catalogo/demostracion/resetear` con el teléfono del comensal todavía abierto (se cierra después, en el `finally`).
+- Reproducción (servidor limpio, `srv.log` sin `23503`): `restaurante-menu-personalizado` completa, 1 passed → una línea nueva `publico.qr.carrito fallo. causa=DatabaseError sqlstate=23503`. Control: la misma prueba SIN el reseteo final (copia temporal, ya borrada) → 1 passed y **ninguna** línea nueva (1 antes, 1 después). Con reseteo otra vez → la línea sube de 1 a 2.
+- Causa: el sondeo del teléfono (cada 2.5 s) llega después de que el reseteo borró las mesas, y la escritura del latido choca con una llave foránea (`dispositivos_mesa.mesa_id`, escrito por `latir` en `packages/app/src/portal/carrito.ts:225`, llamada desde `leerElCarrito` en `packages/app/src/portal/carrito-http.ts`). Es la hipótesis que mejor encaja con la prueba de control; no se leyó el cuerpo de la respuesta HTTP (el registro del servidor sólo da el sqlstate), así que no se afirma cuál de las llaves exactamente.
+- Qué haría falta (servidor, no se hizo): que un código de mesa que ya no existe o una mesa borrada a media transacción responda como «mesa no encontrada» (404/410) y no como error 500 con registro de `error`. En producción el reseteo de demostración sólo existe en demos, así que el efecto es acotado a ellas; el comensal de una mesa que se borra ve un error en vez del aviso.
+- La prueba no se cambió por esto: el reseteo con el teléfono abierto es justo lo que lo provoca.
+
+## 3. R5 · `dia-completo-*` vuelven a afirmar el motivo
+
+El diálogo compartido ya no dice «Pasa de tu tope» (H-006.3); dice «Cabe en tu tope: se aplica sin PIN.» sólo cuando el descuento cabe. Las tres pruebas ahora afirman:
+
+- dentro del tope: ese texto visible Y el grupo «Quién autoriza» ausente (abarrotes, cafetería y ferretería);
+- sobre el tope: el grupo «Quién autoriza» visible Y ese texto ausente (`toHaveCount(0)`), más el botón «Aplicar el descuento» deshabilitado hasta autorizar (ya estaba).
+
+## 4. R8 · `modo-presentacion.spec.ts`
+
+- El 403 de `vaciar-mesas` se afirma también por su código `SIN_PERMISO`.
+- La guarda de `sql()` acepta sólo una base local con nombre `morphiqpos_e2e` o `morphiqpos_desechable`, o la que se declare a propósito en `MORPHIQPOS_BASE_DE_PRUEBAS` (con su nombre exacto).
+- Ya no se borra `limite_tasa` entera: antes de la llamada sólo los frenos ya agotados de la última hora, y en el `finally` sólo lo que nació desde el inicio de la prueba. `retirarLaConcesion` también quita la marca de plataforma que se puso en el espejo.
+
+## 5. R9
+
+`mapa-archivos.tsv`: `jugo-mixto.spec.ts` pasa de «entra» a «no entra» (salió en PAR-2.L7.5).
+
+## 6. Mutantes y evidencia
+
+| Cambio    | Mutante (a mano, restaurado desde copia)                                                            | Resultado                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| R8 guarda | `MORPHIQPOS_BASE_DE_PRUEBAS=otra_base` (la base de laboratorio ya no está declarada)                | rojo: «Esta prueba sólo concede la presentación en una base local desechable.» |
+| R8 código | `toBe('SIN_PERMISO')` → `toBe('OTRO_CODIGO')`                                                       | rojo: Expected «OTRO_CODIGO», Received «SIN_PERMISO»                           |
+| R5        | texto «Cabe en tu tope: se aplica sin PIN.» → «Cabe en tu tope MUTANTE» en `dia-completo-abarrotes` | rojo en 35 s, `getByText('Cabe en tu tope MUTANTE')` no visible                |
+
+No se hizo mutante de producto (reconstruir tarda 5 min y estos cambios son de pruebas); el mutante de R5 prueba que la aserción nueva se evalúa, no que el texto del producto esté bien (eso lo cubre la suite al pasar contra el producto real).
+
+Corridas de las pruebas de navegador (restaurante, Windows, base `par2_l7`): ver la tabla de la sección 1. Los tres `dia-completo` (escritorio y tableta): cafetería 3 de 3; tienda 2 de 3 en la carga y 3 de 3 en quieto; ferretería 2 de 3 en la carga y 3 de 3 en quieto (la fallida de cada una, con cuatro servidores y tres builds compitiendo: «Test ended» a los 23 min en tienda, y «`/abarrotes/caja` no enseñó lo suyo» a los 10 s en ferretería).
+
+Estáticos: `pnpm verify:fuga` → 4154 archivos, 6 reglas, 100 excepciones; `pnpm verify:pruebas` → 866 unitarias en la puerta correcta, 232 de integración cubiertas; `pnpm typecheck` → 7 de 7; ESLint (EXIT 0) y Prettier («All matched files use Prettier code style!») de lo tocado.
+
+## 7. Lo que NO se cerró
+
+- `portal-dp13` falló 1 de 4 (10 s esperando «Tu mesero vació el pedido» mientras la PC iba cargada con otras tres suites); en quieto 3 de 3. Entra, pero es la candidata si la CI muestra intermitencia.
+- `cancelacion-del-mesero` falló 1 de 5 («Preparar todo» no apareció en 30 s). Misma advertencia.
+- El mapa de la dueña no se actualiza solo: si es un defecto de producto (que un aparato no vea la mesa que otro abrió) o sólo lentitud, no se averiguó; la prueba ahora recarga. Conviene que lo mire quien tenga la pantalla de mesas.
+- R6 y R7 de la revisión no eran de esta parte.
+- Las pruebas de aparato (`tactil-*`, `sonido-*`) y las listadas como «no se corrieron» siguen fuera de la CI.
+- Los cambios de la CI no se pueden ejecutar aquí (sin GitHub): se probaron cada una a mano con el mismo orden y los mismos entornos, y el YAML pasó Prettier.
+
+## 8. También le aplica a Don Poncho
+
+- La corrección de `asegurarLaMesa` y el selector «Agregar · $…» de `pos-opciones-obligatorias` valen para DP si conserva esas pruebas; no se comprobó en `donponcho/main`.
+- El `23503` del reseteo con teléfono abierto es del portal QR de DP-9 a DP-13: si DP trae el reseteo de demostración, lo comparte; en su producción real no hay reseteo.
+- `modo-presentacion` y `configuracion-secciones` en lo de la presentación no existen en DP.
