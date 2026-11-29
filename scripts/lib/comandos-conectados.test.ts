@@ -251,6 +251,76 @@ describe('comandos que escriben y las rutas que los alcanzan, sobre un árbol de
     });
   });
 
+  describe('R2-2 · 22,000 líneas `import x` no vuelven cuadrática la lectura', () => {
+    it('se leen en menos de un segundo', () => {
+      const t0 = Date.now();
+      expect([...nombresImportadosYUsados('import x\n'.repeat(22000))]).toEqual([]);
+      expect(Date.now() - t0).toBeLessThan(1000);
+    });
+  });
+
+  describe('R2-3 · bordes que NO caen del lado seguro, ya cerrados', () => {
+    const IMPORTA = "import { tmpHuerfano } from '@morphiqpos/app/venta';\n";
+    it('`export type { cmd }` no es un uso', () => {
+      expect(
+        huerfanos({
+          'apps/web/app/api/a/route.ts': `${IMPORTA}export type { tmpHuerfano };\nexport const POST = 1;\n`,
+        }),
+      ).toEqual(['tmpHuerfano']);
+    });
+    for (const declaracion of ['const', 'let', 'var', 'function', 'class']) {
+      it(`un import más \`${declaracion}\` local con el mismo nombre no conecta`, () => {
+        const local =
+          declaracion === 'function' || declaracion === 'class'
+            ? `${declaracion} tmpHuerfano {}`.replace(
+                'function tmpHuerfano {}',
+                'function tmpHuerfano() {}',
+              )
+            : `${declaracion} tmpHuerfano = 1;`;
+        expect(
+          huerfanos({
+            'apps/web/app/api/a/route.ts': `${IMPORTA}${local}\nexport const POST = () => tmpHuerfano;\n`,
+          }),
+        ).toEqual(['tmpHuerfano']);
+      });
+    }
+    it('el alias importado con un local de OTRO nombre sigue conectando', () => {
+      expect(
+        huerfanos({
+          'apps/web/app/api/a/route.ts':
+            "import { tmpHuerfano as otro } from '@x';\nconst tmpHuerfano = 1;\nexport const POST = () => otro(1);\n",
+        }),
+      ).toEqual([]);
+    });
+  });
+
+  describe('LÍMITES DECLARADOS de la lectura (caen del lado seguro: un falso huérfano, nunca un falso conectado)', () => {
+    it('un comando cuyo nombre y `definirComando<` van en líneas distintas no se reconoce como comando', () => {
+      const raiz = armar({
+        'packages/app/src/venta/comandos.ts':
+          "export const tmpPartido =\n  definirComando<A, B, C>({\n  nombre: 'x',\n  escribe: true,\n});\n",
+      });
+      try {
+        expect([...leerComandosYRutas(raiz).comandos.keys()]).toEqual([]);
+      } finally {
+        rmSync(raiz, { recursive: true, force: true });
+      }
+    });
+    const rutas: Record<string, string> = {
+      'acceso con corchetes `m["cmd"]`':
+        "import * as m from '@x';\nexport const POST = () => m['tmpHuerfano'](1);\n",
+      'import() dinámico con `m.cmd`':
+        "export const POST = async () => { const m = await import('@x'); return m.tmpHuerfano(1); };\n",
+      'import() dinámico desestructurado':
+        "export const POST = async () => { const { tmpHuerfano } = await import('@x'); return tmpHuerfano(1); };\n",
+    };
+    for (const [caso, texto] of Object.entries(rutas)) {
+      it(`${caso} no conecta (límite conocido)`, () => {
+        expect(huerfanos({ 'apps/web/app/api/a/route.ts': texto })).toEqual(['tmpHuerfano']);
+      });
+    }
+  });
+
   describe('R-2 · la expresión de los imports no retrocede sin fin', () => {
     it('5,000 espacios (o 5,000 imports sin cierre) se leen en menos de un segundo', () => {
       for (const texto of [
