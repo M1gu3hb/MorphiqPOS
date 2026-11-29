@@ -4,6 +4,14 @@ Miguel pidió parar: necesita su uso del plan para otra tarea. **Todo quedó det
 medias.** Este archivo es lo primero que se lee al reanudar; después, `ESTADO.md` (la bitácora
 completa) y `HALLAZGOS.md`.
 
+## 0. Estado al 29-11 (léelo antes que lo demás: lo de abajo es de la pausa del 28-11)
+
+- Miguel reanudó el 28-11 a las 21:22; el modo DIRECTOR empieza ahora con la ventana de 5 h en 75 %.
+- Las ocho ramas de abajo YA ESTÁN UNIDAS en `paridad-2` (`PAR-2.64`) y hay un PR abierto a `main`: M1gu3hb/MorphiqPOS#23 (NO se une hasta migrar producción).
+- La CI de ese PR dejó 10 trabajos rojos (H-054); los arregla la rama `par2/ci-rojo` (worktree `l1`).
+- Fase 3: la llave propia del maestro ya existe en `_PRIVADOapps` y su huella está en la ficha (`par2/cliente-morphiq`, `79ed024`); falta compilar, unir a `main` del repo de apps y publicar.
+- Lo último, siempre, en las «Novedades» de `ESTADO.md`.
+
 ## 1. Qué se detuvo y cómo quedó
 
 - **Agentes:** detenidos los dos flujos que corrían. Ningún worktree quedó con cambios sin guardar

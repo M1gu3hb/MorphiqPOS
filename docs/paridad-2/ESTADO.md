@@ -916,6 +916,23 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
   - **Mientras corre `ci-rojo`: Fase 3 por la dirección** (llave propia del maestro, compilar,
     publicar).
 
+- **29-11 03:11 · FASE 3, paso 1 hecho: la llave de firma PROPIA del maestro.** (Lo único irreversible de
+  la Fase 3: una APK instalada sólo se actualiza con la misma llave.)
+  - Creada por la dirección con `keytool` (RSA 4096, PKCS12, alias `morphiq`, 10,000 días) en
+    `D:\MIS PROYECTOS\MORPHIQ POS\_PRIVADO\apps\`: `morphiq-pos.p12` (la llave),
+    `morphiq-pos.clave.txt` (su contraseña, generada al azar, nunca mostrada) y
+    `firma-morphiq.properties` (lo que lee la construcción por `MORPHIQ_FIRMA_MORPHIQ`). La llave del
+    cliente de origen (`pos-don-poncho.jks`, `firma.properties`) no se tocó.
+  - Huella pública SHA-256 (no es secreta):
+    `A2:C0:8C:11:FB:79:29:7C:F1:84:40:B4:49:3B:DB:32:F4:9D:44:65:40:E4:6A:AD:F0:52:F4:41:EF:17:1D:8E`.
+    Escrita en `clientes/morphiq.json` (`firmaSha256`), commit `79ed024` (`PAR-2.F3.13`) de
+    `par2/cliente-morphiq`; `npm test` de la raíz 74 de 74.
+  - **PARA MIGUEL: respaldar `morphiq-pos.p12` y `morphiq-pos.clave.txt` fuera de esta máquina.** Si se
+    pierden, las apps del maestro ya instaladas no se podrán actualizar nunca.
+  - En curso (segundo plano, sin gastar uso): compilar el instalador de Windows y la APK firmada
+    (`D:\mpos-tmp\par2\apps-build\`). Después: PR de `par2/cliente-morphiq` a `main` del repo de apps,
+    canal `canal-morphiq`, release `morphiq-v1.0.2` y la página de descargas.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
