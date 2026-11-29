@@ -225,3 +225,48 @@ describe('L8D-8 y L8D-10 · los argumentos de migrar.mjs', () => {
     );
   });
 });
+
+/**
+ * PAR-2.L8C · L8E-4 · Dos destinos a la vez: el ref vinculado y una `DATABASE_URL` que no es la del
+ * maestro. Nunca gana uno en silencio: se niega diciendo que hay dos destinos y que se quite uno.
+ */
+describe('PAR-2.L8C · L8E-4 · el ref vinculado y DATABASE_URL a la vez', () => {
+  const CERRADA = 'postgres://u:p@127.0.0.1:1/base_de_prueba';
+  const DEL_MAESTRO = `postgres://postgres:p@db.${PROYECTO_DEL_MAESTRO}.supabase.co:5432/postgres`;
+  const REF = { MORPHIQPOS_SUPABASE_PROJECT_REF: PROYECTO_DEL_MAESTRO };
+
+  it.each([
+    ['una base local', CERRADA],
+    ['un host que no está en la lista', 'postgres://u:p@h.invalid:5432/x'],
+    [
+      'el pooler de la app',
+      `postgres://postgres.${PROYECTO_DEL_MAESTRO}:p@aws-0-us-east-2.pooler.supabase.com:6543/postgres`,
+    ],
+  ])('el ref del maestro y %s se niega: hay dos destinos', (_que, cadena) => {
+    const r = correrBin('migrar.mjs', { ...REF, DATABASE_URL: cadena }, ['--ensayo']);
+    expect(r.texto).toMatch(/dos destinos/);
+    expect(r.texto).toMatch(/quita uno/i);
+    expect(r.texto).not.toMatch(/Base:/);
+    expect(r.texto).not.toMatch(/INTENTO DE RED/);
+    expect(r.estado).toBe(1);
+  });
+
+  it('el ref del maestro y la cadena DEL MAESTRO no son dos destinos', () => {
+    const r = correrBin('migrar.mjs', { ...REF, DATABASE_URL: DEL_MAESTRO }, ['--ensayo']);
+    expect(r.texto).not.toMatch(/dos destinos/);
+    expect(r.texto).toContain(`Base: proyecto vinculado del maestro (${PROYECTO_DEL_MAESTRO})`);
+  });
+
+  it('el ref solo, sin DATABASE_URL, sigue siendo el proyecto vinculado', () => {
+    const r = correrBin('migrar.mjs', REF, ['--ensayo']);
+    expect(r.texto).not.toMatch(/dos destinos/);
+    expect(r.texto).toContain('Base: proyecto vinculado del maestro');
+  });
+
+  it('el mensaje no repite la cadena', () => {
+    const r = correrBin('migrar.mjs', { ...REF, DATABASE_URL: 'postgres://u:ClaveL8E4@127.0.0.1:1/x' }, [
+      '--ensayo',
+    ]);
+    expect(r.texto).not.toContain('ClaveL8E4');
+  });
+});

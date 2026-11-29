@@ -118,8 +118,26 @@ const { PROYECTO_DEL_MAESTRO } = await import('@morphiqpos/contracts/negocios');
 /** El ref del vinculado, NORMALIZADO una sola vez por la guarda (L8D-5): es el que se dice y el que viaja. */
 let refVinculado;
 
+/** ¿La cadena entra al proyecto del maestro? Lo que la guarda no admite no cuenta como «sí». */
+function esDelMaestro(cadena) {
+  try {
+    return exigirBaseQueSePuedeTocar(cadena).origen === 'maestro';
+  } catch {
+    // La guarda no admite la cadena (local, ajena, pooler, ilegible): no es la del maestro.
+    return false;
+  }
+}
+
 function decidirLaBase() {
   if (emitir === undefined && projectRef !== undefined && projectRef.length > 0) {
+    // L8E-4: dos destinos a la vez no se resuelven en silencio: ni gana el ref ni gana la cadena.
+    const cadena = process.env['DATABASE_URL'] ?? '';
+    if (cadena !== '' && !esDelMaestro(cadena)) {
+      throw new Error(
+        'Hay dos destinos: MORPHIQPOS_SUPABASE_PROJECT_REF (el proyecto vinculado del maestro) y una ' +
+          'DATABASE_URL que no es la del maestro. Quita uno de los dos.',
+      );
+    }
     refVinculado = exigirProyectoVinculadoDelMaestro(projectRef);
     return `proyecto vinculado del maestro (${PROYECTO_DEL_MAESTRO})`;
   }
