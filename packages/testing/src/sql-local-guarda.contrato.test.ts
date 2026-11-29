@@ -61,9 +61,7 @@ describe('sqlLocal: a psql no se le pasa la cadena (L8D-3)', () => {
 });
 
 describe('los e2e que corren guiones usan la guarda común, sin regex propia (L8D-9)', () => {
-  const RUTAS = [
-    '../../../pruebas/e2e/qa-final/ajustes-finales/reiniciar.spec.ts',
-  ];
+  const RUTAS = ['../../../pruebas/e2e/qa-final/ajustes-finales/reiniciar.spec.ts'];
   it.each(RUTAS)('%s', (ruta) => {
     const fuente = readFileSync(fileURLToPath(new URL(ruta, import.meta.url)), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
