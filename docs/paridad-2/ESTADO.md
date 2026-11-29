@@ -789,6 +789,32 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
   - **Para después de las 02:00:** las pruebas de navegador que faltan en la CI y el `23503`
     (`l7-r3`), la casilla de las dos políticas y «Liquidar» (`l9c-r2`), los bajos de las apps.
 
+- **29-11 00:05 · Entregó la tanda de las 23:24 (tres tareas, 38 minutos). Lanzada otra de tres.** Modo
+  DIRECTOR hasta las 02:00.
+  - **`lote-6d` entregó** (`par2/lote-6b-giros`, `764aee14`, `PAR-2.L6D.1` a `.8`): H-051 cerrado según su
+    informe. El ticket dice exactamente lo que el servidor cobró (por giro: sin y con descuento, IVA
+    incluido y no incluido, con propina; pago mixto 100/175); `venta.ticket` sirve además, de sólo
+    lectura, quién cobró, el porcentaje de propina y la medida de cada línea; el ticket lleva el id de
+    la orden (registra su salida y marca la reimpresión); Recetas ya no imprime en blanco; el contrato
+    de `window.print()` lee el árbol del código; `pnpm lint` completo en 0. **El defecto del descuento y
+    del pago mixto con propina también estaba en el POS del restaurante (nació allá): DP-P14.**
+    Nada se probó en navegador ni en papel.
+  - **`l8f-esceptico`: APROBAR CON CAMBIOS, 0 críticos y 1 ALTO** (`rev-l8f-esceptico.md`). La guarda de
+    conexión resistió más de 8 mil cadenas. **L8F-1 (alto): `exportar-negocio.mjs` (el respaldo de la
+    Fase 4) lee todo el almacén de archivos de `STORAGE_ENDPOINT` con la clave de servicio, e
+    `importar-negocio.mjs` escribe en él, sin comprobar de qué proyecto es.** → sexta vuelta, `l8-r6`.
+    **La Fase 4 no respalda hasta cerrarlo.**
+  - **`l9c-esceptico` entregó** su informe (`rev-l9c-esceptico.md`); la dirección lo lee a las 02:00. Su
+    segunda vuelta (`l9c-r2`) ya corre: lo que el escéptico marcó como defecto, la casilla de las dos
+    políticas nuevas y esconder «Liquidar» donde no hay esquema de reparto.
+  - **Lanzados ahora:** `l8-r6`, `l9c-r2` y `l7-r3` (meter a la CI las pruebas de dinero, permisos y
+    cobro que hoy no corren, y reproducir el `23503` del portal QR).
+  - **A las 02:00 (TRABAJO), en este orden:** medir el uso; leer `rev-l9c-esceptico.md`; leer los diffs
+    de `par2/lote-4-dinero`, `par2/lote-9-politicas`, `par2/lote-10-arreglos` y unirlos; unir
+    `par2/catalogo`, `par2/lote-6b-giros` y `par2/lote-7-e2e` si sus últimas vueltas vienen limpias;
+    verificar el árbol; después `par2/lote-8-tercera` y `par2/lote-9c` (seguridad y permisos) con su
+    lectura; PR a `main`; Fase 4.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
