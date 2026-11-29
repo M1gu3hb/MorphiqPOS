@@ -11,6 +11,7 @@ import {
 } from '../caja/corte/cancelaciones.ts';
 import { firmarAutorizacion } from '../identidad/supervisor.ts';
 import { comando } from '../produccion.ts';
+import { instanteQueSepara } from '../pruebas/instante.ts';
 import { clave, exigirOk, sembrarCompanero } from '../pruebas/negocio-real.ts';
 
 import { anularLineaComando } from './anulacion-linea.ts';
@@ -131,7 +132,7 @@ async function losReportes(ordenId: string, desde: Date) {
 }
 
 async function anularYMedir(ordenId: string, platillo: string, cantidad: string) {
-  const inicio = new Date();
+  const inicio = await instanteQueSepara();
   const antes = await totalDe(ordenId);
   const hecho = exigirOk(
     await comando(anularLineaComando, {

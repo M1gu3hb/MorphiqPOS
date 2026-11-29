@@ -12,6 +12,7 @@ import {
 import { firmarAutorizacion } from '../identidad/supervisor.ts';
 import { comando } from '../produccion.ts';
 import { fijarPropina } from '../propinas/fijar-propina.ts';
+import { instanteQueSepara } from '../pruebas/instante.ts';
 import { clave, exigirOk, sembrarCompanero } from '../pruebas/negocio-real.ts';
 
 import { anularLineaComando } from './anulacion-linea.ts';
@@ -151,7 +152,7 @@ describe('R2-02 · una anulación que cierra una parte es UNA cancelación', () 
     async () => {
       // Arrange
       const { guacamole } = await cuentaDividida(0);
-      const desde = new Date();
+      const desde = await instanteQueSepara();
 
       // Act: la caja anula la única línea de la parte, con el PIN de la gerente.
       await anularTodo(guacamole, true);
@@ -172,7 +173,7 @@ describe('R2-02 · una anulación que cierra una parte es UNA cancelación', () 
   it('una cancelación a mano de otra parte sí cuenta aparte', { timeout: T }, async () => {
     // Arrange
     const { guacamole } = await cuentaDividida(1);
-    const desde = new Date();
+    const desde = await instanteQueSepara();
 
     // Act
     await anularTodo(guacamole);
@@ -294,7 +295,7 @@ describe('R2-04 · lo que nadie había armado', () => {
         }),
         'dejar lista la guacamole',
       );
-      const desde = new Date();
+      const desde = await instanteQueSepara();
 
       // Act
       await anularTodo(guacamole);
