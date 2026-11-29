@@ -933,6 +933,25 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     (`D:\mpos-tmp\par2\apps-build\`). Después: PR de `par2/cliente-morphiq` a `main` del repo de apps,
     canal `canal-morphiq`, release `morphiq-v1.0.2` y la página de descargas.
 
+- **29-11 03:20 · FASE 3: compiladas y PUBLICADAS las apps del maestro (Morphiq POS 1.0.2).**
+  - Compilado desde `par2/cliente-morphiq` (`79ed024`): `Morphiq-POS-Setup-1.0.2.exe` (121,980,284 bytes,
+    sin firma de código de Windows, igual que el del cliente de origen) y `Morphiq-POS-1.0.2.apk`
+    (3,609,862 bytes, `versionCode` 4), FIRMADA con la llave propia; la construcción comparó la huella
+    del APK con la de la ficha antes de copiarlo. Registros en `D:\mpos-tmp\par2\apps-build\`.
+    SHA-256: exe `7a8122bd…3034bf`, apk `a09cb757…330d7d` (completas en `SHA256SUMS.txt` del release).
+  - **Publicado en el repo público `M1gu3hb/morphiq-pos-apps`** (los dos apuntan al commit de la rama;
+    ninguno toma la marca «Latest», que sigue en el release del cliente de origen):
+    - canal `canal-morphiq` (instaladores, `latest.yml`, `android.json`);
+    - release `morphiq-v1.0.2` (instaladores y `SHA256SUMS.txt`).
+  - **PR abierto y SIN UNIR: M1gu3hb/morphiq-pos-apps#4** (`par2/cliente-morphiq` → `main`).
+    **Decisión de la dirección: no se une ahora.** Unirlo (1) llevaría a `main` el filtro USB del DP-24,
+    que es trabajo de Miguel pendiente de probar en el aparato del cliente de origen, y (2) haría que el
+    proyecto de Vercel de las descargas de ese cliente se vuelva a desplegar con código que nadie ha
+    visto correr en su proyecto. Nada del maestro depende de esa unión: sus releases y su página salen
+    de la rama. **Para Miguel: unir el PR 4 cuando haya probado el DP-24 en el aparato.**
+  - Falta de la Fase 3: la página de descargas de Morphiq (proyecto de Vercel propio, `CLIENTE=morphiq`),
+    desplegada desde la rama; y probar las apps en un aparato real y con la impresora (Miguel).
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
