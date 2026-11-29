@@ -91,7 +91,7 @@ export function tokenConFormaValida(token: string): boolean {
   return FORMA_TOKEN.test(token);
 }
 
-function tokenInvalido(): ErrorDominio {
+export function tokenInvalido(): ErrorDominio {
   return new ErrorDominio('QR_TOKEN_INVALIDO', MENSAJE_TOKEN);
 }
 
