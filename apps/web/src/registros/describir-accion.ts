@@ -253,6 +253,10 @@ const DESCRIPCIONES: Readonly<
     `Guardó el reparto de propinas${texto(p['nombre']) === '' ? '' : ` «${texto(p['nombre'])}»`}`,
   'configuracion.permitir_descuentos': (p) =>
     p['permitir'] === false ? 'Apagó los descuentos' : 'Encendió los descuentos',
+  'configuracion.mesero_mueve_solo_sus_cuentas': (p) =>
+    (p['solo'] ?? p['despues']) === false
+      ? 'El mesero puede mover las cuentas de cualquiera'
+      : 'El mesero mueve sólo las cuentas que atiende',
   'configuracion.almacen_paga_del_cajon': (p) =>
     (p['paga'] ?? p['despues']) === false
       ? 'El almacén deja de pagar las compras con el efectivo del cajón'

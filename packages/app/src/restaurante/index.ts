@@ -230,3 +230,7 @@ export {
   type GrupoDelPlatillo,
   type OpcionDelPlatillo,
 } from './opciones-de-los-platillos.ts';
+export {
+  entradaFijarMeseroMueveSoloSusCuentas,
+  fijarMeseroMueveSoloSusCuentas,
+} from './politica-de-cuentas-ajenas.ts';

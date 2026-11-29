@@ -5,6 +5,7 @@ import type { Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
+import { exigirQueSeaSuCuenta } from './politica-de-cuentas-ajenas.ts';
 import { cambiarDeMesa, mesaEnSala } from './sala-escrituras.ts';
 import { exigirQueNoEsteAbsorbida, tomarLaUnionDeLaMesa } from './union-del-salon.ts';
 
@@ -95,6 +96,15 @@ export const cambiarMesaComando = definirComando<
         'Esa cuenta no existe, o no es una cuenta de mesa.',
       );
     }
+    // PO-25 · el mesero sólo mueve la cuenta que atiende (política del negocio, en el servidor).
+    await ctx.paso('exigir_que_sea_su_cuenta', () =>
+      exigirQueSeaSuCuenta(ctx.tx, {
+        organizacionId,
+        rol: ctx.ambito.rol,
+        empleoId,
+        mesaIds: [mesaOrigenId],
+      }),
+    );
     if (!(CUENTAS_VIVAS as readonly string[]).includes(orden.estado)) {
       throw new ErrorDominio(
         'ORDEN_NO_EDITABLE',

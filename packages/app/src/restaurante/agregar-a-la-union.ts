@@ -17,6 +17,7 @@ import {
   fundirElGrupo,
   leerLoQueSeAgrega,
 } from './agregar-a-la-union-pasos.ts';
+import { exigirQueSeaSuCuenta } from './politica-de-cuentas-ajenas.ts';
 import { cambiarDeMesa, mesaEnSala } from './sala-escrituras.ts';
 import {
   COORDENADA,
@@ -162,6 +163,15 @@ export async function agregarALaUnion(
 
   const hoy = await leerConElCandado(ctx, entrada);
   const { union, ajenos, que } = hoy;
+  // PO-25 · el mesero sólo agrega a la unión mesas que atiende, y el grupo tiene que ser suyo.
+  await ctx.paso('exigir_que_sean_sus_cuentas', () =>
+    exigirQueSeaSuCuenta(tx, {
+      organizacionId,
+      rol: ctx.ambito.rol,
+      empleoId,
+      mesaIds: [union.mesaPrincipalId, ...entrada.mesaIds],
+    }),
+  );
   if (entrada.posiciones?.some((p) => !hoy.delGrupo.includes(p.mesaId)) === true) {
     throw new ErrorDominio(
       'UNION_DE_MESAS_INVALIDA',

@@ -5,6 +5,7 @@ import type { Transaccion } from '@morphiqpos/data';
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
+import { exigirQueSeaSuCuenta } from './politica-de-cuentas-ajenas.ts';
 import {
   descuentoDeLasCuentas,
   respaldoParaLaAuditoria,
@@ -95,6 +96,16 @@ export const unirMesasComando = definirComando<
   entrada: entradaUnirMesas,
   async ejecutar(ctx, entrada) {
     const { organizacionId, empleoId } = ctx.ambito;
+
+    // PO-25 · el mesero sólo une las mesas que atiende (política del negocio, en el servidor).
+    await ctx.paso('exigir_que_sean_sus_cuentas', () =>
+      exigirQueSeaSuCuenta(ctx.tx, {
+        organizacionId,
+        rol: ctx.ambito.rol,
+        empleoId,
+        mesaIds: [entrada.mesaPrincipalId, ...entrada.mesaIds],
+      }),
+    );
 
     if (entrada.mesaIds.includes(entrada.mesaPrincipalId)) {
       throw new ErrorDominio(

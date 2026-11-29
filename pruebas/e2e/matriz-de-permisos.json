@@ -673,6 +673,13 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/configuracion/mesero-mueve-solo-sus-cuentas",
+      "comando": "configuracion.mesero_mueve_solo_sus_cuentas",
+      "escribe": true,
+      "roles": ["administrador", "dueno"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/configuracion/modulo-restablecer",
       "comando": "configuracion.restablecer_modulo",
       "escribe": true,
