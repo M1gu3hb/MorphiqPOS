@@ -200,6 +200,18 @@ describe('el pooler de sesión del maestro y sus roles', () => {
     }
   });
 
+  /** L8F-4 · El ref tiene que ser el SUFIJO exacto del usuario: ni algo detrás, ni un rol vacío. */
+  it.each([
+    ['el ref seguido de otro sufijo', `postgres.${REF}.zzz`],
+    ['el ref con una letra pegada detrás', `postgres.${REF}x`],
+    ['un rol vacío', `.${REF}`],
+    ['el ref en medio', `x.${REF}.evil`],
+  ])('un usuario con %s se niega', (_que, usuario) => {
+    expect(() =>
+      exigirBaseQueSePuedeTocar(`postgres://${usuario}:p@${POOLER}:5432/postgres`),
+    ).toThrow(/no está en la lista/);
+  });
+
   it('el rol del maestro por el puerto 6543 sigue negado', () => {
     expect(() =>
       exigirBaseQueSePuedeTocar(`postgres://morphiqpos_app.${REF}:p@${POOLER}:6543/postgres`),

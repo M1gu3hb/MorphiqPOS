@@ -22,6 +22,7 @@ vi.mock('./lectura-segura.mjs', async (importarOriginal) => {
   };
 });
 
+// @ts-expect-error el módulo es un .mjs sin tipos (como el resto de `scripts/lib`).
 import { correrGuion } from './guarda-de-negocio.mjs';
 import { sembrarCompanero } from '../../packages/app/src/pruebas/negocio-real.ts';
 import {
