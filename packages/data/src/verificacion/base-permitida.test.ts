@@ -242,12 +242,14 @@ describe('exigirUrlRestPermitida', () => {
     expect(exigirUrlRestPermitida(`https://${REF.toUpperCase()}.supabase.co/`).proyecto).toBe(REF);
   });
 
-  it.each(['http://127.0.0.1:54321', 'http://localhost:54321', 'http://[::1]:54321', 'https://localhost'])(
-    'el Supabase local %s pasa como local',
-    (url) => {
-      expect(exigirUrlRestPermitida(url).origen).toBe('local');
-    },
-  );
+  it.each([
+    'http://127.0.0.1:54321',
+    'http://localhost:54321',
+    'http://[::1]:54321',
+    'https://localhost',
+  ])('el Supabase local %s pasa como local', (url) => {
+    expect(exigirUrlRestPermitida(url).origen).toBe('local');
+  });
 
   it.each([
     ['un proyecto ajeno', `https://${AJENO}.supabase.co`, /otro cliente/],
@@ -258,14 +260,26 @@ describe('exigirUrlRestPermitida', () => {
     ['http hacia el maestro', `http://${REF}.supabase.co`, /https/],
     ['un puerto', `https://${REF}.supabase.co:8443`, /no admite puerto ni credenciales/],
     ['el puerto 443 escrito', `https://${REF}.supabase.co:443`, /no admite puerto ni credenciales/],
-    ['credenciales', `https://usuario:clave@${REF}.supabase.co`, /no admite puerto ni credenciales/],
-    ['el maestro como subdominio', `https://${REF}.supabase.co.evil.invalid`, /no está en la lista/],
+    [
+      'credenciales',
+      `https://usuario:clave@${REF}.supabase.co`,
+      /no admite puerto ni credenciales/,
+    ],
+    [
+      'el maestro como subdominio',
+      `https://${REF}.supabase.co.evil.invalid`,
+      /no está en la lista/,
+    ],
     ['el maestro como prefijo', `https://x${REF}.supabase.co`, /no está en la lista/],
     ['un punto final', `https://${REF}.supabase.co.`, /no está en la lista/],
     ['una ruta', `https://${REF}.supabase.co/rest/v1`, /sin ruta/],
     ['una consulta', `https://${REF}.supabase.co?x=1`, /sin ruta/],
     ['un host cualquiera', 'https://ejemplo.invalid', /no está en la lista/],
-    ['la barra invertida', `https://evil.invalid\@${REF}.supabase.co`, /no admite puerto ni credenciales/],
+    [
+      'la barra invertida',
+      `https://evil.invalid\\@${REF}.supabase.co`,
+      /no admite puerto ni credenciales/,
+    ],
     ['una cadena que no es URL', 'no-es-una-url', /URL/],
     ['vacía', '', /falta/],
   ])('%s se niega', (_que, url, mensaje) => {

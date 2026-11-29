@@ -58,7 +58,11 @@ function correr(guion: string, args: readonly string[], extra: Record<string, st
 
 describe('L8E-3 · cada guion dice la base antes de tocarla', () => {
   const CON_BASE_LOCAL: readonly (readonly [string, string, readonly string[]])[] = [
-    ['exportar-negocio', 'exportar-negocio.mjs', ['--org', 'x', '--id', ID, '--salida', join(carpeta, 'sal')]],
+    [
+      'exportar-negocio',
+      'exportar-negocio.mjs',
+      ['--org', 'x', '--id', ID, '--salida', join(carpeta, 'sal')],
+    ],
     ['sembrar-demos', 'sembrar-demos.mjs', []],
     ['verify:esquema', 'verificar-esquema-aplicado.mjs', []],
     ['verify:rls', 'verificar-rls.mjs', []],

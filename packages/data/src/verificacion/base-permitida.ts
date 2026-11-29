@@ -445,16 +445,30 @@ export function exigirUrlRestPermitida(url: string | undefined): DestinoRestPerm
     throw new Error('La URL de Supabase va sin ruta ni consulta: sólo el origen del proyecto.');
   }
   if (URL_REST_LOCAL.test(autoridad)) {
-    return { origen: 'local', proyecto: undefined, base: `${esquema}://${autoridad}`, etiqueta: autoridad };
+    return {
+      origen: 'local',
+      proyecto: undefined,
+      base: `${esquema}://${autoridad}`,
+      etiqueta: autoridad,
+    };
   }
   if (/[:@\\]/.test(autoridad)) {
-    throw new Error('La URL de Supabase no admite puerto ni credenciales: el host tiene que ser exacto.');
+    throw new Error(
+      'La URL de Supabase no admite puerto ni credenciales: el host tiene que ser exacto.',
+    );
   }
   if (autoridad !== `${PROYECTO_DEL_MAESTRO}.supabase.co`) {
-    throw new Error(`La URL de Supabase no está en la lista de las que un guion toca: ${QUE_SE_PERMITE}`);
+    throw new Error(
+      `La URL de Supabase no está en la lista de las que un guion toca: ${QUE_SE_PERMITE}`,
+    );
   }
   if (esquema !== 'https') throw new Error('La URL del maestro va por https.');
-  return { origen: 'maestro', proyecto: PROYECTO_DEL_MAESTRO, base: `https://${autoridad}`, etiqueta: autoridad };
+  return {
+    origen: 'maestro',
+    proyecto: PROYECTO_DEL_MAESTRO,
+    base: `https://${autoridad}`,
+    etiqueta: autoridad,
+  };
 }
 
 /**

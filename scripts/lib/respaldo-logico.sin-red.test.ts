@@ -32,6 +32,7 @@ function correr(url: string) {
   }
   entorno['NEXT_PUBLIC_SUPABASE_URL'] = url;
   entorno['SUPABASE_SERVICE_ROLE_KEY'] = 'clave-de-prueba-que-no-es-real';
+  entorno['DATABASE_URL'] = 'postgres://u:p@127.0.0.1:1/probe_l8e';
   const r = spawnSync(
     process.execPath,
     ['--require', GANCHO, '--conditions=react-server', join('scripts', 'respaldo-logico.mjs')],

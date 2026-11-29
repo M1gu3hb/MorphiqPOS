@@ -219,7 +219,9 @@ function guardarLaUrlRest(urlDelEntorno) {
     console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
     process.exit(2);
   }
-  console.log(`Proyecto: ${destino.proyecto ?? `local (${destino.etiqueta})`} · API ${destino.base}`);
+  console.log(
+    `Proyecto: ${destino.proyecto ?? `local (${destino.etiqueta})`} · API ${destino.base}`,
+  );
   return destino;
 }
 

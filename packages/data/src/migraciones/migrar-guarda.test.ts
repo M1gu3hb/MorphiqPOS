@@ -264,9 +264,11 @@ describe('PAR-2.L8C · L8E-4 · el ref vinculado y DATABASE_URL a la vez', () =>
   });
 
   it('el mensaje no repite la cadena', () => {
-    const r = correrBin('migrar.mjs', { ...REF, DATABASE_URL: 'postgres://u:ClaveL8E4@127.0.0.1:1/x' }, [
-      '--ensayo',
-    ]);
+    const r = correrBin(
+      'migrar.mjs',
+      { ...REF, DATABASE_URL: 'postgres://u:ClaveL8E4@127.0.0.1:1/x' },
+      ['--ensayo'],
+    );
     expect(r.texto).not.toContain('ClaveL8E4');
   });
 });

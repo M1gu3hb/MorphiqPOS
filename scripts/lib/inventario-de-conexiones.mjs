@@ -178,7 +178,8 @@ const GUARDA_REST = /\bexigirUrlRestPermitida\s*\(/g;
 function analizarPeticionesRest(fuente) {
   const codigo = sinComentarios(fuente);
   const peticion = primeraCoincidencia(codigo, PETICION);
-  if (peticion === -1 || !HABLA_CON_SUPABASE.test(codigo)) return { abre: false, ok: true, razon: '' };
+  if (peticion === -1 || !HABLA_CON_SUPABASE.test(codigo))
+    return { abre: false, ok: true, razon: '' };
   const guardas = [...codigo.matchAll(GUARDA_REST)].map((m) => m.index);
   if (guardas.length === 0) {
     return {

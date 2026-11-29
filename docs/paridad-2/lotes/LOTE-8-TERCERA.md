@@ -86,3 +86,46 @@ Vivos y por qué: ignorar `resolverCli.error` es equivalente (`status` ya es `nu
 ## Lo que también le aplica a Don Poncho
 
 L8D-1 y L8D-2 (si trae `paridad-laptop`, `verificar-rls`, `verificar-esquema-aplicado`, `proyectoVerificado`; su lista sería SU proyecto), L8D-3 y L8D-9 (`sqlLocal` y los e2e), L8D-6 (`resolverCli` compartido), L8D-7 y L8D-8 (`--emitir`, la máscara). `base-permitida.ts` y `cli-supabase.ts` llevan el ref del maestro como constante: no son portables tal cual.
+
+# Quinta vuelta (PAR-2.L8C.8 a L8C.12, revisión escéptica L8E-1 a L8E-8)
+
+Base propia `par2_l8` (recreada y migrada desde cero: 130 migraciones). Cada punto: prueba en rojo, código mínimo, mutante restaurado desde una copia, commit. Todo local y sin red (los guiones corren con `scripts/lib/gancho-sin-red.cjs`: un intento de red sale con 99).
+
+| id | qué se hizo | commit |
+|---|---|---|
+| L8E-1 (ALTO) | el pooler de sesión (5432) del maestro acepta `<rol>.<ref del maestro>` (rol: letras, dígitos y `_`), no sólo `postgres.<ref>`. Otro ref, sin ref, rol con caracteres raros y el puerto 6543 se siguen negando | L8C.8 |
+| L8E-5 | pruebas de `sslmode=disable` y `sslmode=require` hacia el maestro (mutante N32 vivo antes) | L8C.8 |
+| L8E-2 (ALTO) | `exigirUrlRestPermitida` en `base-permitida.ts`: sólo `https://<ref del maestro>.supabase.co` exacto (sin puerto, credenciales, ruta ni consulta) o un Supabase local; los `PROYECTOS_AJENOS` se niegan por nombre. `respaldo-logico` la llama antes de pedir nada y dice `Proyecto: <ref>` antes de leer. El inventario de conexiones ve ahora los `fetch` a la API de Supabase y exige la guarda antes y que la petición use lo que devolvió | L8C.9 |
+| L8E-4 | `db:migrate` con `MORPHIQPOS_SUPABASE_PROJECT_REF` y una `DATABASE_URL` que no es del maestro: se niega («dos destinos, quita uno») | L8C.10 |
+| L8E-3, L8E-8 | `exportar-negocio`, `importar-negocio`, `sembrar-demos`, `verify:esquema`, `verify:rls`, `respaldo-logico` y `ensayar-restauracion` dicen `Base: host:puerto/base` (o el proyecto vinculado) antes de tocar. `sembrar-demos` fuera de local exige `--confirmo resembrar-demos`; en local y en la CI no cambia. `verify:esquema` y `verify:rls` con un ref ajeno fallan con mensaje | L8C.11 |
+| L8E-6 | `.env.example` ya no promete otro ref en `MORPHIQPOS_PROYECTO_VERIFICADO` y documenta el rol del pooler y los dos destinos | L8C.12 |
+
+## Evidencia (comando, resultado)
+
+- Rojo antes del código: `pnpm exec vitest run packages/data/src/verificacion/base-permitida.test.ts` → 2 fallos (L8E-1: «no está en la lista» para `morphiqpos_app.<ref>` y `rol_2.<ref>`) y 23 fallos con «exigirUrlRestPermitida is not a function»; `scripts/lib/respaldo-logico.sin-red.test.ts` → 4 de 4 rojas; `inventario-de-conexiones.test.ts` → 5 rojas; `migrar-guarda.test.ts` → 3 rojas (dos destinos); `guiones-dicen-la-base.test.ts` → 14 de 15 rojas.
+- Verde tras el código: `base-permitida.test.ts` 61 de 61; `respaldo-logico.sin-red.test.ts` 4 de 4; `inventario-de-conexiones.test.ts` + contrato de guiones 106 de 106; `migrar-guarda.test.ts` 27 de 27; `guiones-dicen-la-base.test.ts` 15 de 15.
+- Migración desde cero: `createdb par2_l8` y `pnpm --filter @morphiqpos/data migrate` → `Sin migraciones pendientes (130 ya aplicadas)` en la segunda pasada.
+- Integración de los guiones contra `par2_l8`: `vitest.integracion.config.ts scripts/lib/guiones-de-produccion.integracion.test.ts` → 1 archivo, 44 de 44.
+- `pnpm verify:fuga` → `✓ Sin fugas del cliente: 4165 archivos, 6 reglas, 100 excepciones declaradas`; `verify:lecturas` ✓ (195 justificadas); `verify:pruebas` ✓ (876 unitarias, 232 de integración); `verify:residuos` ✓; `pnpm typecheck` → 7 de 7 tareas correctas (el TS6053 de H-046 ya no aparece).
+- Suite pedida (`pnpm exec vitest run scripts qa/simulador packages/data packages/testing packages/app/src/arranque --testTimeout=120000`) → 95 archivos, 1165 de 1165 (una primera corrida dio un tiempo de espera en `cli-supabase.test.ts` por la carga de la máquina; sola y repetida pasa). ESLint y Prettier de lo tocado: 0 errores (las dos pruebas nuevas entran al tsconfig); `pnpm typecheck` 7 de 7.
+
+## Mutantes de esta vuelta (restaurados desde copia; `git status` limpio tras cada uno)
+
+Mueren: sufijo de cualquier ref en el rol · rol sin comodín · sin la negativa de `sslmode` (L8E-5, el N32 de la revisión) · URL REST sin negativa de ajenos · sin negativa de puerto/credenciales (hubo que apretar la prueba: el mensaje genérico escondía el mutante) · sin https · host por prefijo · sin negativa de ruta · `respaldo-logico` sin la guarda (4 rojas) · sin imprimir `Proyecto:` · inventario sin orden «antes» · inventario sin exigir el resultado de la guarda · quitar la negativa de dos destinos (3 rojas) · negar también la cadena del maestro (1 roja) · quitar el anuncio de base en `exportar-negocio`, `importar-negocio`, `sembrar-demos`, `verify:rls`, `verify:esquema` (CLI), `ensayar-restauracion` y `respaldo-logico` (SQL) · `sembrar-demos` sin la confirmación contra el maestro (2 rojas) · `verify:rls` sin capturar el ref ajeno.
+
+Pasan (inocuos): restaurar desde copia y el reformateo de Prettier.
+
+Vivos: ninguno de los nuevos. Queda sin mutar el `decirLaBase` de `verify:esquema` por la vía directa (lo cubre la misma prueba que el de `verify:rls`, pero no lo mutué por separado).
+
+## Lo que NO se cerró
+
+- `respaldo-logico` no comprueba que la URL REST y la base SQL sean del MISMO proyecto (cada una pasa su guarda y se dice cuál es); mezclar un REST del maestro con una base local daría un respaldo incoherente, no una fuga.
+- La palabra fija `resembrar-demos` no es un slug: es una decisión de diseño de esta vuelta; si la dirección prefiere un slug por demo, cambia sólo `sembrar-demos.mjs` y su prueba.
+- `sembrar-demos` y `verify:*` imprimen la base pero no esperan una pausa: la confirmación sólo la exige `sembrar-demos` (lo único que borra).
+- `exigirUrlRestPermitida` no cubre la URL de administración de la CLI ni `api.supabase.com` (ningún guion los usa hoy: el inventario lo vigila si aparece un `fetch`).
+- L8E-7 (`jugo-mixto.spec.ts` lanza un guion que no existe) y H-046 no eran de este encargo; no se tocaron.
+- Sigue sin probarse la CLI real de Supabase, TLS real ni `paridad-laptop` de punta a punta (sin red y sin la CLI instalada).
+
+## Lo que también le aplica a Don Poncho
+
+L8E-1 (la guarda del pooler y sus roles) y L8E-4 (dos destinos) viven en `base-permitida.ts` y `migrar.mjs`; L8E-2 y su inventario aplican si trae `respaldo-logico` (la lista de ajenos sería la suya); L8E-3 y L8E-8 aplican a sus copias de los mismos guiones. `exigirUrlRestPermitida` lleva el ref del maestro como constante: no es portable tal cual.
