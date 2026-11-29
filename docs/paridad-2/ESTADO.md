@@ -7,7 +7,7 @@ Se actualiza después de cada paso. Horas de CDMX.
 - Última actualización: **28-11-2026, 01:35**.
 - Fase en curso: **Fase 2** (la paridad por lotes). Hechos y unidos a `paridad-2`: lotes 0, 1, 2, 5,
   los choques del núcleo, H-012 y H-006. En curso (agentes): lote 8, lote 10 y H-017/H-018.
-- Modo: **EN PAUSA desde las 18:30 del 28-11: la pidió Miguel (necesita su uso del plan para otra tarea).** Todo detenido: sin agentes, sin temporizadores, sin nada a medias. Para reanudar, leer primero docs/paridad-2/REANUDAR.md. No se reanuda hasta que Miguel lo pida. Uso al pausar: 5 h en ~30 %, 7 d en 83 %, 7 d Fable en 88 % (la semana reinicia el 29-11 a las 02:00).
+- Modo: **DIRECTOR** (reanudado por Miguel el 28-11 a las 21:22; los semanales pasan de 85 %: 87 % y 92 % de Fable; la semana reinicia el 29-11 a las 02:00; ventana de 5 h en 14 %, reinicia 01:50). UMBRAL NUEVO de Miguel: DIRECTOR empieza con la ventana de 5 h en 75 % (ya no 65 %); cierre seguro al 90 %. A las 02:00: TRABAJO, y primero la cola de la dirección (docs/paridad-2/REANUDAR.md, punto 5).
 
 ## Dónde está cada cosa (laptop)
 
@@ -710,6 +710,19 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
     restaurante). Su informe no cubre esa parte: al relanzarlo, que empiece por contarla.
   - Uso al pausar: 5 h en ~30 %, 7 d en 83 %, 7 d Fable en 88 %.
 
+- **28-11 21:24 · REANUDADO: Miguel escribió «ya continúa, y ya no es al 65 % sino al 75 %».**
+  - **Umbral nuevo:** el modo DIRECTOR empieza con la ventana de 5 h en **75 %** (antes 65 %). Lo demás
+    no cambia: cierre seguro al 90 % y DIRECTOR con cualquier semanal por encima de 85 %.
+  - Uso al reanudar (21:22): 5 h en 14 % (reinicia 01:50), 7 d en 87 %, 7 d Fable en 92 % (la semana
+    reinicia a las 02:00). **Por los semanales, la dirección sigue en DIRECTOR hasta las 02:00**; de
+    ahí en adelante, TRABAJO mientras la ventana esté bajo 75 %.
+  - Todo estaba como se dejó (worktrees limpios, mismas ramas, `paridad-2` empujada, Postgres arriba).
+  - **Relanzada la primera tanda de `REANUDAR.md`** (tres a la vez): `l8e-esceptico`, `lote-7b`,
+    `lote-6c`, `l4-r3`, `l10b-r3`. Queda fuera `apps-r2-revisor` para no pasar de la ventana.
+  - **A las 02:00 (TRABAJO):** leer y unir `par2/lote-8-tercera`, `par2/lote-9-politicas` y
+    `par2/lote-4-dinero`; unir lo demás que ya esté revisado; verificar el árbol; seguir con el PR a
+    `main` y la Fase 4.
+
 ## Qué sigue (en orden)
 
 1. Leer `post-union-3\resumen.txt`; en verde, empujar `paridad-2`. Lo rojo nuevo, a `HALLAZGOS.md`.
@@ -740,17 +753,18 @@ packages/app/src/arranque` 1,038 de 1,038 (90 archivos); integración de los gui
 
 ## Cambios de modo
 
-| Cuándo      | De → a                              | Fase | Por qué                                                                                         |
-| ----------- | ----------------------------------- | ---- | ----------------------------------------------------------------------------------------------- |
-| 27-11 20:10 | — → TRABAJO                         | 0    | 5 h en 6 %                                                                                      |
-| 27-11 22:38 | TRABAJO → DIRECTOR                  | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos)                         |
-| 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio                                   |
-| 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                                                    |
-| 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                                                   |
-| 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                                                    |
-| 28-11 08:14 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (tandas 3a y 3b: 9 ingenieros y 9 revisores en la ventana)                          |
-| 28-11 10:51 | DIRECTOR (se queda)                 | 2    | la ventana reinició (8 %), pero el semanal de Fable está en 85 %: DIRECTOR hasta el 29-11 02:00 |
-| 28-11 18:30 | DIRECTOR → PAUSA                    | 2    | Miguel pidió parar: necesita su uso del plan para otra tarea                                    |
+| Cuándo      | De → a                              | Fase | Por qué                                                                                                                    |
+| ----------- | ----------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- |
+| 27-11 20:10 | — → TRABAJO                         | 0    | 5 h en 6 %                                                                                                                 |
+| 27-11 22:38 | TRABAJO → DIRECTOR                  | 2    | 5 h en 77 % (tres agentes a la vez la subieron 19 puntos en 20 minutos)                                                    |
+| 27-11 23:05 | DIRECTOR → DIRECTOR + cierre seguro | 2    | 5 h en 88 %: sin agentes que cambien código hasta el reinicio                                                              |
+| 28-11 00:52 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (0 %)                                                                                               |
+| 28-11 03:32 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (la tanda 2 y sus seis revisores)                                                                              |
+| 28-11 05:50 | DIRECTOR → TRABAJO                  | 2    | la ventana se reinició (2 %)                                                                                               |
+| 28-11 08:14 | TRABAJO → DIRECTOR                  | 2    | 5 h en 65 % (tandas 3a y 3b: 9 ingenieros y 9 revisores en la ventana)                                                     |
+| 28-11 10:51 | DIRECTOR (se queda)                 | 2    | la ventana reinició (8 %), pero el semanal de Fable está en 85 %: DIRECTOR hasta el 29-11 02:00                            |
+| 28-11 18:30 | DIRECTOR → PAUSA                    | 2    | Miguel pidió parar: necesita su uso del plan para otra tarea                                                               |
+| 28-11 21:22 | PAUSA → DIRECTOR                    | 2    | Miguel reanudó; umbral nuevo de DIRECTOR: 75 % de la ventana (antes 65 %); los semanales siguen sobre 85 % hasta las 02:00 |
 
 ## Para Miguel (no detiene nada)
 
