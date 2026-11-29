@@ -1,11 +1,12 @@
 import 'server-only';
 
 import { ErrorDominio, PAQUETES_RESTAURANTE } from '@morphiqpos/contracts';
-import { anularLinea, type Transaccion } from '@morphiqpos/data';
+import { anularLinea, repoComandos, type Transaccion } from '@morphiqpos/data';
 import { MOTIVOS_ANULACION, partirLineaParaAnular } from '@morphiqpos/domain/venta';
 import { z } from 'zod';
 
-import { definirComando } from '../definicion.ts';
+import { definirComando, type ContextoComando } from '../definicion.ts';
+import { payloadDeAuditoria } from '../saneado.ts';
 import { cotizar } from '../venta/cotizar.ts';
 import {
   descuentoVigenteDe,
@@ -268,9 +269,11 @@ export const anularLineaComando = definirComando<
       cotizar(ctx.tx, organizacionId, orden.id),
     );
 
-    // L4-02 · Lo anulado que se informa y se audita es lo que bajó el total de la cuenta (con un
-    // descuento fijo o su revaluación no es el importe de la línea partida).
-    const bajoElTotal = orden.total_centavos - totales.totalCentavos;
+    // L4-02 (R2-01) · Lo anulado que se informa y se audita es EL VALOR DE LO ANULADO: el subtotal
+    // de la porción anulada de la línea, antes de descuentos, siempre >= 0 (el mismo número en la
+    // respuesta, la auditoría, Registros y el corte). Lo que le pasó al total de la cuenta —que con
+    // un descuento fijo que la revaluación quita puede SUBIR— va aparte, en la auditoría.
+    const importeAnulado = partida.anulada.subtotalCentavos;
 
     await ctx.paso('guardar_totales', () =>
       ctx.tx
@@ -301,12 +304,12 @@ export const anularLineaComando = definirComando<
       parteCerrada = (await lineasVivas(ctx.tx, organizacionId, orden.id)) === 0;
       if (parteCerrada) {
         await ctx.paso('cerrar_la_parte_vacia', () =>
-          cerrarLaParteSinLineas(ctx.tx, {
-            organizacionId,
+          cerrarLaParteSinLineas(ctx, {
             madreId,
             parteId: orden.id,
-            empleoId,
-            ahora: ctx.ahora,
+            estadoPrevio: orden.estado,
+            lineaId: entrada.lineaId,
+            autorizadoPor,
           }),
         );
       } else {
@@ -322,7 +325,9 @@ export const anularLineaComando = definirComando<
         lineaId: entrada.lineaId,
         motivo: entrada.motivo,
         cantidadAnulada: partida.anulada.cantidad,
-        importeAnuladoCentavos: bajoElTotal.toString(),
+        importeAnuladoCentavos: importeAnulado.toString(),
+        totalAntesCentavos: orden.total_centavos.toString(),
+        totalDespuesCentavos: totales.totalCentavos.toString(),
         entera: partida.restante === null,
         itemsCancelados: escrita.itemsCancelados,
         itemsReducidos: escrita.itemsReducidos,
@@ -338,7 +343,7 @@ export const anularLineaComando = definirComando<
       ordenId: orden.id,
       lineaAnuladaId: escrita.lineaAnuladaId,
       lineaVivaId: escrita.lineaVivaId,
-      importeAnuladoCentavos: bajoElTotal.toString(),
+      importeAnuladoCentavos: importeAnulado.toString(),
       totalCentavos: totales.totalCentavos.toString(),
       itemsCancelados: escrita.itemsCancelados,
       itemsReducidos: escrita.itemsReducidos,
@@ -368,23 +373,29 @@ async function lineasVivas(
 /**
  * H-039 · La parte ya no tiene líneas vivas: se cancela como al «cancelar una parte» y se ajustan
  * la madre y la mesa. La cocina ya se movió al anular cada línea (`cerrar_comandas_vacias`).
+ *
+ * R2-03 · Y deja su propia entrada de cancelación en la auditoría (`restaurante.cancelar_orden`,
+ * con el motivo, la cuenta de la que es parte, quien autorizó y la línea cuya anulación la cerró;
+ * el mismo `correlation_id` que la anulación): el reporte la encuentra por el mismo camino que una
+ * cancelación a mano y sabe que no es otra cancelación aparte (`cerradaPorAnulacion`).
  */
 async function cerrarLaParteSinLineas(
-  tx: Transaccion,
+  ctx: ContextoComando<Transaccion>,
   datos: {
-    readonly organizacionId: string;
     readonly madreId: string;
     readonly parteId: string;
-    readonly empleoId: string;
-    readonly ahora: Date;
+    readonly estadoPrevio: string;
+    readonly lineaId: string;
+    readonly autorizadoPor: string | null;
   },
 ): Promise<void> {
-  const filas = await cerrarOrdenCancelada(tx, {
-    organizacionId: datos.organizacionId,
+  const { organizacionId, empleoId } = ctx.ambito;
+  const filas = await cerrarOrdenCancelada(ctx.tx, {
+    organizacionId,
     ordenId: datos.parteId,
     motivo: MOTIVO_PARTE_SIN_LINEAS,
-    empleoId: datos.empleoId,
-    ahora: datos.ahora,
+    empleoId,
+    ahora: ctx.ahora,
   });
   if (filas !== 1) {
     throw new ErrorDominio(
@@ -392,5 +403,33 @@ async function cerrarLaParteSinLineas(
       'Esa cuenta cambió mientras se anulaba: alguien la cobró o la canceló antes. Revísala.',
     );
   }
-  await cerrarLaParteCancelada(tx, datos);
+  await cerrarLaParteCancelada(ctx.tx, {
+    organizacionId,
+    madreId: datos.madreId,
+    parteId: datos.parteId,
+    empleoId,
+    ahora: ctx.ahora,
+  });
+  await repoComandos.escribirAuditoria(ctx.tx, {
+    organizacionId,
+    identidadId: ctx.ambito.identidadId,
+    terminalId: ctx.ambito.terminalId,
+    accion: 'restaurante.cancelar_orden',
+    entidad: 'orden',
+    entidadId: datos.parteId,
+    correlationId: ctx.correlationId,
+    payload: payloadDeAuditoria({
+      v: 1,
+      comando: 'restaurante.cancelar_orden',
+      rol: ctx.ambito.rol,
+      empleoId,
+      sucursalId: ctx.ambito.sucursalId,
+      motivo: MOTIVO_PARTE_SIN_LINEAS,
+      estadoPrevio: datos.estadoPrevio,
+      parteDeLaCuenta: datos.madreId,
+      autorizadoPor: datos.autorizadoPor,
+      cerradaPorAnulacion: true,
+      lineaAnulada: datos.lineaId,
+    }),
+  });
 }

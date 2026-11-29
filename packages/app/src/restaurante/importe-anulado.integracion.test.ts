@@ -1,7 +1,14 @@
+import { randomUUID } from 'node:crypto';
+
 import type { Ambito } from '@morphiqpos/contracts';
-import { obtenerDb } from '@morphiqpos/data';
+import { conTransaccion, obtenerDb } from '@morphiqpos/data';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import {
+  cancelacionesDelCorte,
+  leerCancelaciones,
+  totalDeLasCancelacionesDelCorte,
+} from '../caja/corte/cancelaciones.ts';
 import { firmarAutorizacion } from '../identidad/supervisor.ts';
 import { comando } from '../produccion.ts';
 import { clave, exigirOk, sembrarCompanero } from '../pruebas/negocio-real.ts';
@@ -12,11 +19,12 @@ import { abrirLasCajas, ambitoDeCaja, sentarYPedir } from './pruebas/salon-real.
 import { salonEnFila } from './pruebas/union-en-el-plano.ts';
 
 /**
- * PAR-2 · L4-02 · `importeAnuladoCentavos` ES LO QUE BAJÓ EL TOTAL DE LA CUENTA.
+ * PAR-2 · L4-02 (R2-01) · `importeAnuladoCentavos` ES EL VALOR DE LO ANULADO.
  *
- * Informaba el importe de la línea partida; con un descuento fijo en la cuenta el total cae otra
- * cosa (la cuenta se revalora) y quien concilia «cobrado = original − descuento − anulado» veía
- * una diferencia. Ahora el campo (la respuesta y la auditoría) es la caída real del total.
+ * El subtotal de la porción anulada de la línea, antes de descuentos: siempre >= 0 y el MISMO
+ * número en la respuesta, en la auditoría, en Registros y en el corte. Lo que le pasa al total de
+ * la cuenta (que con un descuento fijo que la revaluación quita puede SUBIR) no se mezcla con él:
+ * la auditoría lo lleva aparte, en `totalAntesCentavos` y `totalDespuesCentavos`.
  */
 const SECRETO = 'secreto_de_integracion_de_la_anulacion_en_division_2026';
 vi.mock('@morphiqpos/contracts', async (original) => ({
@@ -83,7 +91,47 @@ async function lineaDe(ordenId: string, empieza: string): Promise<string> {
   return linea.id;
 }
 
+interface AuditoriaDeAnulacion {
+  readonly importeAnuladoCentavos?: string;
+  readonly totalAntesCentavos?: string;
+  readonly totalDespuesCentavos?: string;
+  readonly descuentoQuitado?: unknown;
+}
+
+/** El importe de la anulación como lo ven Registros y el corte del día (las filas de platillo). */
+async function losReportes(ordenId: string, desde: Date) {
+  const orden = await obtenerDb()
+    .selectFrom('ordenes')
+    .select(['sucursal_id', 'sesion_caja_id'])
+    .where('id', '=', ordenId)
+    .executeTakeFirstOrThrow();
+  const sucursalId = orden.sucursal_id ?? '';
+  const hasta = new Date(Date.now() + 3_600_000);
+  return conTransaccion(async (tx) => {
+    const org = salon.negocio.organizacionId;
+    const alcance = {
+      sesionId: orden.sesion_caja_id ?? randomUUID(),
+      sucursalId,
+      abreId: salon.negocio.empleoId,
+      cierraElDia: true,
+      desde,
+      hasta,
+    };
+    const registros = await leerCancelaciones(tx, org, { sucursalId, desde, hasta });
+    const corte = await cancelacionesDelCorte(tx, org, alcance);
+    const total = await totalDeLasCancelacionesDelCorte(tx, org, alcance);
+    const deLinea = (filas: typeof registros) =>
+      filas.filter((f) => f.tipo === 'linea').map((f) => f.montoCentavos);
+    return {
+      registros: deLinea(registros),
+      corte: deLinea(corte),
+      montoDelCorte: total.montoCentavos,
+    };
+  });
+}
+
 async function anularYMedir(ordenId: string, platillo: string, cantidad: string) {
+  const inicio = new Date();
   const antes = await totalDe(ordenId);
   const hecho = exigirOk(
     await comando(anularLineaComando, {
@@ -106,23 +154,30 @@ async function anularYMedir(ordenId: string, platillo: string, cantidad: string)
     .where('accion', '=', 'restaurante.anular_linea')
     .where('entidad_id', '=', ordenId)
     .execute();
-  return { hecho, caida, auditado: filas[0]?.payload as { importeAnuladoCentavos?: string } };
+  return {
+    hecho,
+    antes,
+    caida,
+    auditado: filas[0]?.payload as AuditoriaDeAnulacion,
+    reportes: await losReportes(ordenId, inicio),
+  };
 }
 
-describe('L4-02 · el importe anulado es lo que bajó el total', () => {
-  it('sin descuento: es el importe de la línea y es la caída', { timeout: T }, async () => {
+describe('R2-01 · el importe anulado es el valor de lo anulado, nunca negativo', () => {
+  it('sin descuento: el subtotal de la línea anulada', { timeout: T }, async () => {
     const { ordenId } = await sentarYPedir(salon, 0, [
       { platillo: 'arrachera', cantidad: '2' },
       { platillo: 'guacamole', cantidad: '1' },
     ]);
-    const { hecho, caida, auditado } = await anularYMedir(ordenId, 'Guac', '1');
-    expect(caida).toBe(8_999n);
-    expect(hecho.importeAnuladoCentavos).toBe(caida.toString());
-    expect(auditado.importeAnuladoCentavos).toBe(caida.toString());
+    const { hecho, auditado, reportes } = await anularYMedir(ordenId, 'Guac', '1');
+    expect(hecho.importeAnuladoCentavos).toBe('8999');
+    expect(auditado.importeAnuladoCentavos).toBe('8999');
+    expect(reportes.registros).toEqual(['8999']);
+    expect(reportes.corte).toEqual(['8999']);
   });
 
   it(
-    'con descuento fijo: es la caída del total, no el importe de la línea',
+    'con descuento fijo repartido entre las líneas: sigue siendo el subtotal, antes del descuento',
     { timeout: T },
     async () => {
       const { ordenId } = await sentarYPedir(salon, 1, [
@@ -130,16 +185,17 @@ describe('L4-02 · el importe anulado es lo que bajó el total', () => {
         { platillo: 'guacamole', cantidad: '1' },
       ]);
       await descontarConLaGerente(ordenId, 6_000);
-      const { hecho, caida, auditado } = await anularYMedir(ordenId, 'Guac', '1');
+      const { hecho, auditado, reportes } = await anularYMedir(ordenId, 'Guac', '1');
       expect(hecho.descuentoQuitado).toBeUndefined();
-      expect(caida).not.toBe(0n);
-      expect(hecho.importeAnuladoCentavos).toBe(caida.toString());
-      expect(auditado.importeAnuladoCentavos).toBe(caida.toString());
+      expect(hecho.importeAnuladoCentavos).toBe('8999');
+      expect(auditado.importeAnuladoCentavos).toBe('8999');
+      expect(reportes.registros).toEqual(['8999']);
+      expect(reportes.corte).toEqual(['8999']);
     },
   );
 
   it(
-    'con el descuento quitado por la revaluación: es la caída del total',
+    'con el descuento que la revaluación quita y el total SUBE: el importe no es negativo y el rastro del total va aparte',
     { timeout: T },
     async () => {
       const { ordenId } = await sentarYPedir(salon, 2, [
@@ -147,10 +203,33 @@ describe('L4-02 · el importe anulado es lo que bajó el total', () => {
         { platillo: 'guacamole', cantidad: '1' },
       ]);
       await descontarConLaGerente(ordenId, 22_000);
-      const { hecho, caida, auditado } = await anularYMedir(ordenId, 'Arra', '1');
+      const { hecho, antes, caida, auditado, reportes } = await anularYMedir(ordenId, 'Guac', '1');
       expect(hecho.descuentoQuitado?.porque).toBe('ya_no_cabe_en_el_tope');
-      expect(hecho.importeAnuladoCentavos).toBe(caida.toString());
-      expect(auditado.importeAnuladoCentavos).toBe(caida.toString());
+      expect(caida).toBeLessThan(0n); // el total subió: es el caso del -13001
+      expect(hecho.importeAnuladoCentavos).toBe('8999');
+      expect(auditado.importeAnuladoCentavos).toBe('8999');
+      expect(auditado.descuentoQuitado).toBeDefined();
+      expect(auditado.totalAntesCentavos).toBe(antes.toString());
+      expect(auditado.totalDespuesCentavos).toBe((antes - caida).toString());
+      expect(reportes.registros).toEqual(['8999']);
+      expect(reportes.corte).toEqual(['8999']);
+      expect(reportes.montoDelCorte).toBe('8999');
+    },
+  );
+
+  it(
+    'anulación parcial: el subtotal de las piezas anuladas, no el de la línea',
+    { timeout: T },
+    async () => {
+      const { ordenId } = await sentarYPedir(salon, 3, [
+        { platillo: 'arrachera', cantidad: '2' },
+        { platillo: 'guacamole', cantidad: '1' },
+      ]);
+      const { hecho, auditado, reportes } = await anularYMedir(ordenId, 'Arra', '1');
+      expect(hecho.importeAnuladoCentavos).toBe('32990');
+      expect(auditado.importeAnuladoCentavos).toBe('32990');
+      expect(reportes.registros).toEqual(['32990']);
+      expect(reportes.corte).toEqual(['32990']);
     },
   );
 });
