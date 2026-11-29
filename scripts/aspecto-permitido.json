@@ -4179,6 +4179,27 @@
       "archivo": "apps/web/heredado/pages/POSLogin.jsx",
       "porque": "DP-22 (barrido de servicio): el texto de ayuda del acceso (11 px al 40 %) sube al 60 % y el rol de cada tarjeta (al 50 %) al 70 %, para llegar a 4.5:1. Son los dos únicos testigos de color de la pantalla; los «-» de /40 y /50 ya están declarados arriba.",
       "testigos": ["+ clase:text-primario-texto/60", "+ clase:text-primario-texto/70"]
+    },
+    {
+      "archivo": "apps/web/heredado/pages/Recetas.jsx",
+      "porque": "PAR-2.L6D (R3): «Imprimir ficha» imprimía una hoja EN BLANCO porque la pantalla no montaba ninguna hoja carta. Ahora abre la ficha de la receta (la misma ProductoDesglose de Productos, con su diálogo Cerrar/Imprimir). Sólo se AÑADE; no se quita ni cambia nada de lo que Miguel veía.",
+      "testigos": [
+        "+ clase:w-4",
+        "+ clase:h-4",
+        "+ clase:font-heading",
+        "+ clase:mr-1",
+        "+ clase:rounded-lg",
+        "+ clase:max-w-2xl",
+        "+ clase:max-h-[90vh]",
+        "+ clase:overflow-y-auto",
+        "+ clase:bg-muted/30",
+        "+ clase:p-2",
+        "+ clase:min-w-0",
+        "+ texto:Ficha de la receta",
+        "+ texto:Cerrar",
+        "+ aviso:No se pudo imprimir la ficha.",
+        "+ icono:Printer"
+      ]
     }
   ]
 }
