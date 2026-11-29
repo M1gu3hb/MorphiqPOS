@@ -1,10 +1,15 @@
 import { PROYECTO_DEL_MAESTRO, PROYECTOS_AJENOS } from '@morphiqpos/contracts/negocios';
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterAll, describe, expect, it } from 'vitest';
 
 import {
   consultarEn,
   consultarViva,
   exigirQueNoSeaElPooler,
+  leerDelEntorno,
   proyectoAlQueEntra,
 } from './consulta-directa.ts';
 
@@ -125,5 +130,33 @@ describe('consultarViva decide el proyecto por el destino resultante', () => {
     ],
   ])('%s no es el maestro', (_que, cadena) => {
     expect(proyectoAlQueEntra(cadena)).toBeUndefined();
+  });
+});
+
+/**
+ * PAR-2.L8C · L8F-3 · Una variable del proceso DEFINIDA pero vacía es «ausente a propósito» (la misma
+ * regla que `dotenv` y que `db:migrate`): no cae al `.env`. Sin definir, sí se lee el archivo.
+ */
+describe('leerDelEntorno: la variable vacía no cae al .env', () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'consulta-directa-env-'));
+  afterAll(() => {
+    rmSync(raiz, { recursive: true, force: true });
+  });
+  writeFileSync(join(raiz, '.env'), 'DATABASE_URL=postgres://u:p@127.0.0.1:1/db\nOTRA=valor\n');
+
+  it('con la variable sin definir lee el archivo', () => {
+    expect(leerDelEntorno('DATABASE_URL', {}, raiz)).toBe('postgres://u:p@127.0.0.1:1/db');
+  });
+
+  it('con la variable definida y vacía NO lee el archivo', () => {
+    expect(leerDelEntorno('DATABASE_URL', { DATABASE_URL: '' }, raiz)).toBeUndefined();
+  });
+
+  it('con la variable definida y con valor manda la del proceso', () => {
+    expect(leerDelEntorno('DATABASE_URL', { DATABASE_URL: 'x' }, raiz)).toBe('x');
+  });
+
+  it('otra variable vacía no tapa a las demás', () => {
+    expect(leerDelEntorno('OTRA', { DATABASE_URL: '' }, raiz)).toBe('valor');
   });
 });

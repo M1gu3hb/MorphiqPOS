@@ -50,12 +50,17 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..
  * siempre: `turbo` y `pnpm --filter` lo cambian. Resolver la ruta desde este
  * archivo hace que dé igual desde dónde se invoque.
  */
-function entorno(clave: string): string | undefined {
-  const delProceso = process.env[clave];
-  if (delProceso !== undefined && delProceso !== '') return delProceso;
+export function leerDelEntorno(
+  clave: string,
+  proceso: EntornoDeConexion,
+  raiz: string,
+): string | undefined {
+  const delProceso = proceso[clave];
+  // L8F-3: definida y vacía = «ausente a propósito» (como `dotenv`): no se busca en el archivo.
+  if (delProceso !== undefined) return delProceso === '' ? undefined : delProceso;
 
   for (const nombre of ['.env.local', '.env']) {
-    const ruta = join(RAIZ, nombre);
+    const ruta = join(raiz, nombre);
     if (!existsSync(ruta)) continue;
     for (const linea of readFileSync(ruta, 'utf8').split(/\r?\n/)) {
       const limpia = linea.trim();
@@ -72,6 +77,8 @@ function entorno(clave: string): string | undefined {
   }
   return undefined;
 }
+
+const entorno = (clave: string): string | undefined => leerDelEntorno(clave, process.env, RAIZ);
 
 /** El proyecto de la base compartida de la Fase A (MorphiqPOS). */
 export const PROYECTO_DE_LA_FASE_A = 'wyqmzhliurwyxuyxznpb';
